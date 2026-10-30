@@ -58,11 +58,22 @@ export default function SettingsPage() {
                 </div>
                 <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
               </Link>
-              <Link href="/settings/privacy" className="flex items-center justify-between p-4 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
+              <Link href="/settings/privacy" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
                 <div className="flex items-center gap-4">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                   <div>
                     <p className="font-semibold">Privacy & Security</p>
+                  </div>
+                </div>
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+              </Link>
+              {/* MOVED BILLING HERE */}
+              <Link href="/pricing" className="flex items-center justify-between p-4 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
+                <div className="flex items-center gap-4">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+                  <div>
+                    <p className="font-semibold">Billing & Plans</p>
+                    <p className="text-xs text-gray-500">Manage your subscription</p>
                   </div>
                 </div>
                 <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -73,22 +84,12 @@ export default function SettingsPage() {
           <div>
             <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 px-1">App preferences</h2>
             <div className="bg-white dark:bg-[#16181C] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
-              <Link href="/settings/appearance" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
+              <Link href="/settings/appearance" className="flex items-center justify-between p-4 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
                 <div className="flex items-center gap-4">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" /></svg>
                   <div>
                     <p className="font-semibold">Appearance</p>
                     <p className="text-xs text-gray-500">Light, Dark, System</p>
-                  </div>
-                </div>
-                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-              </Link>
-              <Link href="/pricing" className="flex items-center justify-between p-4 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
-                <div className="flex items-center gap-4">
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
-                  <div>
-                    <p className="font-semibold">Billing & Plans</p>
-                    <p className="text-xs text-gray-500">Manage your subscription</p>
                   </div>
                 </div>
                 <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
@@ -10,13 +10,36 @@ export default function PostCard({ post, currentUser, onUpdate }: { post: any, c
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
   
+  // Carousel State
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+  
   const supabase = createClient();
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const likesCount = post.likes?.length || 0;
   const isLiked = post.likes?.some((l: any) => l.user_id === currentUser?.id);
   
   const topLevelComments = post.comments?.filter((c: any) => !c.parent_id) || [];
   const commentsCount = post.comments?.length || 0;
+  const images = post.image_urls || [];
+
+  // Check scroll position on mount and when images change
+  useEffect(() => {
+    checkScrollPosition();
+    // Optional: Re-check on window resize
+    window.addEventListener('resize', checkScrollPosition);
+    return () => window.removeEventListener('resize', checkScrollPosition);
+  }, [images]);
+
+  const checkScrollPosition = () => {
+    if (scrollRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
+      // Use a tiny threshold (2px) to account for rounding errors
+      setCanScrollLeft(scrollLeft > 2);
+      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 2);
+    }
+  };
 
   const handleLike = async () => {
     if (!currentUser) return;
@@ -51,6 +74,14 @@ export default function PostCard({ post, currentUser, onUpdate }: { post: any, c
     onUpdate();
   };
 
+  const scrollImages = (direction: 'left' | 'right') => {
+    if (scrollRef.current) {
+      const { clientWidth } = scrollRef.current;
+      const scrollAmount = direction === 'left' ? -clientWidth : clientWidth;
+      scrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  };
+
   return (
     <div className="bg-white dark:bg-[#16181C] border-b md:border border-gray-200 dark:border-gray-800 sm:rounded-none md:rounded-xl md:mb-6 pb-4 md:pb-0 shadow-sm transition-colors">
       {/* Header */}
@@ -67,8 +98,52 @@ export default function PostCard({ post, currentUser, onUpdate }: { post: any, c
 
       {/* Content */}
       <div className="px-4 pb-2">
-        <p className="whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-100 transition-colors">{post.content}</p>
+        {post.content && <p className="whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-100 mb-2 transition-colors">{post.content}</p>}
       </div>
+
+      {/* Media Gallery */}
+      {images.length > 0 && (
+        <div className="px-2 md:px-0 relative group">
+          {images.length === 1 ? (
+            <div className="aspect-video w-full bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden">
+               <img src={images[0]} alt="Post media" className="w-full h-full object-cover" />
+            </div>
+          ) : (
+            <>
+              <div 
+                ref={scrollRef} 
+                onScroll={checkScrollPosition}
+                className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-2 rounded-lg pb-2"
+              >
+                {images.map((url: string, i: number) => (
+                  <div key={i} className="w-[85%] md:w-full shrink-0 snap-center aspect-square md:aspect-video bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden">
+                    <img src={url} alt={`Post media ${i}`} className="w-full h-full object-cover" />
+                  </div>
+                ))}
+              </div>
+              
+              {/* Desktop Navigation Arrows (Hidden on Mobile) */}
+              {canScrollLeft && (
+                <button 
+                  onClick={() => scrollImages('left')}
+                  className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 w-8 h-8 items-center justify-center bg-black/40 hover:bg-black/60 text-white rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all duration-200 z-10"
+                >
+                  <svg className="w-5 h-5 translate-x-[-1px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" /></svg>
+                </button>
+              )}
+              
+              {canScrollRight && (
+                <button 
+                  onClick={() => scrollImages('right')}
+                  className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 items-center justify-center bg-black/40 hover:bg-black/60 text-white rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all duration-200 z-10"
+                >
+                  <svg className="w-5 h-5 translate-x-[1px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {/* Action Icons */}
       <div className="flex items-center gap-4 px-4 py-2 mt-1">

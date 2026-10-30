@@ -1,32 +1,80 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function CreatePost({ onPostCreated }: { onPostCreated?: () => void }) {
   const [content, setContent] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState("");
+  
   const supabase = createClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const newFiles = Array.from(e.target.files);
+      setFiles((prev) => [...prev, ...newFiles]);
+      
+      const newPreviews = newFiles.map(file => URL.createObjectURL(file));
+      setPreviews((prev) => [...prev, ...newPreviews]);
+    }
+  };
+
+  const removeImage = (index: number) => {
+    setFiles(files.filter((_, i) => i !== index));
+    setPreviews(previews.filter((_, i) => i !== index));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!content.trim()) return;
+    if (!content.trim() && files.length === 0) return;
 
     setLoading(true);
+    setUploadStatus("Uploading images...");
+
     const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
 
-    if (user) {
-      const { error } = await supabase.from("posts").insert({
-        user_id: user.id,
-        content: content.trim(),
-      });
+    // 1. Upload Images to Supabase Storage
+    const uploadedUrls: string[] = [];
+    
+    for (const file of files) {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}-${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from("post_media")
+        .upload(fileName, file);
 
-      if (!error) {
-        setContent("");
-        if (onPostCreated) onPostCreated();
+      if (!uploadError) {
+        const { data: { publicUrl } } = supabase.storage.from("post_media").getPublicUrl(fileName);
+        uploadedUrls.push(publicUrl);
+      } else {
+        console.error("Upload error:", uploadError);
       }
     }
+
+    setUploadStatus("Creating post...");
+
+    // 2. Insert Post into Database
+    const { error } = await supabase.from("posts").insert({
+      user_id: user.id,
+      content: content.trim(),
+      image_urls: uploadedUrls
+    });
+
+    if (!error) {
+      setContent("");
+      setFiles([]);
+      setPreviews([]);
+      if (onPostCreated) onPostCreated();
+    }
+    
     setLoading(false);
+    setUploadStatus("");
   };
 
   return (
@@ -40,13 +88,52 @@ export default function CreatePost({ onPostCreated }: { onPostCreated?: () => vo
           rows={3}
           disabled={loading}
         />
-        <div className="flex justify-end mt-3">
+        
+        {/* Image Previews */}
+        {previews.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto py-3 scrollbar-hide">
+            {previews.map((preview, index) => (
+              <div key={index} className="relative w-20 h-20 shrink-0">
+                <img src={preview} alt="Preview" className="w-full h-full object-cover rounded-lg" />
+                <button 
+                  type="button"
+                  onClick={() => removeImage(index)}
+                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
+                >
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="flex justify-between items-center mt-3">
+          {/* Image Upload Button */}
+          <div>
+            <input 
+              type="file" 
+              accept="image/*" 
+              multiple 
+              className="hidden" 
+              ref={fileInputRef}
+              onChange={handleFileChange}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={loading}
+              className="text-gray-500 hover:text-blue-500 p-2 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            </button>
+          </div>
+
           <button
             type="submit"
-            disabled={loading || !content.trim()}
+            disabled={loading || (!content.trim() && files.length === 0)}
             className="bg-blue-600 text-white px-6 py-2 rounded-full font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm md:text-base"
           >
-            {loading ? "Posting..." : "Post"}
+            {loading ? uploadStatus : "Post"}
           </button>
         </div>
       </form>
