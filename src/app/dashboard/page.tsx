@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "../../../utils/supabase/client";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function Dashboard() {
   const [store, setStore] = useState<any>(null);
@@ -67,9 +68,10 @@ export default function Dashboard() {
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <h3 className="font-bold mb-2">Quick Actions</h3>
           <p className="text-sm text-gray-500 mb-4">Add your first product to start selling.</p>
-          <button className="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700">
+          {/* THIS IS THE FIX: Changed button to Link */}
+          <Link href="/dashboard/products/new" className="inline-block bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700">
             Add Product
-          </button>
+          </Link>
         </div>
       </main>
     </div>
