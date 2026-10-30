@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, Suspense } from "react";
 import { createClient } from "../../../utils/supabase/client";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
-export default function ChatPage() {
+function ChatContent() {
   const [user, setUser] = useState<any>(null);
   const [profiles, setProfiles] = useState<any[]>([]);
   const [selectedUser, setSelectedUser] = useState<any>(null);
@@ -14,6 +14,9 @@ export default function ChatPage() {
   const [mounted, setMounted] = useState(false); 
   
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const sellerId = searchParams.get("sellerId");
+  
   const supabase = createClient();
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -30,16 +33,22 @@ export default function ChatPage() {
 
       const { data } = await supabase.from("profiles").select("*").neq("id", user.id);
       if (data) setProfiles(data);
+
+      // If we have a sellerId in the URL, automatically start the chat
+      if (sellerId && data) {
+        const targetUser = data.find(p => p.id === sellerId);
+        if (targetUser) {
+          startConversation(targetUser, user);
+        }
+      }
     };
     init();
-  }, [router, supabase]);
+  }, [router, supabase, sellerId]);
 
-  // Scroll to bottom when messages change
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // REAL-TIME LISTENER
   useEffect(() => {
     if (!conversation) return;
 
@@ -50,7 +59,6 @@ export default function ChatPage() {
         { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversation.id}` },
         (payload) => {
           setMessages((prev) => {
-            // If the message is already there (from Optimistic UI), don't add it twice
             if (prev.find(m => m.id === payload.new.id)) return prev;
             return [...prev, payload.new];
           });
@@ -63,13 +71,14 @@ export default function ChatPage() {
     };
   }, [conversation, supabase]);
 
-  const startConversation = async (otherUser: any) => {
+  const startConversation = async (otherUser: any, currentUser: any) => {
     setSelectedUser(otherUser);
+    const uId = currentUser ? currentUser.id : user.id;
 
     const { data: existing } = await supabase
       .from("conversations")
       .select("*")
-      .or(`and(user1_id.eq.${user.id},user2_id.eq.${otherUser.id}),and(user1_id.eq.${otherUser.id},user2_id.eq.${user.id})`)
+      .or(`and(user1_id.eq.${uId},user2_id.eq.${otherUser.id}),and(user1_id.eq.${otherUser.id},user2_id.eq.${uId})`)
       .single();
 
     let convId = existing?.id;
@@ -77,7 +86,7 @@ export default function ChatPage() {
     if (!convId) {
       const { data: newConv } = await supabase
         .from("conversations")
-        .insert({ user1_id: user.id, user2_id: otherUser.id })
+        .insert({ user1_id: uId, user2_id: otherUser.id })
         .select()
         .single();
       convId = newConv?.id;
@@ -101,9 +110,8 @@ export default function ChatPage() {
     if (!newMessage.trim() || !conversation) return;
 
     const content = newMessage.trim();
-    setNewMessage(""); // Clear input immediately
+    setNewMessage("");
 
-    // 1. OPTIMISTIC UI: Create a fake message object and show it instantly
     const tempId = crypto.randomUUID(); 
     const tempMessage = {
       id: tempId,
@@ -115,9 +123,8 @@ export default function ChatPage() {
 
     setMessages((prev) => [...prev, tempMessage]);
 
-    // 2. Send to database in the background
     await supabase.from("messages").insert({
-      id: tempId, // Use the same ID so it doesn't duplicate when Realtime echoes it
+      id: tempId,
       conversation_id: conversation.id,
       sender_id: user.id,
       content: content,
@@ -136,7 +143,7 @@ export default function ChatPage() {
           {profiles.map((profile) => (
             <button
               key={profile.id}
-              onClick={() => startConversation(profile)}
+              onClick={() => startConversation(profile, user)}
               className={`w-full text-left p-4 hover:bg-gray-50 border-b border-gray-100 ${selectedUser?.id === profile.id ? 'bg-blue-50' : ''}`}
             >
               <p className="font-semibold">{profile.display_name || profile.username}</p>
@@ -189,5 +196,13 @@ export default function ChatPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense fallback={<div className="p-8">Loading chat...</div>}>
+      <ChatContent />
+    </Suspense>
   );
 }

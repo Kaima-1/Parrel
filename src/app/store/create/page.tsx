@@ -30,6 +30,7 @@ export default function CreateStore() {
       name: name,
       handle: handle.toLowerCase().replace(/\s+/g, ''),
       description: description,
+      published: true, // <-- ADD THIS LINE
     });
 
     if (error) {
