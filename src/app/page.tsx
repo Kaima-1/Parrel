@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "../../utils/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import CreatePost from "../components/CreatePost";
 
 export default function Home() {
   const [email, setEmail] = useState<string | null>(null);
@@ -83,6 +84,8 @@ export default function Home() {
             </Link>
           )}
         </div>
+        
+        <CreatePost />
         
         {/* Mock Post */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
