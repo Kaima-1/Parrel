@@ -62,23 +62,23 @@ export default function DashboardProducts() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <h2 className="text-xl font-bold">Products</h2>
-        <Link href="/dashboard/products/new" className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors">
+        <Link href="/dashboard/products/new" className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors w-full md:w-auto text-center">
           Add Product
         </Link>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-4">
+      <div className="flex flex-col md:flex-row gap-3">
         <input 
           type="text" 
           placeholder="Search products..." 
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
+          className="flex-1 bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
         />
         <select 
           value={filter} 
           onChange={(e) => setFilter(e.target.value)}
-          className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-2 outline-none md:w-48"
+          className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-2.5 text-sm outline-none md:w-48"
         >
           <option value="All">All Status</option>
           <option value="Published">Published</option>
@@ -93,27 +93,32 @@ export default function DashboardProducts() {
           <div className="divide-y divide-gray-100 dark:divide-gray-800">
             {filtered.map((product) => (
               <div key={product.id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                
+                {/* Product Info */}
                 <div className="flex-1">
                   <h3 className="font-bold text-gray-900 dark:text-white">{product.title}</h3>
                   <p className="text-sm text-gray-500">₦{(product.price / 100).toFixed(2)}</p>
                 </div>
-                <div className="flex items-center gap-4">
+
+                {/* Mobile-Optimized Controls */}
+                <div className="flex flex-wrap items-center gap-3 md:gap-4 mt-2 md:mt-0">
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-gray-500">Stock:</span>
                     <input 
                       type="number" 
                       value={product.stock} 
                       onChange={(e) => updateStock(product.id, parseInt(e.target.value))}
-                      className="w-16 bg-gray-50 dark:bg-black border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 text-sm text-center"
+                      className="w-16 bg-gray-50 dark:bg-black border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 text-sm text-center outline-none"
                     />
                   </div>
-                  <span className={`px-2 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${product.published ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'}`}>
+                  <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${product.published ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'}`}>
                     {product.published ? 'Published' : 'Draft'}
                   </span>
                   <button onClick={() => togglePublish(product)} className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition-colors ${product.published ? 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300' : 'border-transparent bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300'}`}>
                     {product.published ? 'Unpublish' : 'Publish'}
                   </button>
                 </div>
+
               </div>
             ))}
           </div>
