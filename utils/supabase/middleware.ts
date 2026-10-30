@@ -27,11 +27,13 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  // Refresh the session - do not remove this!
   const { data: { user } } = await supabase.auth.getUser()
 
-  // Protect the home page - redirect to login if not authenticated
-  if (!user && request.nextUrl.pathname === '/') {
+  // Allow unauthenticated users to access the login and signup pages
+  const isAuthPage = request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/signup');
+
+  // If no user and trying to access a protected page, redirect to login
+  if (!user && !isAuthPage) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)

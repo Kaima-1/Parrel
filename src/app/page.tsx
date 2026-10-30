@@ -17,31 +17,21 @@ export default function Home() {
   const supabase = createClient();
 
   const fetchPosts = async () => {
-    // 1. Fetch posts
-    const { data: postsData, error } = await supabase
+    const { data: postsData } = await supabase
       .from("posts")
       .select(`*, profiles ( display_name, username )`)
       .order("created_at", { ascending: false });
 
-    if (error) {
-      console.error("Error fetching posts:", error);
-      return;
-    }
-
     if (postsData) {
-      // 2. Fetch all likes and comments for these posts
       const postIds = postsData.map(p => p.id);
-      
       const { data: likesData } = await supabase.from("likes").select("*").in("post_id", postIds);
       const { data: commentsData } = await supabase.from("comments").select(`*, profiles ( display_name )`).in("post_id", postIds);
 
-      // 3. Attach likes and comments to posts
       const postsWithData = postsData.map(post => ({
         ...post,
         likes: likesData?.filter(l => l.post_id === post.id) || [],
         comments: commentsData?.filter(c => c.post_id === post.id) || []
       }));
-
       setPosts(postsWithData);
     }
   };
@@ -73,7 +63,7 @@ export default function Home() {
     } else {
       await supabase.from("likes").insert({ post_id: postId, user_id: userId });
     }
-    fetchPosts(); // Refresh counts
+    fetchPosts();
   };
 
   if (!mounted) return null; 
@@ -83,11 +73,11 @@ export default function Home() {
       <aside className="hidden md:flex flex-col w-64 border-r border-gray-200 bg-white p-6">
         <h1 className="text-2xl font-bold mb-8">StyleSphere</h1>
         <nav className="flex flex-col gap-4 flex-1">
-          <a href="#" className="font-medium bg-gray-900 text-white px-4 py-2 rounded-md">Home</a>
-          <a href="#" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Cart</a>
-          <a href="#" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Search</a>
-          <a href="#" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Chat</a>
-          <a href="#" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Me</a>
+          <Link href="/" className="font-medium bg-gray-900 text-white px-4 py-2 rounded-md">Home</Link>
+          <Link href="/cart" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Cart</Link>
+          <Link href="/search" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Search</Link>
+          <Link href="/chat" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Chat</Link>
+          <Link href="/profile" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Me</Link>
         </nav>
         <div className="mt-auto pt-6 border-b border-gray-200 pb-6 mb-6">
           <p className="text-xs text-gray-400 mb-1">Logged in as</p>
