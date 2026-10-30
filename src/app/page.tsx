@@ -3,16 +3,32 @@
 import { useEffect, useState } from "react";
 import { createClient } from "../../utils/supabase/client";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function Home() {
   const [email, setEmail] = useState<string | null>(null);
+  const [hasStore, setHasStore] = useState(false);
+  const [mounted, setMounted] = useState(false); // Prevents hydration error
+  
   const router = useRouter();
   const supabase = createClient();
 
   useEffect(() => {
+    setMounted(true); // Ensure this only runs on the client
+
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (user) setEmail(user.email ?? null);
+      if (user) {
+        setEmail(user.email ?? null);
+        
+        const { data } = await supabase
+          .from("stores")
+          .select("id")
+          .eq("owner_id", user.id)
+          .single();
+          
+        if (data) setHasStore(true);
+      }
     };
     getUser();
   }, [supabase]);
@@ -21,6 +37,9 @@ export default function Home() {
     await supabase.auth.signOut();
     router.push("/login");
   };
+
+  // Prevents rendering mismatched HTML on server vs client
+  if (!mounted) return null; 
 
   return (
     <div className="flex min-h-screen bg-gray-50 text-gray-900">
@@ -51,9 +70,17 @@ export default function Home() {
       <main className="flex-1 p-8 max-w-2xl">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold">Home Feed</h2>
-          <button className="bg-gray-900 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-gray-800">
-            New Post
-          </button>
+          
+          {/* Conditionally render based on state */}
+          {hasStore ? (
+            <Link href="/dashboard" className="bg-gray-900 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-gray-800">
+              My Store
+            </Link>
+          ) : (
+            <Link href="/store/create" className="bg-blue-600 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-blue-700">
+              Open a Store
+            </Link>
+          )}
         </div>
         
         {/* Mock Post */}
