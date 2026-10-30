@@ -74,9 +74,11 @@ export default function ProfilePage() {
               <div className="flex gap-1"><span className="font-bold">0</span> <span className="text-gray-500 dark:text-gray-400">Following</span></div>
             </div>
             {store && (
-              <Link href={`/store/${store.handle}`} className="inline-block bg-gray-100 dark:bg-[#16181C] text-gray-900 dark:text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors mb-6 border border-gray-200 dark:border-gray-800">
-                View My Store
-              </Link>
+              <div className="flex gap-3 mb-6">
+                <Link href={`/store/${store.handle}`} className="inline-block bg-gray-100 dark:bg-[#16181C] text-gray-900 dark:text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors border border-gray-200 dark:border-gray-800">
+                  View Public Store
+                </Link>
+              </div>
             )}
           </div>
         </div>

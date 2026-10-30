@@ -7,8 +7,10 @@ import { useRouter } from "next/navigation";
 export default function NewProduct() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [price, setPrice] = useState(""); // In Naira/Dollars
+  const [price, setPrice] = useState("");
   const [stock, setStock] = useState("");
+  const [variants, setVariants] = useState<{name: string, price: string, stock: string}[]>([]);
+  
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [storeId, setStoreId] = useState<string | null>(null);
@@ -25,105 +27,136 @@ export default function NewProduct() {
       }
       const { data } = await supabase.from("stores").select("id").eq("owner_id", user.id).single();
       if (data) setStoreId(data.id);
-      else router.push("/store/create"); // Kick them out if they don't have a store
+      else router.push("/dashboard/settings"); 
     };
     fetchStore();
   }, [router, supabase]);
+
+  const addVariant = () => {
+    setVariants([...variants, { name: "", price: "", stock: "" }]);
+  };
+
+  const updateVariant = (index: number, field: string, value: string) => {
+    const newVariants = [...variants];
+    newVariants[index] = { ...newVariants[index], [field]: value };
+    setVariants(newVariants);
+  };
+
+  const removeVariant = (index: number) => {
+    setVariants(variants.filter((_, i) => i !== index));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setMessage("");
 
-    // Convert price to integers (kobo/cents) as per guide 2.3
     const priceInKobo = Math.round(parseFloat(price) * 100);
+    const baseStock = variants.length > 0 ? 0 : parseInt(stock);
 
-    const { error } = await supabase.from("products").insert({
+    const { data: productData, error: productError } = await supabase.from("products").insert({
       store_id: storeId,
       title: title,
       description: description,
       price: priceInKobo,
-      stock: parseInt(stock),
-      published: true, // We are auto-publishing for now
-    });
+      stock: baseStock,
+      published: true, 
+    }).select().single();
 
-    if (error) {
-      setMessage(`Error: ${error.message}`);
+    if (productError || !productData) {
+      setMessage(`Error: ${productError?.message}`);
       setLoading(false);
-    } else {
-      router.push("/dashboard");
+      return;
     }
+
+    if (variants.length > 0) {
+      const variantInserts = variants.map(v => ({
+        product_id: productData.id,
+        name: v.name,
+        price: v.price ? Math.round(parseFloat(v.price) * 100) : null,
+        stock: parseInt(v.stock) || 0
+      }));
+
+      const { error: variantError } = await supabase.from("product_variants").insert(variantInserts);
+      if (variantError) {
+        setMessage(`Product saved, but variants failed: ${variantError.message}`);
+        setLoading(false);
+        return;
+      }
+    }
+
+    router.push("/dashboard/products");
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-md">
-        <h1 className="text-2xl font-bold mb-6 text-center">Add a New Product</h1>
-        
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Product Title</label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
-              placeholder="e.g. Vintage Denim Jacket"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Description</label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              required
-              rows={3}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
-              placeholder="Describe the item..."
-            />
-          </div>
-          
-          <div className="flex gap-4">
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700">Price (₦ or $)</label>
-              <input
-                type="number"
-                step="0.01"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                required
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
-                placeholder="0.00"
-              />
-            </div>
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700">Stock Quantity</label>
-              <input
-                type="number"
-                value={stock}
-                onChange={(e) => setStock(e.target.value)}
-                required
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
-                placeholder="1"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-          >
-            {loading ? "Saving..." : "Publish Product"}
-          </button>
-        </form>
-
-        {message && (
-          <p className="mt-4 text-center text-sm text-red-600">{message}</p>
-        )}
+    <div className="max-w-3xl mx-auto w-full pb-24 md:pb-8">
+      <div className="flex items-center gap-4 mb-8">
+        <button onClick={() => router.back()} className="p-2 bg-white dark:bg-[#16181C] rounded-full border border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+        </button>
+        <h1 className="text-2xl font-bold">Add Product</h1>
       </div>
+
+      <form onSubmit={handleSubmit} className="bg-white dark:bg-[#16181C] p-6 md:p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 space-y-6">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Product Title</label>
+          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required className="w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. Vintage Denim Jacket" />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} required rows={3} className="w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none resize-none" placeholder="Describe the item..." />
+        </div>
+        
+        <div className="flex gap-4">
+          <div className="flex-1">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Base Price (₦)</label>
+            <input type="number" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} required className="w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="0.00" />
+          </div>
+          {variants.length === 0 && (
+            <div className="flex-1">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Base Stock</label>
+              <input type="number" value={stock} onChange={(e) => setStock(e.target.value)} required={variants.length === 0} className="w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="1" />
+            </div>
+          )}
+        </div>
+
+        <div className="border-t border-gray-200 dark:border-gray-800 pt-6">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h3 className="font-bold">Product Variations</h3>
+              <p className="text-xs text-gray-500">Add sizes, colors, etc. (Optional)</p>
+            </div>
+            <button type="button" onClick={addVariant} className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+              + Add Variant
+            </button>
+          </div>
+
+          {variants.map((variant, index) => (
+            <div key={index} className="flex flex-col md:flex-row gap-3 mb-3 items-end bg-gray-50 dark:bg-black/50 p-4 rounded-xl border border-gray-100 dark:border-gray-800">
+              <div className="flex-1 w-full">
+                <label className="block text-xs text-gray-500 mb-1">Name (e.g. Red / XL)</label>
+                <input type="text" value={variant.name} onChange={e => updateVariant(index, "name", e.target.value)} required className="w-full bg-white dark:bg-[#16181C] border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-sm outline-none" />
+              </div>
+              <div className="w-full md:w-32">
+                <label className="block text-xs text-gray-500 mb-1">Price (₦)</label>
+                <input type="number" value={variant.price} onChange={e => updateVariant(index, "price", e.target.value)} placeholder="Base" className="w-full bg-white dark:bg-[#16181C] border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-sm outline-none" />
+              </div>
+              <div className="w-full md:w-24">
+                <label className="block text-xs text-gray-500 mb-1">Stock</label>
+                <input type="number" value={variant.stock} onChange={e => updateVariant(index, "stock", e.target.value)} required className="w-full bg-white dark:bg-[#16181C] border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-sm outline-none" />
+              </div>
+              <button type="button" onClick={() => removeVariant(index)} className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg mb-0.5">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <button type="submit" disabled={loading} className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition-colors disabled:opacity-50">
+          {loading ? "Saving..." : "Publish Product"}
+        </button>
+        {message && <p className="text-red-500 text-center text-sm">{message}</p>}
+      </form>
     </div>
   );
 }

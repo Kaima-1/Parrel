@@ -1,136 +1,50 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import Navbar from "@/components/layout/Navbar";
 import Link from "next/link";
-import { formatPrice } from "../../../utils/cart";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
-type OrderReceipt = {
-  orderId: string;
-  items: Array<{
-    id: string;
-    title: string;
-    price: number;
-    quantity: number;
-    storeName?: string;
-  }>;
-  subtotal: number;
-  shippingFee: number;
-  total: number;
-  customer: {
-    fullName: string;
-    email: string;
-    phone: string;
-    address: string;
-  };
-  paymentMethod: string;
-  date: string;
-};
+function SuccessContent() {
+  const searchParams = useSearchParams();
+  const orderId = searchParams.get("orderId");
 
-export default function CheckoutSuccessPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-gray-500">Loading order receipt...</div>}>
-      <ReceiptDetails />
-    </Suspense>
+    <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
+      <Navbar />
+      <main className="flex-1 p-4 md:p-8 w-full pb-24 md:pb-8 flex items-center justify-center">
+        <div className="bg-white dark:bg-[#16181C] p-8 md:p-12 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 max-w-lg w-full text-center">
+          <div className="w-24 h-24 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-6">
+            <svg className="w-12 h-12 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+          </div>
+          <h1 className="text-3xl font-black mb-2">Order Confirmed!</h1>
+          <p className="text-gray-500 dark:text-gray-400 mb-8">Thank you for your purchase. Your order has been placed successfully.</p>
+          
+          {orderId && (
+            <div className="bg-gray-50 dark:bg-black p-4 rounded-xl mb-8 border border-gray-100 dark:border-gray-800">
+              <p className="text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Order Reference</p>
+              <p className="font-mono text-sm">{orderId}</p>
+            </div>
+          )}
+
+          <div className="space-y-3">
+            <Link href="/" className="block w-full bg-black dark:bg-white text-white dark:text-black py-3 rounded-xl font-semibold hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors">
+              Return to Home
+            </Link>
+            <Link href="/dashboard/orders" className="block w-full bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white py-3 rounded-xl font-semibold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+              View My Orders
+            </Link>
+          </div>
+        </div>
+      </main>
+    </div>
   );
 }
 
-function ReceiptDetails() {
-  const searchParams = useSearchParams();
-  const orderId = searchParams.get("order_id");
-  const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
-
-  useEffect(() => {
-    if (!orderId) return;
-    try {
-      const stored = window.sessionStorage.getItem(`order_${orderId}`);
-      if (stored) {
-        setReceipt(JSON.parse(stored));
-      }
-    } catch (e) {
-      console.error("Could not load receipt from storage", e);
-    }
-  }, [orderId]);
-
+export default function CheckoutSuccessPage() {
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 py-12 px-4 sm:px-6 flex flex-col items-center justify-center">
-      <div className="max-w-xl w-full bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden p-8 sm:p-10">
-        {/* Success Icon */}
-        <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
-          <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
-
-        <div className="text-center mb-8">
-          <span className="inline-block text-xs font-bold uppercase tracking-widest text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full mb-2">
-            Payment Confirmed
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">Thank you for your order!</h1>
-          <p className="mt-2 text-sm text-gray-500">
-            A confirmation receipt will be sent to your email.
-          </p>
-          {orderId && (
-            <p className="mt-3 text-xs font-mono font-bold text-gray-600 bg-gray-100 py-1.5 px-3 rounded-lg inline-block">
-              Order Ref: {orderId}
-            </p>
-          )}
-        </div>
-
-        {receipt ? (
-          <div className="space-y-6 border-t border-gray-100 pt-6">
-            {/* Delivery Details */}
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
-                Shipping Details
-              </h3>
-              <p className="text-sm font-semibold text-gray-900">{receipt.customer.fullName}</p>
-              <p className="text-xs text-gray-600 leading-relaxed">{receipt.customer.address}</p>
-              <p className="text-xs text-gray-500 mt-1">{receipt.customer.phone} &middot; {receipt.customer.email}</p>
-            </div>
-
-            {/* Items */}
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
-                Purchased Items ({receipt.items.length})
-              </h3>
-              <div className="divide-y divide-gray-100 border rounded-xl p-3 bg-gray-50">
-                {receipt.items.map((item) => (
-                  <div key={item.id} className="py-2 first:pt-0 last:pb-0 flex justify-between items-center text-xs">
-                    <div>
-                      <p className="font-semibold text-gray-900">{item.title}</p>
-                      <p className="text-gray-500">Qty: {item.quantity}</p>
-                    </div>
-                    <span className="font-bold text-gray-900">
-                      {formatPrice(item.price * item.quantity)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Total */}
-            <div className="pt-2 border-t border-gray-100 flex justify-between items-center text-sm font-bold text-gray-900">
-              <span>Amount Paid</span>
-              <span className="text-lg text-emerald-600">{formatPrice(receipt.total)}</span>
-            </div>
-          </div>
-        ) : (
-          <div className="py-4 text-center text-sm text-gray-500">
-            Your order has been recorded and will be delivered shortly.
-          </div>
-        )}
-
-        {/* Action Button */}
-        <div className="mt-8 pt-6 border-t border-gray-100 flex flex-col gap-3">
-          <Link
-            href="/"
-            className="w-full py-3.5 px-4 bg-gray-900 text-white rounded-xl text-sm font-bold text-center hover:bg-gray-800 transition-colors shadow-sm"
-          >
-            Continue Shopping &rarr;
-          </Link>
-        </div>
-      </div>
-    </div>
+    <Suspense fallback={<div className="p-8 text-center">Loading...</div>}>
+      <SuccessContent />
+    </Suspense>
   );
 }
