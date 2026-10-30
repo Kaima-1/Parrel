@@ -19,7 +19,7 @@ export default function Dashboard() {
         return;
       }
 
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from("stores")
         .select("*")
         .eq("owner_id", user.id)
@@ -67,11 +67,15 @@ export default function Dashboard() {
         
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <h3 className="font-bold mb-2">Quick Actions</h3>
-          <p className="text-sm text-gray-500 mb-4">Add your first product to start selling.</p>
-          {/* THIS IS THE FIX: Changed button to Link */}
-          <Link href="/dashboard/products/new" className="inline-block bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700">
-            Add Product
-          </Link>
+          <p className="text-sm text-gray-500 mb-4">Add your first product to start selling or view your public store.</p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/dashboard/products/new" className="inline-block bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700">
+              Add Product
+            </Link>
+            <Link href={`/store/${store.handle}`} className="inline-block bg-gray-100 text-gray-800 px-4 py-2 rounded-md text-sm font-medium hover:bg-gray-200">
+              View Public Storefront &rarr;
+            </Link>
+          </div>
         </div>
       </main>
     </div>
