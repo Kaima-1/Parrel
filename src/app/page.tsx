@@ -9,29 +9,50 @@ import CreatePost from "../components/CreatePost";
 export default function Home() {
   const [email, setEmail] = useState<string | null>(null);
   const [hasStore, setHasStore] = useState(false);
-  const [mounted, setMounted] = useState(false); // Prevents hydration error
+  const [posts, setPosts] = useState<any[]>([]);
+  const [mounted, setMounted] = useState(false);
   
   const router = useRouter();
   const supabase = createClient();
 
   useEffect(() => {
-    setMounted(true); // Ensure this only runs on the client
+    setMounted(true);
 
-    const getUser = async () => {
+    const fetchData = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         setEmail(user.email ?? null);
         
-        const { data } = await supabase
+        // Check for store
+        const { data: storeData } = await supabase
           .from("stores")
           .select("id")
           .eq("owner_id", user.id)
           .single();
-          
-        if (data) setHasStore(true);
+        if (storeData) setHasStore(true);
+      }
+
+      // Fetch real posts with user profiles
+      const { data: postsData, error } = await supabase
+        .from("posts")
+        .select(`
+          id,
+          content,
+          created_at,
+          user_id,
+          profiles (
+            display_name,
+            username
+          )
+        `)
+        .order("created_at", { ascending: false });
+
+      if (postsData) {
+        setPosts(postsData);
       }
     };
-    getUser();
+
+    fetchData();
   }, [supabase]);
 
   const handleLogout = async () => {
@@ -39,7 +60,6 @@ export default function Home() {
     router.push("/login");
   };
 
-  // Prevents rendering mismatched HTML on server vs client
   if (!mounted) return null; 
 
   return (
@@ -48,14 +68,13 @@ export default function Home() {
       <aside className="hidden md:flex flex-col w-64 border-r border-gray-200 bg-white p-6">
         <h1 className="text-2xl font-bold mb-8">StyleSphere</h1>
         <nav className="flex flex-col gap-4 flex-1">
-          <Link href="/" className="font-medium bg-gray-900 text-white px-4 py-2 rounded-md">Home</Link>
-          <Link href="/cart" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Cart</Link>
+          <a href="#" className="font-medium bg-gray-900 text-white px-4 py-2 rounded-md">Home</a>
+          <a href="#" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Cart</a>
           <a href="#" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Search</a>
           <a href="#" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Chat</a>
           <a href="#" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Me</a>
         </nav>
         
-        {/* User Info & Logout */}
         <div className="mt-auto pt-6 border-b border-gray-200 pb-6 mb-6">
           <p className="text-xs text-gray-400 mb-1">Logged in as</p>
           <p className="text-sm font-medium text-gray-900 truncate">{email}</p>
@@ -73,7 +92,6 @@ export default function Home() {
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold">Home Feed</h2>
           
-          {/* Conditionally render based on state */}
           {hasStore ? (
             <Link href="/dashboard" className="bg-gray-900 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-gray-800">
               My Store
@@ -85,25 +103,36 @@ export default function Home() {
           )}
         </div>
         
+        {/* Real Create Post Component */}
         <CreatePost />
-        
-        {/* Mock Post */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-500">M</div>
-            <div>
-              <p className="font-semibold">Mia Chen</p>
-              <p className="text-xs text-gray-500">@miastyle · 2h</p>
-            </div>
-          </div>
-          <p className="mb-4">Layering neutrals for the transition into autumn. The oversized blazer is doing all the work here.</p>
-          <p className="text-blue-600 mb-4">#OOTD</p>
-          <div className="w-full h-64 bg-gray-100 rounded-lg mb-4"></div>
-          <div className="flex gap-6 text-sm text-gray-500">
-            <span>128 Likes</span>
-            <span>14 Comments</span>
-            <span className="ml-auto">Share</span>
-          </div>
+
+        {/* Real Posts List */}
+        <div className="space-y-6">
+          {posts.length === 0 ? (
+            <p className="text-gray-500 text-center py-8">No posts yet. Be the first to post!</p>
+          ) : (
+            posts.map((post) => (
+              <div key={post.id} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-500 uppercase">
+                    {post.profiles?.display_name?.charAt(0) || post.profiles?.username?.charAt(0) || "U"}
+                  </div>
+                  <div>
+                    <p className="font-semibold">{post.profiles?.display_name || "Unknown User"}</p>
+                    <p className="text-xs text-gray-500">
+                      @{post.profiles?.username || "user"} · {new Date(post.created_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+                <p className="mb-4 whitespace-pre-wrap">{post.content}</p>
+                <div className="flex gap-6 text-sm text-gray-500">
+                  <span>0 Likes</span>
+                  <span>0 Comments</span>
+                  <span className="ml-auto">Share</span>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </main>
 
