@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { createClient } from "../../utils/supabase/client";
-import { useRouter } from "next/navigation";
 
-export default function CreatePost() {
+interface CreatePostProps {
+  onPostCreated?: () => void;
+}
+
+export default function CreatePost({ onPostCreated }: CreatePostProps) {
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
   const supabase = createClient();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -16,28 +18,24 @@ export default function CreatePost() {
 
     setLoading(true);
 
-    // 1. Get the logged-in user
     const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {
-      console.error("Auth error:", authError);
       alert("You must be logged in to post.");
       setLoading(false);
       return;
     }
 
-    // 2. Insert the post with the user_id
     const { error } = await supabase.from("posts").insert({
       user_id: user.id,
       content: content.trim(),
     });
 
     if (error) {
-      console.error("Error creating post:", error);
       alert(`Failed to create post: ${error.message}`);
     } else {
       setContent(""); // Clear textarea
-      router.refresh(); // Refresh the page to show the new post
+      if (onPostCreated) onPostCreated(); // Refresh the feed!
     }
     
     setLoading(false);
