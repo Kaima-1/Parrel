@@ -134,6 +134,31 @@ USING (
   )
 );
 
+DROP POLICY IF EXISTS "Sellers can update order status" ON public.orders;
+CREATE POLICY "Sellers can update order status"
+ON public.orders FOR UPDATE
+TO authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM public.order_items oi
+    JOIN public.products p ON p.id = oi.product_id
+    JOIN public.stores s ON s.id = p.store_id
+    WHERE oi.order_id = orders.id
+      AND s.owner_id = (select auth.uid())
+  )
+  OR (select auth.uid()) = buyer_id
+)
+WITH CHECK (
+  EXISTS (
+    SELECT 1 FROM public.order_items oi
+    JOIN public.products p ON p.id = oi.product_id
+    JOIN public.stores s ON s.id = p.store_id
+    WHERE oi.order_id = orders.id
+      AND s.owner_id = (select auth.uid())
+  )
+  OR (select auth.uid()) = buyer_id
+);
+
 -- Order items policies
 DROP POLICY IF EXISTS "Anyone can insert order items" ON public.order_items;
 CREATE POLICY "Anyone can insert order items"

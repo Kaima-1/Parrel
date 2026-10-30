@@ -73,20 +73,40 @@ export default function CheckoutPage() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
 
-      // Attempt to save order to Supabase orders table if available
+      // Save order to Supabase orders and order_items tables
       try {
-        await supabase.from("orders").insert({
-          reference: orderReference,
-          buyer_id: user?.id ?? null,
-          email: email,
-          phone: phone,
-          shipping_address: `${address}, ${city}, ${state}`,
-          total: orderTotal,
-          status: "paid",
-        });
+        const { data: orderData, error: orderErr } = await supabase
+          .from("orders")
+          .insert({
+            reference: orderReference,
+            buyer_id: user?.id ?? null,
+            email: email,
+            phone: phone,
+            shipping_address: `${address}, ${city}, ${state}`,
+            total: orderTotal,
+            status: "paid",
+          })
+          .select("id")
+          .single();
+
+        if (orderErr) {
+          console.warn("Could not insert order into Supabase orders table:", orderErr);
+        } else if (orderData?.id && items.length > 0) {
+          const orderItemsToInsert = items.map((item) => ({
+            order_id: orderData.id,
+            product_id: item.id,
+            quantity: item.quantity,
+            unit_price: item.price,
+          }));
+          const { error: itemsErr } = await supabase
+            .from("order_items")
+            .insert(orderItemsToInsert);
+          if (itemsErr) {
+            console.warn("Could not insert order_items:", itemsErr);
+          }
+        }
       } catch (dbErr) {
-        // Fallback gracefully if database table migration for orders isn't executed yet
-        console.warn("Could not insert order into Supabase orders table (using client-side session):", dbErr);
+        console.warn("Could not insert order into Supabase orders table:", dbErr);
       }
 
       // Save order receipt to sessionStorage for success page
