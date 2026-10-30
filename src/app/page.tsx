@@ -1,13 +1,13 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { createClient } from "../../utils/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import CreatePost from "../components/CreatePost";
+import Navbar from "../components/Navbar";
 
 export default function Home() {
-  const [email, setEmail] = useState<string | null>(null);
   const [hasStore, setHasStore] = useState(false);
   const [posts, setPosts] = useState<any[]>([]);
   const [mounted, setMounted] = useState(false);
@@ -42,7 +42,6 @@ export default function Home() {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         setUserId(user.id);
-        setEmail(user.email ?? null);
         const { data: storeData } = await supabase.from("stores").select("id").eq("owner_id", user.id).single();
         if (storeData) setHasStore(true);
       }
@@ -50,11 +49,6 @@ export default function Home() {
     };
     init();
   }, [supabase]);
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push("/login");
-  };
 
   const handleLike = async (postId: string, isLiked: boolean) => {
     if (!userId) return;
@@ -69,24 +63,10 @@ export default function Home() {
   if (!mounted) return null; 
 
   return (
-    <div className="flex min-h-screen bg-gray-50 text-gray-900">
-      <aside className="hidden md:flex flex-col w-64 border-r border-gray-200 bg-white p-6">
-        <h1 className="text-2xl font-bold mb-8">StyleSphere</h1>
-        <nav className="flex flex-col gap-4 flex-1">
-          <Link href="/" className="font-medium bg-gray-900 text-white px-4 py-2 rounded-md">Home</Link>
-          <Link href="/cart" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Cart</Link>
-          <Link href="/search" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Search</Link>
-          <Link href="/chat" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Chat</Link>
-          <Link href="/profile" className="font-medium text-gray-600 hover:text-gray-900 px-4 py-2">Me</Link>
-        </nav>
-        <div className="mt-auto pt-6 border-b border-gray-200 pb-6 mb-6">
-          <p className="text-xs text-gray-400 mb-1">Logged in as</p>
-          <p className="text-sm font-medium text-gray-900 truncate">{email}</p>
-        </div>
-        <button onClick={handleLogout} className="text-left text-sm font-medium text-red-600 hover:text-red-700 pb-12">Log out</button>
-      </aside>
+    <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 text-gray-900">
+      <Navbar />
 
-      <main className="flex-1 p-8 max-w-2xl">
+      <main className="flex-1 p-4 md:p-8 max-w-2xl mx-auto w-full pb-24 md:pb-8">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold">Home Feed</h2>
           {hasStore ? (
@@ -108,12 +88,13 @@ export default function Home() {
             return (
               <div key={post.id} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-500 uppercase">
-                    {post.profiles?.display_name?.charAt(0) || "U"}
-                  </div>
+                  <Link href={`/user/${post.profiles?.username}`} className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-500 uppercase hover:opacity-80">
+                    {post.profiles?.username?.charAt(0) || "U"}
+                  </Link>
                   <div>
-                    <p className="font-semibold">{post.profiles?.display_name || "Unknown"}</p>
-                    <p className="text-xs text-gray-500">@{post.profiles?.username || "user"}</p>
+                    <Link href={`/user/${post.profiles?.username}`} className="font-semibold hover:underline">
+                      @{post.profiles?.username || "user"}
+                    </Link>
                   </div>
                 </div>
                 
@@ -123,7 +104,7 @@ export default function Home() {
                   <button onClick={() => handleLike(post.id, isLiked)} className={`flex items-center gap-1 hover:text-red-500 ${isLiked ? 'text-red-500' : ''}`}>
                     {isLiked ? '❤️' : '🤍'} {likesCount} Likes
                   </button>
-                  <span>💬 {post.comments?.length || 0} Comments</span>
+                  <span className="flex items-center gap-1">💬 {post.comments?.length || 0} Comments</span>
                   <span className="ml-auto">Share</span>
                 </div>
 
@@ -141,13 +122,6 @@ export default function Home() {
           })}
         </div>
       </main>
-
-      <aside className="hidden lg:block w-80 p-8">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-          <h3 className="font-bold mb-4">Trending Products</h3>
-          <p className="text-xs text-gray-500 mb-4">What everyone is shopping right now.</p>
-        </div>
-      </aside>
     </div>
   );
 }
