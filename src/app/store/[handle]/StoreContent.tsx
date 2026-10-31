@@ -22,9 +22,7 @@ export default function StoreContent() {
       const { data: storeData } = await supabase.from("stores").select("*").eq("handle", handle).single();
       if (storeData) {
         setStore(storeData);
-        if (user && user.id === storeData.owner_id) {
-          setIsOwner(true);
-        }
+        if (user && user.id === storeData.owner_id) setIsOwner(true);
         
         const { data: productData } = await supabase.from("products").select("*").eq("store_id", storeData.id).eq("published", true);
         if (productData) setProducts(productData);
@@ -34,14 +32,16 @@ export default function StoreContent() {
     if (handle) fetchStoreData();
   }, [handle, supabase]);
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading store...</div>;
-  if (!store) return <div className="p-8 text-center text-gray-500">Store not found.</div>;
+  if (loading) return <div className="p-8 text-center text-gray-500 dark:text-gray-400">Loading store...</div>;
+  if (!store) return <div className="p-8 text-center text-gray-500 dark:text-gray-400">Store not found.</div>;
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
       <main className="flex-1 pb-24 md:pb-8">
+        
         <div className="h-48 md:h-72 w-full bg-gradient-to-r from-gray-800 to-gray-900 dark:from-gray-900 dark:to-black transition-colors"></div>
+        
         <div className="max-w-5xl mx-auto px-4 md:px-8">
           <div className="relative -mt-16 md:-mt-24 mb-6 flex flex-col md:flex-row md:items-end gap-6">
             <div className="w-32 h-32 md:w-44 md:h-44 rounded-2xl border-4 border-gray-50 dark:border-black bg-white dark:bg-[#16181C] shadow-md flex items-center justify-center text-5xl font-bold text-gray-300 dark:text-gray-600 transition-colors">
@@ -55,10 +55,9 @@ export default function StoreContent() {
               <p className="text-gray-500 dark:text-gray-400 font-medium">@{store.handle}</p>
             </div>
             
-            {/* Only show Manage Store button if the user is the owner. Follow button removed. */}
-            <div className="pb-2 flex gap-3">
+            <div className="pb-2 flex gap-3 w-full md:w-auto">
               {isOwner && (
-                <Link href="/dashboard" className="bg-blue-600 text-white px-6 py-3 rounded-full font-semibold hover:bg-blue-700 transition-colors shadow-sm">
+                <Link href="/dashboard" className="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-sm w-full md:w-auto text-center">
                   Manage Store
                 </Link>
               )}
@@ -72,10 +71,6 @@ export default function StoreContent() {
                 <p className="font-bold text-lg text-gray-900 dark:text-white">{products.length}</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wider">Products</p>
               </div>
-              <div>
-                <p className="font-bold text-lg text-gray-900 dark:text-white">0</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wider">Reviews</p>
-              </div>
             </div>
           </div>
           
@@ -88,13 +83,13 @@ export default function StoreContent() {
               <p className="text-gray-500 dark:text-gray-400">This store hasn't added any products yet.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
               {products.map((product) => (
                 <Link href={`/product/${product.id}`} key={product.id} className="group flex flex-col bg-white dark:bg-[#16181C] rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden hover:shadow-md transition-all">
                   <div className="aspect-square bg-gray-100 dark:bg-gray-800 w-full relative overflow-hidden transition-colors"></div>
-                  <div className="p-4 flex flex-col flex-1">
-                    <h3 className="font-semibold text-gray-900 dark:text-white text-sm md:text-base line-clamp-1">{product.title}</h3>
-                    <p className="text-gray-900 dark:text-white font-bold mt-1">₦{(product.price / 100).toFixed(2)}</p>
+                  <div className="p-3 md:p-4 flex flex-col flex-1">
+                    <h3 className="font-semibold text-gray-900 dark:text-white text-xs md:text-base line-clamp-1">{product.title}</h3>
+                    <p className="text-gray-900 dark:text-white font-bold text-sm md:text-base mt-1">₦{(product.price / 100).toFixed(2)}</p>
                   </div>
                 </Link>
               ))}

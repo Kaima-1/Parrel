@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function NewProduct() {
   const [title, setTitle] = useState("");
@@ -21,10 +22,7 @@ export default function NewProduct() {
   useEffect(() => {
     const fetchStore = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        router.push("/login");
-        return;
-      }
+      if (!user) return router.push("/login");
       const { data } = await supabase.from("stores").select("id").eq("owner_id", user.id).single();
       if (data) setStoreId(data.id);
       else router.push("/dashboard/settings"); 
@@ -32,19 +30,13 @@ export default function NewProduct() {
     fetchStore();
   }, [router, supabase]);
 
-  const addVariant = () => {
-    setVariants([...variants, { name: "", price: "", stock: "" }]);
-  };
-
+  const addVariant = () => setVariants([...variants, { name: "", price: "", stock: "" }]);
   const updateVariant = (index: number, field: string, value: string) => {
     const newVariants = [...variants];
     newVariants[index] = { ...newVariants[index], [field]: value };
     setVariants(newVariants);
   };
-
-  const removeVariant = (index: number) => {
-    setVariants(variants.filter((_, i) => i !== index));
-  };
+  const removeVariant = (index: number) => setVariants(variants.filter((_, i) => i !== index));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,12 +47,7 @@ export default function NewProduct() {
     const baseStock = variants.length > 0 ? 0 : parseInt(stock);
 
     const { data: productData, error: productError } = await supabase.from("products").insert({
-      store_id: storeId,
-      title: title,
-      description: description,
-      price: priceInKobo,
-      stock: baseStock,
-      published: true, 
+      store_id: storeId, title, description, price: priceInKobo, stock: baseStock, published: true, 
     }).select().single();
 
     if (productError || !productData) {
@@ -71,18 +58,10 @@ export default function NewProduct() {
 
     if (variants.length > 0) {
       const variantInserts = variants.map(v => ({
-        product_id: productData.id,
-        name: v.name,
-        price: v.price ? Math.round(parseFloat(v.price) * 100) : null,
-        stock: parseInt(v.stock) || 0
+        product_id: productData.id, name: v.name,
+        price: v.price ? Math.round(parseFloat(v.price) * 100) : null, stock: parseInt(v.stock) || 0
       }));
-
-      const { error: variantError } = await supabase.from("product_variants").insert(variantInserts);
-      if (variantError) {
-        setMessage(`Product saved, but variants failed: ${variantError.message}`);
-        setLoading(false);
-        return;
-      }
+      await supabase.from("product_variants").insert(variantInserts);
     }
 
     router.push("/dashboard/products");
@@ -90,11 +69,20 @@ export default function NewProduct() {
 
   return (
     <div className="max-w-3xl mx-auto w-full pb-24 md:pb-8">
-      <div className="flex items-center gap-4 mb-8">
+      <div className="flex items-center gap-4 mb-6">
         <button onClick={() => router.back()} className="p-2 bg-white dark:bg-[#16181C] rounded-full border border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
         </button>
         <h1 className="text-2xl font-bold">Add Product</h1>
+      </div>
+
+      {/* HCI Contextual Help Banner */}
+      <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl mb-6 flex items-start gap-3 border border-blue-100 dark:border-blue-900/30">
+        <svg className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        <div>
+          <p className="text-sm font-medium text-blue-800 dark:text-blue-300">Adding a large catalog?</p>
+          <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">Instead of typing each product manually, <Link href="/dashboard/import" className="font-bold underline">import your CSV file here</Link> to bring in your entire inventory at once.</p>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-white dark:bg-[#16181C] p-6 md:p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 space-y-6">
@@ -130,7 +118,6 @@ export default function NewProduct() {
               + Add Variant
             </button>
           </div>
-
           {variants.map((variant, index) => (
             <div key={index} className="flex flex-col md:flex-row gap-3 mb-3 items-end bg-gray-50 dark:bg-black/50 p-4 rounded-xl border border-gray-100 dark:border-gray-800">
               <div className="flex-1 w-full">

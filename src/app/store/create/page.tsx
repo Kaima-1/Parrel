@@ -30,39 +30,41 @@ export default function CreateStore() {
       name: name,
       handle: handle.toLowerCase().replace(/\s+/g, ''),
       description: description,
-      published: true, // <-- ADD THIS LINE
+      published: true, 
     });
 
     if (error) {
       setMessage(`Error: ${error.message} (Handle might be taken)`);
       setLoading(false);
     } else {
-      router.push("/");
+      // REDIRECT TO IMPORT PAGE WITH A SUCCESS FLAG
+      router.push("/dashboard/import?newStore=true");
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-md">
-        <h1 className="text-2xl font-bold mb-6 text-center">Open Your Store</h1>
+    <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-black p-4 transition-colors">
+      <div className="w-full max-w-md bg-white dark:bg-[#16181C] p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <h1 className="text-2xl font-black mb-2 text-center">Open Your Store</h1>
+        <p className="text-center text-gray-500 text-sm mb-6">Set up your shop in less than a minute.</p>
         
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Store Name</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Store Name</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+              className="mt-1 block w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none"
               placeholder="e.g. Kaima's Closet"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Store Handle</label>
-            <div className="mt-1 flex rounded-md shadow-sm">
-              <span className="inline-flex items-center rounded-l-md border border-r-0 border-gray-300 bg-gray-50 px-3 text-gray-500 sm:text-sm">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Store Handle</label>
+            <div className="mt-1 flex rounded-xl shadow-sm">
+              <span className="inline-flex items-center rounded-l-xl border border-r-0 border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 text-gray-500 sm:text-sm">
                 @
               </span>
               <input
@@ -70,20 +72,20 @@ export default function CreateStore() {
                 value={handle}
                 onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/\s+/g, ''))}
                 required
-                className="block w-full min-w-0 flex-1 rounded-none rounded-r-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+                className="block w-full min-w-0 flex-1 rounded-none rounded-r-xl border border-gray-300 dark:border-gray-700 bg-transparent px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none"
                 placeholder="kaimascloset"
               />
             </div>
           </div>
           
           <div>
-            <label className="block text-sm font-medium text-gray-700">Description</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               required
               rows={3}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+              className="mt-1 block w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none resize-none"
               placeholder="What do you sell?"
             />
           </div>
@@ -91,7 +93,7 @@ export default function CreateStore() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+            className="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-bold text-white bg-black dark:bg-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black disabled:opacity-50 transition-colors mt-6"
           >
             {loading ? "Creating..." : "Create Store"}
           </button>

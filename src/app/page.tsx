@@ -21,13 +21,16 @@ export default function Home() {
 
     if (postsData) {
       const postIds = postsData.map(p => p.id);
+      
       const { data: likesData } = await supabase.from("likes").select("*").in("post_id", postIds);
       const { data: commentsData } = await supabase.from("comments").select(`*, profiles ( display_name, username )`).in("post_id", postIds);
+      const { data: savesData } = await supabase.from("saves").select("*").in("post_id", postIds);
 
       const postsWithData = postsData.map(post => ({
         ...post,
         likes: likesData?.filter(l => l.post_id === post.id) || [],
-        comments: commentsData?.filter(c => c.post_id === post.id) || []
+        comments: commentsData?.filter(c => c.post_id === post.id) || [],
+        saves: savesData?.filter(s => s.post_id === post.id) || []
       }));
       setPosts(postsWithData);
     }
