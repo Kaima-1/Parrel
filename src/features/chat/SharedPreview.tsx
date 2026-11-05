@@ -1,0 +1,155 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import ProductImage from "@/components/ui/ProductImage";
+import Stars from "@/components/ui/Stars";
+import Avatar from "@/components/ui/Avatar";
+import { formatPrice } from "@/lib/format";
+import { isVideoUrl } from "@/lib/social";
+
+const IMAGE_URL = /\.(png|jpe?g|gif|webp|avif|heic)(\?.*)?$/i;
+const POST_PATH = /^\/post\/([0-9a-f-]{36})$/i;
+const PRODUCT_PATH = /^\/product\/([0-9a-f-]{36})$/i;
+const STORE_PATH = /^\/store\/([a-z0-9_.-]+)$/i;
+
+export type SharedKind = "image" | "video" | "post" | "product" | "store" | null;
+
+/** Tells what a message is: an uploaded photo or video, or a link to a post, product or store. */
+export function classifyMessage(content: string): { kind: SharedKind; id?: string; url?: string } {
+  const text = content.trim();
+  if (!/^https?:\/\//i.test(text) || /\s/.test(text)) return { kind: null };
+  if (isVideoUrl(text)) return { kind: "video", url: text };
+  if (IMAGE_URL.test(text) || text.includes("/storage/v1/object/public/")) return { kind: "image", url: text };
+  try {
+    const path = new URL(text).pathname;
+    const post = path.match(POST_PATH);
+    if (post) return { kind: "post", id: post[1], url: path };
+    const product = path.match(PRODUCT_PATH);
+    if (product) return { kind: "product", id: product[1], url: path };
+    const store = path.match(STORE_PATH);
+    if (store) return { kind: "store", id: store[1], url: path };
+  } catch {
+    /* not a valid URL */
+  }
+  return { kind: null };
+}
+
+export function previewText(content: string): string {
+  const { kind } = classifyMessage(content);
+  if (kind === "image") return "Sent a photo";
+  if (kind === "video") return "Sent a video";
+  if (kind === "post") return "Shared a post";
+  if (kind === "product") return "Shared a product";
+  if (kind === "store") return "Shared a store";
+  return content;
+}
+
+// Remember what we already looked up so scrolling a long chat stays cheap
+const cache = new Map<string, any>();
+
+function useLookup(kind: SharedKind, id?: string) {
+  const supabase = createClient();
+  const key = `${kind}:${id}`;
+  const [data, setData] = useState<any>(cache.get(key) ?? null);
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    if (!kind || !id || cache.has(key)) return;
+    let cancelled = false;
+    (async () => {
+      const query =
+        kind === "post" ? supabase.from("posts").select("id, content, image_urls, image_url, profiles ( username, avatar_url )").eq("id", id).maybeSingle()
+        : kind === "product" ? supabase.from("products").select("*").eq("id", id).maybeSingle()
+        : supabase.from("stores").select("*").eq("handle", id).maybeSingle();
+      const { data: row } = await query;
+      if (cancelled) return;
+      if (row) { cache.set(key, row); setData(row); } else setMissing(true);
+    })();
+    return () => { cancelled = true; };
+  }, [kind, id, key, supabase]);
+
+  return { data, missing };
+}
+
+interface Props {
+  content: string;
+  isMe?: boolean;
+  /** Fill the width of the parent (used in the shared history grid) */
+  fluid?: boolean;
+  onOpenMedia?: (url: string) => void;
+}
+
+/** Renders a thumbnail for shared media, posts, products and stores. Returns null for plain text. */
+export default function SharedPreview({ content, fluid = false, onOpenMedia }: Props) {
+  const info = classifyMessage(content);
+  const { data, missing } = useLookup(info.kind, info.id);
+
+  const radius = "rounded-[22px]";
+  const frame = `block ${radius} overflow-hidden border border-black/10 dark:border-white/10 bg-white dark:bg-[#1c1c1c] text-gray-900 dark:text-gray-100 shadow-sm`;
+  const width = fluid ? "w-full" : "w-[250px] max-w-full";
+  const muted = "text-gray-500 dark:text-gray-400";
+  const gone = (what: string) => <div className={`${frame} ${width} px-4 py-3 text-xs italic ${muted}`}>This {what} is no longer available.</div>;
+
+  if (info.kind === "image") {
+    return (
+      <button onClick={() => onOpenMedia?.(info.url!)} className={`block ${radius} overflow-hidden border border-black/10 dark:border-white/10 max-w-[260px] bg-gray-100 dark:bg-gray-800`}>
+        <img src={info.url} alt="Shared photo" loading="lazy" className="w-full h-auto max-h-[340px] object-cover block" />
+      </button>
+    );
+  }
+  if (info.kind === "video") {
+    return <video src={info.url} controls playsInline className={`block ${radius} max-w-[260px] max-h-[340px] bg-black border border-black/10 dark:border-white/10`} />;
+  }
+
+  if (info.kind === "post") {
+    if (missing) return gone("post");
+    const img = data?.image_urls?.[0] || data?.image_url;
+    const author = Array.isArray(data?.profiles) ? data.profiles[0] : data?.profiles;
+    return (
+      <Link href={info.url!} className={`${frame} ${width}`}>
+        <div className="flex items-center gap-2 px-3 py-2.5">
+          <Avatar url={author?.avatar_url} name={author?.username} size={24} />
+          <span className="text-sm font-bold truncate">{author?.username ? `@${author.username}` : "Post"}</span>
+        </div>
+        {img ? (
+          isVideoUrl(img) ? <video src={img} muted playsInline className="w-full aspect-square object-cover" /> : <img src={img} alt="" loading="lazy" className="w-full aspect-square object-cover" />
+        ) : (
+          <div className="mx-3 mb-1 p-3 rounded-xl bg-gray-50 dark:bg-[#16181C]"><p className="text-sm line-clamp-5 break-words">{data?.content || "Loading..."}</p></div>
+        )}
+        <div className="px-3 py-2.5">
+          {img && data?.content && <p className="text-xs line-clamp-2 break-words mb-1">{data.content}</p>}
+          <p className="text-xs font-semibold text-blue-500">View post</p>
+        </div>
+      </Link>
+    );
+  }
+
+  if (info.kind === "product") {
+    if (missing) return gone("product");
+    return (
+      <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
+        <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800"><ProductImage product={data} /></div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold truncate">{data?.title || "Product"}</p>
+          {data?.rating_count > 0 && <div className="flex items-center gap-1 mt-0.5"><Stars value={Number(data.rating_avg)} size={11} /><span className={`text-[11px] ${muted}`}>({data.rating_count})</span></div>}
+          <p className="text-sm font-black mt-0.5">{data ? formatPrice(data.price) : ""}</p>
+          <p className="text-[11px] font-semibold text-blue-500">View product</p>
+        </div>
+      </Link>
+    );
+  }
+
+  if (info.kind === "store") {
+    if (missing) return gone("store");
+    return (
+      <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
+        <div className="w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 flex items-center justify-center font-bold text-gray-400">{data?.logo_url ? <img src={data.logo_url} alt="" className="w-full h-full object-cover" /> : data?.name?.charAt(0)}</div>
+        <div className="min-w-0 flex-1"><p className="text-sm font-bold truncate">{data?.name || "Store"}</p><p className={`text-xs ${muted}`}>@{info.id}</p><p className="text-[11px] font-semibold text-blue-500">Visit store</p></div>
+      </Link>
+    );
+  }
+
+  return null;
+}

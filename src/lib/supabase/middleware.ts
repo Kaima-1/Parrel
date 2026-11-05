@@ -29,14 +29,26 @@ export async function updateSession(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  // Allow unauthenticated users to access the login and signup pages
-  const isAuthPage = request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/signup');
+  const path = request.nextUrl.pathname
 
-  // If no user and trying to access a protected page, redirect to login
-  if (!user && !isAuthPage) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/login'
-    return NextResponse.redirect(url)
+  // Pages anyone can open without an account
+  const PUBLIC_PREFIXES = ['/login', '/signup', '/auth', '/explore', '/product', '/cart', '/post', '/store']
+  const isPublic = PUBLIC_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix + '/')) && !path.startsWith('/store/create')
+
+  if (!user) {
+    // Guests land on Explore instead of the personal home feed
+    if (path === '/') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/explore'
+      return NextResponse.redirect(url)
+    }
+    // Anything personal (profile, chat, checkout, dashboard...) asks them to log in, then brings them back
+    if (!isPublic) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      url.search = `?next=${encodeURIComponent(path + request.nextUrl.search)}`
+      return NextResponse.redirect(url)
+    }
   }
 
   return supabaseResponse

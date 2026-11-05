@@ -26,3 +26,57 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* Hide scrollbars (used by chat, popups and story bars) */
+.no-scrollbar, .scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar, .scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Popup animations */
+@keyframes sheet-up { from { transform: translateY(100%); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+@keyframes slide-in-right { from { transform: translateX(32px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes pop-in { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes story-fill { from { width: 0%; } to { width: 100%; } }
+
+.anim-sheet { animation: sheet-up 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-side { animation: slide-in-right 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-pop { animation: pop-in 0.16s ease-out; transform-origin: top right; }
+.anim-fade { animation: fade-in 0.2s ease-out; }
+.story-progress { animation: story-fill 5s linear forwards; }
+
+@media (min-width: 768px) {
+  .anim-sheet { animation-name: slide-in-right; }
+}
+
+
+/* Make room for post side popups (likes, comments, reposts, share) on desktop */
+@media (min-width: 768px) {
+  main { transition: padding-right 0.25s ease; }
+  body[data-panel="open"] main { padding-right: 420px; }
+}
+
+
+/* Touch polish: no grey tap flash, no double tap zoom delay on controls */
+html { -webkit-tap-highlight-color: transparent; }
+button, a, label, select { touch-action: manipulation; }
+
+/* iOS Safari zooms the page when a focused field is smaller than 16px */
+@media (max-width: 767px) {
+  input, textarea, select { font-size: 16px !important; }
+}
+
+/* Keep long words and links from stretching layouts */
+p, h1, h2, h3, h4, span { overflow-wrap: anywhere; }
+
+
+/* Instagram style post sizing: the media is never taller than the screen minus the post header,
+   action bar and app bars, so a whole post (top and bottom borders) fits without scrolling. */
+.post-media { max-height: calc(100dvh - 250px); }
+@media (min-width: 768px) {
+  .post-media { max-height: calc(100dvh - 190px); }
+}

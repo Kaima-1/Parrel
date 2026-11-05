@@ -5,137 +5,308 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useTheme } from "@/components/providers/ThemeProvider";
+import { useStories } from "@/components/providers/StoriesProvider";
+import NotificationsPanel from "@/features/notifications/NotificationsPanel";
+import { uploadMedia } from "@/lib/social";
+import { loginUrl } from "@/lib/auth";
+import CreatePostModal, { CreateMode } from "@/features/feed/components/CreatePostModal";
+
+const ICONS = {
+  home: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
+  search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z",
+  plus: "M12 4v16m8-8H4",
+  chat: "M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z",
+  cart: "M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z",
+  bell: "M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9",
+  user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
+  settings: "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z",
+  moon: "M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z",
+  logout: "M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1",
+  menu: "M4 6h16M4 12h16M4 18h16",
+};
+type IconName = keyof typeof ICONS;
+
+function Icon({ name, className = "w-6 h-6", filled = false }: { name: IconName; className?: string; filled?: boolean }) {
+  return (
+    <svg className={`${className} ${filled ? "fill-current" : "fill-none"}`} stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={ICONS[name]} />
+    </svg>
+  );
+}
+
+const NAV = {
+  home: { href: "/", label: "Home", icon: "home" as const },
+  explore: { href: "/explore", label: "Explore", icon: "search" as const },
+  messages: { href: "/chat", label: "Messages", icon: "chat" as const },
+  cart: { href: "/cart", label: "Cart", icon: "cart" as const },
+  profile: { href: "/profile", label: "Profile", icon: "user" as const },
+};
 
 export default function Navbar() {
+  const supabase = createClient();
+  const router = useRouter();
+  const pathname = usePathname();
+  const { theme, setTheme } = useTheme();
+  const { refresh: refreshStories, openStory } = useStories();
+
   const [mounted, setMounted] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [showMore, setShowMore] = useState(false);
-  const [email, setEmail] = useState<string | null>(null);
-  const pathname = usePathname();
-  const router = useRouter();
-  const supabase = createClient();
-  const { theme, setTheme } = useTheme();
-  const menuRef = useRef<HTMLDivElement>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [showNotifs, setShowNotifs] = useState(false);
+  const [createMode, setCreateMode] = useState<CreateMode | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [hasStore, setHasStore] = useState<boolean | null>(null);
+  const [uploadingStory, setUploadingStory] = useState(false);
+  const [meId, setMeId] = useState<string | null>(null);
+  const [guest, setGuest] = useState(false);
+  const storyInput = useRef<HTMLInputElement>(null);
 
+  useEffect(() => setMounted(true), []);
+
+  // Unread badge: refresh on navigation
   useEffect(() => {
-    setMounted(true);
-    const getEmail = async () => {
+    let cancelled = false;
+    (async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (user) setEmail(user.email ?? null);
-    };
-    getEmail();
-  }, [supabase]);
+      if (!user) { if (!cancelled) setGuest(true); return; }
+      setGuest(false);
+      setMeId(user.id);
+      const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false);
+      if (!cancelled) setUnreadCount(count || 0);
+    })();
+    setShowMore(false);
+    setShowCreate(false);
+    setShowNotifs(false);
+    return () => { cancelled = true; };
+  }, [pathname, supabase]);
 
+  // Click outside collapses every popup
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setShowMore(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    const handler = (e: MouseEvent | TouchEvent) => {
+      const t = e.target as Element;
+      if (!t.closest?.("[data-more-menu]")) setShowMore(false);
+      if (!t.closest?.("[data-create-menu]")) setShowCreate(false);
+      if (!t.closest?.("[data-notif-panel]") && !t.closest?.("[data-notif-trigger]")) setShowNotifs(false);
+    };
+    document.addEventListener("mousedown", handler);
+    document.addEventListener("touchstart", handler);
+    return () => { document.removeEventListener("mousedown", handler); document.removeEventListener("touchstart", handler); };
   }, []);
+
+  const toggleNotifs = () => { if (guest) return router.push(loginUrl()); setShowNotifs((v) => !v); setShowCreate(false); setShowMore(false); };
+  const toggleCreate = async () => {
+    if (guest) return router.push(loginUrl());
+    setShowCreate((v) => !v);
+    setShowNotifs(false);
+    if (hasStore === null && meId) {
+      const { data } = await supabase.from("stores").select("id").eq("owner_id", meId).maybeSingle();
+      setHasStore(!!data);
+    }
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.push("/login");
   };
 
-  const toggleTheme = () => {
-    setTheme(theme === "dark" ? "light" : "dark");
+  const addStory = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !meId) return;
+    setUploadingStory(true);
+    try {
+      const url = await uploadMedia(supabase, meId, file, "story");
+      const { error } = await supabase.from("stories").insert({ user_id: meId, media_url: url });
+      if (error) throw error;
+      await refreshStories();
+      setShowCreate(false);
+      openStory(meId);
+    } catch (err) {
+      console.error(err);
+      window.alert("Could not post your story. Please try again.");
+    } finally {
+      setUploadingStory(false);
+    }
   };
 
-  // New Order: Home, Explore, Cart, Chat, Profile
-  const links = [
-    { href: "/", label: "Home", icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /> },
-    { href: "/search", label: "Explore", icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /> },
-    { href: "/cart", label: "Cart", icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /> },
-    { href: "/chat", label: "Messages", icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /> },
-    { href: "/profile", label: "Profile", icon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /> },
+  const Badge = ({ className = "" }: { className?: string }) =>
+    unreadCount > 0 && !showNotifs ? (
+      <span className={`absolute min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border border-white dark:border-black ${className}`}>
+        {unreadCount > 9 ? "9+" : unreadCount}
+      </span>
+    ) : null;
+
+  const createItems = [
+    { label: "Post", hint: "Photos and captions", onClick: () => { setShowCreate(false); setCreateMode("post"); }, icon: "M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" },
+    { label: "Thread", hint: "Text only, like a tweet", onClick: () => { setShowCreate(false); setCreateMode("thread"); }, icon: "M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" },
+    { label: uploadingStory ? "Uploading..." : "Story", hint: "Disappears in 24 hours", onClick: () => storyInput.current?.click(), icon: "M12 6v6m0 0v6m0-6h6m-6 0H6" },
+    { label: "Product", hint: hasStore === false ? "Create your store first" : "List something to sell", onClick: () => router.push(hasStore === false ? "/store/create" : "/dashboard/products/new"), icon: "M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" },
   ];
 
-  if (!mounted) return (
-    <>
-      <div className="md:hidden h-[53px] bg-white dark:bg-black border-b border-gray-200 dark:border-gray-800"></div>
-      <aside className="hidden md:block w-20 bg-white dark:bg-black border-r border-gray-200 dark:border-gray-800 h-screen"></aside>
-    </>
+  const CreateMenu = ({ className }: { className: string }) => (
+    <div className={`absolute w-64 bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-800 rounded-2xl shadow-xl py-2 z-[80] anim-pop ${className}`}>
+      {createItems.map((item) => (
+        <button key={item.label} onClick={item.onClick} disabled={uploadingStory} className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-gray-100 dark:hover:bg-[#3a3a3a] transition-colors disabled:opacity-60">
+          <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} /></svg>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">{item.label}</span>
+            <span className="block text-xs text-gray-500 truncate">{item.hint}</span>
+          </span>
+        </button>
+      ))}
+    </div>
   );
+
+  if (!mounted) {
+    return (
+      <>
+        <div className="md:hidden h-[53px] shrink-0" />
+        <div className="hidden md:block w-20 shrink-0" />
+      </>
+    );
+  }
+
+  const expanded = isHovered && !showNotifs;
+  const linkClass = (active: boolean) =>
+    `flex items-center gap-4 p-3 rounded-xl transition-colors whitespace-nowrap overflow-hidden w-full ${active ? "bg-gray-100 dark:bg-gray-900 font-bold text-gray-900 dark:text-white" : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900 font-medium"}`;
 
   return (
     <>
-      {/* Mobile Top Header - Settings Icon Removed */}
-      <div className="md:hidden flex items-center justify-between bg-white/80 dark:bg-black/80 backdrop-blur-md px-4 py-3 border-b border-gray-200 dark:border-gray-800 sticky top-0 z-50 w-full transition-colors">
+      <input ref={storyInput} type="file" accept="image/*,video/*" className="hidden" onChange={addStory} />
+
+      {/* Mobile top bar (fixed, with a spacer so content never hides under it) */}
+      <div className="md:hidden h-[53px] shrink-0" />
+      <div className="md:hidden fixed top-0 inset-x-0 h-[53px] flex items-center justify-between bg-white/85 dark:bg-black/85 backdrop-blur-md px-4 border-b border-gray-200 dark:border-gray-800 z-50 transition-colors">
         <h1 className="text-xl font-black tracking-tighter text-gray-900 dark:text-white">StyleSphere</h1>
+        <div className="flex items-center gap-3 text-gray-700 dark:text-gray-200">
+          <Link href="/cart" aria-label="Cart" className="relative p-1"><Icon name="cart" /></Link>
+          {guest ? (
+            <Link href={loginUrl()} className="ml-1 px-3 py-1.5 rounded-full bg-black dark:bg-white text-white dark:text-black text-xs font-bold">Log in</Link>
+          ) : (
+            <button data-notif-trigger onClick={toggleNotifs} aria-label="Notifications" className="relative p-1">
+              <Icon name="bell" filled={showNotifs} />
+              <Badge className="-top-0.5 -right-0.5" />
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Mobile Bottom Navigation - Reordered */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-black/90 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 z-50 flex justify-around items-center pb-safe">
-        {links.map((link) => (
-          <Link key={link.href} href={link.href} className={`flex flex-col items-center justify-center p-2.5 w-full ${pathname === link.href ? "text-black dark:text-white" : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"}`}>
-            <svg className={`w-6 h-6 ${pathname === link.href ? 'fill-current' : 'fill-none'}`} stroke="currentColor" viewBox="0 0 24 24">{link.icon}</svg>
+      {/* Mobile bottom bar */}
+      <div className="md:hidden fixed bottom-0 inset-x-0 bg-white/90 dark:bg-black/90 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 z-50 flex justify-around items-center pb-[env(safe-area-inset-bottom)]">
+        {[NAV.home, NAV.explore].map((l) => (
+          <Link key={l.href} href={l.href} aria-label={l.label} className={`flex items-center justify-center p-3 w-full ${pathname === l.href ? "text-black dark:text-white" : "text-gray-400"}`}>
+            <Icon name={l.icon} filled={pathname === l.href} />
+          </Link>
+        ))}
+        <div data-create-menu className="relative w-full flex justify-center">
+          <button onClick={toggleCreate} aria-label="Create" className={`p-3 ${showCreate ? "text-black dark:text-white" : "text-gray-400"}`}><Icon name="plus" /></button>
+          {showCreate && <CreateMenu className="bottom-full mb-2 left-1/2 -translate-x-1/2" />}
+        </div>
+        {[NAV.messages, NAV.profile].map((l) => (
+          <Link key={l.href} href={l.href} aria-label={l.label} className={`flex items-center justify-center p-3 w-full ${pathname === l.href ? "text-black dark:text-white" : "text-gray-400"}`}>
+            <Icon name={l.icon} filled={pathname === l.href} />
           </Link>
         ))}
       </div>
 
-      {/* Desktop Sidebar */}
-      <aside 
+      {/* Desktop sidebar: fixed so it stays put while the feed scrolls */}
+      <div className="hidden md:block w-20 shrink-0" />
+      <aside
         onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => { setIsHovered(false); setShowMore(false); }}
-        className={`hidden md:flex flex-col border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-black p-4 h-screen sticky top-0 transition-all duration-300 z-50 shadow-sm ${isHovered ? 'w-64' : 'w-20'}`}
+        onMouseLeave={() => setIsHovered(false)}
+        className={`hidden md:flex flex-col fixed left-0 top-0 h-screen border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-black p-4 transition-all duration-300 z-[70] ${expanded ? "w-64 shadow-xl" : "w-20"}`}
       >
         <div className="flex items-center mb-8 h-10 overflow-hidden whitespace-nowrap">
-          {isHovered ? (
-            <h1 className="text-2xl font-black tracking-tighter truncate text-gray-900 dark:text-white">StyleSphere</h1>
-          ) : (
-            <div className="w-10 h-10 rounded-xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center font-bold text-xl mx-auto">S</div>
-          )}
+          {expanded ? <h1 className="text-2xl font-black tracking-tighter truncate text-gray-900 dark:text-white">StyleSphere</h1> : <div className="w-10 h-10 rounded-xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center font-bold text-xl mx-auto">S</div>}
         </div>
-        
+
         <nav className="flex flex-col gap-2 flex-1">
-          {links.map((link) => (
-            <Link key={link.href} href={link.href} className={`flex items-center gap-4 p-3 rounded-xl transition-colors whitespace-nowrap overflow-hidden ${pathname === link.href ? "bg-gray-100 dark:bg-gray-900 font-bold text-gray-900 dark:text-white" : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900 font-medium"}`}>
-              <svg className={`w-6 h-6 shrink-0 ${pathname === link.href ? 'fill-current' : 'fill-none'}`} stroke="currentColor" viewBox="0 0 24 24">{link.icon}</svg>
-              {isHovered && <span className="truncate">{link.label}</span>}
+          {[NAV.home, NAV.explore].map((l) => (
+            <Link key={l.href} href={l.href} className={linkClass(pathname === l.href)}>
+              <Icon name={l.icon} className="w-6 h-6 shrink-0" filled={pathname === l.href} />
+              {expanded && <span className="truncate">{l.label}</span>}
             </Link>
           ))}
-        </nav>
 
-        <div className="mt-auto pt-4 border-t border-gray-100 dark:border-gray-800 relative" ref={menuRef}>
-          <button 
-            onClick={() => setShowMore(!showMore)} 
-            className={`w-full flex items-center gap-4 p-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900 whitespace-nowrap overflow-hidden transition-colors ${isHovered ? '' : 'justify-center'}`}
-          >
-            <svg className="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
-            {isHovered && <span className="font-medium">More</span>}
+          <div data-create-menu className="relative">
+            <button onClick={toggleCreate} className={linkClass(showCreate)}>
+              <Icon name="plus" className="w-6 h-6 shrink-0" />
+              {expanded && <span className="truncate">Post</span>}
+            </button>
+            {showCreate && <CreateMenu className="left-full ml-3 top-0" />}
+          </div>
+
+          {[NAV.messages, NAV.cart].map((l) => (
+            <Link key={l.href} href={l.href} className={linkClass(pathname === l.href)}>
+              <Icon name={l.icon} className="w-6 h-6 shrink-0" filled={pathname === l.href} />
+              {expanded && <span className="truncate">{l.label}</span>}
+            </Link>
+          ))}
+
+          <button data-notif-trigger onClick={toggleNotifs} className={linkClass(showNotifs)}>
+            <div className="relative shrink-0">
+              <Icon name="bell" className="w-6 h-6" filled={showNotifs} />
+              <Badge className="-top-1.5 -right-1.5" />
+            </div>
+            {expanded && <span className="truncate">Notifications</span>}
           </button>
 
+          <Link href={NAV.profile.href} className={linkClass(pathname === NAV.profile.href)}>
+            <Icon name="user" className="w-6 h-6 shrink-0" filled={pathname === NAV.profile.href} />
+            {expanded && <span className="truncate">Profile</span>}
+          </Link>
+        </nav>
+
+        {guest && (
+          <div className="mb-3">
+            {expanded ? (
+              <div className="space-y-2">
+                <Link href={loginUrl()} className="block text-center py-2.5 rounded-xl bg-black dark:bg-white text-white dark:text-black text-sm font-bold">Log in</Link>
+                <Link href="/signup" className="block text-center py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 text-sm font-bold">Sign up</Link>
+              </div>
+            ) : (
+              <Link href={loginUrl()} aria-label="Log in" className="mx-auto w-11 h-11 rounded-xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center"><Icon name="user" className="w-5 h-5" /></Link>
+            )}
+          </div>
+        )}
+
+        <div data-more-menu className="mt-auto pt-4 border-t border-gray-100 dark:border-gray-800 relative">
+          <button onClick={() => setShowMore((v) => !v)} className={`w-full flex items-center gap-4 p-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900 whitespace-nowrap overflow-hidden transition-colors ${expanded ? "" : "justify-center"}`}>
+            <Icon name="menu" className="w-6 h-6 shrink-0" />
+            {expanded && <span className="font-medium">More</span>}
+          </button>
           {showMore && (
-            <div className="absolute bottom-full left-0 mb-2 w-64 bg-white dark:bg-[#262626] rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.2)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.6)] overflow-hidden py-2 z-50 border border-gray-100 dark:border-gray-800">
+            <div className="absolute bottom-full left-0 mb-2 w-64 bg-white dark:bg-[#262626] rounded-2xl shadow-xl overflow-hidden py-2 z-50 border border-gray-100 dark:border-gray-800 anim-pop">
               <Link href="/settings" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <Icon name="settings" className="w-5 h-5" />
                 <span className="font-medium">Settings</span>
               </Link>
-              
               <div className="w-full flex items-center justify-between px-4 py-3 text-gray-900 dark:text-white">
-                <div className="flex items-center gap-4">
-                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
-                   <span className="font-medium">Dark mode</span>
-                </div>
-                <button onClick={toggleTheme} className={`w-9 h-5 rounded-full flex items-center px-0.5 transition-colors ${theme === 'dark' ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
-                  <div className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform ${theme === 'dark' ? 'translate-x-4' : 'translate-x-0'}`}></div>
+                <div className="flex items-center gap-4"><Icon name="moon" className="w-5 h-5" /><span className="font-medium">Dark mode</span></div>
+                <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Toggle dark mode" className={`w-9 h-5 rounded-full flex items-center px-0.5 transition-colors ${theme === "dark" ? "bg-blue-500" : "bg-gray-300 dark:bg-gray-600"}`}>
+                  <div className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform ${theme === "dark" ? "translate-x-4" : "translate-x-0"}`} />
                 </button>
               </div>
-
-              <div className="h-px bg-gray-200 dark:bg-[#3a3a3a] my-1"></div>
-              
-              <button onClick={handleLogout} className="w-full flex items-center gap-4 px-4 py-3 text-red-600 dark:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-left">
-                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-                 <span className="font-medium">Log out</span>
-              </button>
+              <div className="h-px bg-gray-200 dark:bg-[#3a3a3a] my-1" />
+              {!guest && <button onClick={handleLogout} className="w-full flex items-center gap-4 px-4 py-3 text-red-600 dark:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-left">
+                <Icon name="logout" className="w-5 h-5" />
+                <span className="font-medium">Log out</span>
+              </button>}
             </div>
           )}
         </div>
       </aside>
+
+      {createMode && (
+        <CreatePostModal
+          mode={createMode}
+          onClose={() => setCreateMode(null)}
+          onCreated={() => { setCreateMode(null); window.dispatchEvent(new Event("stylesphere:post-created")); if (pathname !== "/") router.push("/"); }}
+        />
+      )}
+
+      {showNotifs && <NotificationsPanel onClose={() => setShowNotifs(false)} onOpened={() => setUnreadCount(0)} />}
     </>
   );
 }

@@ -1,105 +1,115 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import Avatar from "@/components/ui/Avatar";
+import { formatPrice } from "@/lib/format";
+
+type Sort = "spent" | "orders" | "recent";
 
 export default function DashboardCustomers() {
-  const [customers, setCustomers] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const router = useRouter();
   const supabase = createClient();
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<Sort>("spent");
 
   useEffect(() => {
-    const fetchCustomers = async () => {
+    (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return router.push("/login");
-
-      const { data: store } = await supabase.from("stores").select("id").eq("owner_id", user.id).single();
-      if (!store) return;
+      const { data: store } = await supabase.from("stores").select("id").eq("owner_id", user.id).maybeSingle();
+      if (!store) return router.push("/store/create");
 
       const { data } = await supabase
         .from("orders")
-        .select(`
-          buyer_id, total,
-          profiles:buyer_id ( display_name, phone, username ),
-          order_items!inner ( products!inner ( store_id ) )
-        `)
+        .select(`buyer_id, total, created_at, profiles:buyer_id ( display_name, phone, username, avatar_url ), order_items!inner ( products!inner ( store_id ) )`)
         .eq("order_items.products.store_id", store.id)
         .eq("status", "paid");
 
-      if (data) {
-        const customerMap = new Map();
-        data.forEach(order => {
-          const buyer = order.profiles;
-          if (!buyer) return;
-          
-          if (customerMap.has(order.buyer_id)) {
-            const existing = customerMap.get(order.buyer_id);
-            existing.totalSpent += order.total;
-            existing.orderCount += 1;
-          } else {
-            customerMap.set(order.buyer_id, {
-              id: order.buyer_id,
-              name: buyer.display_name || buyer.username || "Unknown",
-              username: buyer.username,
-              phone: buyer.phone || "No phone",
-              totalSpent: order.total,
-              orderCount: 1
-            });
-          }
-        });
-        setCustomers(Array.from(customerMap.values()).sort((a, b) => b.totalSpent - a.totalSpent));
-      }
+      const map = new Map<string, any>();
+      (data || []).forEach((order: any) => {
+        const buyer: any = Array.isArray(order.profiles) ? order.profiles[0] : order.profiles;
+        if (!buyer) return;
+        const existing = map.get(order.buyer_id);
+        if (existing) {
+          existing.totalSpent += order.total;
+          existing.orderCount += 1;
+          if (order.created_at > existing.lastOrder) existing.lastOrder = order.created_at;
+        } else {
+          map.set(order.buyer_id, {
+            id: order.buyer_id,
+            name: buyer.display_name || buyer.username || "Unknown",
+            username: buyer.username,
+            avatar: buyer.avatar_url,
+            phone: buyer.phone || "No phone",
+            totalSpent: order.total,
+            orderCount: 1,
+            lastOrder: order.created_at,
+          });
+        }
+      });
+      setCustomers(Array.from(map.values()));
       setLoading(false);
-    };
-    fetchCustomers();
+    })();
   }, [router, supabase]);
 
-  if (loading) return <div className="p-8 text-center text-gray-500 dark:text-gray-400">Loading customers...</div>;
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = customers.filter((c) => !q || c.name.toLowerCase().includes(q) || c.username?.toLowerCase().includes(q));
+    return [...list].sort((a, b) => sort === "orders" ? b.orderCount - a.orderCount : sort === "recent" ? b.lastOrder.localeCompare(a.lastOrder) : b.totalSpent - a.totalSpent);
+  }, [customers, search, sort]);
+
+  const totalRevenue = customers.reduce((n, c) => n + c.totalSpent, 0);
+  const repeat = customers.filter((c) => c.orderCount > 1).length;
+
+  if (loading) return <div className="p-8 text-center text-gray-500">Loading customers...</div>;
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-xl font-bold">Customers</h2>
-        <span className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 px-3 py-1 rounded-full text-sm font-bold">
-          {customers.length} Total
-        </span>
+    <div className="space-y-5">
+      <div><h2 className="text-xl font-bold">Customers</h2><p className="text-sm text-gray-500">People who bought from your store.</p></div>
+
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { label: "Customers", value: customers.length },
+          { label: "Repeat buyers", value: repeat },
+          { label: "Total spent", value: formatPrice(totalRevenue) },
+        ].map((k) => (
+          <div key={k.label} className="bg-white dark:bg-[#16181C] p-3 md:p-4 rounded-2xl border border-gray-200 dark:border-gray-800">
+            <p className="text-[11px] md:text-xs text-gray-500 uppercase tracking-wider">{k.label}</p>
+            <p className="text-lg md:text-2xl font-black mt-1 truncate">{k.value}</p>
+          </div>
+        ))}
       </div>
 
-      <div className="bg-white dark:bg-[#16181C] rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
-        {customers.length === 0 ? (
-          <div className="p-12 text-center text-gray-500 dark:text-gray-400">No customers yet.</div>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customers" className="flex-1 bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-2.5 text-sm outline-none sm:w-48">
+          <option value="spent">Top spenders</option>
+          <option value="orders">Most orders</option>
+          <option value="recent">Most recent</option>
+        </select>
+      </div>
+
+      <div className="bg-white dark:bg-[#16181C] rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+        {visible.length === 0 ? (
+          <div className="p-12 text-center text-gray-500">{customers.length === 0 ? "No customers yet." : "No customers match."}</div>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-gray-800">
-            {customers.map((customer) => (
-              <div key={customer.id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center font-bold text-gray-500 dark:text-gray-300 uppercase shrink-0">
-                    {customer.name.charAt(0)}
-                  </div>
-                  <div>
-                    <p className="font-bold text-gray-900 dark:text-white">{customer.name}</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">@{customer.username}</p>
-                  </div>
+            {visible.map((c) => (
+              <div key={c.id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Avatar url={c.avatar} name={c.name} size={44} userId={c.id} username={c.username} />
+                  <div className="min-w-0"><p className="font-bold truncate">{c.name}</p><p className="text-sm text-gray-500 truncate">@{c.username} · {c.phone}</p></div>
                 </div>
-
-                <div className="flex flex-wrap gap-4 md:gap-8 text-sm bg-gray-50 dark:bg-black/30 p-3 rounded-lg md:bg-transparent md:p-0 md:text-right">
-                  <div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Phone</p>
-                    <p className="font-medium text-gray-900 dark:text-white">{customer.phone}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Orders</p>
-                    <p className="font-medium text-gray-900 dark:text-white">{customer.orderCount}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Spent</p>
-                    <p className="font-bold text-green-600 dark:text-green-400">₦{(customer.totalSpent / 100).toLocaleString()}</p>
-                  </div>
+                <div className="flex items-center gap-5 text-sm">
+                  <div><p className="text-xs text-gray-500 uppercase tracking-wider">Orders</p><p className="font-semibold">{c.orderCount}</p></div>
+                  <div><p className="text-xs text-gray-500 uppercase tracking-wider">Spent</p><p className="font-bold text-green-600 dark:text-green-400">{formatPrice(c.totalSpent)}</p></div>
+                  <Link href={`/chat?sellerId=${c.id}`} className="ml-auto md:ml-2 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">Message</Link>
                 </div>
-
               </div>
             ))}
           </div>

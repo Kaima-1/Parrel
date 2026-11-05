@@ -2,8 +2,12 @@
 
 import { useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { notify, uploadMedia } from "@/lib/social";
 
-export default function CreatePost({ onPostCreated }: { onPostCreated?: () => void }) {
+export type CreateMode = "post" | "thread";
+
+export default function CreatePost({ onPostCreated, mode = "post" }: { onPostCreated?: () => void; mode?: CreateMode }) {
+  const isThread = mode === "thread";
   const [content, setContent] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -38,41 +42,39 @@ export default function CreatePost({ onPostCreated }: { onPostCreated?: () => vo
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    // 1. Upload Images to Supabase Storage
     const uploadedUrls: string[] = [];
-    
     for (const file of files) {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}-${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-      
-      const { error: uploadError } = await supabase.storage
-        .from("post_media")
-        .upload(fileName, file);
-
-      if (!uploadError) {
-        const { data: { publicUrl } } = supabase.storage.from("post_media").getPublicUrl(fileName);
-        uploadedUrls.push(publicUrl);
-      } else {
-        console.error("Upload error:", uploadError);
+      try {
+        uploadedUrls.push(await uploadMedia(supabase, user.id, file, "post"));
+      } catch (err) {
+        console.error("Upload error:", err);
       }
     }
 
     setUploadStatus("Creating post...");
+    const { data: created, error } = await supabase
+      .from("posts")
+      .insert({ user_id: user.id, content: content.trim(), image_urls: uploadedUrls })
+      .select("id")
+      .single();
 
-    // 2. Insert Post into Database
-    const { error } = await supabase.from("posts").insert({
-      user_id: user.id,
-      content: content.trim(),
-      image_urls: uploadedUrls
-    });
-
-    if (!error) {
+    if (!error && created) {
+      // @username mentions become tags (shown on the Tagged tab) and notify the person
+      const names = Array.from(new Set((content.match(/@([a-z0-9_.]+)/gi) || []).map((m) => m.slice(1).toLowerCase())));
+      if (names.length > 0) {
+        const { data: tagged } = await supabase.from("profiles").select("id, username").in("username", names);
+        for (const person of tagged || []) {
+          if (person.id === user.id) continue;
+          const { error: tagError } = await supabase.from("post_tags").insert({ post_id: created.id, tagged_user_id: person.id, tagger_id: user.id });
+          if (!tagError) await notify(supabase, person.id, user.id, "mention", created.id);
+        }
+      }
       setContent("");
       setFiles([]);
       setPreviews([]);
       if (onPostCreated) onPostCreated();
     }
-    
+
     setLoading(false);
     setUploadStatus("");
   };
@@ -83,7 +85,7 @@ export default function CreatePost({ onPostCreated }: { onPostCreated?: () => vo
         <textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder="What's on your mind?"
+          placeholder={isThread ? "Start a thread... tag friends with @username" : "What's on your mind? Tag friends with @username"}
           className="w-full p-3 border border-gray-200 dark:border-gray-700 bg-transparent text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none text-sm md:text-base placeholder-gray-400 dark:placeholder-gray-500"
           rows={3}
           disabled={loading}
@@ -108,8 +110,8 @@ export default function CreatePost({ onPostCreated }: { onPostCreated?: () => vo
         )}
 
         <div className="flex justify-between items-center mt-3">
-          {/* Image Upload Button */}
-          <div>
+          {/* Image Upload Button (not for threads) */}
+          <div className={isThread ? "invisible" : ""}>
             <input 
               type="file" 
               accept="image/*" 

@@ -67,6 +67,16 @@ export default function SettingsPage() {
                 </div>
                 <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
               </Link>
+              <Link href="/settings/delivery" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
+                <div className="flex items-center gap-4">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 10h18M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z" /></svg>
+                  <div>
+                    <p className="font-semibold">Delivery and payment</p>
+                    <p className="text-xs text-gray-500">Phone, addresses and cards for checkout</p>
+                  </div>
+                </div>
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+              </Link>
               {/* MOVED BILLING HERE */}
               <Link href="/pricing" className="flex items-center justify-between p-4 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
                 <div className="flex items-center gap-4">

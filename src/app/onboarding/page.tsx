@@ -9,6 +9,7 @@ export default function Onboarding() {
   const [displayName, setDisplayName] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const router = useRouter();
 
   const supabase = createClient();
@@ -27,6 +28,7 @@ export default function Onboarding() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaving(true);
     setMessage("");
 
     const { data: { user } } = await supabase.auth.getUser();
@@ -34,61 +36,71 @@ export default function Onboarding() {
 
     const { error } = await supabase
       .from("profiles")
-      .update({
-        username: username,
-        display_name: displayName,
-      })
+      .update({ username: username, display_name: displayName })
       .eq("id", user.id);
 
     if (error) {
       setMessage(`Error: ${error.message} (Username might be taken)`);
+      setSaving(false);
     } else {
-      router.push("/");
+      const raw = new URLSearchParams(window.location.search).get("next") || "/";
+      router.push(raw.startsWith("/") && !raw.startsWith("//") ? raw : "/");
     }
   };
 
-  if (loading) return <div className="p-8 text-center">Loading...</div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center bg-white dark:bg-black text-gray-500">Loading...</div>;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-md">
-        <h1 className="text-2xl font-bold mb-6 text-center">Complete Your Profile</h1>
-        
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="flex min-h-screen bg-white dark:bg-black transition-colors items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-black tracking-tighter mb-2">Complete your profile</h1>
+          <p className="text-gray-500 text-sm">This is how you'll appear on StyleSphere.</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="bg-white dark:bg-[#16181C] p-6 md:p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 space-y-5">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Username</label>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
-              required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
-              placeholder="e.g. kaima_styles"
-            />
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Username</label>
+            <div className="flex rounded-xl shadow-sm">
+              <span className="inline-flex items-center rounded-l-xl border border-r-0 border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-black px-3 text-gray-500 text-sm">
+                @
+              </span>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
+                required
+                className="block w-full min-w-0 flex-1 rounded-none rounded-r-xl border border-gray-200 dark:border-gray-700 bg-transparent px-4 py-3 text-sm focus:ring-2 focus:ring-black dark:focus:ring-white outline-none"
+                placeholder="yourhandle"
+              />
+            </div>
           </div>
           
           <div>
-            <label className="block text-sm font-medium text-gray-700">Display Name</label>
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Display Name</label>
             <input
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               required
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+              className="w-full bg-transparent border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-black dark:focus:ring-white outline-none"
               placeholder="Your Name"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            disabled={saving}
+            className="w-full bg-black dark:bg-white text-white dark:text-black py-3.5 rounded-xl font-bold hover:bg-gray-800 dark:hover:bg-gray-200 disabled:opacity-50 transition-colors mt-2"
           >
-            Save Profile
+            {saving ? "Saving..." : "Save & Continue"}
           </button>
         </form>
 
         {message && (
-          <p className="mt-4 text-center text-sm text-red-600">{message}</p>
+          <div className="mt-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/50 rounded-xl text-red-600 dark:text-red-400 text-sm text-center font-medium">
+            {message}
+          </div>
         )}
       </div>
     </div>

@@ -1,136 +1,151 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Navbar from "@/components/layout/Navbar";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import Navbar from "@/components/layout/Navbar";
+import ProductImage from "@/components/ui/ProductImage";
+import { CartLine, enrichCart, groupByStore, readCart, writeCart } from "@/lib/cart";
+import { formatPrice } from "@/lib/format";
 
 export default function CartPage() {
-  const [cartItems, setCartItems] = useState<any[]>([]);
-  const [selectedItems, setSelectedItems] = useState<string[]>([]);
-  const [mounted, setMounted] = useState(false);
   const router = useRouter();
+  const supabase = createClient();
+  const [items, setItems] = useState<CartLine[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setMounted(true);
-    const items = JSON.parse(localStorage.getItem("cart") || "[]");
-    setCartItems(items);
-    // Select all items by default
-    setSelectedItems(items.map((item: any) => item.cartItemId));
-  }, []);
+    (async () => {
+      const raw = readCart();
+      const full = await enrichCart(supabase, raw);
+      setItems(full);
+      setSelected(full.map((i) => i.cartItemId));
+      setLoading(false);
+    })();
+  }, [supabase]);
 
-  const handleSelectItem = (cartItemId: string) => {
-    setSelectedItems(prev => 
-      prev.includes(cartItemId) 
-        ? prev.filter(id => id !== cartItemId) 
-        : [...prev, cartItemId]
-    );
+  const persist = (next: CartLine[]) => {
+    setItems(next);
+    // Only the fields the cart needs are stored, enrichment is rebuilt on load
+    writeCart(next.map(({ storeId, storeName, storeHandle, maxStock, ...line }) => line as CartLine));
   };
 
-  const handleSelectAll = () => {
-    if (selectedItems.length === cartItems.length) {
-      setSelectedItems([]);
-    } else {
-      setSelectedItems(cartItems.map(item => item.cartItemId));
-    }
+  const setQuantity = (id: string, qty: number) => {
+    const line = items.find((i) => i.cartItemId === id);
+    if (!line) return;
+    const cap = line.maxStock ?? 99;
+    const next = Math.max(1, Math.min(qty, cap > 0 ? cap : 1));
+    persist(items.map((i) => (i.cartItemId === id ? { ...i, quantity: next } : i)));
   };
-
-  const removeItem = (cartItemId: string) => {
-    const updated = cartItems.filter(item => item.cartItemId !== cartItemId);
-    setCartItems(updated);
-    setSelectedItems(selectedItems.filter(id => id !== cartItemId));
-    localStorage.setItem("cart", JSON.stringify(updated));
+  const remove = (id: string) => {
+    persist(items.filter((i) => i.cartItemId !== id));
+    setSelected((s) => s.filter((x) => x !== id));
   };
+  const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const toggleStore = (ids: string[]) => setSelected((s) => (ids.every((id) => s.includes(id)) ? s.filter((x) => !ids.includes(x)) : Array.from(new Set([...s, ...ids]))));
 
-  const proceedToCheckout = () => {
-    if (selectedItems.length === 0) return alert("Please select at least one item to checkout.");
-    
-    // Filter cart to only selected items
-    const itemsToCheckout = cartItems.filter(item => selectedItems.includes(item.cartItemId));
-    
-    // Save selected items temporarily for the checkout page
-    localStorage.setItem("checkout_items", JSON.stringify(itemsToCheckout));
+  const chosen = useMemo(() => items.filter((i) => selected.includes(i.cartItemId)), [items, selected]);
+  const subtotal = chosen.reduce((n, i) => n + i.price * i.quantity, 0);
+  const count = chosen.reduce((n, i) => n + i.quantity, 0);
+  const groups = useMemo(() => groupByStore(items), [items]);
+
+  const checkout = () => {
+    if (chosen.length === 0) return;
+    localStorage.setItem("checkout_items", JSON.stringify(chosen.map(({ storeId, storeName, storeHandle, maxStock, ...line }) => line)));
     router.push("/checkout");
   };
 
-  const isAllSelected = cartItems.length > 0 && selectedItems.length === cartItems.length;
-  const selectedTotal = cartItems
-    .filter(item => selectedItems.includes(item.cartItemId))
-    .reduce((sum, item) => sum + (item.price * item.quantity), 0);
-
-  if (!mounted) return null;
+  const summary = (
+    <div className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-2xl p-5">
+      <h2 className="font-bold text-lg mb-4">Order summary</h2>
+      <div className="space-y-2 text-sm">
+        <div className="flex justify-between"><span className="text-gray-500">Items ({count})</span><span className="font-semibold">{formatPrice(subtotal)}</span></div>
+        <div className="flex justify-between"><span className="text-gray-500">Delivery</span><span className="text-gray-500">Calculated at checkout</span></div>
+      </div>
+      <div className="flex justify-between items-end mt-4 pt-4 border-t border-gray-100 dark:border-gray-800"><span className="font-bold">Subtotal</span><span className="text-2xl font-black">{formatPrice(subtotal)}</span></div>
+      <button onClick={checkout} disabled={chosen.length === 0} className="w-full mt-5 py-3.5 rounded-xl bg-black dark:bg-white text-white dark:text-black font-bold hover:opacity-85 disabled:opacity-40 transition-opacity">
+        Checkout ({chosen.length})
+      </button>
+      <p className="text-xs text-gray-500 text-center mt-3">Items from different stores are ordered separately, each with its own delivery.</p>
+    </div>
+  );
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 p-4 md:p-8 max-w-4xl mx-auto w-full pb-32 md:pb-8">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-black">Shopping Cart</h1>
-          {cartItems.length > 0 && (
-            <button onClick={handleSelectAll} className="text-sm font-semibold text-blue-600 hover:underline">
-              {isAllSelected ? "Deselect All" : "Select All"}
-            </button>
+      <main className="flex-1 min-w-0 p-4 md:p-8 pb-44 md:pb-8">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex items-end justify-between mb-6">
+            <div><h1 className="text-2xl md:text-3xl font-black">Shopping cart</h1><p className="text-sm text-gray-500">{items.length} item{items.length === 1 ? "" : "s"}</p></div>
+            {items.length > 0 && (
+              <div className="flex gap-4 text-sm font-semibold">
+                <button onClick={() => setSelected(selected.length === items.length ? [] : items.map((i) => i.cartItemId))} className="text-blue-600 dark:text-blue-400">{selected.length === items.length ? "Deselect all" : "Select all"}</button>
+                <button onClick={() => { if (window.confirm("Remove everything from your cart?")) { persist([]); setSelected([]); } }} className="text-red-500">Clear cart</button>
+              </div>
+            )}
+          </div>
+
+          {loading ? (
+            <div className="space-y-3">{[0, 1].map((i) => <div key={i} className="h-32 rounded-2xl bg-gray-200 dark:bg-gray-800 animate-pulse" />)}</div>
+          ) : items.length === 0 ? (
+            <div className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-2xl p-12 text-center">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center"><svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg></div>
+              <h2 className="text-xl font-bold mb-1">Your cart is empty</h2>
+              <p className="text-gray-500 mb-6">Find something you love in Explore.</p>
+              <Link href="/explore" className="inline-block px-6 py-3 rounded-xl bg-black dark:bg-white text-white dark:text-black font-semibold">Start shopping</Link>
+            </div>
+          ) : (
+            <div className="grid lg:grid-cols-[1fr_340px] gap-6 items-start">
+              <div className="space-y-4">
+                {groups.map((g) => {
+                  const ids = g.items.map((i) => i.cartItemId);
+                  return (
+                    <section key={g.storeId} className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden">
+                      <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+                        <input type="checkbox" checked={ids.every((id) => selected.includes(id))} onChange={() => toggleStore(ids)} aria-label={`Select ${g.storeName}`} className="w-4 h-4" />
+                        {g.storeHandle ? <Link href={`/store/${g.storeHandle}`} className="font-bold text-sm hover:underline">{g.storeName}</Link> : <span className="font-bold text-sm">{g.storeName}</span>}
+                      </div>
+                      <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                        {g.items.map((item) => (
+                          <div key={item.cartItemId} className="p-4 flex gap-3 md:gap-4">
+                            <input type="checkbox" checked={selected.includes(item.cartItemId)} onChange={() => toggle(item.cartItemId)} aria-label={`Select ${item.title}`} className="w-4 h-4 mt-1 shrink-0" />
+                            <Link href={`/product/${item.id}`} className="w-20 h-20 md:w-24 md:h-24 rounded-xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 block"><ProductImage url={item.image} /></Link>
+                            <div className="flex-1 min-w-0 flex flex-col">
+                              <Link href={`/product/${item.id}`} className="font-semibold line-clamp-2 break-words">{item.title}</Link>
+                              {item.variantName && <p className="text-sm text-gray-500">{item.variantName}</p>}
+                              <p className="font-black mt-1">{formatPrice(item.price)}</p>
+                              <div className="flex items-center justify-between mt-auto pt-2">
+                                <div className="flex items-center border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+                                  <button onClick={() => setQuantity(item.cartItemId, item.quantity - 1)} aria-label="Decrease quantity" className="w-8 h-8 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-30" disabled={item.quantity <= 1}>-</button>
+                                  <span className="w-9 text-center text-sm font-semibold">{item.quantity}</span>
+                                  <button onClick={() => setQuantity(item.cartItemId, item.quantity + 1)} aria-label="Increase quantity" className="w-8 h-8 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-30" disabled={item.maxStock != null && item.quantity >= item.maxStock}>+</button>
+                                </div>
+                                <button onClick={() => remove(item.cartItemId)} className="text-sm font-semibold text-red-500 hover:text-red-600">Remove</button>
+                              </div>
+                              {item.maxStock != null && item.maxStock <= 5 && <p className="text-xs text-orange-500 mt-1">{item.maxStock > 0 ? `Only ${item.maxStock} left` : "Out of stock"}</p>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+              <div className="hidden lg:block sticky top-6">{summary}</div>
+            </div>
           )}
         </div>
-        
-        {cartItems.length === 0 ? (
-          <div className="bg-white dark:bg-[#16181C] p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 text-center transition-colors">
-            <div className="w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
-               <svg className="w-10 h-10 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-            </div>
-            <p className="text-gray-500 dark:text-gray-400 mb-6">Your cart is currently empty.</p>
-            <Link href="/search" className="bg-black dark:bg-white text-white dark:text-black px-8 py-3 rounded-full font-semibold hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors inline-block">
-              Continue Shopping
-            </Link>
-          </div>
-        ) : (
-          <div className="bg-white dark:bg-[#16181C] rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden transition-colors">
-            <div className="divide-y divide-gray-100 dark:divide-gray-800">
-              {cartItems.map((item) => (
-                <div key={item.cartItemId} className="p-4 flex items-center gap-4">
-                  
-                  {/* Checkbox */}
-                  <button onClick={() => handleSelectItem(item.cartItemId)} className="shrink-0">
-                    <div className={`w-6 h-6 rounded border flex items-center justify-center transition-colors ${selectedItems.includes(item.cartItemId) ? 'bg-black dark:bg-white border-black dark:border-white' : 'border-gray-300 dark:border-gray-600'}`}>
-                      {selectedItems.includes(item.cartItemId) && <svg className="w-4 h-4 text-white dark:text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
-                    </div>
-                  </button>
-
-                  {/* Image Placeholder */}
-                  <div className="w-16 h-16 bg-gray-200 dark:bg-gray-800 rounded-lg shrink-0"></div>
-                  
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold truncate">{item.title}</h3>
-                    {item.variantName && <p className="text-sm text-gray-500 truncate">{item.variantName}</p>}
-                    <p className="text-gray-500 dark:text-gray-400 text-xs mt-1">Qty: {item.quantity}</p>
-                  </div>
-                  
-                  {/* Price & Remove */}
-                  <div className="text-right shrink-0">
-                    <p className="font-bold">₦{((item.price * item.quantity) / 100).toFixed(2)}</p>
-                    <button onClick={() => removeItem(item.cartItemId)} className="text-red-500 text-xs hover:underline mt-1">Remove</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            
-            <div className="p-6 bg-gray-50 dark:bg-black/50 border-t border-gray-100 dark:border-gray-800">
-              <div className="flex justify-between items-center mb-4">
-                <span className="text-gray-600 dark:text-gray-400 font-medium">Selected Total ({selectedItems.length} items)</span>
-                <span className="text-2xl font-black">₦{(selectedTotal / 100).toFixed(2)}</span>
-              </div>
-              <button 
-                onClick={proceedToCheckout}
-                disabled={selectedItems.length === 0}
-                className="w-full bg-black dark:bg-white text-white dark:text-black py-3 rounded-xl font-bold hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors disabled:opacity-50"
-              >
-                Proceed to Checkout
-              </button>
-            </div>
-          </div>
-        )}
       </main>
+
+      {/* Phones: summary bar above the bottom navigation */}
+      {items.length > 0 && (
+        <div className="lg:hidden fixed bottom-[56px] inset-x-0 z-40 bg-white/95 dark:bg-[#16181C]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3 pb-[calc(0.75rem)]">
+          <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Subtotal ({count})</p><p className="text-lg font-black truncate">{formatPrice(subtotal)}</p></div>
+          <button onClick={checkout} disabled={chosen.length === 0} className="px-8 py-3 rounded-xl bg-black dark:bg-white text-white dark:text-black font-bold disabled:opacity-40">Checkout</button>
+        </div>
+      )}
     </div>
   );
 }

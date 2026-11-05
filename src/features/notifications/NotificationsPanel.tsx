@@ -1,0 +1,173 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import Avatar from "@/components/ui/Avatar";
+import { getFollowingIds, setFollow } from "@/lib/social";
+import { timeAgo } from "@/lib/time";
+
+const TEXT: Record<string, string> = {
+  like: "liked your post.",
+  comment: "commented on your post.",
+  repost: "reposted your post.",
+  follow: "started following you.",
+  mention: "tagged you in a post.",
+};
+
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "follow", label: "Follows" },
+  { key: "like", label: "Likes" },
+  { key: "comment", label: "Comments" },
+  { key: "repost", label: "Reposts" },
+  { key: "mention", label: "Tags" },
+];
+
+const DAY = 86400000;
+function sectionOf(n: any): string {
+  if (n.was_unread) return "New";
+  const age = Date.now() - new Date(n.created_at).getTime();
+  if (age < 7 * DAY) return "This week";
+  if (age < 30 * DAY) return "This month";
+  return "Earlier";
+}
+const ORDER = ["New", "This week", "This month", "Earlier"];
+
+interface Props {
+  onClose: () => void;
+  onOpened: () => void;
+}
+
+export default function NotificationsPanel({ onClose, onOpened }: Props) {
+  const supabase = createClient();
+  const router = useRouter();
+  const [items, setItems] = useState<any[]>([]);
+  const [filter, setFilter] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [following, setFollowing] = useState<string[]>([]);
+
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return setLoading(false);
+      setUserId(user.id);
+      const [{ data, error }, followingIds] = await Promise.all([
+        supabase
+          .from("notifications")
+          .select("id, type, post_id, is_read, created_at, actor:profiles!notifications_actor_id_fkey ( id, username, display_name, avatar_url ), post:posts!notifications_post_id_fkey ( id, image_urls, content )")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(100),
+        getFollowingIds(supabase, user.id),
+      ]);
+      if (error) console.error(error);
+      setFollowing(followingIds);
+      setItems((data || []).map((n: any) => ({
+        ...n,
+        was_unread: !n.is_read,
+        actor: Array.isArray(n.actor) ? n.actor[0] : n.actor,
+        post: Array.isArray(n.post) ? n.post[0] : n.post,
+      })));
+      setLoading(false);
+      // Opening the panel counts as reading everything
+      onOpened();
+      await supabase.from("notifications").update({ is_read: true }).eq("user_id", user.id).eq("is_read", false);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const visible = useMemo(() => items.filter((n) => filter === "all" || n.type === filter), [items, filter]);
+  const grouped = useMemo(() => {
+    const map: Record<string, any[]> = {};
+    for (const n of visible) (map[sectionOf(n)] = map[sectionOf(n)] || []).push(n);
+    return ORDER.filter((k) => map[k]).map((k) => ({ title: k, rows: map[k] }));
+  }, [visible]);
+
+  const go = (n: any) => {
+    onClose();
+    router.push(n.type === "follow" || !n.post_id ? `/user/${n.actor?.username}` : `/post/${n.post_id}`);
+  };
+
+  const toggleFollow = async (targetId: string) => {
+    if (!userId) return;
+    const was = following.includes(targetId);
+    setFollowing((prev) => (was ? prev.filter((id) => id !== targetId) : [...prev, targetId]));
+    try {
+      await setFollow(supabase, userId, targetId, !was);
+    } catch (err) {
+      console.error(err);
+      setFollowing((prev) => (was ? [...prev, targetId] : prev.filter((id) => id !== targetId)));
+    }
+  };
+
+  const clearAll = async () => {
+    if (!userId || !window.confirm("Clear all notifications?")) return;
+    const { error } = await supabase.from("notifications").delete().eq("user_id", userId);
+    if (error) return console.error(error);
+    setItems([]);
+  };
+
+  return (
+    <div
+      data-notif-panel
+      className="fixed z-[75] bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 shadow-2xl flex flex-col overflow-hidden
+                 inset-0 md:inset-auto md:top-3 md:bottom-3 md:left-[88px] md:w-[400px] md:rounded-2xl anim-side"
+    >
+      <div className="flex items-center justify-between px-5 pt-5 pb-3 shrink-0">
+        <div className="flex items-center gap-2">
+          <button onClick={onClose} aria-label="Close notifications" className="md:hidden p-1 -ml-1">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+          </button>
+          <h2 className="text-xl font-bold">Notifications</h2>
+        </div>
+        {items.length > 0 && <button onClick={clearAll} className="text-sm font-semibold text-blue-500 hover:text-blue-600">Clear all</button>}
+      </div>
+
+      <div className="flex gap-2 px-5 pb-3 overflow-x-auto no-scrollbar shrink-0">
+        {FILTERS.map((f) => (
+          <button key={f.key} onClick={() => setFilter(f.key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${filter === f.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700"}`}>
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-4">
+        {loading ? (
+          <p className="text-center text-gray-500 text-sm py-10">Loading...</p>
+        ) : grouped.length === 0 ? (
+          <p className="text-center text-gray-500 text-sm py-16">Nothing here yet.</p>
+        ) : (
+          grouped.map((g) => (
+            <div key={g.title}>
+              <h3 className="px-5 pt-4 pb-2 font-bold text-base">{g.title}</h3>
+              {g.rows.map((n) => {
+                const thumb = n.post?.image_urls?.[0];
+                return (
+                  <div key={n.id} className={`flex items-center gap-3 px-5 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors ${n.was_unread ? "bg-blue-50/60 dark:bg-blue-950/20" : ""}`}>
+                    <Avatar url={n.actor?.avatar_url} name={n.actor?.username} size={44} userId={n.actor?.id} username={n.actor?.username} />
+                    <button onClick={() => go(n)} className="flex-1 min-w-0 text-left text-sm">
+                      <span className="font-bold">{n.actor?.username || "Someone"}</span> {TEXT[n.type] || "interacted with you."}{" "}
+                      <span className="text-gray-500">{timeAgo(n.created_at)}</span>
+                    </button>
+                    {n.type === "follow" && n.actor?.id ? (
+                      <button onClick={() => toggleFollow(n.actor.id)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold shrink-0 ${following.includes(n.actor.id) ? "bg-gray-100 dark:bg-gray-800" : "bg-blue-500 text-white hover:bg-blue-600"}`}>
+                        {following.includes(n.actor.id) ? "Following" : "Follow back"}
+                      </button>
+                    ) : thumb ? (
+                      <Link href={`/post/${n.post_id}`} onClick={onClose} className="shrink-0">
+                        <img src={thumb} alt="" className="w-11 h-11 rounded-lg object-cover" />
+                      </Link>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}

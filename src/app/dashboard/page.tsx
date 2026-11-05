@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import ShareModal from "@/components/ui/ShareModal";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 
 export default function DashboardOverview() {
@@ -11,6 +12,9 @@ export default function DashboardOverview() {
   const [salesData, setSalesData] = useState<any[]>([]);
   const [topProducts, setTopProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [store, setStore] = useState<any>(null);
+  const [setup, setSetup] = useState({ products: 0, zones: 0 });
+  const [sharing, setSharing] = useState(false);
   const router = useRouter();
   const supabase = createClient();
 
@@ -19,11 +23,17 @@ export default function DashboardOverview() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return router.push("/login");
 
-      const { data: store } = await supabase.from("stores").select("id").eq("owner_id", user.id).single();
+      const { data: store } = await supabase.from("stores").select("*").eq("owner_id", user.id).maybeSingle();
       if (!store) {
-        router.push("/dashboard/settings");
+        router.push("/store/create");
         return;
       }
+      setStore(store);
+      const [{ count: productCount }, { count: zoneCount }] = await Promise.all([
+        supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", store.id),
+        supabase.from("delivery_zones").select("id", { count: "exact", head: true }).eq("store_id", store.id),
+      ]);
+      setSetup({ products: productCount || 0, zones: zoneCount || 0 });
 
       // 1. Fetch KPIs
       const { data: kpiData } = await supabase.rpc("get_seller_kpis", { seller_id: user.id });
@@ -48,9 +58,40 @@ export default function DashboardOverview() {
 
   if (loading) return <div className="animate-pulse space-y-4"><div className="h-24 bg-gray-200 dark:bg-gray-800 rounded-2xl w-full"></div></div>;
 
+  const checklist = [
+    { label: "Add your store logo and banner", done: !!(store?.logo_url || store?.banner_url), href: "/dashboard/settings" },
+    { label: "Add your first product", done: setup.products > 0, href: "/dashboard/products/new" },
+    { label: "Set up a delivery zone", done: setup.zones > 0, href: "/dashboard/settings" },
+    { label: "Make your store public", done: !!store?.published, href: "/dashboard/settings" },
+  ];
+  const doneCount = checklist.filter((c) => c.done).length;
+
   return (
     <div className="space-y-4 md:space-y-6">
-      
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div><h2 className="text-xl md:text-2xl font-black">Welcome back</h2><p className="text-sm text-gray-500">Here is how {store?.name} is doing.</p></div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/dashboard/products/new" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">Add product</Link>
+          <Link href={`/store/${store?.handle}`} className="px-4 py-2 rounded-xl bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">View storefront</Link>
+          <button onClick={() => setSharing(true)} className="px-4 py-2 rounded-xl bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">Share store</button>
+        </div>
+      </div>
+
+      {doneCount < checklist.length && (
+        <div className="bg-white dark:bg-[#16181C] p-5 rounded-2xl border border-gray-200 dark:border-gray-800">
+          <div className="flex items-center justify-between mb-3"><h3 className="font-bold">Get your store ready</h3><span className="text-xs font-semibold text-gray-500">{doneCount} of {checklist.length}</span></div>
+          <div className="h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 mb-4 overflow-hidden"><div className="h-full bg-green-500 transition-all" style={{ width: `${(doneCount / checklist.length) * 100}%` }} /></div>
+          <div className="space-y-2">
+            {checklist.map((c) => (
+              <Link key={c.label} href={c.href} className="flex items-center gap-3 text-sm hover:opacity-80">
+                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] shrink-0 ${c.done ? "bg-green-500 text-white" : "border-2 border-gray-300 dark:border-gray-600"}`}>{c.done ? "✓" : ""}</span>
+                <span className={c.done ? "line-through text-gray-400" : "font-medium"}>{c.label}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* KPI Cards - Tight Grid for Mobile */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
         <div className="bg-white dark:bg-[#16181C] p-3 md:p-5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800">
@@ -132,6 +173,7 @@ export default function DashboardOverview() {
         </div>
 
       </div>
+      {sharing && store && <ShareModal path={`/store/${store.handle}`} title="Share store" onClose={() => setSharing(false)} />}
     </div>
   );
 }

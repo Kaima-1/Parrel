@@ -1,10 +1,21 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
+
+const TABS = [
+  { name: "Overview", href: "/dashboard", icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
+  { name: "Products", href: "/dashboard/products", icon: "M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" },
+  { name: "Orders", href: "/dashboard/orders", icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" },
+  { name: "Customers", href: "/dashboard/customers", icon: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" },
+  { name: "Marketing", href: "/dashboard/ads", icon: "M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" },
+  { name: "Discounts", href: "/dashboard/discounts", icon: "M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" },
+  { name: "Import", href: "/dashboard/import", icon: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" },
+  { name: "Store settings", href: "/dashboard/settings", icon: "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z" },
+];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -12,54 +23,52 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [store, setStore] = useState<any>(null);
 
   useEffect(() => {
-    const fetchStore = async () => {
+    (async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data } = await supabase.from("stores").select("name").eq("owner_id", user.id).single();
-        if (data) setStore(data);
-      }
-    };
-    fetchStore();
+      if (!user) return;
+      const { data } = await supabase.from("stores").select("name, handle, logo_url").eq("owner_id", user.id).maybeSingle();
+      if (data) setStore(data);
+    })();
   }, [supabase]);
 
-  const tabs = [
-    { name: "Overview", href: "/dashboard" },
-    { name: "Products", href: "/dashboard/products" },
-    { name: "Orders", href: "/dashboard/orders" },
-    { name: "Customers", href: "/dashboard/customers" },
-    { name: "Discounts", href: "/dashboard/discounts" },
-    { name: "Customize Store", href: "/dashboard/settings" },
-  ];
+  const isActive = (href: string) => (href === "/dashboard" ? pathname === href : pathname.startsWith(href));
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 pb-32 md:pb-8">
-        <div className="bg-white dark:bg-[#16181C] border-b border-gray-200 dark:border-gray-800 px-4 md:px-8 pt-4 md:pt-6 sticky top-[53px] md:top-0 z-40 bg-white/90 dark:bg-[#16181C]/90 backdrop-blur-md">
-          <div className="max-w-6xl mx-auto">
-            <h1 className="text-xl md:text-2xl font-black mb-3 md:mb-6 truncate">{store?.name || "Dashboard"}</h1>
-            <div className="flex gap-4 md:gap-6 overflow-x-auto scrollbar-hide pb-1">
-              {tabs.map((tab) => {
-                const isActive = pathname === tab.href;
-                return (
-                  <Link
-                    key={tab.name}
-                    href={tab.href}
-                    className={`pb-3 px-1 text-sm font-semibold whitespace-nowrap transition-colors border-b-2 ${
-                      isActive ? "border-black dark:border-white text-black dark:text-white" : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
-                    }`}
-                  >
-                    {tab.name}
-                  </Link>
-                );
-              })}
+      <div className="flex-1 min-w-0 flex flex-col md:flex-row">
+        {/* Desktop sidebar */}
+        <aside className="hidden md:flex flex-col w-60 shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0f1114] p-4 sticky top-0 h-screen">
+          <div className="flex items-center gap-3 mb-6 px-2">
+            <div className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">
+              {store?.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store?.name?.charAt(0) || "S"}
+            </div>
+            <div className="min-w-0"><p className="font-bold truncate">{store?.name || "Your store"}</p><p className="text-xs text-gray-500 truncate">{store ? `@${store.handle}` : "Dashboard"}</p></div>
+          </div>
+          <nav className="flex flex-col gap-1 flex-1 overflow-y-auto no-scrollbar">
+            {TABS.map((t) => (
+              <Link key={t.href} href={t.href} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${isActive(t.href) ? "bg-gray-100 dark:bg-gray-800 text-black dark:text-white" : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900"}`}>
+                <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={t.icon} /></svg>
+                {t.name}
+              </Link>
+            ))}
+          </nav>
+          {store && <Link href={`/store/${store.handle}`} className="mt-3 text-center py-2.5 rounded-xl border border-gray-200 dark:border-gray-800 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">View storefront</Link>}
+        </aside>
+
+        <main className="flex-1 min-w-0 pb-32 md:pb-8">
+          {/* Mobile tabs */}
+          <div className="md:hidden sticky top-[53px] z-40 bg-white/90 dark:bg-[#16181C]/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 px-4 pt-3">
+            <h1 className="text-lg font-black mb-2 truncate">{store?.name || "Dashboard"}</h1>
+            <div className="flex gap-5 overflow-x-auto no-scrollbar">
+              {TABS.map((t) => (
+                <Link key={t.href} href={t.href} className={`pb-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${isActive(t.href) ? "border-black dark:border-white" : "border-transparent text-gray-500"}`}>{t.name}</Link>
+              ))}
             </div>
           </div>
-        </div>
-        <div className="p-4 md:p-8 max-w-6xl mx-auto">
-          {children}
-        </div>
-      </main>
+          <div className="p-4 md:p-8 max-w-5xl">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }
