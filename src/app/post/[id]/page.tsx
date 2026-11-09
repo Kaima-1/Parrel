@@ -36,7 +36,7 @@ export default function SinglePostPage() {
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100">
       <Navbar />
       <main className="flex-1 min-w-0 flex justify-center md:py-8 pb-24 md:pb-8">
-        <div className="w-full max-w-[600px]">
+        <div className="w-full max-w-[470px]">
           {state === "loading" && <p className="text-center text-gray-500 py-10">Loading...</p>}
           {state === "missing" && (
             <div className="text-center py-16">

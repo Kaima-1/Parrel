@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loginUrl } from "@/lib/auth";
+import { haptic } from "@/lib/haptics";
+import ActionOverlay, { OverlayAction } from "@/components/ui/ActionOverlay";
+import FloatingMenu from "@/components/ui/FloatingMenu";
+import LongPressArea from "@/components/ui/LongPressArea";
+import ShareModal from "@/components/ui/ShareModal";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
 import { timeAgo } from "@/lib/time";
@@ -19,6 +24,8 @@ interface PostCardProps {
   followingIds?: string[];
   /** @deprecated Story rings now come from StoriesProvider. Kept so older callers still compile. */
   storyUserIds?: string[];
+  /** Shown in repost feeds for text posts: the reposter, their comment and when they reposted */
+  quote?: { reposterId: string; reposterName: string; reposterAvatar?: string | null; caption?: string | null; at?: string };
   // Kept so older pages that still pass them keep compiling. The card manages its own panel now.
   activePanelInfo?: unknown;
   setActivePanelInfo?: unknown;
@@ -35,7 +42,7 @@ const HeartOutline = ({ cls }: { cls: string }) => (
   <svg className={cls} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
 );
 
-export default function PostCard({ post, currentUser, onUpdate, followingIds = EMPTY_IDS }: PostCardProps) {
+export default function PostCard({ post, currentUser, onUpdate, followingIds = EMPTY_IDS, quote }: PostCardProps) {
   const supabase = createClient();
   const router = useRouter();
   const me = currentUser?.id ?? null;
@@ -59,6 +66,10 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   const [replyText, setReplyText] = useState("");
   const [imgIndex, setImgIndex] = useState(0);
   const [captionOpen, setCaptionOpen] = useState(false);
+  const [openReplies, setOpenReplies] = useState<Record<string, boolean>>({});
+  const [myProfile, setMyProfile] = useState<any>(null);
+  const [commentMenu, setCommentMenu] = useState<{ comment: any; anchor?: { top: number; left: number; bottom: number; right: number } } | null>(null);
+  const [shareCommentId, setShareCommentId] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [repostRows, setRepostRows] = useState<any[]>([]);
   const [repostCaption, setRepostCaption] = useState("");
@@ -104,6 +115,13 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   const postPath = `/post/${post.id}`;
   const postUrl = typeof window !== "undefined" ? `${window.location.origin}${postPath}` : postPath;
 
+  // My own picture next to the comment box
+  useEffect(() => {
+    if (panel !== "comments" || !me || myProfile) return;
+    supabase.from("profiles").select("avatar_url, username").eq("id", me).maybeSingle().then(({ data }) => setMyProfile(data));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panel, me]);
+
   // Count a view once a post has been on screen for a moment (once per person per day on the server)
   useEffect(() => {
     const el = cardRef.current;
@@ -148,10 +166,17 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   }, [panel, post.id]);
 
   // Make room for the side popup so the post and the popup are both fully visible
+  // Desktop: the popup sits right beside the post (clamped to the screen), nothing else moves
+  const [panelPos, setPanelPos] = useState({ left: 0, top: 0 });
   useEffect(() => {
     if (!panel || !SIDE_PANELS.includes(panel)) return;
-    document.body.dataset.panel = "open";
-    return () => { delete document.body.dataset.panel; };
+    const r = cardRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const w = 380, h = 440;
+    setPanelPos({
+      left: Math.max(12, Math.min(r.right + 16, window.innerWidth - w - 12)),
+      top: Math.max(12, Math.min(r.top, window.innerHeight - h - 12)),
+    });
   }, [panel]);
 
   // My own repost caption (the pencil next to the repost button edits it)
@@ -242,6 +267,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     if (!guardAuth() || busy.current) return;
     busy.current = true;
     const was = flags.liked;
+    haptic(was ? 6 : 12);
     setFlags((f) => ({ ...f, liked: !was, likes: f.likes + (was ? -1 : 1) }));
     try {
       if (was) {
@@ -270,6 +296,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
   const handleSave = async () => {
     if (!guardAuth()) return;
+    haptic(8);
     const was = flags.saved;
     setFlags((f) => ({ ...f, saved: !was }));
     try {
@@ -292,6 +319,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
   const doRepost = async (caption?: string) => {
     if (!guardAuth()) return;
+    haptic(14);
     setFlags((f) => ({ ...f, reposted: true, reposts: f.reposts + 1 }));
     setPanel(null);
     try {
@@ -496,18 +524,65 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   if (hidden) return null;
 
   // ---------- Render helpers ----------
-  const renderComment = (comment: any, isReply = false): React.ReactNode => {
+  const reportComment = async (c: any) => {
+    if (!guardAuth()) return;
+    const { error } = await supabase.from("comment_reports").insert({ comment_id: c.id, reporter_id: me!, reason: "reported" });
+    if (error && error.code !== "23505") { console.error(error); setToast("Could not report this comment."); return; }
+    setToast("Thanks, we will review this comment.");
+  };
+
+  // The actions a comment offers (hover menu on desktop, press and hold on phones)
+  const commentActions = (c: any): OverlayAction[] => {
+    const isTop = !c.parent_id;
+    const replyCount = isTop ? descendants(c.id).length : 0;
+    const list: OverlayAction[] = [
+      { label: "Reply", icon: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6", onClick: () => setReplyingTo(c.id) },
+      { label: "Share", icon: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8", onClick: () => setShareCommentId(c.id) },
+      { label: "Copy text", icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z", onClick: () => { navigator.clipboard?.writeText(c.content).then(() => setToast("Copied")).catch(() => {}); } },
+    ];
+    if (isTop && replyCount > 0) {
+      const open = !!openReplies[c.id];
+      list.push({ label: open ? "Hide replies" : "Show replies", icon: open ? "M4 14h6v6m10-10h-6V4m0 6l7-7M3 21l7-7" : "M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4", onClick: () => setOpenReplies((o) => ({ ...o, [c.id]: !open })) });
+    }
+    if (c.user_id === me) list.push({ label: "Delete", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => deleteComment(c.id) });
+    else list.push({ label: "Report", danger: true, icon: "M12 9v2m0 4h.01M5.062 19h13.876c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.722 3z", onClick: () => reportComment(c) });
+    return list;
+  };
+
+  // Replies are flattened under their top level comment, like YouTube
+  const descendants = (rootId: string) => {
+    const out: any[] = [];
+    const walk = (pid: string) => comments.filter((c) => c.parent_id === pid).forEach((c) => { out.push(c); walk(c.id); });
+    walk(rootId);
+    return out.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+  };
+
+  const renderComment = (comment: any, isReply = false, parentName?: string): React.ReactNode => {
     const liked = !!comment.likes?.some((l: any) => l.user_id === me);
-    const replies = comments.filter((c) => c.parent_id === comment.id);
+    // A like from the post's creator gets a special badge, like TikTok
+    const creatorLiked = !!comment.likes?.some((l: any) => l.user_id === post.user_id);
+    const isCreator = comment.user_id === post.user_id;
     return (
-      <div key={comment.id} className={`flex items-start gap-3 ${isReply ? "mt-3" : "mt-4"}`}>
-        <Avatar url={comment.profiles?.avatar_url} name={comment.profiles?.username} size={32} userId={comment.profiles?.id} username={comment.profiles?.username} />
-        <div className="flex-1 min-w-0">
-          <Link href={`/user/${comment.profiles?.username}`} className="block font-bold text-sm leading-tight">{comment.profiles?.username}</Link>
-          <p className="text-sm break-words text-gray-800 dark:text-gray-200 mt-0.5">{comment.content}</p>
-          <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
-            <span>{timeAgo(comment.created_at)}</span>
+      <div key={comment.id} id={`comment-${comment.id}`} className={`group/c flex items-start gap-3 ${isReply ? "mt-3" : "mt-4"}`}>
+        <Avatar url={comment.profiles?.avatar_url} name={comment.profiles?.username} size={isReply ? 28 : 32} userId={comment.profiles?.id} username={comment.profiles?.username} />
+        <LongPressArea onLongPress={() => setCommentMenu({ comment })} className="flex-1 min-w-0">
+          <div className="flex items-center gap-1.5">
+            <Link href={`/user/${comment.profiles?.username}`} className="font-bold text-sm leading-tight truncate">{comment.profiles?.username}</Link>
+            {isCreator && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-500 text-white leading-none">Creator</span>}
+            <span className="text-xs text-gray-500 shrink-0">{timeAgo(comment.created_at)}</span>
+          </div>
+          <p className="text-sm break-words text-gray-800 dark:text-gray-200 mt-0.5">
+            {parentName && <span className="text-blue-500 font-semibold">@{parentName} </span>}
+            {comment.content}
+          </p>
+          <div className="flex items-center gap-4 mt-1 text-xs text-gray-500">
             {comment.likes?.length > 0 && <span className="font-semibold">{comment.likes.length} {comment.likes.length === 1 ? "like" : "likes"}</span>}
+            {creatorLiked && (
+              <span className="relative inline-flex" title="Liked by the creator" aria-label="Liked by the creator">
+                <Avatar url={author.avatar_url} name={author.username} size={20} />
+                <span className="absolute -bottom-1 -right-1.5 w-3.5 h-3.5 rounded-full bg-white dark:bg-[#16181C] flex items-center justify-center"><HeartFilled cls="w-3 h-3 text-red-500" /></span>
+              </span>
+            )}
             <button onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)} className="font-semibold hover:text-gray-800 dark:hover:text-gray-200">Reply</button>
             {comment.user_id === me && <button onClick={() => deleteComment(comment.id)} className="font-semibold text-red-500 hover:text-red-600">Delete</button>}
           </div>
@@ -517,11 +592,40 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
               <button type="submit" disabled={!replyText.trim()} className="text-blue-500 text-sm font-semibold disabled:opacity-50">Post</button>
             </form>
           )}
-          {replies.length > 0 && <div className="mt-1 pl-1 border-l border-gray-200 dark:border-gray-800">{replies.map((r) => renderComment(r, true))}</div>}
+          {!isReply && (() => {
+            const replies = descendants(comment.id);
+            if (replies.length === 0) return null;
+            const creatorReplies = replies.filter((r) => r.user_id === post.user_id);
+            const hiddenCount = replies.length - creatorReplies.length;
+            const open = !!openReplies[comment.id];
+            const shown = open ? replies : creatorReplies;
+            const nameOf = (r: any) => comments.find((c) => c.id === r.parent_id && c.id !== comment.id)?.profiles?.username;
+            return (
+              <div className="mt-1">
+                {hiddenCount > 0 && (
+                  <button onClick={() => setOpenReplies((o) => ({ ...o, [comment.id]: !open }))} className="flex items-center gap-2 text-sm font-semibold text-blue-500 hover:text-blue-600 py-1">
+                    <span className="w-6 h-px bg-gray-300 dark:bg-gray-700" />
+                    {open ? "Hide replies" : `View ${hiddenCount} ${hiddenCount === 1 ? "reply" : "replies"}`}
+                    <svg className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                  </button>
+                )}
+                {shown.length > 0 && <div className="border-l-2 border-gray-200 dark:border-gray-800 pl-3 ml-1">{shown.map((r) => renderComment(r, true, nameOf(r)))}</div>}
+              </div>
+            );
+          })()}
+        </LongPressArea>
+        <div className="shrink-0 flex items-center gap-0.5 mt-0.5">
+          <button
+            onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setCommentMenu({ comment, anchor: { top: r.top, left: r.left, bottom: r.bottom, right: r.right } }); }}
+            aria-label="Comment actions"
+            className="hidden md:flex p-1 rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 opacity-0 group-hover/c:opacity-100 focus-visible:opacity-100 transition-opacity"
+          >
+            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="12" cy="19" r="1.8" /></svg>
+          </button>
+          <button onClick={() => likeComment(comment.id, liked)} aria-label="Like comment" className="p-1">
+            {liked ? <HeartFilled cls="w-4 h-4 text-red-500" /> : <HeartOutline cls="w-4 h-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" />}
+          </button>
         </div>
-        <button onClick={() => likeComment(comment.id, liked)} aria-label="Like comment" className="shrink-0 p-1 mt-1">
-          {liked ? <HeartFilled cls="w-4 h-4 text-red-500" /> : <HeartOutline cls="w-4 h-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" />}
-        </button>
       </div>
     );
   };
@@ -671,7 +775,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   );
 
   return (
-    <div ref={cardRef} className="relative w-full max-w-[600px] mx-auto bg-white dark:bg-[#16181C] border-b md:border border-gray-200 dark:border-gray-800 md:rounded-xl shadow-sm flex flex-col">
+    <div ref={cardRef} className="relative w-full max-w-[470px] mx-auto bg-white dark:bg-[#16181C] border-b md:border border-gray-200 dark:border-gray-800 md:rounded-xl shadow-sm flex flex-col">
       {toast && (
         <div className="fixed bottom-24 md:bottom-10 left-1/2 -translate-x-1/2 bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 rounded-full shadow-xl z-[120] text-sm font-semibold anim-pop">
           {toast}
@@ -696,7 +800,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             <div
               ref={scrollerRef}
               style={{ aspectRatio: ratio }}
-              className="post-media flex w-full overflow-x-auto overflow-y-hidden snap-x snap-mandatory no-scrollbar overscroll-x-contain touch-pan-x bg-black/5 dark:bg-black"
+              className={`post-media flex w-full no-scrollbar overscroll-x-contain bg-black/5 dark:bg-black ${images.length > 1 ? "overflow-x-auto overflow-y-hidden snap-x snap-mandatory" : "overflow-hidden"}`}
               onScroll={(e) => {
                 const el = e.currentTarget;
                 setImgIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
@@ -735,19 +839,48 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
           </div>
         </>
       ) : (
-        // Text only posts: small picture beside the username, text below
+        // Text only posts: small picture beside the username only, text below
         <>
           <div className="flex items-center gap-3 px-4 pt-3 pb-1">
-            <Avatar url={author.avatar_url} name={author.username} size={32} userId={post.user_id} username={author.username} />
-            <div className="flex-1 min-w-0">{headerRow}</div>
+            {quote ? (
+              <>
+                <Avatar url={quote.reposterAvatar} name={quote.reposterName} size={32} userId={quote.reposterId} username={quote.reposterName} />
+                <div className="flex-1 min-w-0 flex items-center gap-2">
+                  <Link href={`/user/${quote.reposterName}`} className="font-semibold text-sm text-gray-900 dark:text-white truncate">@{quote.reposterName}</Link>
+                  {quote.at && <span className="text-xs text-gray-500 shrink-0">{timeAgo(quote.at)}</span>}
+                </div>
+              </>
+            ) : (
+              <>
+                <Avatar url={author.avatar_url} name={author.username} size={32} userId={post.user_id} username={author.username} />
+                <div className="flex-1 min-w-0">{headerRow}</div>
+              </>
+            )}
             {menuButton}
           </div>
-          {post.content && (
-            <div className="px-4 pt-1 pb-3 text-[15px] text-gray-900 dark:text-gray-100">
-              <p className={`whitespace-pre-wrap break-words ${captionOpen ? "" : "line-clamp-6"}`}>{post.content}</p>
-              {!captionOpen && ((post.content || "").length > 220 || ((post.content || "").match(/\n/g) || []).length > 3) && <button onClick={() => setCaptionOpen(true)} className="text-gray-500 font-semibold text-sm">Show more</button>}
+
+          {quote ? (
+            <div className="px-4 pt-1 pb-3">
+              {quote.caption && <p className="text-[15px] whitespace-pre-wrap break-words mb-3">{quote.caption}</p>}
+              {/* The original post, embedded like a quote tweet */}
+              <Link href={`/post/${post.id}`} className="block border border-gray-200 dark:border-gray-700 rounded-xl p-3 hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors">
+                <div className="flex items-center gap-2 mb-1">
+                  <Avatar url={author.avatar_url} name={author.username} size={22} />
+                  <span className="text-sm font-bold truncate">@{author.username}</span>
+                  <span className="text-xs text-gray-500 shrink-0">{timeAgo(post.created_at)}</span>
+                </div>
+                <p className="text-[15px] whitespace-pre-wrap break-words line-clamp-6">{post.content}</p>
+              </Link>
             </div>
+          ) : (
+            post.content && (
+              <div className="px-4 pt-1 pb-3 text-[15px] text-gray-900 dark:text-gray-100">
+                <p className={`whitespace-pre-wrap break-words ${captionOpen ? "" : "line-clamp-6"}`}>{post.content}</p>
+                {!captionOpen && ((post.content || "").length > 220 || ((post.content || "").match(/\n/g) || []).length > 3) && <button onClick={() => setCaptionOpen(true)} className="text-gray-500 font-semibold text-sm">Show more</button>}
+              </div>
+            )
           )}
+
           <div className="px-4 pb-3">
             {actions}
             {repostLine}
@@ -761,7 +894,8 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
           <div className="fixed inset-0 bg-black/50 z-[90] md:hidden anim-fade" />
           <div
             data-popover={post.id}
-            className="fixed inset-x-0 bottom-0 h-[65vh] md:inset-x-auto md:bottom-auto md:top-24 md:right-5 md:w-[380px] md:h-[440px] md:max-h-[70vh] z-[100] bg-white dark:bg-[#16181C] rounded-t-2xl md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 shadow-2xl overflow-hidden flex flex-col anim-sheet"
+            style={{ ["--pl" as any]: `${panelPos.left}px`, ["--pt" as any]: `${panelPos.top}px` }}
+            className="fixed inset-x-0 bottom-0 h-[65vh] md:inset-x-auto md:bottom-auto md:left-[var(--pl)] md:top-[var(--pt)] md:w-[380px] md:h-[440px] md:max-h-[70vh] z-[100] bg-white dark:bg-[#16181C] rounded-t-2xl md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 shadow-2xl overflow-hidden flex flex-col anim-sheet"
           >
             <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between shrink-0">
               <h2 className="font-bold text-base text-center flex-1">{panelTitle}</h2>
@@ -824,10 +958,14 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                 orderedReposts.length === 0 ? (
                   <div className="text-center text-gray-500 text-sm mt-10">No reposts yet.</div>
                 ) : (
-                  orderedReposts.map((r) => {
+                  orderedReposts.map((r, idx) => {
                     const liked = r.likes.some((l: any) => l.user_id === me);
+                    const isFriend = following.includes(r.user_id);
+                    const prevFriend = idx > 0 && following.includes(orderedReposts[idx - 1].user_id);
+                    const heading = idx === 0 ? (isFriend ? "People you follow" : "Everyone") : (!isFriend && prevFriend ? "Everyone else" : null);
                     return (
                       <div key={r.id} className="py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
+                        {heading && <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{heading}</p>}
                         <div className="flex gap-3">
                           <Avatar url={r.profiles?.avatar_url} name={r.profiles?.username} size={36} userId={r.profiles?.id} username={r.profiles?.username} />
                           <div className="flex-1 min-w-0">
@@ -871,7 +1009,11 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
             {panel === "comments" && (
               <div className="p-3 border-t border-gray-200 dark:border-gray-800 shrink-0">
-                <form onSubmit={(e) => submitComment(e, null)} className="flex items-center gap-2">
+                <div className="flex justify-between gap-1 pb-2">
+                  {["❤️", "🙌", "🔥", "👏", "😢", "😍", "😮", "😂"].map((e) => <button key={e} type="button" onClick={() => setNewComment((c) => c + e)} className="text-xl w-9 h-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-125 transition-transform">{e}</button>)}
+                </div>
+                <form onSubmit={(e) => submitComment(e, null)} className="flex items-center gap-3">
+                  <Avatar url={myProfile?.avatar_url} name={myProfile?.username || "Me"} size={32} />
                   <input value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Add a comment..." className="flex-1 min-w-0 bg-transparent text-sm focus:outline-none placeholder-gray-500 text-gray-900 dark:text-white py-2" />
                   <button type="submit" disabled={!newComment.trim()} className="text-blue-500 font-semibold text-sm disabled:opacity-50 hover:text-blue-700">Post</button>
                 </form>
@@ -880,6 +1022,18 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
           </div>
         </>
       )}
+      {commentMenu && !commentMenu.anchor && (
+        <ActionOverlay
+          align="left"
+          onClose={() => setCommentMenu(null)}
+          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#1c1c1c] p-3"><p className="font-bold text-sm">{commentMenu.comment.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{commentMenu.comment.content}</p></div>}
+          actions={commentActions(commentMenu.comment).map((a) => ({ ...a, onClick: () => { setCommentMenu(null); a.onClick(); } }))}
+        />
+      )}
+      {commentMenu && commentMenu.anchor && (
+        <FloatingMenu anchor={commentMenu.anchor} actions={commentActions(commentMenu.comment)} onClose={() => setCommentMenu(null)} />
+      )}
+      {shareCommentId && <ShareModal path={`/post/${post.id}#comment-${shareCommentId}`} title="Share comment" onClose={() => setShareCommentId(null)} />}
     </div>
   );
 }

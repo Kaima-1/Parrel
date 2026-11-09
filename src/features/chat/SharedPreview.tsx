@@ -36,6 +36,22 @@ export function classifyMessage(content: string): { kind: SharedKind; id?: strin
   return { kind: null };
 }
 
+/** Short text for the chat list and reply bars, aware of attachments, voice notes and secret media */
+export function previewMessage(m: any): string {
+  const atts: any[] = m?.attachments || [];
+  if (atts.length > 0) {
+    const first = atts[0];
+    if (m.view_mode === "once") return first.kind === "video" ? "Video · View once" : "Photo · View once";
+    if (m.view_mode === "timer") return first.kind === "video" ? "Video · Timer" : "Photo · Timer";
+    if (first.kind === "audio") return "Voice note";
+    if (first.kind === "file") return atts.length > 1 ? `${atts.length} files` : first.name || "File";
+    const media = atts.filter((a) => a.kind === "image" || a.kind === "video");
+    if (media.length > 1) return `${media.length} photos and videos`;
+    return first.kind === "video" ? "Sent a video" : "Sent a photo";
+  }
+  return previewText(m?.content || "");
+}
+
 export function previewText(content: string): string {
   const { kind } = classifyMessage(content);
   if (kind === "image") return "Sent a photo";
@@ -95,12 +111,12 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
   if (info.kind === "image") {
     return (
       <button onClick={() => onOpenMedia?.(info.url!)} className={`block ${radius} overflow-hidden border border-black/10 dark:border-white/10 max-w-[260px] bg-gray-100 dark:bg-gray-800`}>
-        <img src={info.url} alt="Shared photo" loading="lazy" className="w-full h-auto max-h-[340px] object-cover block" />
+        <span className="block relative aspect-[4/5] w-[250px] max-w-full"><img src={info.url} alt="Shared photo" loading="lazy" draggable={false} className="absolute inset-0 w-full h-full object-cover" /></span>
       </button>
     );
   }
   if (info.kind === "video") {
-    return <video src={info.url} controls playsInline className={`block ${radius} max-w-[260px] max-h-[340px] bg-black border border-black/10 dark:border-white/10`} />;
+    return <button onClick={() => onOpenMedia?.(info.url!)} className={`relative block ${radius} overflow-hidden bg-black border border-black/10 dark:border-white/10 aspect-[4/5] w-[250px] max-w-full`}><video src={`${info.url}#t=0.1`} preload="metadata" muted playsInline className="absolute inset-0 w-full h-full object-cover" /><span className="absolute inset-0 flex items-center justify-center"><span className="w-12 h-12 rounded-full bg-black/55 flex items-center justify-center"><svg className="w-6 h-6 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></span></button>;
   }
 
   if (info.kind === "post") {

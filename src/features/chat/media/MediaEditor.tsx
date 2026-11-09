@@ -1,0 +1,368 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import ViewModePicker from "@/features/chat/media/ViewModePicker";
+import VideoPlayer from "@/features/chat/media/VideoPlayer";
+import { ViewMode } from "@/features/chat/media/types";
+import { haptic } from "@/lib/haptics";
+
+interface Props {
+  kind: "image" | "video";
+  blob: Blob;
+  onSend: (result: { blob: Blob; mode: ViewMode; seconds: number }) => void;
+  onRetake?: () => void;
+  onCancel: () => void;
+  /** Editing a photo that is about to be sent from the chat: no view options, button says Done */
+  hideViewMode?: boolean;
+  doneLabel?: string;
+}
+
+type Tool = "none" | "crop" | "draw" | "emoji";
+interface Stroke { color: string; size: number; points: { x: number; y: number }[] }
+interface Sticker { id: number; emoji: string; x: number; y: number; size: number }
+interface Rect { x: number; y: number; w: number; h: number }
+
+const COLORS = ["#ffffff", "#000000", "#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
+const EMOJIS = ["😀", "😂", "😍", "😎", "🔥", "❤️", "👍", "🎉", "😭", "🙏", "✨", "💯"];
+const ASPECTS: { label: string; ratio: number | null }[] = [{ label: "Free", ratio: null }, { label: "1:1", ratio: 1 }, { label: "4:5", ratio: 0.8 }, { label: "16:9", ratio: 16 / 9 }];
+const MAX_SIDE = 1600;
+
+const ToolButton = ({ active, label, onClick, children }: { active?: boolean; label: string; onClick: () => void; children: React.ReactNode }) => (
+  <button onClick={onClick} aria-label={label} title={label} className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors ${active ? "bg-white text-black" : "bg-white/15 text-white hover:bg-white/25"}`}>{children}</button>
+);
+
+// Edit a photo (crop, draw, emoji) or preview a video, choose how it is viewed, then send, save or discard
+export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hideViewMode = false, doneLabel = "Send" }: Props) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const baseRef = useRef<HTMLCanvasElement | null>(null);
+  const [ready, setReady] = useState(false);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [tool, setTool] = useState<Tool>("none");
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [stickers, setStickers] = useState<Sticker[]>([]);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [color, setColor] = useState(COLORS[2]);
+  const [brush, setBrush] = useState(8);
+  const [crop, setCrop] = useState<Rect | null>(null);
+  const [aspect, setAspect] = useState<number | null>(null);
+  const [mode, setMode] = useState<ViewMode>("keep");
+  const [seconds, setSeconds] = useState(5);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const drawing = useRef<Stroke | null>(null);
+  const drag = useRef<any>(null);
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    const u = URL.createObjectURL(blob);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [blob]);
+
+  // Load the photo into a base canvas, scaled down when it is very large
+  useEffect(() => {
+    if (kind !== "image" || !url) return;
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * scale);
+      c.height = Math.round(img.naturalHeight * scale);
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      baseRef.current = c;
+      setSize({ w: c.width, h: c.height });
+      setReady(true);
+    };
+    img.src = url;
+  }, [kind, url]);
+
+  // Fit the canvas inside the available space
+  const measure = useCallback(() => {
+    const el = wrapRef.current;
+    if (!el || !size.w) return;
+    const s = Math.min(el.clientWidth / size.w, el.clientHeight / size.h);
+    setBox({ w: Math.round(size.w * s), h: Math.round(size.h * s) });
+  }, [size]);
+  useEffect(() => { measure(); window.addEventListener("resize", measure); return () => window.removeEventListener("resize", measure); }, [measure]);
+
+  const paint = useCallback((ctx: CanvasRenderingContext2D) => {
+    const base = baseRef.current;
+    if (!base) return;
+    ctx.clearRect(0, 0, base.width, base.height);
+    ctx.drawImage(base, 0, 0);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const s of strokes) {
+      if (s.points.length === 0) continue;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.size * (base.width / 800);
+      ctx.beginPath();
+      ctx.moveTo(s.points[0].x, s.points[0].y);
+      s.points.forEach((p) => ctx.lineTo(p.x, p.y));
+      if (s.points.length === 1) ctx.lineTo(s.points[0].x + 0.1, s.points[0].y);
+      ctx.stroke();
+    }
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const st of stickers) {
+      ctx.font = `${st.size}px serif`;
+      ctx.fillText(st.emoji, st.x, st.y);
+      if (st.id === selected && tool === "emoji") {
+        ctx.strokeStyle = "rgba(255,255,255,0.9)";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 8]);
+        ctx.strokeRect(st.x - st.size * 0.65, st.y - st.size * 0.65, st.size * 1.3, st.size * 1.3);
+        ctx.setLineDash([]);
+      }
+    }
+  }, [strokes, stickers, selected, tool]);
+
+  useEffect(() => {
+    const c = canvasRef.current;
+    if (!c || !ready) return;
+    c.width = size.w; c.height = size.h;
+    paint(c.getContext("2d")!);
+  }, [paint, ready, size]);
+
+  const toBase = (e: React.PointerEvent) => {
+    const r = canvasRef.current!.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * size.w, y: ((e.clientY - r.top) / r.height) * size.h };
+  };
+
+  // ----- Drawing and stickers -----
+  const onDown = (e: React.PointerEvent) => {
+    if (tool === "draw") {
+      (e.target as Element).setPointerCapture(e.pointerId);
+      drawing.current = { color, size: brush, points: [toBase(e)] };
+      setStrokes((s) => [...s, drawing.current!]);
+    } else if (tool === "emoji") {
+      const p = toBase(e);
+      const hit = [...stickers].reverse().find((s) => Math.hypot(s.x - p.x, s.y - p.y) < s.size * 0.7);
+      if (hit) {
+        (e.target as Element).setPointerCapture(e.pointerId);
+        setSelected(hit.id);
+        drag.current = { type: "sticker", id: hit.id, dx: hit.x - p.x, dy: hit.y - p.y };
+      } else setSelected(null);
+    }
+  };
+  const onMove = (e: React.PointerEvent) => {
+    if (tool === "draw" && drawing.current) {
+      drawing.current.points.push(toBase(e));
+      setStrokes((s) => [...s]);
+    } else if (tool === "emoji" && drag.current?.type === "sticker") {
+      const p = toBase(e);
+      setStickers((all) => all.map((s) => (s.id === drag.current.id ? { ...s, x: Math.max(s.size * 0.4, Math.min(size.w - s.size * 0.4, p.x + drag.current.dx)), y: Math.max(s.size * 0.4, Math.min(size.h - s.size * 0.4, p.y + drag.current.dy)) } : s)));
+    }
+  };
+  const onUp = () => { drawing.current = null; drag.current = null; };
+
+  const addSticker = (emoji: string) => {
+    haptic(8);
+    const id = Date.now();
+    setStickers((s) => [...s, { id, emoji, x: size.w / 2, y: size.h / 2, size: Math.round(size.w * 0.16) }]);
+    setSelected(id);
+  };
+  const resizeSticker = (d: number) => setStickers((all) => all.map((s) => (s.id === selected ? { ...s, size: Math.max(30, s.size * d) } : s)));
+  const removeSticker = () => { setStickers((all) => all.filter((s) => s.id !== selected)); setSelected(null); };
+  const undo = () => {
+    haptic(6);
+    if (tool === "emoji" && stickers.length) setStickers((s) => s.slice(0, -1));
+    else if (strokes.length) setStrokes((s) => s.slice(0, -1));
+    else if (stickers.length) setStickers((s) => s.slice(0, -1));
+  };
+
+  // ----- Crop -----
+  const startCrop = () => {
+    setTool("crop");
+    setAspect(null);
+    setCrop({ x: size.w * 0.08, y: size.h * 0.08, w: size.w * 0.84, h: size.h * 0.84 });
+  };
+  const applyAspect = (ratio: number | null) => {
+    setAspect(ratio);
+    if (!ratio || !crop) return;
+    let w = crop.w, h = w / ratio;
+    if (h > size.h) { h = size.h * 0.9; w = h * ratio; }
+    if (w > size.w) { w = size.w * 0.9; h = w / ratio; }
+    setCrop({ x: Math.max(0, Math.min(crop.x, size.w - w)), y: Math.max(0, Math.min(crop.y, size.h - h)), w, h });
+  };
+  const cropDown = (type: string) => (e: React.PointerEvent) => {
+    e.stopPropagation();
+    (e.target as Element).setPointerCapture(e.pointerId);
+    drag.current = { type, start: toBaseFromWrap(e), rect: crop };
+  };
+  const toBaseFromWrap = (e: React.PointerEvent) => {
+    const r = canvasRef.current!.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * size.w, y: ((e.clientY - r.top) / r.height) * size.h };
+  };
+  const cropMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || !d.rect || tool !== "crop") return;
+    const p = toBaseFromWrap(e);
+    const dx = p.x - d.start.x, dy = p.y - d.start.y;
+    const r: Rect = { ...d.rect };
+    const MIN = 60;
+    if (d.type === "move") {
+      r.x = Math.max(0, Math.min(size.w - r.w, r.x + dx));
+      r.y = Math.max(0, Math.min(size.h - r.h, r.y + dy));
+    } else {
+      if (d.type.includes("w")) { const nx = Math.max(0, Math.min(r.x + r.w - MIN, r.x + dx)); r.w += r.x - nx; r.x = nx; }
+      if (d.type.includes("e")) r.w = Math.max(MIN, Math.min(size.w - r.x, r.w + dx));
+      if (d.type.includes("n")) { const ny = Math.max(0, Math.min(r.y + r.h - MIN, r.y + dy)); r.h += r.y - ny; r.y = ny; }
+      if (d.type.includes("s")) r.h = Math.max(MIN, Math.min(size.h - r.y, r.h + dy));
+      if (aspect) {
+        const h = r.w / aspect;
+        if (r.y + h <= size.h) r.h = h; else { r.h = size.h - r.y; r.w = r.h * aspect; }
+      }
+    }
+    setCrop(r);
+  };
+  const applyCrop = () => {
+    if (!crop || !baseRef.current) return;
+    const base = baseRef.current;
+    const c = document.createElement("canvas");
+    c.width = Math.round(crop.w); c.height = Math.round(crop.h);
+    c.getContext("2d")!.drawImage(base, crop.x, crop.y, crop.w, crop.h, 0, 0, c.width, c.height);
+    baseRef.current = c;
+    setStrokes((all) => all.map((s) => ({ ...s, points: s.points.map((p) => ({ x: p.x - crop.x, y: p.y - crop.y })) })));
+    setStickers((all) => all.map((s) => ({ ...s, x: s.x - crop.x, y: s.y - crop.y })));
+    setSize({ w: c.width, h: c.height });
+    setCrop(null);
+    setTool("none");
+    haptic(10);
+  };
+
+  // ----- Export -----
+  const exportBlob = (): Promise<Blob> =>
+    new Promise((resolve, reject) => {
+      if (kind === "video") return resolve(blob);
+      const c = document.createElement("canvas");
+      c.width = size.w; c.height = size.h;
+      const prevSel = selected;
+      setSelected(null);
+      paint(c.getContext("2d")!);
+      setSelected(prevSel);
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error("export failed"))), "image/jpeg", 0.92);
+    });
+
+  const send = async () => {
+    setBusy(true);
+    try { onSend({ blob: await exportBlob(), mode, seconds }); } finally { setBusy(false); }
+  };
+
+  const save = async () => {
+    try {
+      const out = await exportBlob();
+      const ext = kind === "video" ? (out.type.split("/")[1] || "webm").split(";")[0] : "jpg";
+      const file = new File([out], `stylesphere-${Date.now()}.${ext}`, { type: out.type });
+      const nav = navigator as any;
+      if (nav.canShare?.({ files: [file] })) { await nav.share({ files: [file] }); setNotice("Shared to your device"); }
+      else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(out);
+        a.download = file.name;
+        a.click();
+        setNotice("Saved to your downloads");
+      }
+    } catch { /* cancelled */ }
+    setTimeout(() => setNotice(""), 2200);
+  };
+
+  const icon = (d: string) => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} /></svg>;
+  const pct = (v: number, total: number) => `${(v / total) * 100}%`;
+  const handle = "absolute w-6 h-6 -m-3 rounded-full bg-white border-2 border-blue-500 touch-none";
+
+  return (
+    <div className="fixed inset-0 z-[240] bg-black flex flex-col anim-fade select-none">
+      {/* Top bar */}
+      <div className="flex items-center justify-between gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 shrink-0">
+        <button onClick={() => setConfirmDiscard(true)} aria-label="Cancel" className="w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center">{icon("M6 18L18 6M6 6l12 12")}</button>
+        <p className="text-white/70 text-sm font-semibold">{kind === "video" ? "Video" : "Edit photo"}</p>
+        <button onClick={save} aria-label="Save to device" className="h-11 px-4 rounded-full bg-white/15 text-white text-sm font-semibold flex items-center gap-1.5">{icon("M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4")}Save</button>
+      </div>
+
+      {/* Tool options */}
+      {tool === "draw" && (
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 px-4 py-2 anim-fade">
+          {COLORS.map((c) => <button key={c} onClick={() => setColor(c)} aria-label={`Color ${c}`} className={`w-7 h-7 rounded-full border-2 ${color === c ? "border-white scale-110" : "border-white/30"}`} style={{ background: c }} />)}
+          <input type="range" min={3} max={24} value={brush} onChange={(e) => setBrush(Number(e.target.value))} aria-label="Brush size" className="w-24 accent-white" />
+        </div>
+      )}
+      {tool === "emoji" && (
+        <div className="px-4 pb-2 anim-fade">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar justify-start md:justify-center">{EMOJIS.map((e) => <button key={e} onClick={() => addSticker(e)} className="text-2xl w-10 h-10 shrink-0 rounded-full bg-white/10 hover:bg-white/20">{e}</button>)}</div>
+          {selected !== null && <div className="flex justify-center gap-2 mt-2"><button onClick={() => resizeSticker(0.85)} className="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">Smaller</button><button onClick={() => resizeSticker(1.2)} className="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">Bigger</button><button onClick={removeSticker} className="px-3 py-1 rounded-full bg-red-500/80 text-white text-xs font-semibold">Remove</button></div>}
+        </div>
+      )}
+      {tool === "crop" && (
+        <div className="flex items-center justify-center gap-2 px-4 pb-2 anim-fade">
+          {ASPECTS.map((a) => <button key={a.label} onClick={() => applyAspect(a.ratio)} className={`px-3 py-1 rounded-full text-xs font-bold ${aspect === a.ratio ? "bg-white text-black" : "bg-white/15 text-white"}`}>{a.label}</button>)}
+          <button onClick={() => { setCrop(null); setTool("none"); }} className="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">Cancel</button>
+          <button onClick={applyCrop} className="px-4 py-1 rounded-full bg-blue-500 text-white text-xs font-bold">Done</button>
+        </div>
+      )}
+
+      {/* Canvas or video */}
+      <div ref={wrapRef} className="flex-1 min-h-0 flex items-center justify-center px-3">
+        {kind === "video" ? (
+          <VideoPlayer src={url} className="w-full h-full rounded-2xl" />
+        ) : (
+          <div className="relative touch-none" style={{ width: box.w, height: box.h }}>
+            <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} className="w-full h-full rounded-xl touch-none" />
+            {tool === "crop" && crop && (
+              <div className="absolute inset-0" onPointerMove={cropMove} onPointerUp={onUp}>
+                <div className="absolute inset-0 bg-black/55 pointer-events-none" style={{ clipPath: `polygon(0 0,100% 0,100% 100%,0 100%,0 0,${pct(crop.x, size.w)} ${pct(crop.y, size.h)},${pct(crop.x, size.w)} ${pct(crop.y + crop.h, size.h)},${pct(crop.x + crop.w, size.w)} ${pct(crop.y + crop.h, size.h)},${pct(crop.x + crop.w, size.w)} ${pct(crop.y, size.h)},${pct(crop.x, size.w)} ${pct(crop.y, size.h)})` }} />
+                <div onPointerDown={cropDown("move")} className="absolute border-2 border-white cursor-move touch-none" style={{ left: pct(crop.x, size.w), top: pct(crop.y, size.h), width: pct(crop.w, size.w), height: pct(crop.h, size.h) }}>
+                  <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none">{Array.from({ length: 9 }).map((_, i) => <div key={i} className="border border-white/25" />)}</div>
+                </div>
+                {[["nw", crop.x, crop.y], ["ne", crop.x + crop.w, crop.y], ["sw", crop.x, crop.y + crop.h], ["se", crop.x + crop.w, crop.y + crop.h]].map(([t, x, y]) => (
+                  <div key={t as string} onPointerDown={cropDown(t as string)} className={handle} style={{ left: pct(x as number, size.w), top: pct(y as number, size.h), cursor: `${t}-resize` }} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {!ready && kind === "image" && <p className="text-white/70 text-sm">Loading photo...</p>}
+      </div>
+
+      {/* Tools, view option and send */}
+      <div className="px-3 md:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0 bg-gradient-to-t from-black via-black/95 to-transparent">
+        {kind === "image" && ready && (
+          <div className="flex items-center justify-center gap-3 mb-3">
+            <ToolButton label="Crop" active={tool === "crop"} onClick={() => (tool === "crop" ? setTool("none") : startCrop())}>{icon("M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14")}</ToolButton>
+            <ToolButton label="Draw" active={tool === "draw"} onClick={() => { setCrop(null); setTool(tool === "draw" ? "none" : "draw"); }}>{icon("M15.232 5.232l3.536 3.536M9 13l6.768-6.768a2.5 2.5 0 113.536 3.536L12.536 16.536 8 18l1-5z")}</ToolButton>
+            <ToolButton label="Add emoji" active={tool === "emoji"} onClick={() => { setCrop(null); setTool(tool === "emoji" ? "none" : "emoji"); }}>{icon("M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z")}</ToolButton>
+            <ToolButton label="Undo" onClick={undo}>{icon("M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6")}</ToolButton>
+          </div>
+        )}
+        <div className="flex items-start gap-2 max-w-2xl mx-auto">
+          {onRetake && <button onClick={onRetake} className="h-12 px-4 rounded-full bg-white/15 text-white text-sm font-semibold shrink-0">Retake</button>}
+          {!hideViewMode ? (
+            <div className="flex-1 min-w-0"><ViewModePicker mode={mode} seconds={seconds} allowTimer={kind === "image"} onChange={(m, s) => { setMode(m); setSeconds(s); }} dark /></div>
+          ) : <div className="flex-1" />}
+          <button onClick={send} disabled={busy || (kind === "image" && !ready)} className="h-12 px-6 rounded-full bg-blue-500 text-white font-bold flex items-center gap-2 active:scale-95 transition disabled:opacity-50 shrink-0">
+            {busy ? "..." : doneLabel}
+            {doneLabel === "Send" && <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>}
+          </button>
+        </div>
+      </div>
+
+      {notice && <div className="absolute top-20 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-white text-black text-sm font-semibold anim-pop">{notice}</div>}
+
+      {/* Discard warning */}
+      {confirmDiscard && (
+        <div className="absolute inset-0 z-10 bg-black/70 flex items-center justify-center p-6 anim-fade" onClick={() => setConfirmDiscard(false)}>
+          <div className="w-full max-w-sm bg-white dark:bg-[#262626] text-gray-900 dark:text-white rounded-2xl overflow-hidden anim-pop" onClick={(e) => e.stopPropagation()}>
+            <div className="p-5 text-center">
+              <h3 className="font-bold text-lg">Discard this {kind === "video" ? "video" : "photo"}?</h3>
+              <p className="text-sm text-gray-500 mt-1">If you go back now, you will lose it and any edits you made.</p>
+            </div>
+            <button onClick={() => { haptic([10, 30, 10]); onCancel(); }} className="w-full py-3.5 border-t border-gray-200 dark:border-gray-700 text-red-500 font-bold">Discard</button>
+            <button onClick={() => setConfirmDiscard(false)} className="w-full py-3.5 border-t border-gray-200 dark:border-gray-700 font-semibold">Keep editing</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

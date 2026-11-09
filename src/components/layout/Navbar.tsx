@@ -60,9 +60,29 @@ export default function Navbar() {
   const [uploadingStory, setUploadingStory] = useState(false);
   const [meId, setMeId] = useState<string | null>(null);
   const [guest, setGuest] = useState(false);
+  const [barHidden, setBarHidden] = useState(false);
   const storyInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => setMounted(true), []);
+
+  // Phones: the top bar slides away while you read further down the feed and comes back when you scroll up
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - last;
+      if (y < 60) setBarHidden(false);
+      else if (delta > 8) setBarHidden(true);
+      else if (delta < -8) setBarHidden(false);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  useEffect(() => {
+    document.documentElement.style.setProperty("--topbar-h", barHidden ? "0px" : "53px");
+    return () => { document.documentElement.style.setProperty("--topbar-h", "53px"); };
+  }, [barHidden]);
 
   // Unread badge: refresh on navigation
   useEffect(() => {
@@ -177,7 +197,7 @@ export default function Navbar() {
 
       {/* Mobile top bar (fixed, with a spacer so content never hides under it) */}
       <div className="md:hidden h-[53px] shrink-0" />
-      <div className="md:hidden fixed top-0 inset-x-0 h-[53px] flex items-center justify-between bg-white/85 dark:bg-black/85 backdrop-blur-md px-4 border-b border-gray-200 dark:border-gray-800 z-50 transition-colors">
+      <div className={`md:hidden fixed top-0 inset-x-0 h-[53px] flex items-center justify-between bg-white/85 dark:bg-black/85 backdrop-blur-md px-4 border-b border-gray-200 dark:border-gray-800 z-50 transition-transform duration-300 ${barHidden ? "-translate-y-full" : "translate-y-0"}`}>
         <h1 className="text-xl font-black tracking-tighter text-gray-900 dark:text-white">StyleSphere</h1>
         <div className="flex items-center gap-3 text-gray-700 dark:text-gray-200">
           <Link href="/cart" aria-label="Cart" className="relative p-1"><Icon name="cart" /></Link>

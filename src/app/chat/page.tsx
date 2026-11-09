@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -9,7 +9,14 @@ import Avatar from "@/components/ui/Avatar";
 import MessageBubble from "@/features/chat/MessageBubble";
 import SharedHistory from "@/features/chat/SharedHistory";
 import ShareModal from "@/components/ui/ShareModal";
-import { classifyMessage, previewText } from "@/features/chat/SharedPreview";
+import { classifyMessage, previewMessage } from "@/features/chat/SharedPreview";
+import MediaViewer from "@/features/chat/media/MediaViewer";
+import CameraCapture from "@/features/chat/media/CameraCapture";
+import MediaEditor from "@/features/chat/media/MediaEditor";
+import VoiceRecorder from "@/features/chat/media/VoiceRecorder";
+import ViewModePicker from "@/features/chat/media/ViewModePicker";
+import { Attachment, ViewMode, blobToFile, formatBytes, kindFromFile } from "@/features/chat/media/types";
+import { haptic } from "@/lib/haptics";
 import { useStories } from "@/components/providers/StoriesProvider";
 import { getFollowingIds, getOrCreateConversation, groupStories, uploadMedia } from "@/lib/social";
 
@@ -40,7 +47,29 @@ function ChatContent() {
   const [sendError, setSendError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
-  const [lightbox, setLightbox] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<{ items: Attachment[]; start: number; mode: ViewMode; timerSeconds?: number | null } | null>(null);
+  const [pending, setPending] = useState<File[]>([]);
+  const [pendingMode, setPendingMode] = useState<ViewMode>("keep");
+  const [pendingSeconds, setPendingSeconds] = useState(5);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [captured, setCaptured] = useState<{ blob: Blob; kind: "image" | "video" } | null>(null);
+  const [recordingVoice, setRecordingVoice] = useState(false);
+  const openImage = (url: string) => setViewer({ items: [{ url, kind: "image" }], start: 0, mode: "keep" });
+  const [pendingPreviews, setPendingPreviews] = useState<{ file: File; url: string; kind: string }[]>([]);
+  useEffect(() => {
+    const list = pending.map((f) => ({ file: f, url: URL.createObjectURL(f), kind: kindFromFile(f, f.name) }));
+    setPendingPreviews(list);
+    return () => list.forEach((p) => URL.revokeObjectURL(p.url));
+  }, [pending]);
+  const [editIndex, setEditIndex] = useState<number | null>(null);
+  const [attachMenu, setAttachMenu] = useState(false);
+  const [showJump, setShowJump] = useState(false);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const nearBottom = useRef(true);
+  const galleryInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const hasVideo = pendingPreviews.some((p) => p.kind === "video");
+  useEffect(() => { if (hasVideo && pendingMode === "timer") setPendingMode("keep"); }, [hasVideo, pendingMode]);
   const [forwardMsg, setForwardMsg] = useState<any>(null);
   const [otherTyping, setOtherTyping] = useState(false);
   const [otherOnline, setOtherOnline] = useState(false);
@@ -222,7 +251,28 @@ function ChatContent() {
     return () => { clearTimeout(typingTimer.current); supabase.removeChannel(channel); roomChannel.current = null; setOtherOnline(false); };
   }, [conversationId, user, selectedUser, supabase]);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages.length, otherTyping, selectedUser]);
+  // Stay at the bottom for new messages, but never yank you down while you are reading older ones
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (nearBottom.current || last?.sender_id === user?.id) bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages.length, otherTyping]);
+  useEffect(() => { nearBottom.current = true; setShowJump(false); setTimeout(() => bottomRef.current?.scrollIntoView({ block: "end" }), 50); }, [selectedUser?.id]);
+  const jumpToBottom = () => { haptic(6); bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); };
+  const onScrollMessages = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 240;
+    nearBottom.current = near;
+    setShowJump(!near);
+  };
+
+  // Outside click closes the attach menu
+  useEffect(() => {
+    if (!attachMenu) return;
+    const h = (e: Event) => { if (!(e.target as Element).closest?.("[data-attach-menu]")) setAttachMenu(false); };
+    document.addEventListener("mousedown", h);
+    document.addEventListener("touchstart", h);
+    return () => { document.removeEventListener("mousedown", h); document.removeEventListener("touchstart", h); };
+  }, [attachMenu]);
 
   useEffect(() => {
     if (!showDetails) return;
@@ -244,18 +294,20 @@ function ChatContent() {
   }, [quickMenu]);
 
   // ---------- Actions ----------
-  const postMessage = async (content: string) => {
+  const postMessage = async (content: string, extra?: { attachments?: Attachment[]; view_mode?: ViewMode; timer_seconds?: number | null }) => {
     if (!conversationId || !user) return;
     setSendError("");
     const id = crypto.randomUUID();
-    const row = { id, conversation_id: conversationId, sender_id: user.id, content, reply_to_id: replyTo?.id ?? null, is_read: false, created_at: new Date().toISOString() };
+    const fields = extra?.attachments ? { attachments: extra.attachments, view_mode: extra.view_mode || "keep", timer_seconds: extra.timer_seconds ?? null } : {};
+    const row = { id, conversation_id: conversationId, sender_id: user.id, content, reply_to_id: replyTo?.id ?? null, is_read: false, created_at: new Date().toISOString(), ...fields };
     setMessages((prev) => [...prev, row]);
     setReplyTo(null);
-    const { error } = await supabase.from("messages").insert({ id, conversation_id: conversationId, sender_id: user.id, content, reply_to_id: row.reply_to_id });
+    haptic(8);
+    const { error } = await supabase.from("messages").insert({ id, conversation_id: conversationId, sender_id: user.id, content, reply_to_id: row.reply_to_id, ...fields });
     if (error) {
       console.error(error);
       setMessages((prev) => prev.filter((m) => m.id !== id));
-      setSendError("Message not sent. Please try again.");
+      setSendError(error.message.includes("attachments") || error.message.includes("view_mode") ? "Run the latest SQL (070) to send media, voice notes and files." : "Message not sent. Please try again.");
       return false;
     }
     fetchActiveChats(user.id);
@@ -265,6 +317,15 @@ function ChatContent() {
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = newMessage.trim();
+    if (pending.length > 0) {
+      const files = pending;
+      setPending([]);
+      setNewMessage("");
+      setShowEmoji(false);
+      await sendFiles(files, text, pendingMode, pendingSeconds);
+      setPendingMode("keep");
+      return;
+    }
     if (!text) return;
     setNewMessage("");
     setShowEmoji(false);
@@ -272,19 +333,74 @@ function ChatContent() {
     if (ok === false) setNewMessage(text);
   };
 
-  const sendAttachment = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !user) return;
+  // Photos, videos and files, uploaded together and sent as one message
+  const sendFiles = async (files: File[], caption: string, mode: ViewMode, seconds: number) => {
+    if (!user) return;
     setUploading(true);
     try {
-      await postMessage(await uploadMedia(supabase, user.id, file, "chat"));
+      const atts: Attachment[] = [];
+      for (const f of files) {
+        const url = await uploadMedia(supabase, user.id, f, "chat");
+        atts.push({ url, kind: kindFromFile(f, f.name), name: f.name, size: f.size, mime: f.type });
+      }
+      const mediaOnly = atts.every((a) => a.kind === "image" || a.kind === "video");
+      const secret = mediaOnly && mode !== "keep";
+      await postMessage(caption, { attachments: atts, view_mode: secret ? mode : "keep", timer_seconds: secret && mode === "timer" ? seconds : null });
     } catch (err) {
       console.error(err);
       setSendError("Could not upload that file.");
     } finally {
       setUploading(false);
     }
+  };
+
+  const pickFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (picked.length) setPending((prev) => [...prev, ...picked].slice(0, 10));
+  };
+
+  const sendVoice = async (blob: Blob, seconds: number) => {
+    setRecordingVoice(false);
+    if (!user) return;
+    setUploading(true);
+    try {
+      const url = await uploadMedia(supabase, user.id, blobToFile(blob, "voice-note"), "voice");
+      await postMessage("", { attachments: [{ url, kind: "audio", mime: blob.type, duration: seconds }] });
+    } catch (err) {
+      console.error(err);
+      setSendError("Could not send your voice note.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const sendCaptured = async (r: { blob: Blob; mode: ViewMode; seconds: number }) => {
+    const kind = r.blob.type.startsWith("video/") ? "video" : "image";
+    setCaptured(null);
+    if (!user) return;
+    setUploading(true);
+    try {
+      const file = blobToFile(r.blob, "capture");
+      const url = await uploadMedia(supabase, user.id, file, "chat");
+      await postMessage("", { attachments: [{ url, kind, mime: r.blob.type, size: r.blob.size }], view_mode: r.mode, timer_seconds: r.mode === "timer" ? r.seconds : null });
+    } catch (err) {
+      console.error(err);
+      setSendError("Could not send that photo.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // Opening view once or timer media: it is marked opened first, so it cannot be opened again
+  const openSecret = async (m: any) => {
+    if (m.opened_at || !m.attachments?.length) return;
+    const openedAt = new Date().toISOString();
+    const { error } = await supabase.from("messages").update({ opened_at: openedAt }).eq("id", m.id);
+    if (error) { console.error(error); setSendError("Run the latest SQL (070) to open view once media."); return; }
+    haptic(12);
+    setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, opened_at: openedAt } : x)));
+    setViewer({ items: m.attachments, start: 0, mode: m.view_mode, timerSeconds: m.timer_seconds });
   };
 
   const onTyping = (value: string) => {
@@ -453,7 +569,7 @@ function ChatContent() {
                       {chat.lastMessage && <span className="ml-auto text-[11px] text-gray-400 shrink-0">{formatTime(chat.lastMessage.created_at)}</span>}
                     </div>
                     <p className={`text-sm truncate ${unread ? "text-black dark:text-white font-semibold" : "text-gray-500 dark:text-gray-400"}`}>
-                      {chat.lastMessage ? `${chat.lastMessage.sender_id === user.id ? "You: " : ""}${previewText(chat.lastMessage.content)}` : "Start a conversation"}
+                      {chat.lastMessage ? `${chat.lastMessage.sender_id === user.id ? "You: " : ""}${previewMessage(chat.lastMessage)}` : "Start a conversation"}
                     </p>
                   </div>
                   {chat.unreadCount > 0 && <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-blue-500 text-white text-[11px] font-bold flex items-center justify-center">{chat.unreadCount > 9 ? "9+" : chat.unreadCount}</span>}
@@ -501,7 +617,7 @@ function ChatContent() {
                 </button>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar p-4 md:p-6 space-y-3">
+              <div ref={scrollerRef} onScroll={onScrollMessages} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar p-4 md:p-6 space-y-3">
                 {Object.entries(grouped).map(([date, msgs]) => (
                   <div key={date} className="space-y-1.5">
                     <div className="flex justify-center my-3"><span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-[#16181C] px-3 py-1 rounded-full uppercase tracking-wider">{date}</span></div>
@@ -518,7 +634,8 @@ function ChatContent() {
                         onReply={() => setReplyTo(m)}
                         onForward={() => setForwardMsg(m)}
                         onUnsend={() => unsend(m)}
-                        onOpenMedia={setLightbox}
+                        onOpenMedia={(items, i) => setViewer({ items, start: i, mode: "keep" })}
+                        onOpenSecret={() => openSecret(m)}
                       />
                     ))}
                   </div>
@@ -530,28 +647,71 @@ function ChatContent() {
               {sendError && <p className="px-4 pb-1 text-xs text-red-500 shrink-0">{sendError}</p>}
               {replyTo && (
                 <div className="mx-3 md:mx-4 mb-1 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#16181C] flex items-center justify-between gap-3 shrink-0 anim-fade">
-                  <p className="text-xs text-gray-600 dark:text-gray-400 truncate">Replying to {replyTo.sender_id === user.id ? "yourself" : `@${selectedUser.username}`}: {previewText(replyTo.content)}</p>
+                  <p className="text-xs text-gray-600 dark:text-gray-400 truncate">Replying to {replyTo.sender_id === user.id ? "yourself" : `@${selectedUser.username}`}: {previewMessage(replyTo)}</p>
                   <button onClick={() => setReplyTo(null)} aria-label="Cancel reply" className="text-gray-500 shrink-0">x</button>
                 </div>
               )}
-              {showEmoji && (
-                <div className="mx-3 md:mx-4 mb-1 p-2 rounded-xl bg-gray-100 dark:bg-[#16181C] grid grid-cols-8 gap-1 shrink-0 anim-pop">
-                  {EMOJIS.map((e) => <button key={e} type="button" onClick={() => setNewMessage((v) => v + e)} className="text-xl py-1 rounded-lg hover:bg-white dark:hover:bg-[#262626]">{e}</button>)}
-                </div>
+              {showJump && (
+                <button onClick={jumpToBottom} aria-label="Jump to the latest message" className="absolute right-4 bottom-[88px] md:bottom-[96px] z-20 w-11 h-11 rounded-full bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-700 shadow-xl flex items-center justify-center text-gray-700 dark:text-gray-200 active:scale-90 transition anim-pop">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M19 9l-7 7-7-7" /></svg>
+                </button>
               )}
+
               <div className="p-3 md:p-4 bg-white dark:bg-black border-t border-gray-100 dark:border-gray-800 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                <form onSubmit={sendMessage} className="flex items-center gap-1 border border-gray-300 dark:border-gray-700 rounded-full pl-2 pr-3 py-1 focus-within:border-gray-400 dark:focus-within:border-gray-500 transition-colors">
-                  <button type="button" onClick={() => setShowEmoji((v) => !v)} aria-label="Emoji" className="p-2 text-gray-500 hover:text-gray-900 dark:hover:text-white text-lg leading-none">☺</button>
-                  <input type="text" value={newMessage} onChange={(e) => onTyping(e.target.value)} placeholder="Message..." className="flex-1 min-w-0 bg-transparent border-none text-[15px] text-gray-900 dark:text-white focus:outline-none placeholder-gray-500 py-2" />
-                  {newMessage.trim() ? (
-                    <button type="submit" className="text-blue-500 font-bold text-sm px-2">Send</button>
-                  ) : (
-                    <label className="p-2 text-gray-500 hover:text-gray-900 dark:hover:text-white cursor-pointer" aria-label="Send a photo or video">
-                      {uploading ? <span className="text-xs">...</span> : <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>}
-                      <input type="file" accept="image/*,video/*" className="hidden" onChange={sendAttachment} />
-                    </label>
-                  )}
-                </form>
+                {pending.length > 0 && !recordingVoice && (
+                  <div className="mb-3 p-3 rounded-2xl bg-gray-50 dark:bg-[#16181C] anim-pop">
+                    <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                      {pendingPreviews.map((p, i) => (
+                        <div key={p.url} className="relative w-[72px] h-[72px] rounded-xl overflow-hidden shrink-0 bg-gray-200 dark:bg-gray-800 flex items-center justify-center">
+                          {p.kind === "image" ? (
+                            <button onClick={() => setEditIndex(i)} aria-label="Edit photo" className="absolute inset-0"><img src={p.url} alt="" className="w-full h-full object-cover" /></button>
+                          ) : p.kind === "video" ? <video src={p.url} muted className="w-full h-full object-cover" /> : <span className="text-[10px] font-semibold px-1 text-center break-all line-clamp-3">{p.file.name}<br />{formatBytes(p.file.size)}</span>}
+                          {p.kind === "image" && <span className="absolute bottom-0.5 left-0.5 px-1.5 py-0.5 rounded-full bg-black/65 text-white text-[9px] font-bold pointer-events-none">Edit</span>}
+                          <button onClick={() => setPending((all) => all.filter((_, idx) => idx !== i))} aria-label="Remove" className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white text-[11px] leading-none">x</button>
+                        </div>
+                      ))}
+                      <button onClick={() => galleryInput.current?.click()} aria-label="Add more" className="w-[72px] h-[72px] rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center text-2xl text-gray-400 shrink-0">+</button>
+                    </div>
+                    {pendingPreviews.every((p) => p.kind === "image" || p.kind === "video") && (
+                      <div className="mt-2"><ViewModePicker mode={pendingMode} seconds={pendingSeconds} allowTimer={!hasVideo} onChange={(m, s) => { setPendingMode(m); setPendingSeconds(s); }} /></div>
+                    )}
+                  </div>
+                )}
+
+                <input ref={galleryInput} type="file" accept="image/*,video/*" multiple className="hidden" onChange={pickFiles} />
+                <input ref={fileInput} type="file" multiple className="hidden" onChange={pickFiles} />
+
+                {recordingVoice ? (
+                  <VoiceRecorder onSend={sendVoice} onCancel={() => setRecordingVoice(false)} />
+                ) : (
+                  <form onSubmit={sendMessage} className="flex items-center gap-2">
+                    {/* One + button holds camera, photos and files */}
+                    <div data-attach-menu className="relative shrink-0">
+                      <button type="button" onClick={() => { haptic(6); setAttachMenu((v) => !v); }} aria-label="Add camera, photos or files" className={`w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90 ${attachMenu ? "bg-blue-500 text-white rotate-45" : "bg-gray-100 dark:bg-[#1c1c1c] text-gray-700 dark:text-gray-200"}`}>
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 5v14m7-7H5" /></svg>
+                      </button>
+                      {attachMenu && (
+                        <div className="absolute bottom-full left-0 mb-2 w-56 bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl py-1 z-30 anim-pop">
+                          <button type="button" onClick={() => { setAttachMenu(false); setCameraOpen(true); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-[#333]"><span className="w-8 h-8 rounded-full bg-rose-100 dark:bg-rose-900/30 text-rose-500 flex items-center justify-center"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg></span>Camera</button>
+                          <button type="button" onClick={() => { setAttachMenu(false); galleryInput.current?.click(); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-[#333]"><span className="w-8 h-8 rounded-full bg-violet-100 dark:bg-violet-900/30 text-violet-500 flex items-center justify-center"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg></span>Photos and videos</button>
+                          <button type="button" onClick={() => { setAttachMenu(false); fileInput.current?.click(); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-[#333]"><span className="w-8 h-8 rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-500 flex items-center justify-center"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" /></svg></span>File</button>
+                        </div>
+                      )}
+                    </div>
+
+                    <input type="text" value={newMessage} onChange={(e) => onTyping(e.target.value)} placeholder={pending.length > 0 ? "Add a caption..." : "Message..."} className="flex-1 min-w-0 h-11 px-4 rounded-full bg-gray-100 dark:bg-[#1c1c1c] border border-transparent focus:border-gray-300 dark:focus:border-gray-700 text-[15px] text-gray-900 dark:text-white outline-none placeholder-gray-500 transition-colors" />
+
+                    {newMessage.trim() || pending.length > 0 ? (
+                      <button type="submit" disabled={uploading} aria-label="Send" className="w-11 h-11 rounded-full bg-blue-500 text-white flex items-center justify-center active:scale-90 transition disabled:opacity-50 shrink-0">
+                        {uploading ? <span className="text-sm">...</span> : <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>}
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => { haptic(10); setRecordingVoice(true); }} aria-label="Record a voice note" className="w-11 h-11 rounded-full bg-gray-100 dark:bg-[#1c1c1c] text-gray-700 dark:text-gray-200 flex items-center justify-center active:scale-90 transition shrink-0">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-14 0m7 7v3m-4 0h8M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3z" /></svg>
+                      </button>
+                    )}
+                  </form>
+                )}
               </div>
             </>
           ) : (
@@ -580,7 +740,7 @@ function ChatContent() {
                   {selectedChat && <button onClick={() => handleQuickAction("pin", selectedChat)} className="py-2 rounded-xl bg-gray-100 dark:bg-[#262626] font-semibold text-sm hover:bg-gray-200 dark:hover:bg-[#333]">{selectedChat.isPinned ? "Unpin" : "Pin"}</button>}
                   {selectedChat && <button onClick={() => handleQuickAction("delete", selectedChat)} className="py-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-500 font-semibold text-sm hover:bg-red-100 dark:hover:bg-red-900/30">Delete</button>}
                 </div>
-                <SharedHistory messages={messages} onOpenMedia={setLightbox} />
+                <SharedHistory messages={messages} onOpenMedia={openImage} onOpenItems={(items, i) => setViewer({ items, start: i, mode: "keep" })} />
               </div>
             </div>
           )}
@@ -588,14 +748,26 @@ function ChatContent() {
 
       </div>
 
-      {forwardMsg && <ShareModal text={forwardMsg.content} title="Forward message" onClose={() => setForwardMsg(null)} />}
+      {forwardMsg && <ShareModal text={forwardMsg.content || forwardMsg.attachments?.[0]?.url || ""} title="Forward message" onClose={() => setForwardMsg(null)} />}
 
-      {lightbox && (
-        <div className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4 anim-fade" onClick={() => setLightbox(null)}>
-          <img src={lightbox} alt="" className="max-w-full max-h-full object-contain" />
-          <button onClick={() => setLightbox(null)} aria-label="Close" className="absolute top-4 right-4 text-white p-2"><svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
-        </div>
+      {viewer && <MediaViewer items={viewer.items} start={viewer.start} mode={viewer.mode} timerSeconds={viewer.timerSeconds} onClose={() => setViewer(null)} />}
+      {cameraOpen && <CameraCapture onClose={() => setCameraOpen(false)} onCaptured={(r) => { setCameraOpen(false); setCaptured(r); }} />}
+      {editIndex !== null && pending[editIndex] && (
+        <MediaEditor
+          kind="image"
+          blob={pending[editIndex]}
+          hideViewMode
+          doneLabel="Done"
+          onCancel={() => setEditIndex(null)}
+          onSend={({ blob }) => {
+            const original = pending[editIndex];
+            const edited = new File([blob], original.name.replace(/\.[^.]+$/, "") + ".jpg", { type: blob.type });
+            setPending((all) => all.map((f, i) => (i === editIndex ? edited : f)));
+            setEditIndex(null);
+          }}
+        />
       )}
+      {captured && <MediaEditor kind={captured.kind} blob={captured.blob} onSend={sendCaptured} onRetake={() => { setCaptured(null); setCameraOpen(true); }} onCancel={() => setCaptured(null)} />}
 
       {showNewMessageModal && (
         <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 anim-fade" onClick={() => setShowNewMessageModal(false)}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
 import { createPost, MAX_CAPTION, MAX_POST_FILES } from "@/lib/posts";
@@ -30,8 +30,12 @@ export default function CreatePostModal({ mode = "post", onClose, onCreated }: P
   const [me, setMe] = useState<any>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const previews = useMemo(() => files.map((f) => ({ url: URL.createObjectURL(f), video: f.type.startsWith("video/") })), [files]);
-  useEffect(() => () => previews.forEach((p) => URL.revokeObjectURL(p.url)), [previews]);
+  const [previews, setPreviews] = useState<{ url: string; video: boolean }[]>([]);
+  useEffect(() => {
+    const list = files.map((f) => ({ url: URL.createObjectURL(f), video: f.type.startsWith("video/") }));
+    setPreviews(list);
+    return () => list.forEach((p) => URL.revokeObjectURL(p.url));
+  }, [files]);
 
   useEffect(() => {
     (async () => {

@@ -58,7 +58,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         <main className="flex-1 min-w-0 pb-32 md:pb-8">
           {/* Mobile tabs */}
-          <div className="md:hidden sticky top-[53px] z-40 bg-white/90 dark:bg-[#16181C]/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 px-4 pt-3">
+          <div className="md:hidden sticky top-[var(--topbar-h,53px)] transition-[top] duration-300 z-40 bg-white/90 dark:bg-[#16181C]/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 px-4 pt-3">
             <h1 className="text-lg font-black mb-2 truncate">{store?.name || "Dashboard"}</h1>
             <div className="flex gap-5 overflow-x-auto no-scrollbar">
               {TABS.map((t) => (
