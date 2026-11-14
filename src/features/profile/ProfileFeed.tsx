@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import PostCard from "@/features/feed/components/PostCard";
 import Avatar from "@/components/ui/Avatar";
 import { hydratePosts } from "@/lib/social";
+import { FeedSkeleton } from "@/components/ui/PageSkeletons";
 
 interface FeedItem { post: any; caption?: string | null; at?: string }
 
@@ -59,7 +60,7 @@ export default function ProfileFeed({ title, items, startId, me, followingIds, r
 
       <div className="max-w-[470px] mx-auto pb-24 md:py-4 space-y-0 md:space-y-4">
         {loading ? (
-          <p className="text-center text-gray-500 py-10">Loading...</p>
+          <FeedSkeleton posts={2} />
         ) : (
           posts.map((post) => {
             const isText = !(post.image_urls?.length || post.image_url);

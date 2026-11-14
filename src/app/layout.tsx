@@ -4,7 +4,7 @@ import { StoriesProvider } from "@/components/providers/StoriesProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "StyleSphere",
+  title: "Parrel",
   description: "Social Commerce Platform",
 };
 

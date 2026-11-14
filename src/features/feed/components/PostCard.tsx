@@ -8,6 +8,8 @@ import { haptic } from "@/lib/haptics";
 import ActionOverlay, { OverlayAction } from "@/components/ui/ActionOverlay";
 import FloatingMenu from "@/components/ui/FloatingMenu";
 import LongPressArea from "@/components/ui/LongPressArea";
+import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
 import ShareModal from "@/components/ui/ShareModal";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
@@ -149,21 +151,13 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     return () => clearTimeout(t);
   }, [toast]);
 
-  // Click outside closes the open popup
-  useEffect(() => {
-    if (!panel) return;
-    const handler = (e: MouseEvent | TouchEvent) => {
-      const target = e.target as Element;
-      if (target.closest?.(`[data-popover="${post.id}"]`) || target.closest?.(`[data-panel-trigger="${post.id}"]`)) return;
-      setPanel(null);
-    };
-    document.addEventListener("mousedown", handler);
-    document.addEventListener("touchstart", handler);
-    return () => {
-      document.removeEventListener("mousedown", handler);
-      document.removeEventListener("touchstart", handler);
-    };
-  }, [panel, post.id]);
+  // Tapping or clicking anywhere outside the open popup closes it (the dimmed backdrop does the same on phones)
+  // (paused while a comment menu or the share sheet is on top, so taps there are never swallowed)
+  useOutsideDismiss(
+    !!panel && !commentMenu && !shareCommentId,
+    (t) => !!(t.closest?.(`[data-popover="${post.id}"]`) || t.closest?.(`[data-panel-trigger="${post.id}"]`)),
+    () => setPanel(null),
+  );
 
   // Make room for the side popup so the post and the popup are both fully visible
   // Desktop: the popup sits right beside the post (clamped to the screen), nothing else moves
@@ -433,7 +427,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
   const shareNative = async () => {
     try {
-      await (navigator as any).share({ title: "StyleSphere post", url: postUrl });
+      await (navigator as any).share({ title: "Parrel post", url: postUrl });
       setPanel(null);
     } catch {
       /* user cancelled */
@@ -891,7 +885,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
       {/* Likes, comments, reposts and share popup */}
       {panel && SIDE_PANELS.includes(panel) && (
         <>
-          <div className="fixed inset-0 bg-black/50 z-[90] md:hidden anim-fade" />
+          <div onClick={() => setPanel(null)} className="fixed inset-0 bg-black/50 z-[90] md:hidden anim-fade" />
           <div
             data-popover={post.id}
             style={{ ["--pl" as any]: `${panelPos.left}px`, ["--pt" as any]: `${panelPos.top}px` }}
@@ -906,7 +900,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
             <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 no-scrollbar">
               {loadingPanel ? (
-                <div className="text-center text-gray-500 text-sm mt-10">Loading...</div>
+                <ListRowsSkeleton rows={6} />
               ) : panel === "share" ? (
                 <div>
                   <div className="grid grid-cols-3 gap-3 mb-4">

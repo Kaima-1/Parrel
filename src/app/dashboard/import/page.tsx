@@ -205,7 +205,7 @@ export default function ImportPage() {
         </button>
         <div>
           <h1 className="text-2xl font-bold">Import Products</h1>
-          <p className="text-gray-500 text-sm">Bring your store to StyleSphere in seconds.</p>
+          <p className="text-gray-500 text-sm">Bring your store to Parrel in seconds.</p>
         </div>
       </div>
 
@@ -283,7 +283,7 @@ export default function ImportPage() {
       {activeTab === "api" && (
         <div className="space-y-4 animate-in fade-in duration-300">
           <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 p-4 rounded-xl mb-6 border border-blue-200 dark:border-blue-900/50 text-sm">
-            <strong>Note:</strong> Direct Connection requires you to authorize StyleSphere on the respective platform. Once authorized, we will automatically pull your products, variants, and images.
+            <strong>Note:</strong> Direct Connection requires you to authorize Parrel on the respective platform. Once authorized, we will automatically pull your products, variants, and images.
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

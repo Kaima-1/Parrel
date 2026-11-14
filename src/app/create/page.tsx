@@ -12,7 +12,7 @@ function CreateContent() {
     <CreatePostModal
       mode={mode}
       onClose={() => router.back()}
-      onCreated={() => { window.dispatchEvent(new Event("stylesphere:post-created")); router.push("/"); }}
+      onCreated={() => { window.dispatchEvent(new Event("parrel:post-created")); router.push("/"); }}
     />
   );
 }

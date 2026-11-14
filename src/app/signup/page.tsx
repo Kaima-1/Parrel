@@ -49,7 +49,7 @@ export default function SignUp() {
       <div className="flex-1 flex items-center justify-center p-4 md:p-8">
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-black tracking-tighter mb-2">StyleSphere</h1>
+            <h1 className="text-3xl font-black tracking-tighter mb-2">Parrel</h1>
             <h2 className="text-2xl font-bold">Create an account</h2>
             <p className="text-gray-500 text-sm mt-1">Start selling and socializing today.</p>
           </div>

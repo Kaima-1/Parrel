@@ -2,7 +2,7 @@
  * Saves a file to the device. A plain link to a Supabase URL only opens the file in the browser,
  * so the file is fetched first. On phones the share sheet offers "Save Image" or "Save Video".
  */
-export async function downloadFile(url: string, fallbackName = "stylesphere-file"): Promise<"shared" | "downloaded" | "failed"> {
+export async function downloadFile(url: string, fallbackName = "parrel-file"): Promise<"shared" | "downloaded" | "failed"> {
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error("fetch failed");

@@ -255,7 +255,7 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
     try {
       const out = await exportBlob();
       const ext = kind === "video" ? (out.type.split("/")[1] || "webm").split(";")[0] : "jpg";
-      const file = new File([out], `stylesphere-${Date.now()}.${ext}`, { type: out.type });
+      const file = new File([out], `parrel-${Date.now()}.${ext}`, { type: out.type });
       const nav = navigator as any;
       if (nav.canShare?.({ files: [file] })) { await nav.share({ files: [file] }); setNotice("Shared to your device"); }
       else {

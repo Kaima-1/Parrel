@@ -670,7 +670,7 @@ function QuickActionsModal({
 
           <button
             className="fa-quick-option"
-            onClick={() => copyText("https://stylesphere.example/atelier-nord/bag", notify, "Product link copied.")}
+            onClick={() => copyText("https://parrel.example/atelier-nord/bag", notify, "Product link copied.")}
           >
             <span className="fa-quick-icon"><Icon name="link" size={16} /></span>
             <span>
@@ -843,7 +843,7 @@ function ProfileSection({
             <div className="fa-profile-actions">
               <button
                 className="fa-ghost-btn"
-                onClick={() => copyText("https://stylesphere.example/maraalund", notify, "Profile link copied.")}
+                onClick={() => copyText("https://parrel.example/maraalund", notify, "Profile link copied.")}
               >
                 <Icon name="link" size={15} />
                 Share profile
@@ -2081,7 +2081,7 @@ export default function ShowcasePage() {
       <header className="fa-header">
         <div className="fa-header-in">
           <button className="fa-wordmark" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to top">
-            <b>StyleSphere</b>
+            <b>Parrel</b>
             <span>Preview</span>
           </button>
 
@@ -2192,7 +2192,7 @@ export default function ShowcasePage() {
       </main>
 
       <footer className="fa-footer">
-        <div className="fa-footer-mark">StyleSphere</div>
+        <div className="fa-footer-mark">Parrel</div>
         <p>A considered social commerce study · Profile, feed, and chat in one place.</p>
         <div className="fa-footer-links">
           <button onClick={() => scrollTo("profile")}>Profile</button>

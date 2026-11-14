@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
 import type { OverlayAction } from "@/components/ui/ActionOverlay";
 
 interface Props {
@@ -14,16 +15,13 @@ interface Props {
 
 // Desktop dropdown that stays on screen wherever its button is
 export default function FloatingMenu({ anchor, actions, header, onClose, width = 230 }: Props) {
+  useOutsideDismiss(true, (t) => !!t.closest?.("[data-floating-menu]"), onClose);
+
   useEffect(() => {
-    const close = (e: Event) => { if (!(e.target as Element).closest?.("[data-floating-menu]")) onClose(); };
     const closeScroll = () => onClose();
-    document.addEventListener("mousedown", close);
-    document.addEventListener("touchstart", close);
     window.addEventListener("scroll", closeScroll, true);
     window.addEventListener("resize", closeScroll);
     return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("touchstart", close);
       window.removeEventListener("scroll", closeScroll, true);
       window.removeEventListener("resize", closeScroll);
     };

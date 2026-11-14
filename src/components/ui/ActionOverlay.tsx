@@ -36,9 +36,9 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
   const side = align === "right" ? "items-end" : "items-start";
 
   return (
-    <div className="fixed inset-0 z-[230] md:hidden" onClick={onClose}>
+    <div data-overlay className="fixed inset-0 z-[230] md:hidden touch-nosel" onClick={onClose}>
       <div className="absolute inset-0 bg-black/55 backdrop-blur-xl anim-fade" />
-      <div className={`absolute inset-0 flex flex-col justify-center gap-3 px-4 py-10 overflow-y-auto ${side}`} onClick={(e) => e.stopPropagation()}>
+      <div className={`absolute inset-0 flex flex-col justify-center gap-3 px-4 py-10 overflow-y-auto ${side}`} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
         {onReact && (
           <div className="max-w-full anim-pop">
             {custom ? (

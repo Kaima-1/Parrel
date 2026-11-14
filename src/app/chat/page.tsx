@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -17,10 +17,26 @@ import VoiceRecorder from "@/features/chat/media/VoiceRecorder";
 import ViewModePicker from "@/features/chat/media/ViewModePicker";
 import { Attachment, ViewMode, blobToFile, formatBytes, kindFromFile } from "@/features/chat/media/types";
 import { haptic } from "@/lib/haptics";
+import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
+import { ChatListSkeleton, ChatPageSkeleton, MessagesSkeleton } from "@/components/ui/PageSkeletons";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useStories } from "@/components/providers/StoriesProvider";
 import { getFollowingIds, getOrCreateConversation, groupStories, uploadMedia } from "@/lib/social";
 
 const first = (v: any) => (Array.isArray(v) ? v[0] : v);
+const EMPTY_REACTIONS: any[] = [];
+const PAGE = 40; // messages loaded at a time, newest first, older ones load as you scroll up
+const NEAR = 160; // px from the bottom that still counts as "at the bottom"
+const SHOW_JUMP = 320; // px from the bottom before the jump button appears
+
+const formatDate = (d: string) => {
+  const date = new Date(d);
+  const today = new Date();
+  if (date.toDateString() === today.toDateString()) return "Today";
+  const y = new Date(today); y.setDate(y.getDate() - 1);
+  if (date.toDateString() === y.toDateString()) return "Yesterday";
+  return date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+};
 const EMOJIS = ["😀", "😂", "😍", "🥰", "😎", "🤔", "😢", "😡", "🙏", "👍", "👏", "🔥", "🎉", "❤️", "💯", "🙌"];
 
 function ChatContent() {
@@ -64,6 +80,11 @@ function ChatContent() {
   const [editIndex, setEditIndex] = useState<number | null>(null);
   const [attachMenu, setAttachMenu] = useState(false);
   const [showJump, setShowJump] = useState(false);
+  const [missed, setMissed] = useState(0);
+  const [chatsLoaded, setChatsLoaded] = useState(false);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlderUi, setLoadingOlderUi] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const nearBottom = useRef(true);
   const galleryInput = useRef<HTMLInputElement>(null);
@@ -86,8 +107,18 @@ function ChatContent() {
   const lastTypingSent = useRef(0);
   const convRef = useRef<string | null>(null);
   const messagesRef = useRef<any[]>([]);
+  const activeChatsRef = useRef<any[]>([]);
+  const hasMoreRef = useRef(false);
+  const loadingOlder = useRef(false);
+  const restoreScroll = useRef<{ height: number; top: number } | null>(null);
+  const initialDone = useRef(false);
+  const openingId = useRef<string | null>(null);
+  const chatsTimer = useRef<any>(null);
+  const usersLoaded = useRef(false);
   convRef.current = conversationId;
   messagesRef.current = messages;
+  activeChatsRef.current = activeChats;
+  hasMoreRef.current = hasMore;
 
   // ---------- Loading ----------
   const fetchActiveChats = useCallback(async (uid: string) => {
@@ -95,7 +126,7 @@ function ChatContent() {
       .from("conversations")
       .select("id, user1_id, user2_id, user1:profiles!conversations_user1_id_fkey(*), user2:profiles!conversations_user2_id_fkey(*)")
       .or(`user1_id.eq.${uid},user2_id.eq.${uid}`);
-    if (!convs) return;
+    if (!convs) { setChatsLoaded(true); return; }
 
     const ids = convs.map((c: any) => c.id);
     const [{ data: settings }, { data: unreadRows }] = await Promise.all([
@@ -131,7 +162,14 @@ function ChatContent() {
       return tb - ta;
     });
     setActiveChats(list);
+    setChatsLoaded(true);
   }, [supabase]);
+
+  // Several things can ask for a fresh list at once (a message arrives, you read it, you send one), so they share one fetch
+  const refreshChats = useCallback((uid: string) => {
+    clearTimeout(chatsTimer.current);
+    chatsTimer.current = setTimeout(() => fetchActiveChats(uid), 350);
+  }, [fetchActiveChats]);
 
   const loadReactions = useCallback(async () => {
     const ids = messagesRef.current.map((m) => m.id);
@@ -142,63 +180,129 @@ function ChatContent() {
 
   const markRead = useCallback(async (convId: string, uid: string) => {
     const { error } = await supabase.from("messages").update({ is_read: true }).eq("conversation_id", convId).neq("sender_id", uid).eq("is_read", false);
-    if (!error) fetchActiveChats(uid);
-  }, [supabase, fetchActiveChats]);
+    if (!error) refreshChats(uid);
+  }, [supabase, refreshChats]);
 
   const startConversation = useCallback(async (other: any, me: any) => {
+    if (openingId.current === other.id) return;
+    openingId.current = other.id;
+    // The room opens at once with the person's name and a skeleton, then fills in
+    const cached = activeChatsRef.current.find((c) => c.user.id === other.id)?.conversationId ?? null;
+    initialDone.current = false;
+    nearBottom.current = true;
+    loadingOlder.current = false;
     setSelectedUser(other);
+    setConversationId(cached);
     setShowNewMessageModal(false);
     setShowDetails(false);
     setShowEmoji(false);
     setReplyTo(null);
     setMessages([]);
     setReactions([]);
+    setHasMore(false);
+    setShowJump(false);
+    setMissed(0);
     setOtherTyping(false);
     setSendError("");
+    setMessagesLoading(true);
     try {
-      const convId = await getOrCreateConversation(supabase, me.id, other.id);
+      const convId = cached ?? (await getOrCreateConversation(supabase, me.id, other.id));
+      if (openingId.current !== other.id) return;
       setConversationId(convId);
-      const { data: msgs } = await supabase.from("messages").select("*").eq("conversation_id", convId).order("created_at", { ascending: true });
-      setMessages(msgs || []);
-      messagesRef.current = msgs || [];
+      const { data: rows } = await supabase.from("messages").select("*").eq("conversation_id", convId).order("created_at", { ascending: false }).limit(PAGE);
+      if (openingId.current !== other.id) return;
+      const msgs = (rows || []).slice().reverse();
+      messagesRef.current = msgs;
+      setHasMore((rows || []).length === PAGE);
+      setMessages(msgs);
+      setMessagesLoading(false);
       loadReactions();
-      await supabase.from("chat_settings").upsert({ user_id: me.id, other_user_id: other.id, is_unread: false, is_deleted: false }, { onConflict: "user_id,other_user_id" });
+      // Nothing below needs to hold up showing the messages
+      supabase.from("chat_settings").upsert({ user_id: me.id, other_user_id: other.id, is_unread: false, is_deleted: false }, { onConflict: "user_id,other_user_id" }).then(() => {});
       markRead(convId, me.id);
     } catch (err) {
       console.error(err);
+      openingId.current = null;
+      setMessagesLoading(false);
       setSendError("Could not open this conversation.");
     }
   }, [supabase, loadReactions, markRead]);
 
+  // Older messages load when you scroll near the top, and your place on screen is kept
+  const loadOlder = useCallback(async () => {
+    const convId = convRef.current;
+    const oldest = messagesRef.current[0];
+    if (!convId || !oldest || loadingOlder.current) return;
+    loadingOlder.current = true;
+    setLoadingOlderUi(true);
+    try {
+      const { data } = await supabase.from("messages").select("*").eq("conversation_id", convId).lt("created_at", oldest.created_at).order("created_at", { ascending: false }).limit(PAGE);
+      if (convRef.current !== convId) return;
+      const older = (data || []).slice().reverse();
+      setHasMore((data || []).length === PAGE);
+      if (older.length) {
+        const el = scrollerRef.current;
+        if (el) restoreScroll.current = { height: el.scrollHeight, top: el.scrollTop };
+        setMessages((prev) => {
+          const have = new Set(prev.map((m) => m.id));
+          return [...older.filter((m) => !have.has(m.id)), ...prev];
+        });
+        const ids = older.map((m) => m.id);
+        supabase.from("message_reactions").select("id, message_id, user_id, emoji").in("message_id", ids).then(({ data: r }) => {
+          if (r) setReactions((prev) => [...prev.filter((x) => !ids.includes(x.message_id)), ...r]);
+        });
+      }
+    } finally {
+      loadingOlder.current = false;
+      setLoadingOlderUi(false);
+    }
+  }, [supabase]);
+
   useEffect(() => {
     setMounted(true);
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      // The session is read from the device, not from the server, so this no longer waits on the network
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user) return router.push("/login");
       setUser(user);
-      const [{ data: profilesData }, { data: mine }, following] = await Promise.all([
-        supabase.from("profiles").select("*").neq("id", user.id),
-        supabase.from("profiles").select("id, username, avatar_url").eq("id", user.id).maybeSingle(),
-        getFollowingIds(supabase, user.id),
-      ]);
-      setAllUsers(profilesData || []);
-      setMyProfile(mine);
-      setFollowingIds(following);
-      await fetchActiveChats(user.id);
+      // Everything loads side by side and shows up as it arrives
+      fetchActiveChats(user.id);
+      supabase.from("profiles").select("id, username, avatar_url").eq("id", user.id).maybeSingle().then(({ data }) => setMyProfile(data));
+      getFollowingIds(supabase, user.id).then(setFollowingIds);
     })();
+    return () => clearTimeout(chatsTimer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const openChat = (other: any) => router.push(`/chat?with=${other.id}`);
-  const closeChat = () => { setShowDetails(false); router.push("/chat"); };
+  // The full people list is only needed for the new message window
+  const loadAllUsers = useCallback(async () => {
+    if (usersLoaded.current || !user) return;
+    usersLoaded.current = true;
+    const { data } = await supabase.from("profiles").select("id, username, display_name, avatar_url").neq("id", user.id);
+    setAllUsers(data || []);
+  }, [supabase, user]);
+
+  // The room opens straight away on tap, the address bar catches up behind it
+  const openChat = (other: any) => {
+    if (user) startConversation(other, user);
+    router.push(`/chat?with=${other.id}`);
+  };
+  const closeChat = () => {
+    setShowDetails(false);
+    openingId.current = null;
+    setSelectedUser(null);
+    setConversationId(null);
+    router.push("/chat");
+  };
 
   // The address bar decides which conversation is open
   useEffect(() => {
     if (!user) return;
-    if (!withId) { setSelectedUser(null); setConversationId(null); setShowDetails(false); return; }
+    if (!withId) { openingId.current = null; setSelectedUser(null); setConversationId(null); setShowDetails(false); return; }
     if (selectedUser?.id === withId) return;
     (async () => {
-      let target = allUsers.find((p: any) => p.id === withId);
+      let target = activeChatsRef.current.find((c: any) => c.user.id === withId)?.user || allUsers.find((p: any) => p.id === withId);
       if (!target) {
         const { data } = await supabase.from("profiles").select("*").eq("id", withId).maybeSingle();
         target = data;
@@ -206,7 +310,7 @@ function ChatContent() {
       if (target && target.id !== user.id) startConversation(target, user);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [withId, user, allUsers.length]);
+  }, [withId, user]);
 
   // ---------- Realtime: messages, receipts, unsends and reactions ----------
   useEffect(() => {
@@ -219,19 +323,19 @@ function ChatContent() {
           setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
           if (m.sender_id !== user.id) markRead(m.conversation_id, user.id);
         }
-        fetchActiveChats(user.id);
+        refreshChats(user.id);
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, (payload: any) => {
         setMessages((prev) => prev.map((x) => (x.id === payload.new.id ? { ...x, ...payload.new } : x)));
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, (payload: any) => {
         setMessages((prev) => prev.filter((x) => x.id !== payload.old.id));
-        fetchActiveChats(user.id);
+        refreshChats(user.id);
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () => { loadReactions(); })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user, supabase, fetchActiveChats, loadReactions, markRead]);
+  }, [user, supabase, refreshChats, loadReactions, markRead]);
 
   // ---------- Typing indicator and online status ----------
   useEffect(() => {
@@ -251,28 +355,71 @@ function ChatContent() {
     return () => { clearTimeout(typingTimer.current); supabase.removeChannel(channel); roomChannel.current = null; setOtherOnline(false); };
   }, [conversationId, user, selectedUser, supabase]);
 
-  // Stay at the bottom for new messages, but never yank you down while you are reading older ones
+  // ---------- Scrolling ----------
+  const lastId = messages[messages.length - 1]?.id;
+
+  // First paint of a room: land on the newest message instantly, no gliding through the whole history
+  useLayoutEffect(() => {
+    if (messagesLoading || !selectedUser) return;
+    const el = scrollerRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    initialDone.current = true;
+    nearBottom.current = true;
+    // Once more after images and players settle
+    const t = setTimeout(() => { if (nearBottom.current && scrollerRef.current) scrollerRef.current.scrollTop = scrollerRef.current.scrollHeight; }, 150);
+    return () => clearTimeout(t);
+  }, [messagesLoading, selectedUser?.id]);
+
+  // After older messages are added above, put the screen back exactly where it was
+  useLayoutEffect(() => {
+    const el = scrollerRef.current;
+    const keep = restoreScroll.current;
+    if (!el || !keep) return;
+    el.scrollTop = el.scrollHeight - keep.height + keep.top;
+    restoreScroll.current = null;
+  }, [messages]);
+
+  // A new message: follow it if you are at the bottom or sent it, otherwise count it on the jump button
   useEffect(() => {
-    const last = messages[messages.length - 1];
-    if (nearBottom.current || last?.sender_id === user?.id) bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages.length, otherTyping]);
-  useEffect(() => { nearBottom.current = true; setShowJump(false); setTimeout(() => bottomRef.current?.scrollIntoView({ block: "end" }), 50); }, [selectedUser?.id]);
-  const jumpToBottom = () => { haptic(6); bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); };
+    if (!lastId || !initialDone.current) return;
+    const last = messagesRef.current[messagesRef.current.length - 1];
+    const el = scrollerRef.current;
+    if (!el || !last) return;
+    if (last.sender_id === user?.id || nearBottom.current) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    else setMissed((n) => n + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastId]);
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (otherTyping && el && nearBottom.current) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [otherTyping]);
+
+  // The jump button: a long way down skips most of the distance at once and glides the rest, then settles on the true bottom
+  const jumpToBottom = () => {
+    haptic(6);
+    const el = scrollerRef.current;
+    if (!el) return;
+    nearBottom.current = true;
+    setMissed(0);
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (distance > el.clientHeight * 2) el.scrollTop = el.scrollHeight - el.clientHeight * 1.5;
+    requestAnimationFrame(() => el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }));
+    setTimeout(() => { if (el.scrollHeight - el.scrollTop - el.clientHeight > 2) el.scrollTo({ top: el.scrollHeight }); }, 450);
+  };
   const onScrollMessages = (e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
-    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 240;
-    nearBottom.current = near;
-    setShowJump(!near);
+    const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+    nearBottom.current = dist < NEAR;
+    // Two thresholds so the button does not flicker on and off at the edge
+    setShowJump((on) => (on ? dist > NEAR : dist > SHOW_JUMP));
+    if (dist < NEAR) setMissed((n) => (n ? 0 : n));
+    if (el.scrollTop < 160 && hasMoreRef.current && !loadingOlder.current && initialDone.current) loadOlder();
   };
 
-  // Outside click closes the attach menu
-  useEffect(() => {
-    if (!attachMenu) return;
-    const h = (e: Event) => { if (!(e.target as Element).closest?.("[data-attach-menu]")) setAttachMenu(false); };
-    document.addEventListener("mousedown", h);
-    document.addEventListener("touchstart", h);
-    return () => { document.removeEventListener("mousedown", h); document.removeEventListener("touchstart", h); };
-  }, [attachMenu]);
+  // Tapping outside a small menu closes it (and only closes it)
+  useOutsideDismiss(attachMenu, (t) => !!t.closest?.("[data-attach-menu]"), () => setAttachMenu(false));
+  useOutsideDismiss(!!quickMenu, (t) => !!t.closest?.("[data-quick-menu]"), () => setQuickMenu(null));
 
   useEffect(() => {
     if (!showDetails) return;
@@ -284,14 +431,6 @@ function ChatContent() {
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [showDetails]);
-
-  useEffect(() => {
-    if (!quickMenu) return;
-    const handler = (e: MouseEvent | TouchEvent) => { if (!(e.target as Element).closest?.("[data-quick-menu]")) setQuickMenu(null); };
-    document.addEventListener("mousedown", handler);
-    document.addEventListener("touchstart", handler);
-    return () => { document.removeEventListener("mousedown", handler); document.removeEventListener("touchstart", handler); };
-  }, [quickMenu]);
 
   // ---------- Actions ----------
   const postMessage = async (content: string, extra?: { attachments?: Attachment[]; view_mode?: ViewMode; timer_seconds?: number | null }) => {
@@ -310,7 +449,7 @@ function ChatContent() {
       setSendError(error.message.includes("attachments") || error.message.includes("view_mode") ? "Run the latest SQL (070) to send media, voice notes and files." : "Message not sent. Please try again.");
       return false;
     }
-    fetchActiveChats(user.id);
+    refreshChats(user.id);
     return true;
   };
 
@@ -417,7 +556,7 @@ function ChatContent() {
     setMessages((prev) => prev.filter((x) => x.id !== m.id));
     const { error } = await supabase.from("messages").delete().eq("id", m.id).eq("sender_id", user.id);
     if (error) { console.error(error); setMessages(before); setSendError("Could not unsend that message."); return; }
-    fetchActiveChats(user.id);
+    refreshChats(user.id);
   };
 
   const react = async (m: any, emoji: string) => {
@@ -484,17 +623,44 @@ function ChatContent() {
 
   // ---------- Derived ----------
   const formatTime = (d: string) => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const formatDate = (d: string) => {
-    const date = new Date(d);
-    const today = new Date();
-    if (date.toDateString() === today.toDateString()) return "Today";
-    const y = new Date(today); y.setDate(y.getDate() - 1);
-    if (date.toDateString() === y.toDateString()) return "Yesterday";
-    return date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-  };
-  const grouped = messages.reduce((acc: Record<string, any[]>, m) => { (acc[formatDate(m.created_at)] = acc[formatDate(m.created_at)] || []).push(m); return acc; }, {});
-  const lastMineId = [...messages].reverse().find((m) => m.sender_id === user?.id)?.id;
-  const messageById = (id?: string | null) => (id ? messages.find((m) => m.id === id) : null);
+  // The message list is rebuilt only when messages or reactions change, so typing in the box never redraws the history
+  const messageList = useMemo(() => {
+    if (!user) return null;
+    const byId = new Map<string, any>(messages.map((m) => [m.id, m]));
+    const lastMine = [...messages].reverse().find((m) => m.sender_id === user.id)?.id;
+    const reactionsByMessage = new Map<string, any[]>();
+    reactions.forEach((r) => { const list = reactionsByMessage.get(r.message_id); if (list) list.push(r); else reactionsByMessage.set(r.message_id, [r]); });
+    const groups: [string, any[]][] = [];
+    messages.forEach((m) => {
+      const label = formatDate(m.created_at);
+      const last = groups[groups.length - 1];
+      if (last && last[0] === label) last[1].push(m); else groups.push([label, [m]]);
+    });
+    return groups.map(([date, msgs]) => (
+      <div key={date} className="space-y-1.5">
+        <div className="flex justify-center my-3"><span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-[#16181C] px-3 py-1 rounded-full uppercase tracking-wider">{date}</span></div>
+        {msgs.map((m: any) => (
+          <MessageBubble
+            key={m.id}
+            message={m}
+            isMe={m.sender_id === user.id}
+            myId={user.id}
+            replyTo={m.reply_to_id ? byId.get(m.reply_to_id) : null}
+            reactions={reactionsByMessage.get(m.id) || EMPTY_REACTIONS}
+            isLastMine={m.id === lastMine}
+            onReact={(emoji) => react(m, emoji)}
+            onReply={() => setReplyTo(m)}
+            onForward={() => setForwardMsg(m)}
+            onUnsend={() => unsend(m)}
+            onOpenMedia={(items, i) => setViewer({ items, start: i, mode: "keep" })}
+            onOpenSecret={() => openSecret(m)}
+          />
+        ))}
+      </div>
+    ));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, reactions, user]);
+
 
   const friendStories = stories.filter((s) => s.user_id === user?.id || followingIds.includes(s.user_id));
   const allGroups = groupStories(friendStories);
@@ -508,7 +674,7 @@ function ChatContent() {
     return mine.length ? mine[mine.length - 1] : null;
   };
 
-  if (!mounted || !user) return null;
+  if (!mounted || !user) return <ChatPageSkeleton />;
 
   const selectedChat = selectedUser ? activeChats.find((c) => c.user.id === selectedUser.id) : null;
   const selectedStory = selectedUser ? latestStoryFor(selectedUser.id) : null;
@@ -524,7 +690,7 @@ function ChatContent() {
         <div className={`w-full md:w-[380px] shrink-0 min-h-0 bg-white dark:bg-black border-r border-gray-200 dark:border-gray-800 flex-col ${selectedUser ? "hidden md:flex" : "flex"}`}>
           <div className="p-4 flex items-center justify-between">
             <h2 className="text-xl font-bold truncate">Messages</h2>
-            <button onClick={() => setShowNewMessageModal(true)} aria-label="New message" className="p-2 rounded-full text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-90 transition-all">
+            <button onClick={() => { setShowNewMessageModal(true); loadAllUsers(); }} aria-label="New message" className="p-2 rounded-full text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-90 transition-all">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
             </button>
           </div>
@@ -554,7 +720,8 @@ function ChatContent() {
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar pb-24">
-            {filteredChats.length === 0 && <p className="text-center text-gray-500 text-sm py-10">No conversations yet.</p>}
+            {!chatsLoaded && <ChatListSkeleton />}
+            {chatsLoaded && filteredChats.length === 0 && <p className="text-center text-gray-500 text-sm py-10">No conversations yet.</p>}
             {filteredChats.map((chat) => {
               const story = latestStoryFor(chat.user.id);
               const unread = chat.unreadCount > 0 || chat.isUnread;
@@ -617,31 +784,33 @@ function ChatContent() {
                 </button>
               </div>
 
-              <div ref={scrollerRef} onScroll={onScrollMessages} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar p-4 md:p-6 space-y-3">
-                {Object.entries(grouped).map(([date, msgs]) => (
-                  <div key={date} className="space-y-1.5">
-                    <div className="flex justify-center my-3"><span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-[#16181C] px-3 py-1 rounded-full uppercase tracking-wider">{date}</span></div>
-                    {msgs.map((m: any) => (
-                      <MessageBubble
-                        key={m.id}
-                        message={m}
-                        isMe={m.sender_id === user.id}
-                        myId={user.id}
-                        replyTo={messageById(m.reply_to_id)}
-                        reactions={reactions.filter((r) => r.message_id === m.id)}
-                        isLastMine={m.id === lastMineId}
-                        onReact={(emoji) => react(m, emoji)}
-                        onReply={() => setReplyTo(m)}
-                        onForward={() => setForwardMsg(m)}
-                        onUnsend={() => unsend(m)}
-                        onOpenMedia={(items, i) => setViewer({ items, start: i, mode: "keep" })}
-                        onOpenSecret={() => openSecret(m)}
-                      />
-                    ))}
-                  </div>
-                ))}
-                {otherTyping && <div className="flex"><span className="px-4 py-2.5 rounded-2xl bg-[#EFEFEF] dark:bg-[#262626] text-gray-500 text-sm anim-fade">typing...</span></div>}
-                <div ref={bottomRef} />
+              <div className="relative flex-1 min-h-0">
+                <div ref={scrollerRef} onScroll={onScrollMessages} className="h-full overflow-y-auto overflow-x-hidden no-scrollbar overscroll-contain p-4 md:p-6 space-y-3">
+                  {messagesLoading ? <MessagesSkeleton /> : (
+                    <>
+                      {messageList}
+                      {otherTyping && <div className="flex"><span className="px-4 py-2.5 rounded-2xl bg-[#EFEFEF] dark:bg-[#262626] text-gray-500 text-sm anim-fade">typing...</span></div>}
+                    </>
+                  )}
+                  <div ref={bottomRef} />
+                </div>
+
+                {/* Older messages are loading above */}
+                <div aria-hidden className={`pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 z-10 transition-opacity duration-150 ${loadingOlderUi ? "opacity-100" : "opacity-0"}`}>
+                  <Skeleton className="h-6 w-28 rounded-full" />
+                </div>
+
+                {/* Always mounted so it fades and slides instead of popping in and out */}
+                <button
+                  onClick={jumpToBottom}
+                  tabIndex={showJump ? 0 : -1}
+                  aria-hidden={!showJump}
+                  aria-label="Jump to the latest message"
+                  className={`absolute right-4 bottom-3 z-20 w-11 h-11 rounded-full bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-700 shadow-xl flex items-center justify-center text-gray-700 dark:text-gray-200 transition-all duration-200 ease-out active:scale-90 ${showJump ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-3 scale-75 pointer-events-none"}`}
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M19 9l-7 7-7-7" /></svg>
+                  {missed > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-blue-500 text-white text-[11px] font-bold flex items-center justify-center">{missed > 9 ? "9+" : missed}</span>}
+                </button>
               </div>
 
               {sendError && <p className="px-4 pb-1 text-xs text-red-500 shrink-0">{sendError}</p>}
@@ -651,12 +820,6 @@ function ChatContent() {
                   <button onClick={() => setReplyTo(null)} aria-label="Cancel reply" className="text-gray-500 shrink-0">x</button>
                 </div>
               )}
-              {showJump && (
-                <button onClick={jumpToBottom} aria-label="Jump to the latest message" className="absolute right-4 bottom-[88px] md:bottom-[96px] z-20 w-11 h-11 rounded-full bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-700 shadow-xl flex items-center justify-center text-gray-700 dark:text-gray-200 active:scale-90 transition anim-pop">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M19 9l-7 7-7-7" /></svg>
-                </button>
-              )}
-
               <div className="p-3 md:p-4 bg-white dark:bg-black border-t border-gray-100 dark:border-gray-800 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 {pending.length > 0 && !recordingVoice && (
                   <div className="mb-3 p-3 rounded-2xl bg-gray-50 dark:bg-[#16181C] anim-pop">
@@ -801,7 +964,7 @@ function ChatContent() {
 
 export default function ChatPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-gray-500">Loading chat...</div>}>
+    <Suspense fallback={<ChatPageSkeleton />}>
       <ChatContent />
     </Suspense>
   );

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import SharedPreview, { classifyMessage, previewMessage } from "@/features/chat/SharedPreview";
 import ActionOverlay from "@/components/ui/ActionOverlay";
 import AudioPlayer from "@/features/chat/media/AudioPlayer";
 import { Attachment, QUICK_REACTIONS, firstEmoji, formatBytes } from "@/features/chat/media/types";
 import { downloadFile } from "@/lib/download";
 import { haptic } from "@/lib/haptics";
+import { useLongPress } from "@/hooks/useLongPress";
+import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
 
 export { QUICK_REACTIONS };
 
@@ -57,17 +59,13 @@ function MediaGrid({ items, onOpen }: { items: Attachment[]; onOpen: (index: num
   );
 }
 
-export default function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, onReact, onReply, onForward, onUnsend, onOpenMedia, onOpenSecret }: Props) {
+function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, onReact, onReply, onForward, onUnsend, onOpenMedia, onOpenSecret }: Props) {
   const [popup, setPopup] = useState<Popup>(null);
   const [copied, setCopied] = useState(false);
-  const [pressing, setPressing] = useState(false);
   const [sheet, setSheet] = useState(false);
-  const pressTimer = useRef<any>(null);
-  const visualTimer = useRef<any>(null);
   const [customEmoji, setCustomEmoji] = useState(false);
   const [typedEmoji, setTypedEmoji] = useState("");
-  const pressStart = useRef<{ x: number; y: number } | null>(null);
-  const longPressed = useRef(false);
+  const { pressing, bind } = useLongPress({ onLongPress: () => setSheet(true), ms: LONG_PRESS_MS });
 
   const atts: Attachment[] = message.attachments || [];
   const mode: string = message.view_mode || "keep";
@@ -79,40 +77,14 @@ export default function MessageBubble({ message, isMe, myId, replyTo, reactions,
   const hasCaption = atts.length > 0 && (message.content || "").trim().length > 0;
   const bareContent = !isSecret && (shared || (media.length > 0 && audio.length === 0 && files.length === 0));
 
+  // Desktop popups close when you click outside them or scroll
+  useOutsideDismiss(!!popup, (t) => !!t.closest?.(`[data-msg-popup="${message.id}"]`), () => setPopup(null));
   useEffect(() => {
     if (!popup) return;
-    const close = (e: Event) => { if (!(e.target as Element).closest?.(`[data-msg-popup="${message.id}"]`)) setPopup(null); };
     const closeScroll = () => setPopup(null);
-    document.addEventListener("mousedown", close);
-    document.addEventListener("touchstart", close);
     window.addEventListener("scroll", closeScroll, true);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("touchstart", close); window.removeEventListener("scroll", closeScroll, true); };
-  }, [popup, message.id]);
-
-  // ----- Long press (phones) -----
-  const cancelPress = () => { clearTimeout(pressTimer.current); clearTimeout(visualTimer.current); setPressing(false); pressStart.current = null; };
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (e.pointerType === "mouse") return;
-    pressStart.current = { x: e.clientX, y: e.clientY };
-    longPressed.current = false;
-    // The squeeze animation starts a moment later so a quick tap never moves the thing being tapped
-    visualTimer.current = setTimeout(() => setPressing(true), 170);
-    pressTimer.current = setTimeout(() => {
-      longPressed.current = true;
-      setPressing(false);
-      window.getSelection()?.removeAllRanges();
-      haptic([12, 30, 18]);
-      setSheet(true);
-    }, LONG_PRESS_MS);
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!pressStart.current) return;
-    if (Math.hypot(e.clientX - pressStart.current.x, e.clientY - pressStart.current.y) > 10) cancelPress();
-  };
-  // A long press must not also open the link or media underneath it
-  const swallowClick = (e: React.MouseEvent) => {
-    if (longPressed.current) { e.preventDefault(); e.stopPropagation(); longPressed.current = false; }
-  };
+    return () => window.removeEventListener("scroll", closeScroll, true);
+  }, [popup]);
 
   // ----- Desktop hover popups -----
   const openPopup = (kind: "emoji" | "more", e: React.MouseEvent) => {
@@ -215,13 +187,7 @@ export default function MessageBubble({ message, isMe, myId, replyTo, reactions,
 
       <div className={`group/msg relative max-w-[84%] md:max-w-[62%] ${isMe ? "items-end" : "items-start"}`}>
         <div
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={cancelPress}
-          onPointerCancel={cancelPress}
-          onPointerLeave={cancelPress}
-          onClickCapture={swallowClick}
-          onContextMenu={(e) => { if (window.matchMedia("(pointer: coarse)").matches) e.preventDefault(); }}
+          {...bind}
           style={{ WebkitTouchCallout: "none" } as React.CSSProperties}
           className={`touch-nosel transition-transform duration-200 ease-out ${pressing ? "scale-[0.96] brightness-90" : "scale-100"} ${bubbleClass}`}
         >
@@ -262,7 +228,7 @@ export default function MessageBubble({ message, isMe, myId, replyTo, reactions,
             { label: "Reply", icon: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6", onClick: () => { setSheet(false); onReply(); } },
             { label: "Share", icon: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8", onClick: () => { setSheet(false); onForward(); } },
             ...(copyText && !isSecret ? [{ label: "Copy", icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z", onClick: () => { setSheet(false); copy(); } }] : []),
-            ...(!isSecret && atts.some((a) => a.kind === "image" || a.kind === "video") ? [{ label: "Save to device", icon: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4", onClick: () => { setSheet(false); const first = atts.find((a) => a.kind === "image" || a.kind === "video"); if (first) downloadFile(first.url, "stylesphere"); } }] : []),
+            ...(!isSecret && atts.some((a) => a.kind === "image" || a.kind === "video") ? [{ label: "Save to device", icon: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4", onClick: () => { setSheet(false); const first = atts.find((a) => a.kind === "image" || a.kind === "video"); if (first) downloadFile(first.url, "parrel"); } }] : []),
             ...(isMe ? [{ label: "Unsend", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => { setSheet(false); onUnsend(); } }] : []),
           ]}
         />
@@ -283,3 +249,5 @@ export default function MessageBubble({ message, isMe, myId, replyTo, reactions,
     </div>
   );
 }
+
+export default memo(MessageBubble);

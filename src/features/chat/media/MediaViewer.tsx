@@ -65,7 +65,7 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
             disabled={saving === "busy"}
             onClick={async () => {
               setSaving("busy");
-              const r = await downloadFile(item.url, "stylesphere");
+              const r = await downloadFile(item.url, "parrel");
               setSaving(r === "failed" ? "Could not save" : r === "shared" ? "" : "Saved");
               setTimeout(() => setSaving(""), 1800);
             }}

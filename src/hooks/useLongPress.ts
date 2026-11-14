@@ -1,0 +1,84 @@
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+import { haptic } from "@/lib/haptics";
+
+interface Options {
+  onLongPress: () => void;
+  ms?: number;
+}
+
+const isCoarse = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+
+/**
+ * Press and hold for phones. While a finger is down the whole page is marked as "pressing" so the browser
+ * cannot start its own text selection, magnifier or context menu. The selectstart and contextmenu events
+ * are also blocked on the pressed element, which is what iOS Safari and Android Chrome actually obey.
+ */
+export function useLongPress({ onLongPress, ms = 450 }: Options) {
+  const timer = useRef<any>(null);
+  const visual = useRef<any>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const fired = useRef(false);
+  const cleanup = useRef<(() => void) | null>(null);
+  const callback = useRef(onLongPress);
+  callback.current = onLongPress;
+  const [pressing, setPressing] = useState(false);
+
+  const root = () => document.documentElement;
+
+  const cancel = useCallback(() => {
+    clearTimeout(timer.current);
+    clearTimeout(visual.current);
+    setPressing(false);
+    start.current = null;
+    root().classList.remove("is-pressing");
+  }, []);
+
+  // Attach the native listeners that stop selection and the browser menu
+  const ref = useCallback((el: HTMLElement | null) => {
+    cleanup.current?.();
+    cleanup.current = null;
+    if (!el) return;
+    const block = (e: Event) => { if (isCoarse()) e.preventDefault(); };
+    el.addEventListener("selectstart", block);
+    el.addEventListener("contextmenu", block);
+    el.addEventListener("dragstart", block);
+    cleanup.current = () => {
+      el.removeEventListener("selectstart", block);
+      el.removeEventListener("contextmenu", block);
+      el.removeEventListener("dragstart", block);
+    };
+  }, []);
+
+  const bind = {
+    ref,
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse") return;
+      start.current = { x: e.clientX, y: e.clientY };
+      fired.current = false;
+      root().classList.add("is-pressing");
+      // The squeeze animation starts a moment later so a quick tap never moves the thing being tapped
+      visual.current = setTimeout(() => setPressing(true), 170);
+      timer.current = setTimeout(() => {
+        fired.current = true;
+        setPressing(false);
+        window.getSelection()?.removeAllRanges();
+        haptic([12, 30, 18]);
+        callback.current();
+      }, ms);
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 10) cancel();
+    },
+    onPointerUp: cancel,
+    onPointerCancel: cancel,
+    onPointerLeave: cancel,
+    // A long press must not also open the link or media underneath it
+    onClickCapture: (e: React.MouseEvent) => {
+      if (fired.current) { e.preventDefault(); e.stopPropagation(); fired.current = false; }
+    },
+  };
+
+  return { pressing, bind };
+}

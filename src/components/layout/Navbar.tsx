@@ -198,7 +198,7 @@ export default function Navbar() {
       {/* Mobile top bar (fixed, with a spacer so content never hides under it) */}
       <div className="md:hidden h-[53px] shrink-0" />
       <div className={`md:hidden fixed top-0 inset-x-0 h-[53px] flex items-center justify-between bg-white/85 dark:bg-black/85 backdrop-blur-md px-4 border-b border-gray-200 dark:border-gray-800 z-50 transition-transform duration-300 ${barHidden ? "-translate-y-full" : "translate-y-0"}`}>
-        <h1 className="text-xl font-black tracking-tighter text-gray-900 dark:text-white">StyleSphere</h1>
+        <h1 className="text-xl font-black tracking-tighter text-gray-900 dark:text-white">Parrel</h1>
         <div className="flex items-center gap-3 text-gray-700 dark:text-gray-200">
           <Link href="/cart" aria-label="Cart" className="relative p-1"><Icon name="cart" /></Link>
           {guest ? (
@@ -238,7 +238,7 @@ export default function Navbar() {
         className={`hidden md:flex flex-col fixed left-0 top-0 h-screen border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-black p-4 transition-all duration-300 z-[70] ${expanded ? "w-64 shadow-xl" : "w-20"}`}
       >
         <div className="flex items-center mb-8 h-10 overflow-hidden whitespace-nowrap">
-          {expanded ? <h1 className="text-2xl font-black tracking-tighter truncate text-gray-900 dark:text-white">StyleSphere</h1> : <div className="w-10 h-10 rounded-xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center font-bold text-xl mx-auto">S</div>}
+          {expanded ? <h1 className="text-2xl font-black tracking-tighter truncate text-gray-900 dark:text-white">Parrel</h1> : <div className="w-10 h-10 rounded-xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center font-bold text-xl mx-auto">S</div>}
         </div>
 
         <nav className="flex flex-col gap-2 flex-1">
@@ -322,7 +322,7 @@ export default function Navbar() {
         <CreatePostModal
           mode={createMode}
           onClose={() => setCreateMode(null)}
-          onCreated={() => { setCreateMode(null); window.dispatchEvent(new Event("stylesphere:post-created")); if (pathname !== "/") router.push("/"); }}
+          onCreated={() => { setCreateMode(null); window.dispatchEvent(new Event("parrel:post-created")); if (pathname !== "/") router.push("/"); }}
         />
       )}
 

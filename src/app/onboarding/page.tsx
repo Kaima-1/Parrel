@@ -55,7 +55,7 @@ export default function Onboarding() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-black tracking-tighter mb-2">Complete your profile</h1>
-          <p className="text-gray-500 text-sm">This is how you'll appear on StyleSphere.</p>
+          <p className="text-gray-500 text-sm">This is how you'll appear on Parrel.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-white dark:bg-[#16181C] p-6 md:p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 space-y-5">

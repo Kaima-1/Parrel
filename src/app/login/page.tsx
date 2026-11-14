@@ -55,7 +55,7 @@ export default function Login() {
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-indigo-900 via-black to-black items-center justify-center p-12 relative overflow-hidden">
         <div className="absolute inset-0 opacity-20 bg-[url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center"></div>
         <div className="relative z-10 text-center">
-          <h1 className="text-6xl font-black text-white tracking-tighter mb-4">StyleSphere</h1>
+          <h1 className="text-6xl font-black text-white tracking-tighter mb-4">Parrel</h1>
           <p className="text-xl text-gray-300 font-medium max-w-md mx-auto">The social commerce platform built for modern African businesses.</p>
         </div>
       </div>
@@ -64,7 +64,7 @@ export default function Login() {
       <div className="flex-1 flex items-center justify-center p-4 md:p-8">
         <div className="w-full max-w-md">
           <div className="lg:hidden text-center mb-8">
-            <h1 className="text-3xl font-black tracking-tighter">StyleSphere</h1>
+            <h1 className="text-3xl font-black tracking-tighter">Parrel</h1>
           </div>
           
           <h2 className="text-2xl font-bold mb-2">Welcome back</h2>

@@ -49,8 +49,8 @@ export default function Home() {
 
   useEffect(() => {
     const refresh = () => fetchPosts();
-    window.addEventListener("stylesphere:post-created", refresh);
-    return () => window.removeEventListener("stylesphere:post-created", refresh);
+    window.addEventListener("parrel:post-created", refresh);
+    return () => window.removeEventListener("parrel:post-created", refresh);
   }, [fetchPosts]);
 
   if (!mounted) return null;

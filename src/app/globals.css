@@ -43,10 +43,10 @@
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes story-fill { from { width: 0%; } to { width: 100%; } }
 
-.anim-sheet { animation: sheet-up 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
-.anim-side { animation: slide-in-right 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
-.anim-pop { animation: pop-in 0.16s ease-out; transform-origin: top right; }
-.anim-fade { animation: fade-in 0.2s ease-out; }
+.anim-sheet { animation: sheet-up 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-side { animation: slide-in-right 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-pop { animation: pop-in 0.12s ease-out; transform-origin: top right; }
+.anim-fade { animation: fade-in 0.15s ease-out; }
 .story-progress { animation: story-fill 5s linear forwards; }
 
 @media (min-width: 768px) {
@@ -75,10 +75,40 @@ p, h1, h2, h3, h4, span { overflow-wrap: anywhere; }
 
 
 /* Press and hold on phones must never start text selection or open the browser's own menu */
-@media (hover: none) {
+@media (hover: none), (pointer: coarse) {
   .touch-nosel, .touch-nosel * {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
   }
+}
+
+/* While a finger is held down the whole page refuses selection, set by the useLongPress hook */
+html.is-pressing, html.is-pressing * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+
+/* Instant press feedback, so a tap looks registered before the next page has loaded */
+:where(a, button:not(:disabled), [role="button"]):active {
+  opacity: 0.72;
+  transition: opacity 0s;
+}
+
+/* Loading skeletons */
+@keyframes skeleton-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.skeleton {
+  background-color: #e5e7eb;
+  background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.dark .skeleton {
+  background-color: #1f2328;
+  background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.07) 50%, transparent 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
 }
