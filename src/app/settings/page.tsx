@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 export default function SettingsPage() {
   const [user, setUser] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const router = useRouter();
   const supabase = createClient();
 
@@ -18,7 +19,11 @@ export default function SettingsPage() {
     const getUser = async () => {
       const { data: { user } } = await getAuthUser(supabase);
       if (!user) router.push("/login");
-      else setUser(user);
+      else {
+        setUser(user);
+        const { data: admin } = await supabase.rpc("is_admin");
+        setIsAdmin(!!admin);
+      }
     };
     getUser();
   }, [router, supabase]);
@@ -35,7 +40,7 @@ export default function SettingsPage() {
       <Navbar />
       <main className="flex-1 pb-24 md:pb-8">
         
-        <div className="bg-white dark:bg-[#16181C] border-b border-gray-200 dark:border-gray-800 p-4 md:p-6 sticky top-[53px] md:top-0 z-40">
+        <div className="bg-white dark:bg-[#16181C] border-b border-gray-200 dark:border-gray-800 p-4 md:p-6 sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40">
           <h1 className="text-xl font-bold text-center md:text-left">Settings and activity</h1>
         </div>
 
@@ -78,6 +83,24 @@ export default function SettingsPage() {
                 </div>
                 <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
               </Link>
+              {isAdmin && (
+                <Link href="/admin" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
+                  <div className="flex items-center gap-4"><svg className="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg><div><p className="font-semibold">Admin console</p><p className="text-xs text-gray-500">Disputes, refunds, reports, users and platform settings</p></div></div>
+                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                </Link>
+              )}
+              <Link href="/orders" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
+                <div className="flex items-center gap-4"><svg className="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg><div><p className="font-semibold">My orders</p><p className="text-xs text-gray-500">Track purchases, confirm delivery, report problems</p></div></div>
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+              </Link>
+              <Link href="/settings/notifications" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
+                <div className="flex items-center gap-4"><svg className="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg><div><p className="font-semibold">Notifications</p><p className="text-xs text-gray-500">Choose which alerts you get</p></div></div>
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+              </Link>
+              <Link href="/settings/data" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
+                <div className="flex items-center gap-4"><svg className="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg><div><p className="font-semibold">Data and privacy</p><p className="text-xs text-gray-500">Download your data, blocked accounts, delete account</p></div></div>
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+              </Link>
               {/* MOVED BILLING HERE */}
               <Link href="/pricing" className="flex items-center justify-between p-4 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
                 <div className="flex items-center gap-4">
@@ -105,6 +128,18 @@ export default function SettingsPage() {
                 </div>
                 <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
               </Link>
+            </div>
+          </div>
+
+          <div>
+            <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 px-1">Policies</h2>
+            <div className="bg-white dark:bg-[#16181C] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+              {[["/terms", "Terms of service"], ["/privacy", "Privacy policy"], ["/guidelines", "Community guidelines"], ["/refund-policy", "Refund policy"], ["/seller-policy", "Seller policy"]].map(([href, label], i, all) => (
+                <Link key={href} href={href} className={`flex items-center justify-between p-4 active:bg-gray-50 dark:active:bg-gray-800 transition-colors ${i < all.length - 1 ? "border-b border-gray-100 dark:border-gray-800" : ""}`}>
+                  <p className="font-semibold">{label}</p>
+                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                </Link>
+              ))}
             </div>
           </div>
 

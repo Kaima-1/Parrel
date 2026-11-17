@@ -32,6 +32,7 @@ export default function Reviews({ productId, me, isOwner, variantNames }: Props)
   const [loaded, setLoaded] = useState(false);
   const [all, setAll] = useState(false);
   const [writing, setWriting] = useState(false);
+  const [canReview, setCanReview] = useState(true);
   const [sort, setSort] = useState<SortKey>("helpful");
   const [viewer, setViewer] = useState<{ items: Attachment[]; start: number } | null>(null);
 
@@ -48,6 +49,12 @@ export default function Reviews({ productId, me, isOwner, variantNames }: Props)
     setLoaded(true);
   };
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [productId, me?.id]);
+  // Only buyers who received the product may review it (the database enforces this too)
+  useEffect(() => {
+    if (!me) return;
+    supabase.rpc("can_review_product", { p_product: productId }).then(({ data, error }: any) => { if (!error) setCanReview(!!data); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productId, me?.id]);
 
   const mine = reviews.find((r) => r.user_id === me?.id);
   const stats = useMemo(() => {
@@ -86,6 +93,7 @@ export default function Reviews({ productId, me, isOwner, variantNames }: Props)
       <div className="flex items-center gap-2 min-w-0">
         <Stars value={r.rating} size={14} />
         <span className="text-xs text-gray-500 truncate">{r.profiles?.username}{r.variant_name ? ` · ${r.variant_name}` : ""}</span>
+        {r.verified_purchase && <span className="text-[10px] font-bold uppercase tracking-wider text-green-600 shrink-0">Verified purchase</span>}
       </div>
       {r.body && <p className={`text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words ${wide ? "" : "line-clamp-5"}`}>{r.body}</p>}
       {r.media_urls?.length > 0 && (
@@ -138,9 +146,10 @@ export default function Reviews({ productId, me, isOwner, variantNames }: Props)
       )}
       {loaded && stats.n === 0 && <p className="text-gray-500 mt-5">No reviews yet. Be the first to share your experience.</p>}
 
-      {!isOwner && (
+      {!isOwner && (!me || canReview || mine) && (
         <button onClick={() => (me ? setWriting(true) : router.push(loginUrl()))} className="mt-5 w-full sm:w-auto h-12 px-7 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold text-sm active:opacity-80">{mine ? "Edit your review" : "Write a Review"}</button>
       )}
+      {!isOwner && me && !canReview && !mine && <p className="mt-5 text-sm text-gray-500">Only buyers who received this product can review it.</p>}
 
       {all && (
         <BottomSheet onClose={() => setAll(false)} z={170} className="bg-gray-50 dark:bg-[#0f1114] text-gray-900 dark:text-white h-[88dvh] md:h-[80vh]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[520px]">
@@ -191,7 +200,7 @@ function WriteReview({ productId, me, existing, variantNames, onClose, onSaved }
       onSaved();
     } catch (err: any) {
       console.error(err);
-      setError(/column|media_urls|title/.test(String(err?.message)) ? "Run the latest SQL (072) first, then try again." : "Could not save your review.");
+      setError(/Only buyers/.test(String(err?.message)) ? "Only buyers who received this product can review it." : /column|media_urls|title/.test(String(err?.message)) ? "Run the latest SQL (072) first, then try again." : "Could not save your review.");
       setBusy(false);
     }
   };

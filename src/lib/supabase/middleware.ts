@@ -35,7 +35,7 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname
 
   // Pages anyone can open without an account
-  const PUBLIC_PREFIXES = ['/login', '/signup', '/auth', '/explore', '/product', '/cart', '/post', '/store']
+  const PUBLIC_PREFIXES = ['/login', '/signup', '/auth', '/explore', '/product', '/cart', '/post', '/store', '/terms', '/privacy', '/guidelines', '/refund-policy', '/seller-policy', '/api', '/manifest.webmanifest', '/sw.js', '/offline']
   const isPublic = PUBLIC_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix + '/')) && !path.startsWith('/store/create')
 
   if (!user) {

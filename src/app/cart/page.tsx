@@ -22,7 +22,7 @@ export default function CartPage() {
       const raw = readCart();
       const full = await enrichCart(supabase, raw);
       setItems(full);
-      setSelected(full.map((i) => i.cartItemId));
+      setSelected(full.filter((i) => !i.unavailable).map((i) => i.cartItemId));
       setLoading(false);
     })();
   }, [supabase]);
@@ -30,7 +30,7 @@ export default function CartPage() {
   const persist = (next: CartLine[]) => {
     setItems(next);
     // Only the fields the cart needs are stored, enrichment is rebuilt on load
-    writeCart(next.map(({ storeId, storeName, storeHandle, maxStock, ...line }) => line as CartLine));
+    writeCart(next.map(({ storeId, storeName, storeHandle, maxStock, notice, unavailable, ...line }) => line as CartLine));
   };
 
   const setQuantity = (id: string, qty: number) => {
@@ -47,14 +47,14 @@ export default function CartPage() {
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const toggleStore = (ids: string[]) => setSelected((s) => (ids.every((id) => s.includes(id)) ? s.filter((x) => !ids.includes(x)) : Array.from(new Set([...s, ...ids]))));
 
-  const chosen = useMemo(() => items.filter((i) => selected.includes(i.cartItemId)), [items, selected]);
+  const chosen = useMemo(() => items.filter((i) => selected.includes(i.cartItemId) && !i.unavailable), [items, selected]);
   const subtotal = chosen.reduce((n, i) => n + i.price * i.quantity, 0);
   const count = chosen.reduce((n, i) => n + i.quantity, 0);
   const groups = useMemo(() => groupByStore(items), [items]);
 
   const checkout = () => {
     if (chosen.length === 0) return;
-    localStorage.setItem("checkout_items", JSON.stringify(chosen.map(({ storeId, storeName, storeHandle, maxStock, ...line }) => line)));
+    localStorage.setItem("checkout_items", JSON.stringify(chosen.map(({ storeId, storeName, storeHandle, maxStock, notice, unavailable, ...line }) => line)));
     router.push("/checkout");
   };
 
@@ -111,7 +111,7 @@ export default function CartPage() {
                       <div className="divide-y divide-gray-100 dark:divide-gray-800">
                         {g.items.map((item) => (
                           <div key={item.cartItemId} className="p-4 flex gap-3 md:gap-4">
-                            <input type="checkbox" checked={selected.includes(item.cartItemId)} onChange={() => toggle(item.cartItemId)} aria-label={`Select ${item.title}`} className="w-5 h-5 mt-1 shrink-0 rounded" />
+                            <input type="checkbox" disabled={item.unavailable} checked={selected.includes(item.cartItemId) && !item.unavailable} onChange={() => toggle(item.cartItemId)} aria-label={`Select ${item.title}`} className="w-5 h-5 mt-1 shrink-0 rounded" />
                             <Link href={`/product/${item.id}`} className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 block"><ProductImage url={item.image} /></Link>
                             <div className="flex-1 min-w-0 flex flex-col">
                               <Link href={`/product/${item.id}`} className="font-semibold line-clamp-2 break-words">{item.title}</Link>
@@ -125,7 +125,7 @@ export default function CartPage() {
                                 </div>
                                 <button onClick={() => remove(item.cartItemId)} className="h-10 px-3 -mr-3 rounded-full text-sm font-semibold text-red-500 active:bg-red-50 dark:active:bg-red-900/20">Remove</button>
                               </div>
-                              {item.maxStock != null && item.maxStock <= 5 && <p className="text-xs text-orange-500 mt-1">{item.maxStock > 0 ? `Only ${item.maxStock} left` : "Out of stock"}</p>}
+                              {item.notice ? <p className="text-xs font-semibold text-orange-500 mt-1">{item.notice}</p> : item.maxStock != null && item.maxStock <= 5 && <p className="text-xs text-orange-500 mt-1">{item.maxStock > 0 ? `Only ${item.maxStock} left` : "Out of stock"}</p>}
                             </div>
                           </div>
                         ))}

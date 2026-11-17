@@ -1,0 +1,283 @@
+"use client";
+import LoadingGate from "@/components/ui/LoadingGate";
+import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { getAuthUser } from "@/lib/auth";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import Navbar from "@/components/layout/Navbar";
+import Toast from "@/components/ui/Toast";
+import { formatPrice } from "@/lib/format";
+import { DISPUTE_LABEL, STATUS_BADGE, STATUS_LABEL, orderNumber } from "@/lib/orders";
+
+const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Reports", "Users", "Orders", "Payouts", "Settings", "Audit"] as const;
+type Tab = (typeof TABS)[number];
+
+const card = "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl p-4";
+const btn = "h-9 px-4 rounded-full text-xs font-bold";
+const dark = `${btn} bg-black dark:bg-white text-white dark:text-black`;
+const line = `${btn} border border-gray-300 dark:border-gray-700`;
+const danger = `${btn} bg-red-600 text-white`;
+
+export default function AdminPage() {
+  const router = useRouter();
+  const supabase = createClient();
+  const [ok, setOk] = useState<boolean | null>(null);
+  const [tab, setTab] = useState<Tab>("Overview");
+  const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await getAuthUser(supabase);
+      if (!user) return router.push("/login?next=/admin");
+      const { data } = await supabase.rpc("is_admin");
+      setOk(!!data);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const say = (e: any, good: string) => setToast(e?.message ? e.message : good);
+
+  if (ok === null) return <div className="flex min-h-screen bg-gray-50 dark:bg-black"><Navbar /><main className="flex-1 p-8"><LoadingGate><ListRowsSkeleton rows={4} /></LoadingGate></main></div>;
+  if (!ok) return <div className="flex min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100"><Navbar /><main className="flex-1 p-8 flex items-center justify-center text-center"><div><p className="font-bold text-lg mb-2">Admins only</p><Link href="/" className="text-blue-500 font-semibold">Go home</Link></div></main></div>;
+
+  return (
+    <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
+      <Navbar />
+      <main className="flex-1 min-w-0 p-4 md:p-8 pb-28 md:pb-8">
+        <div className="max-w-5xl mx-auto">
+          <h1 className="text-2xl md:text-3xl font-black mb-4">Admin console</h1>
+          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5">
+            {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${tab === t ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800"}`}>{t}</button>)}
+          </div>
+          {tab === "Overview" && <Overview supabase={supabase} />}
+          {tab === "Disputes" && <Disputes supabase={supabase} say={say} />}
+          {tab === "Refunds" && <Refunds supabase={supabase} say={say} />}
+          {tab === "Stores" && <Stores supabase={supabase} say={say} />}
+          {tab === "Reports" && <Reports supabase={supabase} say={say} />}
+          {tab === "Users" && <Users supabase={supabase} say={say} />}
+          {tab === "Orders" && <Orders supabase={supabase} />}
+          {tab === "Payouts" && <Payouts supabase={supabase} />}
+          {tab === "Settings" && <Settings supabase={supabase} say={say} />}
+          {tab === "Audit" && <Audit supabase={supabase} />}
+        </div>
+      </main>
+      {toast && <Toast text={toast} onDismiss={() => setToast("")} />}
+    </div>
+  );
+}
+
+function useRows<T = any>(fetcher: () => Promise<T[]>, deps: any[] = []) {
+  const [rows, setRows] = useState<T[] | null>(null);
+  const reload = useCallback(async () => setRows(await fetcher()), deps); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { reload(); }, [reload]);
+  return [rows, reload] as const;
+}
+const Empty = ({ text }: { text: string }) => <div className={`${card} text-center text-gray-500 py-10`}>{text}</div>;
+const Loading = () => <ListRowsSkeleton rows={3} />;
+
+function Overview({ supabase }: { supabase: any }) {
+  const [o, setO] = useState<any>(null);
+  const [err, setErr] = useState("");
+  useEffect(() => { supabase.rpc("admin_overview").then(({ data, error }: any) => { if (error) setErr(error.message); else setO(data); }); }, [supabase]);
+  if (err) return <p className="text-red-500">{err}</p>;
+  if (!o) return <Loading />;
+  const tiles = [
+    ["Users", o.users], ["Stores", o.stores], ["Live products", o.products], ["Orders", o.orders],
+    ["Paid orders (30 days)", o.paid_orders_30d], ["Sales (30 days)", formatPrice(o.gmv_30d)], ["Commission earned", formatPrice(o.commission_earned)],
+    ["Open disputes", o.open_disputes], ["Pending refunds", o.pending_refunds], ["Stores awaiting verification", o.pending_verifications],
+    ["Payouts in progress", o.queued_payouts], ["Owed to sellers", formatPrice(o.unpaid_balance)],
+  ];
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{tiles.map(([l, v]) => <div key={l as string} className={card}><p className="text-[11px] text-gray-500 uppercase tracking-wider">{l}</p><p className="text-xl font-black mt-1 truncate">{v as any}</p></div>)}</div>
+      <div className={card}>
+        <h3 className="font-bold mb-2">Money check</h3>
+        <p className="text-sm text-gray-500 mb-3">Compare these with the Paystack dashboard every week. They should match.</p>
+        <div className="grid sm:grid-cols-3 gap-3 text-sm">
+          <div><p className="text-gray-500">Received from buyers</p><p className="font-bold">{formatPrice(o.cash_in)}</p></div>
+          <div><p className="text-gray-500">Refunded to buyers</p><p className="font-bold">{formatPrice(o.cash_out_refunds)}</p></div>
+          <div><p className="text-gray-500">Paid out to sellers</p><p className="font-bold">{formatPrice(o.cash_out_payouts)}</p></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Disputes({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
+  const [rows, reload] = useRows(async () => (await supabase.from("disputes").select("*, orders ( id, reference, total, store_id, stores:store_id ( name ) )").order("created_at", { ascending: false }).limit(60)).data || []);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const decide = async (id: string, refund: boolean) => { const { error } = await supabase.rpc("decide_dispute", { p_dispute_id: id, p_refund: refund, p_note: notes[id] || null }); say(error, refund ? "Buyer refunded." : "Decided for the seller."); reload(); };
+  if (!rows) return <Loading />;
+  if (rows.length === 0) return <Empty text="No disputes." />;
+  return <div className="space-y-3">{rows.map((d: any) => {
+    const order = Array.isArray(d.orders) ? d.orders[0] : d.orders;
+    const open = ["open", "seller_responded"].includes(d.status);
+    return (
+      <div key={d.id} className={card}>
+        <div className="flex justify-between gap-3"><div><p className="font-mono text-xs text-gray-500">{order ? orderNumber(order) : ""}</p><p className="font-bold">{d.reason}</p></div><div className="text-right"><p className="font-bold">{formatPrice(order?.total)}</p><p className="text-[11px] font-bold uppercase tracking-wider text-orange-500">{DISPUTE_LABEL[d.status]}</p></div></div>
+        {d.details && <p className="text-sm mt-2 whitespace-pre-wrap break-words"><span className="font-semibold">Buyer:</span> {d.details}</p>}
+        {d.seller_response && <p className="text-sm mt-1 whitespace-pre-wrap break-words"><span className="font-semibold">Seller:</span> {d.seller_response}</p>}
+        {d.photos?.length > 0 && <div className="flex gap-2 mt-2">{d.photos.map((u: string) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="text-blue-500 text-xs font-semibold">Photo</a>)}</div>}
+        {open ? (<div className="mt-3 space-y-2">
+          <input value={notes[d.id] || ""} onChange={(e) => setNotes((n) => ({ ...n, [d.id]: e.target.value }))} placeholder="Decision note (shown to both sides)" className="w-full h-10 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px]" />
+          <div className="flex gap-2"><button className={dark} onClick={() => decide(d.id, true)}>Refund buyer</button><button className={line} onClick={() => decide(d.id, false)}>Side with seller</button></div>
+        </div>) : d.decision_note && <p className="text-sm text-gray-500 mt-2">Decision: {d.decision_note}</p>}
+      </div>
+    );
+  })}</div>;
+}
+
+function Refunds({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
+  const [rows, reload] = useRows(async () => (await supabase.from("refunds").select("*, orders ( id, reference, total, status )").order("created_at", { ascending: false }).limit(60)).data || []);
+  const send = async (orderId: string) => {
+    const res = await fetch("/api/admin/refund", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId }) });
+    const j = await res.json();
+    say(res.ok ? null : { message: j.error }, "Refund sent.");
+    reload();
+  };
+  if (!rows) return <Loading />;
+  if (rows.length === 0) return <Empty text="No refunds." />;
+  return <div className="space-y-3">{rows.map((r: any) => {
+    const order = Array.isArray(r.orders) ? r.orders[0] : r.orders;
+    return (<div key={r.id} className={`${card} flex items-center justify-between gap-3`}>
+      <div className="min-w-0"><p className="font-mono text-xs text-gray-500">{order ? orderNumber(order) : ""}</p><p className="font-bold">{formatPrice(r.amount)}</p><p className="text-xs text-gray-500 truncate">{r.reason}</p></div>
+      {r.status === "pending" ? <button className={dark} onClick={() => send(r.order_id)}>Send refund</button> : <span className="text-[11px] font-bold uppercase tracking-wider text-green-600">{r.status}</span>}
+    </div>);
+  })}</div>;
+}
+
+function Stores({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
+  const [rows, reload] = useRows(async () => (await supabase.from("stores").select("id, name, handle, verification_status, verification_doc, verification_note, owner_id, created_at").order("created_at", { ascending: false }).limit(100)).data || []);
+  const [note, setNote] = useState<Record<string, string>>({});
+  const view = async (path: string) => { const { data, error } = await supabase.storage.from("verification").createSignedUrl(path, 120); if (error) say(error, ""); else window.open(data.signedUrl, "_blank"); };
+  const review = async (id: string, approve: boolean) => { const { error } = await supabase.rpc("admin_review_store", { p_store: id, p_approve: approve, p_note: note[id] || null }); say(error, approve ? "Store verified." : "Verification rejected."); reload(); };
+  if (!rows) return <Loading />;
+  const sorted = [...rows].sort((a: any, b: any) => (b.verification_status === "pending" ? 1 : 0) - (a.verification_status === "pending" ? 1 : 0));
+  return <div className="space-y-3">{sorted.map((s: any) => (
+    <div key={s.id} className={card}>
+      <div className="flex justify-between gap-3"><div className="min-w-0"><p className="font-bold truncate">{s.name}</p><Link href={`/store/${s.handle}`} className="text-xs text-blue-500">@{s.handle}</Link></div>
+        <span className={`self-start px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${s.verification_status === "approved" ? "bg-green-100 text-green-700" : s.verification_status === "pending" ? "bg-yellow-100 text-yellow-700" : "bg-gray-100 dark:bg-gray-800 text-gray-500"}`}>{s.verification_status}</span></div>
+      {s.verification_status === "pending" && (<div className="mt-3 space-y-2">
+        {s.verification_doc && <button className={line} onClick={() => view(s.verification_doc)}>View ID</button>}
+        <input value={note[s.id] || ""} onChange={(e) => setNote((n) => ({ ...n, [s.id]: e.target.value }))} placeholder="Note (shown to the seller if rejected)" className="w-full h-10 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px]" />
+        <div className="flex gap-2"><button className={dark} onClick={() => review(s.id, true)}>Approve</button><button className={danger} onClick={() => review(s.id, false)}>Reject</button></div>
+      </div>)}
+    </div>))}</div>;
+}
+
+function Reports({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
+  const [rows, reload] = useRows(async () => {
+    const [p, c, pr, u] = await Promise.all([
+      supabase.from("post_reports").select("*").eq("status", "open").order("created_at", { ascending: false }).limit(40),
+      supabase.from("comment_reports").select("*").eq("status", "open").order("created_at", { ascending: false }).limit(40),
+      supabase.from("product_reports").select("*").eq("status", "open").order("created_at", { ascending: false }).limit(40),
+      supabase.from("user_reports").select("*").eq("status", "open").order("created_at", { ascending: false }).limit(40),
+    ]);
+    return [
+      ...(p.data || []).map((r: any) => ({ ...r, kind: "post", target: r.post_id, link: `/post/${r.post_id}` })),
+      ...(c.data || []).map((r: any) => ({ ...r, kind: "comment", target: r.comment_id, link: null })),
+      ...(pr.data || []).map((r: any) => ({ ...r, kind: "product", target: r.product_id, link: `/product/${r.product_id}` })),
+      ...(u.data || []).map((r: any) => ({ ...r, kind: "user", target: r.reported_user_id, link: null })),
+    ].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
+  });
+  const resolve = async (r: any, remove: boolean) => { const { error } = await supabase.rpc("admin_resolve_report", { p_kind: r.kind, p_report: r.id, p_remove: remove, p_note: null }); say(error, remove ? "Content removed." : "Report dismissed."); reload(); };
+  if (!rows) return <Loading />;
+  if (rows.length === 0) return <Empty text="No open reports." />;
+  return <div className="space-y-3">{rows.map((r: any) => (
+    <div key={`${r.kind}-${r.id}`} className={`${card} flex items-center justify-between gap-3`}>
+      <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{r.kind} report</p><p className="font-semibold truncate">{r.reason}{r.details ? `: ${r.details}` : ""}</p><p className="text-xs text-gray-500">{new Date(r.created_at).toLocaleString()}</p>{r.link && <Link href={r.link} className="text-xs text-blue-500 font-semibold">Open</Link>}{r.kind === "user" && <span className="text-xs text-gray-500"> Use the Users tab to act on the account.</span>}</div>
+      <div className="flex gap-2 shrink-0"><button className={line} onClick={() => resolve(r, false)}>Dismiss</button>{r.kind !== "user" && <button className={danger} onClick={() => resolve(r, true)}>Remove</button>}</div>
+    </div>))}</div>;
+}
+
+function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
+  const [q, setQ] = useState("");
+  const [rows, reload] = useRows(async () => {
+    let query = supabase.from("profiles").select("id, username, display_name, is_admin, banned, suspended_until, created_at").order("created_at", { ascending: false }).limit(40);
+    if (q.trim()) query = query.or(`username.ilike.%${q.trim()}%,display_name.ilike.%${q.trim()}%`);
+    return (await query).data || [];
+  }, [q]);
+  const act = async (id: string, action: string) => {
+    const note = action === "warn" || action === "ban" || action === "suspend" ? window.prompt("Reason (the person may see this)") : "";
+    if (note === null) return;
+    const { error } = await supabase.rpc("admin_set_user_status", { p_user: id, p_action: action, p_note: note });
+    say(error, "Done."); reload();
+  };
+  return (<div className="space-y-3">
+    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] px-4 text-[16px]" />
+    {!rows ? <Loading /> : rows.map((u: any) => {
+      const suspended = u.suspended_until && new Date(u.suspended_until) > new Date();
+      return (<div key={u.id} className={`${card} flex items-center justify-between gap-3 flex-wrap`}>
+        <div className="min-w-0"><Link href={`/user/${u.username}`} className="font-bold truncate">{u.display_name || u.username}</Link><p className="text-xs text-gray-500">@{u.username}{u.is_admin ? " · admin" : ""}{u.banned ? " · banned" : ""}{suspended ? " · suspended" : ""}</p></div>
+        {!u.is_admin && <div className="flex gap-2 flex-wrap"><button className={line} onClick={() => act(u.id, "warn")}>Warn</button>{u.banned || suspended ? <button className={dark} onClick={() => act(u.id, "restore")}>Restore</button> : <><button className={line} onClick={() => act(u.id, "suspend")}>Suspend 7d</button><button className={danger} onClick={() => act(u.id, "ban")}>Ban</button></>}</div>}
+      </div>);
+    })}
+  </div>);
+}
+
+function Orders({ supabase }: { supabase: any }) {
+  const [q, setQ] = useState("");
+  const [rows] = useRows(async () => {
+    let query = supabase.from("orders").select("id, reference, total, status, created_at, stores:store_id ( name )").order("created_at", { ascending: false }).limit(50);
+    if (q.trim()) query = query.ilike("reference", `%${q.trim()}%`);
+    return (await query).data || [];
+  }, [q]);
+  return (<div className="space-y-3">
+    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order number" className="w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] px-4 text-[16px]" />
+    {!rows ? <Loading /> : rows.map((o: any) => {
+      const store = Array.isArray(o.stores) ? o.stores[0] : o.stores;
+      return <div key={o.id} className={`${card} flex items-center justify-between gap-3`}><div className="min-w-0"><p className="font-mono text-xs text-gray-500">{orderNumber(o)}</p><p className="font-semibold truncate">{store?.name}</p><p className="text-xs text-gray-500">{new Date(o.created_at).toLocaleString()}</p></div><div className="text-right shrink-0"><p className="font-bold">{formatPrice(o.total)}</p><span className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${STATUS_BADGE[o.status] || ""}`}>{STATUS_LABEL[o.status] || o.status}</span></div></div>;
+    })}
+  </div>);
+}
+
+function Payouts({ supabase }: { supabase: any }) {
+  const [rows] = useRows(async () => (await supabase.from("payouts").select("*, stores:store_id ( name )").order("created_at", { ascending: false }).limit(60)).data || []);
+  if (!rows) return <Loading />;
+  if (rows.length === 0) return <Empty text="No payouts yet." />;
+  return <div className="space-y-3">{rows.map((p: any) => {
+    const store = Array.isArray(p.stores) ? p.stores[0] : p.stores;
+    return <div key={p.id} className={`${card} flex items-center justify-between gap-3`}><div className="min-w-0"><p className="font-bold truncate">{store?.name}</p><p className="text-xs text-gray-500">{p.reference} · {new Date(p.created_at).toLocaleString()}</p>{p.failure_reason && <p className="text-xs text-red-500">{p.failure_reason}</p>}</div><div className="text-right shrink-0"><p className="font-bold">{formatPrice(p.amount)}</p><span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{p.status}</span></div></div>;
+  })}</div>;
+}
+
+function Settings({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
+  const [settings, reloadS] = useRows(async () => (await supabase.from("platform_settings").select("*").order("key")).data || []);
+  const [flags, reloadF] = useRows(async () => (await supabase.from("feature_flags").select("*").order("key")).data || []);
+  const [words, reloadW] = useRows(async () => (await supabase.from("banned_keywords").select("*").order("word")).data || []);
+  const [word, setWord] = useState("");
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const save = async (key: string) => {
+    let value: any;
+    try { value = JSON.parse(draft[key]); } catch { return say({ message: "That value is not valid. Use a number, true, false, or text in quotes." }, ""); }
+    const { error } = await supabase.rpc("admin_set_setting", { p_key: key, p_value: value }); say(error, "Saved."); reloadS();
+  };
+  const HELP: Record<string, string> = {
+    payment_mode: 'Use "test" while building (orders are paid at once). Use "paystack" when real payments are ready.',
+    commission_bps: "Parrel's share in basis points. 500 means 5 percent.",
+    min_payout_kobo: "Smallest payout in kobo. 100000 is 1,000 naira.",
+    dispute_window_days: "Days after completion that a buyer can still open a dispute.",
+    review_requires_purchase: "true means only buyers who received the item can review it.",
+  };
+  return (<div className="space-y-6">
+    <section><h3 className="font-bold mb-2">Platform settings</h3><div className="space-y-3">{(settings || []).map((s: any) => (
+      <div key={s.key} className={card}><p className="font-mono text-sm font-bold">{s.key}</p><p className="text-xs text-gray-500 mb-2">{HELP[s.key]}</p>
+        <div className="flex gap-2"><input value={draft[s.key] ?? JSON.stringify(s.value)} onChange={(e) => setDraft((d) => ({ ...d, [s.key]: e.target.value }))} className="flex-1 min-w-0 h-10 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px] font-mono" /><button className={dark} onClick={() => save(s.key)}>Save</button></div></div>))}</div></section>
+    <section><h3 className="font-bold mb-2">Feature flags</h3><div className="space-y-3">{(flags || []).map((f: any) => (
+      <div key={f.key} className={`${card} flex items-center justify-between gap-3`}><div><p className="font-mono text-sm font-bold">{f.key}</p><p className="text-xs text-gray-500">{f.description}</p></div>
+        <button onClick={async () => { const { error } = await supabase.rpc("admin_set_flag", { p_key: f.key, p_enabled: !f.enabled }); say(error, "Saved."); reloadF(); }} aria-pressed={f.enabled} className={`w-12 h-7 rounded-full flex items-center px-1 transition-colors shrink-0 ${f.enabled ? "bg-blue-500" : "bg-gray-300 dark:bg-gray-600"}`}><span className={`w-5 h-5 rounded-full bg-white transition-transform ${f.enabled ? "translate-x-5" : ""}`} /></button></div>))}</div></section>
+    <section><h3 className="font-bold mb-2">Blocked words</h3><p className="text-xs text-gray-500 mb-2">Posts, comments and messages containing these words are rejected.</p>
+      <div className="flex gap-2 mb-3"><input value={word} onChange={(e) => setWord(e.target.value)} placeholder="Add a word or phrase" className="flex-1 min-w-0 h-10 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px]" /><button className={dark} onClick={async () => { if (!word.trim()) return; const { error } = await supabase.from("banned_keywords").insert({ word: word.trim().toLowerCase() }); say(error, "Added."); setWord(""); reloadW(); }}>Add</button></div>
+      <div className="flex flex-wrap gap-2">{(words || []).map((w: any) => <button key={w.word} onClick={async () => { await supabase.from("banned_keywords").delete().eq("word", w.word); reloadW(); }} className="h-8 px-3 rounded-full bg-gray-100 dark:bg-gray-800 text-xs font-semibold">{w.word} ×</button>)}</div></section>
+  </div>);
+}
+
+function Audit({ supabase }: { supabase: any }) {
+  const [rows] = useRows(async () => (await supabase.from("audit_log").select("*").order("created_at", { ascending: false }).limit(100)).data || []);
+  if (!rows) return <Loading />;
+  if (rows.length === 0) return <Empty text="No admin actions yet." />;
+  return <div className="space-y-2">{rows.map((a: any) => <div key={a.id} className={card}><p className="font-semibold text-sm">{a.action} <span className="text-gray-500 font-normal">· {a.target_type} {a.target_id}</span></p><p className="text-xs text-gray-500">{new Date(a.created_at).toLocaleString()}{a.details?.note ? ` · ${a.details.note}` : ""}</p></div>)}</div>;
+}

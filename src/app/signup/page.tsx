@@ -12,6 +12,7 @@ export default function SignUp() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
 
@@ -23,6 +24,12 @@ export default function SignUp() {
     e.preventDefault();
     setLoading(true);
     setMessage("");
+
+    if (!agreed) {
+      setMessage("Please accept the terms and community guidelines to continue.");
+      setLoading(false);
+      return;
+    }
 
     if (password !== confirmPassword) {
       setMessage("Passwords do not match.");
@@ -91,6 +98,11 @@ export default function SignUp() {
                 placeholder="••••••••"
               />
             </div>
+
+            <label className="flex items-start gap-3 text-sm text-gray-600 dark:text-gray-400 pt-2">
+              <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="w-5 h-5 mt-0.5 rounded shrink-0" />
+              <span>I agree to the <a href="/terms" target="_blank" className="font-semibold underline">Terms of service</a>, <a href="/privacy" target="_blank" className="font-semibold underline">Privacy policy</a> and <a href="/guidelines" target="_blank" className="font-semibold underline">Community guidelines</a>.</span>
+            </label>
 
             <button
               type="submit"

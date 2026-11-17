@@ -108,7 +108,7 @@ export default function Home() {
   }, [hasMore, loadMore, posts.length]);
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-white dark:bg-black text-gray-900 dark:text-gray-100 transition-colors overflow-x-hidden">
+    <div className="flex flex-col md:flex-row min-h-screen bg-white dark:bg-black text-gray-900 dark:text-gray-100 transition-colors overflow-x-clip">
       <Navbar />
       <main className="flex-1 min-w-0 flex justify-center p-0 md:py-8 pb-24 md:pb-8">
         <div className="space-y-0 md:space-y-6 w-full max-w-[470px]">

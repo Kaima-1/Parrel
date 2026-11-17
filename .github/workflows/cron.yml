@@ -1,0 +1,17 @@
+name: Scheduled jobs
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # order housekeeping
+    - cron: "0 7 * * 1"      # weekly payouts, Monday 07:00 UTC
+  workflow_dispatch:
+jobs:
+  maintenance:
+    if: github.event.schedule == '*/10 * * * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl --fail --silent --show-error -X POST -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.SITE_URL }}/api/cron/maintenance"
+  payouts:
+    if: github.event.schedule == '0 7 * * 1'
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl --fail --silent --show-error -X POST -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.SITE_URL }}/api/cron/payouts"

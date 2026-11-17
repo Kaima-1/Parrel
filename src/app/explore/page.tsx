@@ -284,7 +284,7 @@ export default function ExplorePage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 px-4 md:px-8 pb-24 md:pb-8 max-w-6xl mx-auto w-full overflow-x-hidden">
+      <main className="flex-1 min-w-0 px-4 md:px-8 pb-24 md:pb-8 max-w-6xl mx-auto w-full overflow-x-clip">
         <div className="sticky top-[var(--topbar-h,53px)] transition-[top] duration-300 md:top-0 z-40 bg-gray-50/95 dark:bg-black/95 backdrop-blur-md pt-2 pb-2 -mx-4 px-4 md:-mx-1 md:px-1">
           {/* Search */}
           <div className="relative">
@@ -316,10 +316,12 @@ export default function ExplorePage() {
                   aria-selected={active}
                   aria-label={active && pages[m.key].length > 1 ? `${m.label}, page ${idx + 1} of ${pages[m.key].length}: ${page.label}` : m.label}
                   onClick={() => switchMain(m.key)}
-                  className={`h-12 min-w-[84px] px-5 rounded-full flex flex-col items-center justify-center gap-0.5 shrink-0 transition-colors ${active ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}
+                  className={`relative h-12 min-w-[84px] px-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${active ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}
                 >
-                  <span className="text-sm font-semibold leading-none whitespace-nowrap">{m.label}{searching && n > 0 && <span className="ml-1.5 text-xs opacity-60">{n}</span>}</span>
-                  <PagerDots count={pages[m.key].length} index={idx} active={active} tone={active ? "auto" : "dark"} />
+                  <span className={`text-sm font-semibold leading-none whitespace-nowrap transition-transform duration-300 ease-out ${active && pages[m.key].length > 1 ? "-translate-y-[5px]" : ""}`}>{m.label}{searching && n > 0 && <span className="ml-1.5 text-xs opacity-60">{n}</span>}</span>
+                  <span className={`absolute inset-x-0 bottom-[7px] flex justify-center transition-opacity duration-300 ${active && pages[m.key].length > 1 ? "opacity-100" : "opacity-0"}`}>
+                    <PagerDots count={pages[m.key].length} index={idx} active={active} tone={active ? "auto" : "dark"} />
+                  </span>
                 </button>
               );
             })}

@@ -75,7 +75,7 @@ export default function StoreContent() {
               {store.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store.name?.charAt(0) || "S"}
             </div>
             <div className="flex-1 min-w-0 pb-1">
-              <h1 className="text-2xl md:text-3xl font-black break-words">{store.name}</h1>
+              <h1 className="text-2xl md:text-3xl font-black break-words flex items-center gap-2">{store.name}{store.verification_status === "approved" && <span title="Verified store" aria-label="Verified store" className="inline-flex w-6 h-6 rounded-full bg-blue-500 text-white items-center justify-center text-xs shrink-0">✓</span>}</h1>
               <p className="text-gray-500 dark:text-gray-400 font-medium">@{store.handle} · {products.length} product{products.length === 1 ? "" : "s"}</p>
             </div>
             <div className="flex gap-2 pb-1">

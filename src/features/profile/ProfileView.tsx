@@ -13,6 +13,7 @@ import Avatar from "@/components/ui/Avatar";
 import { PostThumb, ProductThumb } from "@/features/profile/PostThumb";
 import { useStories } from "@/components/providers/StoriesProvider";
 import ProfileFeed from "@/features/profile/ProfileFeed";
+import ChoiceSheet from "@/components/ui/ChoiceSheet";
 import { getFollowingIds, getPostCounts, PostCounts, setFollow, uploadMedia } from "@/lib/social";
 
 type TabKey = "posts" | "reposts" | "saved" | "tagged";
@@ -24,6 +25,8 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const router = useRouter();
 
   const [me, setMe] = useState<any>(null);
+  const [safetyMenu, setSafetyMenu] = useState<null | "main" | "report">(null);
+  const [safetyNote, setSafetyNote] = useState("");
   const [profile, setProfile] = useState<any>(null);
   const [posts, setPosts] = useState<any[]>([]);
   const [store, setStore] = useState<any>(null);
@@ -239,7 +242,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   }
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors overflow-x-hidden">
+    <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors overflow-x-clip">
       <Navbar />
       <main className="flex-1 min-w-0 pb-24 md:pb-8">
         <div className="relative">
@@ -318,6 +321,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                     {isFollowing ? "Following" : "Follow"}
                   </button>
                   <Link href={`/chat?sellerId=${profile.id}`} className="px-8 py-2 bg-gray-100 dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-sm font-semibold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">Message</Link>
+                  {me && <button onClick={() => setSafetyMenu("main")} aria-label="More actions" className="w-10 py-2 bg-gray-100 dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-sm font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">···</button>}
                 </>
               )}
             </div>
@@ -365,6 +369,35 @@ export default function ProfileView({ profileId }: { profileId: string }) {
         />
       )}
 
+      {safetyMenu === "main" && (
+        <ChoiceSheet
+          title={`@${profile.username}`}
+          choices={[
+            { label: "Report", onClick: () => setTimeout(() => setSafetyMenu("report"), 0) },
+            { label: "Block", danger: true, hint: "They can no longer follow, message or comment on your posts", onClick: async () => {
+              const { error } = await supabase.rpc("block_user", { p_target: profile.id });
+              if (error) { window.alert(error.message); return; }
+              router.push("/");
+            } },
+          ]}
+          onClose={() => setSafetyMenu((m) => (m === "main" ? null : m))}
+        />
+      )}
+      {safetyMenu === "report" && (
+        <ChoiceSheet
+          title="Why are you reporting this account?"
+          choices={["Spam or fake account", "Harassment or bullying", "Scam or fraud", "Inappropriate content", "Pretending to be someone else"].map((reason) => ({
+            label: reason,
+            onClick: async () => {
+              const { error } = await supabase.from("user_reports").insert({ reporter_id: me.id, reported_user_id: profile.id, reason });
+              setSafetyNote(error ? "Could not send the report." : "Thanks. Our team will review this account.");
+              setTimeout(() => setSafetyNote(""), 3500);
+            },
+          }))}
+          onClose={() => setSafetyMenu(null)}
+        />
+      )}
+      {safetyNote && <div role="status" className="fixed z-[310] left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 bg-gray-900 dark:bg-white text-white dark:text-black px-5 h-12 rounded-full flex items-center text-sm font-medium shadow-2xl">{safetyNote}</div>}
       {listType && (
         <BottomSheet onClose={() => setListType(null)} z={110} className="bg-white dark:bg-[#16181C] text-gray-900 dark:text-white max-h-[75dvh]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[448px]">
             <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">

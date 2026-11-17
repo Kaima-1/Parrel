@@ -52,7 +52,7 @@ export default function ProfileFeed({ title, items, startId, me, followingIds, r
 
   return (
     <main className="fixed inset-0 md:left-20 z-[60] bg-gray-50 dark:bg-black overflow-y-auto overscroll-contain anim-fade">
-      <div className="sticky top-0 z-10 flex items-center gap-3 px-4 py-3 bg-gray-50/90 dark:bg-black/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800">
+      <div className="sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-10 flex items-center gap-3 px-4 py-3 bg-gray-50/90 dark:bg-black/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800">
         <button onClick={onClose} aria-label="Back" className="p-2 -ml-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-800">
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
         </button>

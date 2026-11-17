@@ -1,0 +1,12 @@
+import { NextResponse } from "next/server";
+import { cronAuthorized, serviceClient } from "@/lib/server/service";
+
+/** Cancels orders unpaid after 30 minutes and completes orders nobody reported a problem with. Called every 10 minutes. */
+async function run(req: Request) {
+  if (!cronAuthorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { data, error } = await serviceClient().rpc("run_order_maintenance");
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json(data);
+}
+export const GET = run;
+export const POST = run;

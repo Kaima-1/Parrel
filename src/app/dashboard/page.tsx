@@ -16,10 +16,20 @@ export default function DashboardOverview() {
   const [store, setStore] = useState<any>(null);
   const [setup, setSetup] = useState({ products: 0, zones: 0 });
   const [sharing, setSharing] = useState(false);
+  const [todo, setTodo] = useState({ toPack: 0, toShip: 0, disputes: 0, balance: 0 });
   const router = useRouter();
   const supabase = createClient();
 
   useEffect(() => {
+    const fetchTodo = async (storeId: string) => {
+      const [{ count: toPack }, { count: toShip }, { data: orderIds }, { data: bal }] = await Promise.all([
+        supabase.from("orders").select("id", { count: "exact", head: true }).eq("store_id", storeId).eq("status", "paid"),
+        supabase.from("orders").select("id", { count: "exact", head: true }).eq("store_id", storeId).eq("status", "packed"),
+        supabase.from("orders").select("id").eq("store_id", storeId).eq("status", "refund_requested"),
+        supabase.rpc("seller_balance", { p_store: storeId }),
+      ]);
+      setTodo({ toPack: toPack || 0, toShip: toShip || 0, disputes: orderIds?.length || 0, balance: bal?.available || 0 });
+    };
     const fetchAnalytics = async () => {
       const { data: { user } } = await getAuthUser(supabase);
       if (!user) return router.push("/login");
@@ -29,7 +39,7 @@ export default function DashboardOverview() {
         router.push("/store/create");
         return;
       }
-      setStore(store);
+      setStore(store); if (store?.id) fetchTodo(store.id);
       const [{ count: productCount }, { count: zoneCount }] = await Promise.all([
         supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", store.id),
         supabase.from("delivery_zones").select("id", { count: "exact", head: true }).eq("store_id", store.id),
@@ -69,6 +79,21 @@ export default function DashboardOverview() {
 
   return (
     <div className="space-y-4 md:space-y-6">
+      {(todo.toPack > 0 || todo.toShip > 0 || todo.disputes > 0 || todo.balance > 0) && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {[
+            { n: todo.toPack, label: "Paid orders to pack", href: "/dashboard/orders", hot: todo.toPack > 0 },
+            { n: todo.toShip, label: "Packed, ready to ship", href: "/dashboard/orders", hot: todo.toShip > 0 },
+            { n: todo.disputes, label: "Refund requests", href: "/dashboard/orders", hot: todo.disputes > 0 },
+            { n: `₦${(todo.balance / 100).toLocaleString()}`, label: "Available to withdraw", href: "/dashboard/payouts", hot: false },
+          ].map((t) => (
+            <Link key={t.label} href={t.href} className={`p-4 rounded-3xl border transition-colors ${t.hot ? "bg-orange-50 dark:bg-orange-900/10 border-orange-300 dark:border-orange-900" : "bg-white dark:bg-[#16181C] border-gray-200 dark:border-gray-800"}`}>
+              <p className="text-xl font-black truncate">{t.n}</p>
+              <p className="text-xs text-gray-500">{t.label}</p>
+            </Link>
+          ))}
+        </div>
+      )}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div><h2 className="text-xl md:text-2xl font-black">Welcome back</h2><p className="text-sm text-gray-500">Here is how {store?.name} is doing.</p></div>
         <div className="flex flex-wrap gap-2">

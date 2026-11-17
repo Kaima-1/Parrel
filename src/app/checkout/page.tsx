@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import ProductImage from "@/components/ui/ProductImage";
+import DropdownSelect from "@/components/ui/DropdownSelect";
 import { CartLine, enrichCart, groupByStore, readCart, writeCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { addressLabel, cardLabel, detectBrand, formatCardNumber, formatExpiry, isValidCardNumber, onlyDigits, parseExpiry } from "@/lib/payment";
@@ -90,15 +91,27 @@ export default function CheckoutPage() {
     const code = (codes[storeId] || "").trim().toUpperCase();
     if (!code) return setCodeErrors((e) => ({ ...e, [storeId]: "Enter a discount code first." }));
     const group = groups.find((g) => g.storeId === storeId);
-    const subtotal = group ? group.items.reduce((n, i) => n + i.price * i.quantity, 0) : 0;
-    // The check runs in the database, so buyers never need read access to the store's list of codes
-    const { data, error } = await supabase.rpc("validate_discount", { p_store_id: storeId, p_code: code, p_subtotal: subtotal });
+    if (!group) return;
+    // The database checks every rule (expiry, minimum order, usage limits, product and sale rules) and works out the saving
+    const { data, error } = await supabase.rpc("validate_discount", {
+      p_store_id: storeId,
+      p_code: code,
+      p_items: group.items.map((i) => ({
+        product_id: i.id,
+        variant_id: i.cartItemId.length > i.id.length ? i.cartItemId.slice(i.id.length + 1) : null,
+        quantity: i.quantity,
+      })),
+    });
     if (error) {
       setDiscounts((d) => ({ ...d, [storeId]: null }));
       return setCodeErrors((e) => ({ ...e, [storeId]: `Could not check the code: ${error.message}` }));
     }
-    setDiscounts((d) => ({ ...d, [storeId]: data || null }));
-    setCodeErrors((e) => ({ ...e, [storeId]: data ? "" : "That code is not valid for this store." }));
+    if (!data?.ok) {
+      setDiscounts((d) => ({ ...d, [storeId]: null }));
+      return setCodeErrors((e) => ({ ...e, [storeId]: data?.error || "That code is not valid for this store." }));
+    }
+    setDiscounts((d) => ({ ...d, [storeId]: data }));
+    setCodeErrors((e) => ({ ...e, [storeId]: "" }));
   };
 
   const totalsFor = (g: { storeId: string; items: CartLine[] }) => {
@@ -106,7 +119,7 @@ export default function CheckoutPage() {
     const zone = (zones[g.storeId] || []).find((z) => z.id === zoneId[g.storeId]) || null;
     const shipping = zone ? zone.fee : 0;
     const d = discounts[g.storeId];
-    const discount = d ? (d.discount_type === "percentage" ? Math.round(subtotal * (d.value / 100)) : Math.min(d.value, subtotal)) : 0;
+    const discount = d ? Math.min(d.amount || 0, subtotal) : 0;
     return { subtotal, zone, shipping, discount, total: subtotal + shipping - discount };
   };
 
@@ -157,30 +170,29 @@ export default function CheckoutPage() {
     const placed: string[] = [];
     const orderIds: string[] = [];
     const failures: string[] = [];
+    // All stores in this checkout share one payment, so the buyer pays once
+    const checkoutRef = `CHK-${crypto.randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase()}`;
+    let mode = "test";
 
-    // One order per store
+    // One order per store. The database works out prices, delivery, discount and stock, so none of it is trusted from the browser.
     for (const g of groups) {
-      const t = totalsFor(g);
-      const reference = `ORD-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-      const { data: order, error: orderError } = await supabase.from("orders").insert({
-        buyer_id: user.id,
-        reference,
-        total: t.total,
-        status: "paid",
-        shipping_address: shippingAddress,
-        payment_method: paymentLabel,
-        phone: phone.trim(),
-        shipping_fee: t.shipping,
-        delivery_zone: t.zone ? t.zone.name : null,
-        discount_amount: t.discount,
-      }).select().single();
+      const { data: order, error: orderError } = await supabase.rpc("place_order", {
+        p_store_id: g.storeId,
+        p_items: g.items.map((i) => ({
+          product_id: i.id,
+          variant_id: i.cartItemId.length > i.id.length ? i.cartItemId.slice(i.id.length + 1) : null,
+          quantity: i.quantity,
+        })),
+        p_zone_id: zoneId[g.storeId] || null,
+        p_code: discounts[g.storeId]?.code || null,
+        p_address: shippingAddress,
+        p_phone: phone.trim(),
+        p_payment_method: paymentLabel,
+        p_checkout_ref: checkoutRef,
+      });
       if (orderError || !order) { failures.push(`${g.storeName}: ${orderError?.message || "could not create the order"}`); continue; }
-
-      const { error: itemsError } = await supabase.from("order_items").insert(
-        g.items.map((i) => ({ order_id: order.id, product_id: i.id, quantity: i.quantity, unit_price: i.price }))
-      );
-      if (itemsError) { failures.push(`${g.storeName}: ${itemsError.message}`); continue; }
-      orderIds.push(order.id);
+      orderIds.push(order.order_id);
+      mode = order.mode || mode;
       g.items.forEach((i) => placed.push(i.cartItemId));
     }
 
@@ -190,7 +202,22 @@ export default function CheckoutPage() {
 
     if (orderIds.length === 0) { setError(failures.join(" | ")); setPlacing(false); return; }
     if (failures.length > 0) window.alert(`Some items could not be ordered and are still in your cart.\n${failures.join("\n")}`);
-    router.push(`/checkout/success?orderId=${orderIds[0]}`);
+
+    // With Paystack on, the orders wait for payment. Send the buyer to pay, and the webhook marks them paid.
+    if (mode === "paystack") {
+      try {
+        const res = await fetch("/api/paystack/initialize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ checkoutRef }) });
+        const json = await res.json();
+        if (json.url) { window.location.href = json.url; return; }
+        if (json.paid) { router.push(`/checkout/return?ref=${checkoutRef}`); return; }
+        window.alert(json.error || "Could not start the payment. Your order is saved, so you can pay from My orders.");
+      } catch {
+        window.alert("Could not start the payment. Your order is saved, so you can pay from My orders.");
+      }
+      router.push("/orders");
+      return;
+    }
+    router.push(`/checkout/success?orderId=${orderIds[0]}&count=${orderIds.length}`);
   };
 
   if (!ready) return <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black"><Navbar /><main className="flex-1 p-4 md:p-8"><div className="max-w-5xl mx-auto space-y-4"><div className="skeleton h-8 w-40 rounded-full" /><div className="skeleton h-72 rounded-3xl" /><div className="skeleton h-48 rounded-3xl" /></div></main></div>;
@@ -258,7 +285,7 @@ export default function CheckoutPage() {
                   const t = totalsFor(g);
                   const list = zones[g.storeId] || [];
                   return (
-                    <div key={g.storeId} className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl overflow-hidden">
+                    <div key={g.storeId} className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl">
                       <div className="px-5 py-3 border-b border-gray-100 dark:border-gray-800 font-bold text-sm">{g.storeName}</div>
                       <div className="divide-y divide-gray-100 dark:divide-gray-800">
                         {g.items.map((i) => (
@@ -269,18 +296,17 @@ export default function CheckoutPage() {
                           </div>
                         ))}
                       </div>
-                      <div className="p-5 bg-gray-50 dark:bg-black/20 space-y-4">
+                      <div className="p-5 bg-gray-50 dark:bg-black/20 space-y-4 rounded-b-3xl">
                         <div>
                           <label className={label}>Delivery area</label>
                           {list.length === 0 ? <p className="text-sm text-gray-500">This store has not set delivery areas, so delivery is free or arranged with the seller.</p> : (
-                            <div className="grid sm:grid-cols-2 gap-2">
-                              {list.map((z) => (
-                                <label key={z.id} className={`flex items-center justify-between gap-3 px-4 min-h-[52px] rounded-full border-2 cursor-pointer transition-colors ${zoneId[g.storeId] === z.id ? "border-black dark:border-white bg-white dark:bg-[#16181C]" : "border-gray-200 dark:border-gray-700 hover:border-gray-400"}`}>
-                                  <span className="flex items-center gap-2 min-w-0"><input type="radio" className="w-5 h-5" name={`zone-${g.storeId}`} checked={zoneId[g.storeId] === z.id} onChange={() => setZoneId((s) => ({ ...s, [g.storeId]: z.id }))} /><span className="text-sm font-semibold truncate">{z.name}</span></span>
-                                  <span className="text-sm font-bold shrink-0">{formatPrice(z.fee)}</span>
-                                </label>
-                              ))}
-                            </div>
+                            <DropdownSelect
+                              ariaLabel={`Delivery area for ${g.storeName}`}
+                              value={zoneId[g.storeId] || ""}
+                              placeholder="Choose a delivery area"
+                              onChange={(v) => setZoneId((s) => ({ ...s, [g.storeId]: v }))}
+                              options={list.map((z) => ({ value: z.id, label: z.name, right: formatPrice(z.fee) }))}
+                            />
                           )}
                         </div>
                         <div>

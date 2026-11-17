@@ -26,6 +26,7 @@ const FILTERS = [
   { key: "comment", label: "Comments" },
   { key: "repost", label: "Reposts" },
   { key: "mention", label: "Tags" },
+  { key: "order", label: "Orders" },
 ];
 
 const DAY = 86400000;
@@ -60,7 +61,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
       const [{ data, error }, followingIds] = await Promise.all([
         supabase
           .from("notifications")
-          .select("id, type, post_id, is_read, created_at, actor:profiles!notifications_actor_id_fkey ( id, username, display_name, avatar_url ), post:posts!notifications_post_id_fkey ( id, image_urls, content )")
+          .select("id, type, post_id, message, link, order_id, is_read, created_at, actor:profiles!notifications_actor_id_fkey ( id, username, display_name, avatar_url ), post:posts!notifications_post_id_fkey ( id, image_urls, content )")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
           .limit(100),
@@ -82,7 +83,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const visible = useMemo(() => items.filter((n) => filter === "all" || n.type === filter), [items, filter]);
+  const visible = useMemo(() => items.filter((n) => filter === "all" || n.type === filter || (filter === "order" && ["payout", "dispute", "system"].includes(n.type))), [items, filter]);
   const grouped = useMemo(() => {
     const map: Record<string, any[]> = {};
     for (const n of visible) (map[sectionOf(n)] = map[sectionOf(n)] || []).push(n);
@@ -91,6 +92,8 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
 
   const go = (n: any) => {
     onClose();
+    // Order, payout and dispute notifications carry their own message and link
+    if (n.link) return router.push(n.link);
     router.push(n.type === "follow" || !n.post_id ? `/user/${n.actor?.username}` : `/post/${n.post_id}`);
   };
 
@@ -148,11 +151,18 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
               <h3 className="px-5 pt-4 pb-2 font-bold text-base">{g.title}</h3>
               {g.rows.map((n) => {
                 const thumb = n.post?.image_urls?.[0];
+                const system = !n.actor && !!n.message;
                 return (
                   <div key={n.id} className={`flex items-center gap-3 px-5 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors ${n.was_unread ? "bg-blue-50/60 dark:bg-blue-950/20" : ""}`}>
-                    <Avatar url={n.actor?.avatar_url} name={n.actor?.username} size={44} userId={n.actor?.id} username={n.actor?.username} />
+                    {system ? (
+                      <div className="w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0" aria-hidden>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                      </div>
+                    ) : (
+                      <Avatar url={n.actor?.avatar_url} name={n.actor?.username} size={44} userId={n.actor?.id} username={n.actor?.username} />
+                    )}
                     <button onClick={() => go(n)} className="flex-1 min-w-0 text-left text-sm">
-                      <span className="font-bold">{n.actor?.username || "Someone"}</span> {TEXT[n.type] || "interacted with you."}{" "}
+                      {system ? <span>{n.message}</span> : <><span className="font-bold">{n.actor?.username || "Someone"}</span> {TEXT[n.type] || "interacted with you."}</>}{" "}
                       <span className="text-gray-500">{timeAgo(n.created_at)}</span>
                     </button>
                     {n.type === "follow" && n.actor?.id ? (

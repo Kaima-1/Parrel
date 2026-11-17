@@ -98,7 +98,7 @@ export default function BottomSheet({ onClose, children, className = "", desktop
       <div
         ref={sheet}
         onClick={(e) => e.stopPropagation()}
-        className={`absolute inset-x-0 bottom-0 md:inset-x-auto md:bottom-auto flex flex-col rounded-t-3xl md:rounded-3xl shadow-2xl overflow-hidden anim-sheet overscroll-contain ${desktopClass} ${className}`}
+        className={`absolute inset-x-0 bottom-0 md:inset-x-auto ${desktopClass.includes("md:bottom-") ? "" : "md:bottom-auto"} flex flex-col rounded-t-3xl md:rounded-3xl shadow-2xl overflow-hidden anim-sheet overscroll-contain ${desktopClass} ${className}`}
       >
         <div data-sheet-handle className="md:hidden shrink-0 h-8 flex items-center justify-center touch-none cursor-grab" aria-hidden>
           <span className="w-11 h-1.5 rounded-full bg-current opacity-25" />

@@ -30,6 +30,9 @@ export interface CartLine {
   storeName?: string;
   storeHandle?: string;
   maxStock?: number | null;
+  // Set when the price or stock changed since the item was added, so the buyer is told instead of surprised
+  notice?: string;
+  unavailable?: boolean;
 }
 
 export const readCart = (): CartLine[] => JSON.parse(localStorage.getItem("cart") || "[]");
@@ -43,17 +46,44 @@ export async function enrichCart(supabase: any, items: CartLine[]): Promise<Cart
   const { data, error } = await supabase.from("products").select("*, stores ( name, handle )").in("id", ids);
   if (error) console.error("enrichCart failed:", error.message);
   const byId = new Map<string, any>((data || []).map((p: any) => [p.id, p]));
+
+  // Variants carry their own price and stock
+  const variantIdOf = (i: CartLine) => (i.cartItemId.length > i.id.length ? i.cartItemId.slice(i.id.length + 1) : null);
+  const variantIds = items.map(variantIdOf).filter(Boolean) as string[];
+  const variants = new Map<string, any>();
+  if (variantIds.length) {
+    const { data: vs } = await supabase.from("product_variants").select("id, price, stock").in("id", variantIds);
+    (vs || []).forEach((v: any) => variants.set(v.id, v));
+  }
+  const money = (kobo: number) => `₦${(kobo / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+
   return items.map((i) => {
     const p = byId.get(i.id);
-    if (!p) return i;
+    // The product was deleted or taken down
+    if (!p || p.published === false) return { ...i, unavailable: true, notice: "This item is no longer available.", maxStock: 0 };
     const store = Array.isArray(p.stores) ? p.stores[0] : p.stores;
+    const vid = variantIdOf(i);
+    const variant = vid ? variants.get(vid) : null;
+    if (vid && !variant) return { ...i, storeId: p.store_id, storeName: store?.name, storeHandle: store?.handle, unavailable: true, notice: "This option is no longer available.", maxStock: 0 };
+
+    const freshPrice: number = (variant?.price || p.price) ?? i.price;
+    const stock: number | null = variant ? variant.stock : p.stock;
+    const notes: string[] = [];
+    let quantity = i.quantity;
+    if (freshPrice !== i.price) notes.push(`Price changed from ${money(i.price)} to ${money(freshPrice)}.`);
+    if (stock != null && stock <= 0) notes.push("Out of stock.");
+    else if (stock != null && quantity > stock) { notes.push(`Only ${stock} left, so the quantity was lowered.`); quantity = stock; }
     return {
       ...i,
+      price: freshPrice,
+      quantity,
       image: i.image || p.image_urls?.[0] || p.image_url || null,
       storeId: p.store_id,
       storeName: store?.name,
       storeHandle: store?.handle,
-      maxStock: i.variantName ? null : p.stock,
+      maxStock: stock,
+      unavailable: stock != null && stock <= 0,
+      notice: notes.length ? notes.join(" ") : undefined,
     };
   });
 }

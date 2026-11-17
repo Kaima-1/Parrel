@@ -36,6 +36,7 @@ function Icon({ name, className = "w-6 h-6", filled = false }: { name: IconName;
 
 // Remembered between pages, because each page draws its own navigation bar. This stops the badge and sign-in state
 // from resetting and refetching every time you move to another page.
+const adminCache: { value: boolean | null } = { value: null };
 const navCache: { unread: number; meId: string | null; guest: boolean; hasStore: boolean | null; at: number } = { unread: 0, meId: null, guest: false, hasStore: null, at: 0 };
 
 const NAV = {
@@ -63,6 +64,7 @@ export default function Navbar() {
   const [uploadingStory, setUploadingStory] = useState(false);
   const [meId, setMeId] = useState<string | null>(navCache.meId);
   const [guest, setGuest] = useState(navCache.guest);
+  const [isAdmin, setIsAdmin] = useState(adminCache.value === true);
   const [barHidden, setBarHidden] = useState(false);
   const storyInput = useRef<HTMLInputElement>(null);
 
@@ -94,6 +96,9 @@ export default function Navbar() {
       navCache.guest = false; navCache.meId = user.id;
       setGuest(false);
       setMeId(user.id);
+      // Only admins see the console link. The database decides who is an admin.
+      if (adminCache.value === null) { const { data: admin } = await supabase.rpc("is_admin"); adminCache.value = !!admin; }
+      if (!cancelled) setIsAdmin(adminCache.value === true);
       // The unread count is only re-checked if the last check is more than 20 seconds old
       if (Date.now() - navCache.at < 20_000) return;
       navCache.at = Date.now();
@@ -301,6 +306,18 @@ export default function Navbar() {
           </button>
           {showMore && (
             <div className="absolute bottom-full left-0 mb-2 w-64 bg-white dark:bg-[#262626] rounded-2xl shadow-xl overflow-hidden py-2 z-50 border border-gray-100 dark:border-gray-800 anim-pop">
+              {!guest && (
+                <Link href="/orders" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                  <span className="font-medium">My orders</span>
+                </Link>
+              )}
+              {isAdmin && (
+                <Link href="/admin" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                  <span className="font-medium">Admin console</span>
+                </Link>
+              )}
               <Link href="/settings" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
                 <Icon name="settings" className="w-5 h-5" />
                 <span className="font-medium">Settings</span>
