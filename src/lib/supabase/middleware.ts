@@ -27,7 +27,10 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  const { data: { user } } = await supabase.auth.getUser()
+  // Reads and checks the login token locally instead of asking Supabase over the network on every page load.
+  // (If the project still uses the legacy JWT secret, Supabase falls back to a network check automatically.)
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const user = claimsData?.claims ?? null
 
   const path = request.nextUrl.pathname
 

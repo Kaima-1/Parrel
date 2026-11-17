@@ -1,4 +1,5 @@
 "use client";
+import LoadingGate from "@/components/ui/LoadingGate";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -60,7 +61,7 @@ export default function ProfileFeed({ title, items, startId, me, followingIds, r
 
       <div className="max-w-[470px] mx-auto pb-24 md:py-4 space-y-0 md:space-y-4">
         {loading ? (
-          <FeedSkeleton posts={2} />
+          <LoadingGate><FeedSkeleton posts={2} /></LoadingGate>
         ) : (
           posts.map((post) => {
             const isText = !(post.image_urls?.length || post.image_url);

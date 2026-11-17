@@ -1,4 +1,5 @@
 "use client";
+import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -17,7 +18,7 @@ export default function PricingPage() {
 
   useEffect(() => {
     const fetchData = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       if (!user) {
         router.push("/login");
         return;

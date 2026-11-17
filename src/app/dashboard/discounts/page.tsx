@@ -1,11 +1,14 @@
 "use client";
+import LoadingGate from "@/components/ui/LoadingGate";
+import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 
-const field = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500";
+const field = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-full px-4 h-11 text-[16px] outline-none focus:ring-2 focus:ring-blue-500";
 
 export default function DashboardDiscounts() {
   const router = useRouter();
@@ -19,7 +22,7 @@ export default function DashboardDiscounts() {
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     if (!user) return router.push("/login");
     const { data: store } = await supabase.from("stores").select("id").eq("owner_id", user.id).maybeSingle();
     if (!store) return router.push("/store/create");
@@ -65,21 +68,21 @@ export default function DashboardDiscounts() {
     try { await navigator.clipboard.writeText(c); setMessage(`Copied ${c}`); } catch { setMessage("Could not copy."); }
   };
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading discounts...</div>;
+  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
   const active = discounts.filter((d) => d.is_active).length;
 
   return (
     <div className="space-y-5">
       <div><h2 className="text-xl font-bold">Discount codes</h2><p className="text-sm text-gray-500">Promo codes customers can use at checkout. {active} active of {discounts.length}.</p></div>
 
-      <form onSubmit={create} className="bg-white dark:bg-[#16181C] p-5 rounded-2xl border border-gray-200 dark:border-gray-800 grid gap-4 md:grid-cols-[1fr_180px_140px_auto] items-end">
+      <form onSubmit={create} className="bg-white dark:bg-[#16181C] p-5 rounded-3xl border border-gray-200 dark:border-gray-800 grid gap-4 md:grid-cols-[1fr_180px_140px_auto] items-end">
         <div><label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Code</label><input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} required placeholder="SUMMER10" className={`${field} font-mono`} /></div>
         <div><label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Type</label><select value={type} onChange={(e) => setType(e.target.value)} className={field}><option value="percentage">Percentage (%)</option><option value="fixed">Fixed amount (₦)</option></select></div>
         <div><label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">{type === "percentage" ? "Percent off" : "Naira off"}</label><input type="number" min="1" step={type === "percentage" ? 1 : 0.01} value={value} onChange={(e) => setValue(e.target.value)} required className={field} /></div>
-        <button type="submit" className="bg-black dark:bg-white text-white dark:text-black px-6 py-2.5 rounded-xl font-semibold text-sm hover:opacity-85">Create</button>
+        <button type="submit" className="bg-black dark:bg-white text-white dark:text-black h-11 px-6 rounded-full inline-flex items-center justify-center font-semibold text-sm hover:opacity-85">Create</button>
       </form>
 
-      <div className="bg-white dark:bg-[#16181C] rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+      <div className="bg-white dark:bg-[#16181C] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">
         {discounts.length === 0 ? (
           <div className="p-12 text-center text-gray-500 text-sm">No discount codes yet. Create your first code above.</div>
         ) : (

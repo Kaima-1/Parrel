@@ -1,4 +1,5 @@
 "use client";
+import { getAuthUser } from "@/lib/auth";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -41,7 +42,7 @@ export function StoriesProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       setMeId(user?.id ?? null);
       if (user) await refresh();
     })();

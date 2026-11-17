@@ -1,4 +1,5 @@
 "use client";
+import { useSheetDrag } from "@/components/ui/BottomSheet";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -14,6 +15,10 @@ import ShareModal from "@/components/ui/ShareModal";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
 import { timeAgo } from "@/lib/time";
+import dynamic from "next/dynamic";
+import { recordEmoji } from "@/lib/emojiStore";
+import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
+const EmojiTray = dynamic(() => import("@/components/ui/EmojiTray"), { ssr: false });
 import { EMPTY_IDS, getOrCreateConversation, isVideoUrl, notify, setFollow } from "@/lib/social";
 
 type PanelType = "likes" | "comments" | "share" | "reposts" | "menu" | "repostCaption";
@@ -80,6 +85,10 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   const [ratio, setRatio] = useState(1);
   const fitRatio = (w: number, h: number) => { if (w && h) setRatio(Math.min(1.91, Math.max(0.8, w / h))); };
   const [replyRepostId, setReplyRepostId] = useState<string | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [repostScope, setRepostScope] = useState<"friends" | "all">("friends");
+  const commentInput = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (panel !== "comments") setEmojiOpen(false); }, [panel]);
   const [repostReplyText, setRepostReplyText] = useState("");
 
   const lastTap = useRef(0);
@@ -153,6 +162,9 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
   // Tapping or clicking anywhere outside the open popup closes it (the dimmed backdrop does the same on phones)
   // (paused while a comment menu or the share sheet is on top, so taps there are never swallowed)
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelBackdropRef = useRef<HTMLDivElement>(null);
+  useSheetDrag(panelRef, panelBackdropRef, () => setPanel(null), !!panel && SIDE_PANELS.includes(panel));
   useOutsideDismiss(
     !!panel && !commentMenu && !shareCommentId,
     (t) => !!(t.closest?.(`[data-popover="${post.id}"]`) || t.closest?.(`[data-panel-trigger="${post.id}"]`)),
@@ -559,7 +571,8 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     return (
       <div key={comment.id} id={`comment-${comment.id}`} className={`group/c flex items-start gap-3 ${isReply ? "mt-3" : "mt-4"}`}>
         <Avatar url={comment.profiles?.avatar_url} name={comment.profiles?.username} size={isReply ? 28 : 32} userId={comment.profiles?.id} username={comment.profiles?.username} />
-        <LongPressArea onLongPress={() => setCommentMenu({ comment })} className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0">
+        <LongPressArea onLongPress={() => setCommentMenu({ comment })} className="min-w-0">
           <div className="flex items-center gap-1.5">
             <Link href={`/user/${comment.profiles?.username}`} className="font-bold text-sm leading-tight truncate">{comment.profiles?.username}</Link>
             {isCreator && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-500 text-white leading-none">Creator</span>}
@@ -580,6 +593,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             <button onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)} className="font-semibold hover:text-gray-800 dark:hover:text-gray-200">Reply</button>
             {comment.user_id === me && <button onClick={() => deleteComment(comment.id)} className="font-semibold text-red-500 hover:text-red-600">Delete</button>}
           </div>
+        </LongPressArea>
           {replyingTo === comment.id && (
             <form onSubmit={(e) => submitComment(e, comment.id)} className="mt-2 flex items-center gap-2">
               <input value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder={`Reply to @${comment.profiles?.username}...`} className="flex-1 min-w-0 bg-transparent border-b border-gray-300 dark:border-gray-700 text-sm py-1 focus:outline-none" autoFocus />
@@ -607,7 +621,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
               </div>
             );
           })()}
-        </LongPressArea>
+        </div>
         <div className="shrink-0 flex items-center gap-0.5 mt-0.5">
           <button
             onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setCommentMenu({ comment, anchor: { top: r.top, left: r.left, bottom: r.bottom, right: r.right } }); }}
@@ -624,14 +638,14 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     );
   };
 
-  const menuItem = "w-full text-left px-4 py-2.5 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800";
+  const menuItem = MENU_ITEM;
   const menuButton = (
     <div className="relative">
       <button data-panel-trigger={post.id} onClick={() => togglePanel("menu")} aria-label="Post options" className="p-2 text-gray-500 hover:text-black dark:hover:text-white rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>
       </button>
       {panel === "menu" && (
-        <div data-popover={post.id} className="absolute right-0 top-full mt-1 w-52 bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-800 rounded-xl shadow-xl z-[60] py-1 anim-pop">
+        <div data-popover={post.id} className={`absolute right-0 top-full mt-1 w-52 ${MENU_CARD} z-[60] anim-pop`}>
           {!isOwn && me && (
             <button onClick={() => { toggleFollowUser(post.user_id); setPanel(null); }} className={menuItem}>
               {following.includes(post.user_id) ? `Unfollow @${author.username || "user"}` : `Follow @${author.username || "user"}`}
@@ -640,8 +654,8 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
           <button onClick={() => setPanel("share")} className={menuItem}>Share to...</button>
           <button onClick={copyLink} className={menuItem}>Copy link</button>
           {!isOwn && me && <button onClick={hidePost} className={menuItem}>Not interested</button>}
-          {!isOwn && me && <button onClick={reportPost} className={`${menuItem} text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20`}>Report</button>}
-          {isOwn && <button onClick={deletePost} className={`${menuItem} text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20`}>Delete post</button>}
+          {!isOwn && me && <button onClick={reportPost} className={`${menuItem} ${MENU_DANGER}`}>Report</button>}
+          {isOwn && <button onClick={deletePost} className={`${menuItem} ${MENU_DANGER}`}>Delete post</button>}
         </div>
       )}
     </div>
@@ -676,24 +690,6 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
           <svg className={`w-6 h-6 ${flags.reposted ? "text-green-500" : "text-gray-800 dark:text-gray-200"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
         </button>
         <button data-panel-trigger={post.id} onClick={() => flags.reposts > 0 && togglePanel("reposts")} aria-label="See who reposted this" className={count}>{flags.reposts}</button>
-        {flags.reposted && (
-          <button data-panel-trigger={post.id} onClick={() => togglePanel("repostCaption")} aria-label="Add a caption to your repost" title={myCaption ? "Edit your caption" : "Add a caption"} className="p-1 -ml-0.5 rounded-full text-gray-500 hover:text-black dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536M9 13l6.768-6.768a2.5 2.5 0 113.536 3.536L12.536 16.536 8 18l1-5z" /></svg>
-          </button>
-        )}
-        {panel === "repostCaption" && (
-          <div data-popover={post.id} className="absolute left-0 top-full mt-2 w-64 bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-800 rounded-xl shadow-xl z-[60] p-3 anim-pop">
-            <p className="text-xs font-semibold text-gray-500 mb-2">Caption for your repost</p>
-            <textarea value={repostCaption} onChange={(e) => setRepostCaption(e.target.value)} rows={3} maxLength={280} placeholder="Say something about this post..." className="w-full bg-gray-100 dark:bg-[#0f1114] rounded-lg p-2 text-sm outline-none resize-none" autoFocus />
-            <div className="flex items-center justify-between mt-2">
-              <span className="text-[11px] text-gray-400">{repostCaption.length}/280</span>
-              <div className="flex gap-2">
-                <button onClick={() => setPanel(null)} className="px-3 py-1.5 text-sm font-semibold text-gray-500">Cancel</button>
-                <button onClick={saveCaption} className="px-4 py-1.5 rounded-lg text-sm font-semibold bg-blue-500 text-white hover:bg-blue-600">Save</button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {!hasMedia && (
@@ -715,27 +711,52 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     </div>
   );
 
-  // People who reposted, shown with their pictures under the buttons (friends first)
-  const reposters = (post.reposts || [])
-    .filter((r: any) => r.user_id !== me)
+  // TikTok style repost bar under the buttons: friends' faces, a pill saying how many reposted, and a pencil to edit your own caption.
+  // "Friends" are the people you follow. Tapping the pill opens the repost popup (it works like the comments popup).
+  const friendSet = new Set<string>([...following, ...followingIds]);
+  const friendReposts = (post.reposts || [])
+    .filter((r: any) => friendSet.has(r.user_id) || r.user_id === me)
     .map((r: any) => ({ ...r, profiles: first(r.profiles) || {} }))
-    .sort((a: any, b: any) => Number(followingIds.includes(b.user_id)) - Number(followingIds.includes(a.user_id)));
-  const repostLine = reposters.length > 0 && (
-    <button
-      data-panel-trigger={post.id}
-      onClick={() => togglePanel("reposts")}
-      className="mt-2 -ml-1.5 flex items-center gap-2 text-sm text-left max-w-full rounded-full pl-1.5 pr-3 py-1 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-[0.98] transition-all"
-    >
-      <div className="flex -space-x-2 shrink-0">
-        {reposters.slice(0, 3).map((r: any) => (
-          <div key={r.id} className="rounded-full border-2 border-white dark:border-[#16181C]"><Avatar url={r.profiles.avatar_url} name={r.profiles.username} size={20} /></div>
-        ))}
-      </div>
-      <span className="truncate">
-        Reposted by <span className="font-bold">{reposters[0].profiles.username || "someone"}</span>
-        {reposters.length > 1 && <> and <span className="font-bold">{reposters.length - 1} {reposters.length === 2 ? "other" : "others"}</span></>}
-      </span>
-    </button>
+    .sort((a: any, b: any) => Number(b.user_id === me) - Number(a.user_id === me));
+  const repostLine = friendReposts.length > 0 && (
+    <div className="relative mt-3 flex items-center gap-2 min-h-[44px]">
+      <button
+        data-panel-trigger={post.id}
+        onClick={() => { setRepostScope("friends"); togglePanel("reposts"); }}
+        aria-label={`${friendReposts.length} friends reposted. See who`}
+        className="flex items-center gap-2 h-11 rounded-full pl-1.5 pr-4 bg-gray-100 dark:bg-white/10 active:scale-[0.98] transition-transform max-w-full min-w-0"
+      >
+        <span className="flex -space-x-2 shrink-0">
+          {friendReposts.slice(0, 3).map((r: any) => (
+            <span key={r.id} className="rounded-full border-2 border-gray-100 dark:border-[#26282c] block"><Avatar url={r.profiles.avatar_url} name={r.profiles.username} size={30} /></span>
+          ))}
+        </span>
+        <span className="text-[15px] font-bold whitespace-nowrap">{friendReposts.length} reposted</span>
+      </button>
+      {flags.reposted && (
+        <button
+          data-panel-trigger={post.id}
+          onClick={() => togglePanel("repostCaption")}
+          aria-label={myCaption ? "Edit your repost caption" : "Add a caption to your repost"}
+          className="w-11 h-11 shrink-0 rounded-full bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-800 dark:text-gray-100 active:scale-95 transition-transform"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536M9 13l6.768-6.768a2.5 2.5 0 113.536 3.536L12.536 16.536 8 18l1-5z" /></svg>
+        </button>
+      )}
+      {panel === "repostCaption" && (
+        <div data-popover={post.id} className={`absolute left-0 top-full mt-2 w-[min(18rem,100%)] ${MENU_CARD} z-[60] p-3 anim-pop`}>
+          <p className="text-xs font-semibold text-gray-500 mb-2">Caption for your repost</p>
+          <textarea value={repostCaption} onChange={(e) => setRepostCaption(e.target.value)} rows={3} maxLength={280} placeholder="Say something about this post..." className="w-full bg-gray-100 dark:bg-[#0f1114] rounded-2xl p-3 text-[16px] outline-none resize-none" autoFocus />
+          <div className="flex items-center justify-between mt-2">
+            <span className="text-[11px] text-gray-400">{repostCaption.length}/280</span>
+            <div className="flex gap-2">
+              <button onClick={() => setPanel(null)} className="h-9 px-4 rounded-full text-sm font-semibold text-gray-500">Cancel</button>
+              <button onClick={saveCaption} className="h-9 px-5 rounded-full text-sm font-semibold bg-blue-500 text-white active:bg-blue-600">Save</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 
   const q = shareQuery.trim().toLowerCase();
@@ -746,7 +767,8 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   const byFriendsFirst = (list: any[], idOf: (x: any) => string) =>
     [...list].sort((a, b) => Number(following.includes(idOf(b))) - Number(following.includes(idOf(a))));
   const orderedLikers = byFriendsFirst(likers, (u) => u.id);
-  const orderedReposts = byFriendsFirst(repostRows, (r) => r.user_id);
+  const orderedAllReposts = byFriendsFirst(repostRows, (r) => r.user_id);
+  const orderedReposts = repostScope === "friends" ? orderedAllReposts.filter((r) => friendSet.has(r.user_id) || r.user_id === me) : orderedAllReposts;
 
   const panelTitle = panel === "share" ? "Share" : panel === "likes" ? "Likes" : panel === "reposts" ? "Reposts" : "Comments";
   const topLevel = comments.filter((c) => !c.parent_id);
@@ -885,20 +907,29 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
       {/* Likes, comments, reposts and share popup */}
       {panel && SIDE_PANELS.includes(panel) && (
         <>
-          <div onClick={() => setPanel(null)} className="fixed inset-0 bg-black/50 z-[90] md:hidden anim-fade" />
+          <div ref={panelBackdropRef} onClick={() => setPanel(null)} className="fixed inset-0 bg-black/50 z-[90] md:hidden anim-fade" />
           <div
+            ref={panelRef}
             data-popover={post.id}
             style={{ ["--pl" as any]: `${panelPos.left}px`, ["--pt" as any]: `${panelPos.top}px` }}
             className="fixed inset-x-0 bottom-0 h-[65vh] md:inset-x-auto md:bottom-auto md:left-[var(--pl)] md:top-[var(--pt)] md:w-[380px] md:h-[440px] md:max-h-[70vh] z-[100] bg-white dark:bg-[#16181C] rounded-t-2xl md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 shadow-2xl overflow-hidden flex flex-col anim-sheet"
           >
-            <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between shrink-0">
+            <div data-sheet-handle className="md:hidden shrink-0 h-8 flex items-center justify-center touch-none text-gray-900 dark:text-white" aria-hidden><span className="w-11 h-1.5 rounded-full bg-current opacity-25" /></div>
+            <div className="px-4 pb-3 md:py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between shrink-0">
               <h2 className="font-bold text-base text-center flex-1">{panelTitle}</h2>
               <button onClick={() => setPanel(null)} aria-label="Close" className="text-gray-500 hover:text-black dark:hover:text-white p-1">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 no-scrollbar">
+            <div data-sheet-scroll className="flex-1 overflow-y-auto overscroll-contain overflow-x-hidden p-4 no-scrollbar">
+              {panel === "reposts" && !loadingPanel && (
+                <div className="flex gap-2 mb-3">
+                  {([["friends", "Friends"], ["all", "Everyone"]] as const).map(([k, l]) => (
+                    <button key={k} onClick={() => setRepostScope(k)} className={`h-9 px-4 rounded-full text-sm font-semibold ${repostScope === k ? "bg-black text-white dark:bg-white dark:text-black" : "bg-gray-100 dark:bg-white/10"}`}>{l}</button>
+                  ))}
+                </div>
+              )}
               {loadingPanel ? (
                 <ListRowsSkeleton rows={6} />
               ) : panel === "share" ? (
@@ -950,7 +981,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                 )
               ) : panel === "reposts" ? (
                 orderedReposts.length === 0 ? (
-                  <div className="text-center text-gray-500 text-sm mt-10">No reposts yet.</div>
+                  <div className="text-center text-gray-500 text-sm mt-10">{repostScope === "friends" ? "None of the people you follow have reposted this." : "No reposts yet."}</div>
                 ) : (
                   orderedReposts.map((r, idx) => {
                     const liked = r.likes.some((l: any) => l.user_id === me);
@@ -1002,16 +1033,21 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             </div>
 
             {panel === "comments" && (
-              <div className="p-3 border-t border-gray-200 dark:border-gray-800 shrink-0">
-                <div className="flex justify-between gap-1 pb-2">
-                  {["❤️", "🙌", "🔥", "👏", "😢", "😍", "😮", "😂"].map((e) => <button key={e} type="button" onClick={() => setNewComment((c) => c + e)} className="text-xl w-9 h-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-125 transition-transform">{e}</button>)}
+              <>
+                <div className="px-3 pt-2.5 pb-2.5 border-t border-gray-200 dark:border-gray-800 shrink-0">
+                  <form onSubmit={(e) => { submitComment(e, null); setEmojiOpen(false); }} className="flex items-center gap-2.5">
+                    <Avatar url={myProfile?.avatar_url} name={myProfile?.username || "Me"} size={34} />
+                    <div className="flex-1 min-w-0 flex items-center h-11 rounded-full bg-gray-100 dark:bg-[#0f1114] border border-transparent focus-within:border-blue-500 pl-4 pr-1 transition-colors">
+                      <input ref={commentInput} value={newComment} onChange={(e) => setNewComment(e.target.value)} onFocus={() => setEmojiOpen(false)} placeholder="Add a comment..." className="flex-1 min-w-0 bg-transparent text-[16px] focus:outline-none placeholder-gray-500 text-gray-900 dark:text-white" />
+                      <button type="button" onClick={() => { setEmojiOpen((o) => !o); if (!emojiOpen) commentInput.current?.blur(); }} aria-label={emojiOpen ? "Hide emoji" : "Add emoji"} aria-pressed={emojiOpen} className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-colors ${emojiOpen ? "text-blue-500 bg-blue-500/10" : "text-gray-500 active:bg-gray-200 dark:active:bg-white/10"}`}>
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                      </button>
+                    </div>
+                    <button type="submit" disabled={!newComment.trim()} className="h-11 px-4 rounded-full text-blue-500 font-semibold text-sm disabled:opacity-40 active:bg-blue-500/10">Post</button>
+                  </form>
                 </div>
-                <form onSubmit={(e) => submitComment(e, null)} className="flex items-center gap-3">
-                  <Avatar url={myProfile?.avatar_url} name={myProfile?.username || "Me"} size={32} />
-                  <input value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Add a comment..." className="flex-1 min-w-0 bg-transparent text-sm focus:outline-none placeholder-gray-500 text-gray-900 dark:text-white py-2" />
-                  <button type="submit" disabled={!newComment.trim()} className="text-blue-500 font-semibold text-sm disabled:opacity-50 hover:text-blue-700">Post</button>
-                </form>
-              </div>
+                {emojiOpen && <EmojiTray onClose={() => setEmojiOpen(false)} onPick={(e) => { recordEmoji(e); setNewComment((c) => c + e); }} />}
+              </>
             )}
           </div>
         </>

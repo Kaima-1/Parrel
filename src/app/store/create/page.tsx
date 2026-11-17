@@ -1,4 +1,5 @@
 "use client";
+import { getAuthUser } from "@/lib/auth";
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -19,7 +20,7 @@ export default function CreateStore() {
     setLoading(true);
     setMessage("");
 
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     if (!user) {
       router.push("/login");
       return;

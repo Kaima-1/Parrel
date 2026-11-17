@@ -1,4 +1,8 @@
 "use client";
+import BottomSheet from "@/components/ui/BottomSheet";
+import LoadingGate from "@/components/ui/LoadingGate";
+import { ProfileSkeleton, AppShellSkeleton } from "@/components/ui/PageSkeletons";
+import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -6,12 +10,13 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
-import { PostThumb, ProductThumb, RetweetTile } from "@/features/profile/PostThumb";
+import { PostThumb, ProductThumb } from "@/features/profile/PostThumb";
 import { useStories } from "@/components/providers/StoriesProvider";
 import ProfileFeed from "@/features/profile/ProfileFeed";
 import { getFollowingIds, getPostCounts, PostCounts, setFollow, uploadMedia } from "@/lib/social";
 
 type TabKey = "posts" | "reposts" | "saved" | "tagged";
+const isMedia = (p: any) => !!(p?.image_urls?.length || p?.image_url);
 
 // One profile screen for both /profile (yours) and /user/[username] (anyone else), so they always match.
 export default function ProfileView({ profileId }: { profileId: string }) {
@@ -49,7 +54,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   }, [profileId, supabase]);
 
   const loadAll = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     if (!user) return router.push("/login");
     setMe(user);
 
@@ -112,25 +117,6 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     } catch (err) {
       console.error(err);
       setError("Could not update your profile picture.");
-    } finally {
-      setUploading("");
-    }
-  };
-
-  const changeBanner = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !isOwn) return;
-    setUploading("banner");
-    setError("");
-    try {
-      const url = await uploadMedia(supabase, me.id, file, "banner");
-      const { error: upErr } = await supabase.from("profiles").update({ banner_url: url }).eq("id", me.id);
-      if (upErr) throw upErr;
-      setProfile((p: any) => ({ ...p, banner_url: url }));
-    } catch (err) {
-      console.error(err);
-      setError("Could not update your banner. Run the latest SQL first, then try again.");
     } finally {
       setUploading("");
     }
@@ -231,15 +217,18 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     ...(isOwn ? [{ key: "saved" as TabKey, label: "Saved" }] : []),
     { key: "tagged", label: "Tagged" },
   ];
+  // Photos, videos and text posts all live in one grid. Text posts show a dark "no image" tile.
   const items: any[] = tab === "posts" ? posts.map((p) => ({ kind: "post", post: p })) : tabPosts[tab];
+  const shown = items || [];
+  const postCount = posts.length;
   const emptyText: Record<TabKey, string> = {
-    posts: isOwn ? "You haven't posted anything yet." : "This user hasn't posted anything yet.",
+    posts: "No posts yet.",
     reposts: "No reposts yet.",
     saved: "Nothing saved yet. Tap the bookmark on a post or the menu on a product.",
     tagged: "No tagged posts yet.",
   };
 
-  if (!ready) return <div className="min-h-screen bg-gray-50 dark:bg-black" />;
+  if (!ready) return <AppShellSkeleton><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>;
   if (!profile) {
     return (
       <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100">
@@ -256,14 +245,6 @@ export default function ProfileView({ profileId }: { profileId: string }) {
         <div className="relative">
           <div className="relative h-40 md:h-56 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden">
             {profile.banner_url && <img src={profile.banner_url} alt="" className="w-full h-full object-cover" />}
-            {isOwn && (
-              <>
-                <input type="file" accept="image/*" className="hidden" id="banner-upload" onChange={changeBanner} />
-                <label htmlFor="banner-upload" className="absolute top-3 left-3 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md text-white text-xs font-semibold cursor-pointer hover:bg-black/70 transition-colors">
-                  {uploading === "banner" ? "Uploading..." : profile.banner_url ? "Change banner" : "Add banner"}
-                </label>
-              </>
-            )}
           </div>
 
           {/* Settings: top right, mobile only, own profile only */}
@@ -321,7 +302,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
             </div>
 
             <div className="flex gap-6 mb-5 text-sm">
-              <div className="flex gap-1"><span className="font-bold">{posts.length}</span><span className="text-gray-500 dark:text-gray-400">Posts</span></div>
+              <div className="flex gap-1"><span className="font-bold">{postCount}</span><span className="text-gray-500 dark:text-gray-400">Posts</span></div>
               <button onClick={() => openList("followers")} className="flex gap-1 hover:opacity-70"><span className="font-bold">{counts.followers}</span><span className="text-gray-500 dark:text-gray-400">Followers</span></button>
               <button onClick={() => openList("following")} className="flex gap-1 hover:opacity-70"><span className="font-bold">{counts.following}</span><span className="text-gray-500 dark:text-gray-400">Following</span></button>
             </div>
@@ -344,29 +325,25 @@ export default function ProfileView({ profileId }: { profileId: string }) {
         </div>
 
         <div className="border-t border-gray-200 dark:border-gray-800 max-w-4xl mx-auto mt-2">
-          <div className="flex justify-center gap-2 border-b border-gray-200 dark:border-gray-800 overflow-x-auto no-scrollbar">
+          <div role="tablist" className="flex md:justify-center border-b border-gray-200 dark:border-gray-800 overflow-x-auto no-scrollbar">
             {tabs.map((t) => (
-              <button key={t.key} onClick={() => setTab(t.key)} className={`px-5 py-4 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${tab === t.key ? "border-black dark:border-white" : "border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200"}`}>
+              <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={`flex-1 md:flex-none px-5 py-4 min-h-[52px] text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${tab === t.key ? "border-black dark:border-white" : "border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200"}`}>
                 {t.label}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="max-w-4xl mx-auto p-1.5 md:p-4">
+        <div className="max-w-4xl mx-auto">
           {items === undefined || (tabLoading && items.length === 0) ? (
-            <p className="text-gray-500 text-center py-10">Loading...</p>
-          ) : items.length === 0 ? (
-            <p className="text-gray-500 text-center py-10">{emptyText[tab]}</p>
+            <LoadingGate><div className="grid grid-cols-3 gap-px">{Array.from({ length: 9 }).map((_, i) => <div key={i} className="skeleton aspect-[3/4] rounded-none" />)}</div></LoadingGate>
+          ) : shown.length === 0 ? (
+            <p className="text-gray-500 text-center py-12 px-6">{emptyText[tab]}</p>
           ) : (
-            <div className="grid grid-cols-3 gap-0.5 md:gap-1.5">
-              {items.map((item, i) => {
+            <div className="grid grid-cols-3 gap-px bg-gray-200 dark:bg-gray-900">
+              {shown.map((item, i) => {
                 if (item.kind === "product") return <ProductThumb key={`p-${item.product.id}`} product={item.product} />;
-                const open = () => setFeed({ tab, startId: item.post.id });
-                const isText = !(item.post.image_urls?.length || item.post.image_url);
-                // Reposted text posts keep the retweet style tile
-                if (tab === "reposts" && isText) return <RetweetTile key={`${item.post.id}-${i}`} post={item.post} counts={counts_[item.post.id]} caption={item.caption} reposterName={profile.username} onOpen={open} />;
-                return <PostThumb key={`${tab}-${item.post.id}-${i}`} post={item.post} counts={counts_[item.post.id]} caption={tab === "reposts" ? item.caption : null} onOpen={open} />;
+                return <PostThumb key={`${tab}-${item.post.id}-${i}`} post={item.post} counts={counts_[item.post.id]} caption={tab === "reposts" ? item.caption : null} onOpen={() => setFeed({ tab, startId: item.post.id })} />;
               })}
             </div>
           )}
@@ -376,7 +353,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
       {feed && items && (
         <ProfileFeed
           title={tabs.find((t) => t.key === feed.tab)?.label || "Posts"}
-          items={items.filter((i) => i.kind === "post").map((i) => ({ post: i.post, caption: feed.tab === "reposts" ? i.caption : null, at: i.at }))}
+          items={shown.filter((i) => i.kind === "post").map((i) => ({ post: i.post, caption: feed.tab === "reposts" ? i.caption : null, at: i.at }))}
           startId={feed.startId}
           me={me}
           followingIds={myFollowing}
@@ -389,15 +366,14 @@ export default function ProfileView({ profileId }: { profileId: string }) {
       )}
 
       {listType && (
-        <div className="fixed inset-0 z-[110] bg-black/60 flex items-end md:items-center justify-center anim-fade" onClick={() => setListType(null)}>
-          <div className="bg-white dark:bg-[#16181C] w-full md:max-w-md rounded-t-2xl md:rounded-2xl max-h-[75vh] flex flex-col anim-sheet" onClick={(e) => e.stopPropagation()}>
+        <BottomSheet onClose={() => setListType(null)} z={110} className="bg-white dark:bg-[#16181C] text-gray-900 dark:text-white max-h-[75dvh]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[448px]">
             <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
               <h2 className="font-bold text-lg flex-1 text-center capitalize">{listType}</h2>
               <button onClick={() => setListType(null)} aria-label="Close" className="text-gray-500 p-1">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
-            <div className="overflow-y-auto no-scrollbar p-3">
+            <div data-sheet-scroll className="overflow-y-auto overscroll-contain no-scrollbar p-3">
               {listUsers.length === 0 ? (
                 <p className="text-center text-gray-500 text-sm py-8">Nobody here yet.</p>
               ) : listUsers.map((u) => (
@@ -417,8 +393,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                 </div>
               ))}
             </div>
-          </div>
-        </div>
+        </BottomSheet>
       )}
     </div>
   );

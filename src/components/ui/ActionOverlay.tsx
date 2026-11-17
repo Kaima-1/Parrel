@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { QUICK_REACTIONS, firstEmoji } from "@/features/chat/media/types";
+import dynamic from "next/dynamic";
+// The emoji library and its list of emoji only download when it is first opened
+const EmojiLibrary = dynamic(() => import("@/components/ui/EmojiLibrary"), { ssr: false });
+import { recordEmoji, useEmojiSuggestions } from "@/lib/emojiStore";
+import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
 
 export interface OverlayAction {
   label: string;
@@ -22,9 +26,12 @@ interface Props {
 }
 
 // Press and hold popup for phones: blurred background, the pressed item lifted up, reactions and a menu
+const EMOJI_STACK = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+
 export default function ActionOverlay({ preview, align = "left", actions, onReact, onClose }: Props) {
-  const [custom, setCustom] = useState(false);
-  const [typed, setTyped] = useState("");
+  const [library, setLibrary] = useState(false);
+  const { suggested } = useEmojiSuggestions(6);
+  const react = (emoji: string) => { recordEmoji(emoji); onReact?.(emoji); };
 
   useEffect(() => {
     window.getSelection()?.removeAllRanges();
@@ -35,49 +42,40 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
 
   const side = align === "right" ? "items-end" : "items-start";
 
+  // Only a tap on the empty background closes the overlay. Taps on the emoji row and the menu never reach it.
+  const closeOnBackground = (e: React.MouseEvent) => { if (e.target === e.currentTarget) onClose(); };
+
   return (
-    <div data-overlay className="fixed inset-0 z-[230] md:hidden touch-nosel" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/55 backdrop-blur-xl anim-fade" />
-      <div className={`absolute inset-0 flex flex-col justify-center gap-3 px-4 py-10 overflow-y-auto ${side}`} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-        {onReact && (
-          <div className="max-w-full anim-pop">
-            {custom ? (
-              <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white dark:bg-[#2a2a2a] shadow-xl">
-                <input
-                  autoFocus
-                  value={typed}
-                  onChange={(e) => {
-                    setTyped(e.target.value);
-                    const emoji = firstEmoji(e.target.value);
-                    if (emoji) onReact(emoji);
-                  }}
-                  placeholder="Type an emoji"
-                  className="w-36 bg-transparent outline-none text-xl"
-                />
-                <button onClick={() => { setCustom(false); setTyped(""); }} aria-label="Back to reactions" className="text-gray-500 text-sm font-semibold">Cancel</button>
-              </div>
-            ) : (
+    <>
+    <div data-overlay className="fixed inset-0 z-[230] md:hidden touch-nosel" onClick={closeOnBackground}>
+      <div className="absolute inset-0 bg-black/45 backdrop-blur-md anim-fade pointer-events-none" />
+      {/* Scrolls when everything does not fit, and centers when it does, so no action is ever cut off */}
+      <div className="absolute inset-0 overflow-y-auto overscroll-contain" onClick={closeOnBackground}>
+        <div className={`min-h-full flex flex-col justify-center gap-3 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] ${side}`} onClick={closeOnBackground}>
+          {onReact && (
+            <div className="max-w-full anim-pop">
               <div className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-white dark:bg-[#2a2a2a] shadow-xl">
-                {QUICK_REACTIONS.map((e) => <button key={e} onClick={() => onReact(e)} className="text-[28px] w-11 h-11 rounded-full flex items-center justify-center active:scale-125 active:bg-gray-100 dark:active:bg-[#3a3a3a] transition-transform">{e}</button>)}
-                <button onClick={() => setCustom(true)} aria-label="Choose any emoji" className="w-11 h-11 rounded-full bg-gray-100 dark:bg-[#3a3a3a] flex items-center justify-center text-gray-600 dark:text-gray-300 active:scale-90 transition-transform">
+                {suggested.map((e) => <button key={e} onClick={() => react(e)} className="text-[28px] w-11 h-11 rounded-full flex items-center justify-center active:scale-125 active:bg-gray-100 dark:active:bg-[#3a3a3a] transition-transform" style={{ fontFamily: EMOJI_STACK }}>{e}</button>)}
+                <button onClick={() => setLibrary(true)} aria-label="More emoji" className="w-11 h-11 rounded-full bg-gray-100 dark:bg-[#3a3a3a] flex items-center justify-center text-gray-600 dark:text-gray-300 active:scale-90 transition-transform">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 5v14m7-7H5" /></svg>
                 </button>
               </div>
-            )}
+            </div>
+          )}
+
+          {/* A tall photo or card is trimmed to a third of the screen, so the menu below always fits */}
+          <div className="max-w-full max-h-[34dvh] overflow-hidden rounded-[22px] pointer-events-none anim-pop" style={{ filter: "drop-shadow(0 10px 30px rgba(0,0,0,.35))" }}>{preview}</div>
+
+          {/* Same card as the product menu, so every quick action menu in the app looks alike */}
+          <div className={`w-[220px] max-w-full ${MENU_CARD} anim-pop shrink-0`}>
+            {actions.map((a) => (
+              <button key={a.label} onClick={a.onClick} className={`${MENU_ITEM} ${a.danger ? MENU_DANGER : ""}`}>{a.label}</button>
+            ))}
           </div>
-        )}
-
-        <div className="max-w-full pointer-events-none anim-pop" style={{ filter: "drop-shadow(0 10px 30px rgba(0,0,0,.35))" }}>{preview}</div>
-
-        <div className="w-[270px] max-w-full rounded-2xl bg-white/95 dark:bg-[#2a2a2a]/95 backdrop-blur-xl shadow-2xl overflow-hidden anim-pop">
-          {actions.map((a, i) => (
-            <button key={a.label} onClick={a.onClick} className={`w-full flex items-center justify-between gap-4 px-5 py-3.5 text-left text-[16px] active:bg-gray-100 dark:active:bg-[#3a3a3a] ${i > 0 ? "border-t border-gray-200 dark:border-gray-700" : ""} ${a.danger ? "text-red-500 font-semibold" : "text-gray-900 dark:text-white"}`}>
-              <span>{a.label}</span>
-              <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={a.icon} /></svg>
-            </button>
-          ))}
         </div>
       </div>
     </div>
+    {library && <EmojiLibrary onPick={react} onClose={() => setLibrary(false)} />}
+    </>
   );
 }

@@ -1,14 +1,23 @@
 "use client";
+import LoadingGate from "@/components/ui/LoadingGate";
+import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ShareModal from "@/components/ui/ShareModal";
+import ChoiceSheet from "@/components/ui/ChoiceSheet";
+import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
 import { formatPrice, productImages } from "@/lib/format";
+import { CATEGORIES, categoryLabel } from "@/lib/categories";
 
 type Filter = "all" | "published" | "draft" | "low" | "out";
-const LOW_STOCK = 5;
+type Sort = "newest" | "oldest" | "price_high" | "price_low" | "stock_low" | "name";
+const DEFAULT_LOW = 5;
+
+const pill = (on: boolean) => `h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${on ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`;
 
 export default function DashboardProducts() {
   const router = useRouter();
@@ -18,12 +27,16 @@ export default function DashboardProducts() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [cat, setCat] = useState("");
+  const [sort, setSort] = useState<Sort>("newest");
   const [selected, setSelected] = useState<string[]>([]);
   const [sharing, setSharing] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [bulk, setBulk] = useState<null | "category" | "price">(null);
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     if (!user) return router.push("/login");
     const { data: store } = await supabase.from("stores").select("id").eq("owner_id", user.id).maybeSingle();
     if (!store) return router.push("/store/create");
@@ -33,38 +46,57 @@ export default function DashboardProducts() {
   }, [router, supabase]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (!message) return; const t = setTimeout(() => setMessage(""), 2500); return () => clearTimeout(t); }, [message]);
   useEffect(() => {
-    if (!message) return;
-    const t = setTimeout(() => setMessage(""), 2500);
-    return () => clearTimeout(t);
-  }, [message]);
+    if (!menuFor) return;
+    const close = (e: Event) => { if (!(e.target as Element).closest?.("[data-row-menu]")) setMenuFor(null); };
+    document.addEventListener("mousedown", close); document.addEventListener("touchstart", close);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("touchstart", close); };
+  }, [menuFor]);
 
   const totalStock = (p: any) => (p.product_variants?.length > 0 ? p.product_variants.reduce((n: number, v: any) => n + (v.stock || 0), 0) : p.stock || 0);
+  const lowAt = (p: any) => p.low_stock_threshold ?? DEFAULT_LOW;
+  const isLow = (p: any) => totalStock(p) > 0 && totalStock(p) <= lowAt(p);
 
   const counts = useMemo(() => ({
     all: products.length,
     published: products.filter((p) => p.published).length,
     draft: products.filter((p) => !p.published).length,
-    low: products.filter((p) => totalStock(p) > 0 && totalStock(p) <= LOW_STOCK).length,
+    low: products.filter(isLow).length,
     out: products.filter((p) => totalStock(p) <= 0).length,
+  }), [products]);
+
+  const stats = useMemo(() => ({
+    units: products.reduce((n, p) => n + totalStock(p), 0),
+    value: products.reduce((n, p) => n + totalStock(p) * (p.price || 0), 0),
   }), [products]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return products.filter((p) => {
-      if (q && !p.title?.toLowerCase().includes(q) && !p.sku?.toLowerCase().includes(q)) return false;
+    const list = products.filter((p) => {
+      if (q && !p.title?.toLowerCase().includes(q) && !p.sku?.toLowerCase().includes(q) && !p.brand?.toLowerCase().includes(q)) return false;
+      if (cat && p.category !== cat) return false;
       if (filter === "published") return p.published;
       if (filter === "draft") return !p.published;
-      if (filter === "low") return totalStock(p) > 0 && totalStock(p) <= LOW_STOCK;
+      if (filter === "low") return isLow(p);
       if (filter === "out") return totalStock(p) <= 0;
       return true;
     });
-  }, [products, search, filter]);
+    const by: Record<Sort, (a: any, b: any) => number> = {
+      newest: () => 0,
+      oldest: (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+      price_high: (a, b) => b.price - a.price,
+      price_low: (a, b) => a.price - b.price,
+      stock_low: (a, b) => totalStock(a) - totalStock(b),
+      name: (a, b) => String(a.title).localeCompare(String(b.title)),
+    };
+    return [...list].sort(by[sort]);
+  }, [products, search, filter, cat, sort]);
 
-  const run = async (fn: () => PromiseLike<{ error: any }>, okMessage: string) => {
+  const run = async (fn: () => PromiseLike<{ error: any }>, ok: string) => {
     const { error } = await fn();
-    if (error) { console.error(error); setMessage("Something went wrong. Please try again."); return; }
-    setMessage(okMessage);
+    if (error) { console.error(error); setMessage(/column|category/.test(error.message || "") ? "Run the latest SQL (072) first." : "Something went wrong. Please try again."); return; }
+    setMessage(ok);
     await load();
   };
 
@@ -74,19 +106,27 @@ export default function DashboardProducts() {
     if (Number.isNaN(n) || n < 0 || n === p.stock) return;
     return run(() => supabase.from("products").update({ stock: n }).eq("id", p.id), "Stock updated");
   };
-  const remove = (ids: string[]) => {
-    if (!window.confirm(`Delete ${ids.length} product${ids.length > 1 ? "s" : ""}? This cannot be undone.`)) return;
-    setSelected([]);
-    return run(() => supabase.from("products").delete().in("id", ids), "Deleted");
-  };
-  const bulkPublish = (published: boolean) => {
-    const ids = selected;
-    setSelected([]);
-    return run(() => supabase.from("products").update({ published }).in("id", ids), published ? "Published" : "Moved to drafts");
+  const [confirmDelete, setConfirmDelete] = useState<string[] | null>(null);
+  const remove = (ids: string[]) => { setSelected([]); return run(() => supabase.from("products").delete().in("id", ids), "Deleted"); };
+  const bulkPublish = (published: boolean) => { const ids = selected; setSelected([]); return run(() => supabase.from("products").update({ published }).in("id", ids), published ? "Published" : "Moved to drafts"); };
+  const bulkCategory = (key: string) => { const ids = selected; setSelected([]); setBulk(null); return run(() => supabase.from("products").update({ category: key }).in("id", ids), "Category updated"); };
+  const bulkPrice = async (percent: number) => {
+    const ids = selected; setSelected([]); setBulk(null);
+    for (const p of products.filter((x) => ids.includes(x.id))) {
+      const next = Math.max(0, Math.round(p.price * (1 + percent / 100)));
+      await supabase.from("products").update({ price: next }).eq("id", p.id);
+    }
+    setMessage("Prices updated");
+    await load();
   };
   const duplicate = async (p: any) => {
-    const { id, created_at, updated_at, product_variants, ...rest } = p;
-    await run(() => supabase.from("products").insert({ ...rest, title: `${p.title} (copy)`, published: false }), "Duplicated as a draft");
+    const { id, created_at, updated_at, product_variants, rating_avg, rating_count, ...rest } = p;
+    const { data: copy, error } = await supabase.from("products").insert({ ...rest, title: `${p.title} (copy)`, published: false }).select("id").single();
+    if (error || !copy) { console.error(error); setMessage("Could not duplicate."); return; }
+    const { data: vs } = await supabase.from("product_variants").select("*").eq("product_id", p.id);
+    if (vs?.length) await supabase.from("product_variants").insert(vs.map(({ id: _i, created_at: _c, ...v }: any) => ({ ...v, product_id: copy.id })));
+    setMessage("Duplicated as a draft");
+    await load();
   };
 
   const allSelected = visible.length > 0 && visible.every((p) => selected.includes(p.id));
@@ -95,53 +135,68 @@ export default function DashboardProducts() {
     { key: "low", label: "Low stock" }, { key: "out", label: "Out of stock" },
   ];
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading products...</div>;
+  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-col md:flex-row justify-between md:items-center gap-3">
-        <div><h2 className="text-xl font-bold">Products</h2><p className="text-sm text-gray-500">Manage your catalog, stock and visibility.</p></div>
+        <div><h2 className="text-xl font-bold">Products</h2><p className="text-sm text-gray-500">Catalog, stock, prices and visibility.</p></div>
         <div className="flex gap-2">
-          <Link href="/dashboard/import" className="flex-1 md:flex-none text-center bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">Import</Link>
-          <Link href="/dashboard/products/new" className="flex-1 md:flex-none text-center bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700">Add product</Link>
+          <Link href="/dashboard/import" className="flex-1 md:flex-none h-11 px-5 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] text-sm font-semibold flex items-center justify-center">Import</Link>
+          <Link href="/dashboard/products/new" className="flex-1 md:flex-none h-11 px-5 rounded-full bg-blue-600 text-white text-sm font-semibold flex items-center justify-center active:bg-blue-700">Add product</Link>
         </div>
       </div>
 
       {products.length === 0 ? (
-        <div className="bg-white dark:bg-[#16181C] p-10 md:p-16 rounded-2xl border border-gray-200 dark:border-gray-800 text-center">
-          <h3 className="text-2xl font-black mb-2">Let's build your catalog</h3>
+        <div className="bg-white dark:bg-[#16181C] p-10 md:p-16 rounded-3xl border border-gray-200 dark:border-gray-800 text-center">
+          <h3 className="text-2xl font-black mb-2">Let&apos;s build your catalog</h3>
           <p className="text-gray-500 mb-6 max-w-md mx-auto">Add your first product with photos, or import an existing catalog.</p>
           <div className="flex flex-col sm:flex-row justify-center gap-3">
-            <Link href="/dashboard/products/new" className="bg-black dark:bg-white text-white dark:text-black px-6 py-3 rounded-xl font-semibold">Add manually</Link>
-            <Link href="/dashboard/import" className="border border-gray-200 dark:border-gray-800 px-6 py-3 rounded-xl font-semibold">Import catalog</Link>
+            <Link href="/dashboard/products/new" className="h-12 px-6 rounded-full bg-black dark:bg-white text-white dark:text-black font-semibold flex items-center justify-center">Add manually</Link>
+            <Link href="/dashboard/import" className="h-12 px-6 rounded-full border border-gray-200 dark:border-gray-800 font-semibold flex items-center justify-center">Import catalog</Link>
           </div>
         </div>
       ) : (
         <>
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or SKU" className="w-full bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          <div className="flex gap-2 overflow-x-auto no-scrollbar">
-            {chips.map((c) => (
-              <button key={c.key} onClick={() => setFilter(c.key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${filter === c.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>
-                {c.label} <span className="opacity-60">{counts[c.key]}</span>
-              </button>
+          {/* Numbers at a glance */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[["Products", String(products.length)], ["Units in stock", stats.units.toLocaleString()], ["Stock value", formatPrice(stats.value)], ["Needs attention", String(counts.low + counts.out)]].map(([k, v]) => (
+              <div key={k} className="bg-white dark:bg-[#16181C] rounded-3xl border border-gray-200 dark:border-gray-800 p-4 min-w-0"><p className="text-xs font-semibold text-gray-500">{k}</p><p className="text-xl font-black mt-1 truncate">{v}</p></div>
             ))}
           </div>
 
+          <div className="flex gap-2">
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, SKU or brand" className="flex-1 min-w-0 bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-full px-5 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500" />
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort" className="h-12 rounded-full px-4 bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-sm font-semibold outline-none max-w-[44%]">
+              <option value="newest">Newest</option><option value="oldest">Oldest</option><option value="name">Name</option>
+              <option value="price_high">Price high</option><option value="price_low">Price low</option><option value="stock_low">Stock low</option>
+            </select>
+          </div>
+          <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
+            {chips.map((c) => <button key={c.key} onClick={() => setFilter(c.key)} className={pill(filter === c.key)}>{c.label} <span className="opacity-60">{counts[c.key]}</span></button>)}
+          </div>
+          <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
+            <button onClick={() => setCat("")} className={pill(!cat)}>Any category</button>
+            {CATEGORIES.filter((c) => products.some((p) => p.category === c.key)).map((c) => <button key={c.key} onClick={() => setCat(cat === c.key ? "" : c.key)} className={pill(cat === c.key)}>{c.short || c.label}</button>)}
+          </div>
+
           {selected.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-900/40 rounded-xl px-4 py-2.5 anim-pop">
+            <div className="sticky top-[calc(var(--topbar-h,53px)+7.5rem)] md:top-2 z-30 flex flex-wrap items-center gap-2 bg-blue-50 dark:bg-[#10223d] border border-blue-100 dark:border-blue-900/50 rounded-3xl px-4 py-2.5 anim-pop">
               <span className="text-sm font-semibold mr-auto">{selected.length} selected</span>
-              <button onClick={() => bulkPublish(true)} className="text-sm font-semibold text-blue-700 dark:text-blue-300">Publish</button>
-              <button onClick={() => bulkPublish(false)} className="text-sm font-semibold">Move to drafts</button>
-              <button onClick={() => remove(selected)} className="text-sm font-semibold text-red-600">Delete</button>
-              <button onClick={() => setSelected([])} className="text-sm text-gray-500">Clear</button>
+              <button onClick={() => bulkPublish(true)} className="h-9 px-3 rounded-full text-sm font-semibold text-blue-700 dark:text-blue-300">Publish</button>
+              <button onClick={() => bulkPublish(false)} className="h-9 px-3 rounded-full text-sm font-semibold">Drafts</button>
+              <button onClick={() => setBulk("category")} className="h-9 px-3 rounded-full text-sm font-semibold">Category</button>
+              <button onClick={() => setBulk("price")} className="h-9 px-3 rounded-full text-sm font-semibold">Price</button>
+              <button onClick={() => setConfirmDelete(selected)} className="h-9 px-3 rounded-full text-sm font-semibold text-red-600">Delete</button>
+              <button onClick={() => setSelected([])} className="h-9 px-3 rounded-full text-sm text-gray-500">Clear</button>
             </div>
           )}
 
-          <div className="bg-white dark:bg-[#16181C] rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
-            <div className="flex items-center gap-3 px-4 py-2.5 border-b border-gray-100 dark:border-gray-800 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-              <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? [] : visible.map((p) => p.id))} aria-label="Select all" className="w-4 h-4" />
+          <div className="bg-white dark:bg-[#16181C] rounded-3xl border border-gray-200 dark:border-gray-800">
+            <label className="flex items-center gap-3 px-4 h-12 border-b border-gray-100 dark:border-gray-800 text-xs font-semibold text-gray-500 uppercase tracking-wider cursor-pointer">
+              <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? [] : visible.map((p) => p.id))} aria-label="Select all" className="w-5 h-5 rounded" />
               <span>{visible.length} product{visible.length === 1 ? "" : "s"}</span>
-            </div>
+            </label>
             {visible.length === 0 ? (
               <p className="p-12 text-center text-gray-500">No products match.</p>
             ) : (
@@ -150,35 +205,39 @@ export default function DashboardProducts() {
                   const img = productImages(p)[0];
                   const stock = totalStock(p);
                   const hasVariants = p.product_variants?.length > 0;
+                  const stockTone = stock <= 0 ? "text-red-600" : isLow(p) ? "text-orange-500" : "text-gray-500";
                   return (
-                    <div key={p.id} className="p-4 flex flex-col md:flex-row md:items-center gap-3">
-                      <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <input type="checkbox" checked={selected.includes(p.id)} onChange={() => setSelected((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))} aria-label={`Select ${p.title}`} className="w-4 h-4 shrink-0" />
-                        <div className="w-14 h-14 rounded-xl bg-gray-100 dark:bg-gray-800 overflow-hidden shrink-0 flex items-center justify-center text-gray-400 text-xs">
-                          {img ? <img src={img} alt="" className="w-full h-full object-cover" /> : "No photo"}
-                        </div>
-                        <div className="min-w-0">
-                          <Link href={`/dashboard/products/${p.id}/edit`} className="font-bold truncate block">{p.title}</Link>
-                          <p className="text-sm text-gray-500">{formatPrice(p.price)}{p.sku ? ` · ${p.sku}` : ""}</p>
+                    <div key={p.id} className="p-3 md:p-4 flex items-center gap-3">
+                      <input type="checkbox" checked={selected.includes(p.id)} onChange={() => setSelected((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))} aria-label={`Select ${p.title}`} className="w-5 h-5 shrink-0 rounded" />
+                      <Link href={`/dashboard/products/${p.id}/edit`} className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden shrink-0 flex items-center justify-center text-gray-400 text-[10px]">
+                        {img ? <img src={img} alt="" className="w-full h-full object-cover" /> : "No photo"}
+                      </Link>
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/dashboard/products/${p.id}/edit`} className="font-bold truncate block">{p.title}</Link>
+                        <p className="text-sm text-gray-500 truncate">{formatPrice(p.price)}{p.category ? ` · ${categoryLabel(p.category)}` : ""}</p>
+                        <div className="flex items-center gap-2 mt-1 flex-wrap">
+                          <span className={`h-5 px-2 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center ${p.published ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"}`}>{p.published ? "Published" : "Draft"}</span>
+                          {hasVariants
+                            ? <span className={`text-xs ${stockTone}`}>{stock} across {p.product_variants.length}</span>
+                            : <label className={`flex items-center gap-1.5 text-xs ${stockTone}`}>Stock
+                                <input type="number" min={0} defaultValue={p.stock} key={`${p.id}-${p.stock}`} onBlur={(e) => updateStock(p, e.target.value)} className="w-14 h-7 bg-gray-50 dark:bg-black border border-gray-200 dark:border-gray-700 rounded-full px-2 text-sm text-center outline-none text-gray-900 dark:text-gray-100" />
+                              </label>}
                         </div>
                       </div>
-
-                      <div className="flex flex-wrap items-center gap-3">
-                        {hasVariants ? (
-                          <span className="text-xs text-gray-500">{stock} in stock across {p.product_variants.length} variants</span>
-                        ) : (
-                          <label className="flex items-center gap-2 text-xs text-gray-500">Stock
-                            <input type="number" min={0} defaultValue={p.stock} key={`${p.id}-${p.stock}`} onBlur={(e) => updateStock(p, e.target.value)} className={`w-16 bg-gray-50 dark:bg-black border rounded-lg px-2 py-1 text-sm text-center outline-none ${stock <= 0 ? "border-red-300 text-red-600" : stock <= LOW_STOCK ? "border-orange-300" : "border-gray-200 dark:border-gray-700"}`} />
-                          </label>
+                      <div data-row-menu className="relative shrink-0">
+                        <button onClick={() => setMenuFor(menuFor === p.id ? null : p.id)} aria-label="Product actions" className="w-11 h-11 rounded-full flex items-center justify-center text-gray-500 active:bg-gray-100 dark:active:bg-gray-800">
+                          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+                        </button>
+                        {menuFor === p.id && (
+                          <div className={`absolute right-0 top-full mt-1 w-52 ${MENU_CARD} z-50 anim-pop`}>
+                            <Link href={`/dashboard/products/${p.id}/edit`} className={`${MENU_ITEM} block`}>Edit</Link>
+                            <button onClick={() => { setMenuFor(null); togglePublish(p); }} className={MENU_ITEM}>{p.published ? "Move to drafts" : "Publish"}</button>
+                            <Link href={`/product/${p.id}`} className={`${MENU_ITEM} block`}>View in store</Link>
+                            {p.published && <button onClick={() => { setMenuFor(null); setSharing(p.id); }} className={MENU_ITEM}>Share</button>}
+                            <button onClick={() => { setMenuFor(null); duplicate(p); }} className={MENU_ITEM}>Duplicate</button>
+                            <button onClick={() => { setMenuFor(null); setConfirmDelete([p.id]); }} className={`${MENU_ITEM} ${MENU_DANGER}`}>Delete</button>
+                          </div>
                         )}
-                        <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${p.published ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"}`}>{p.published ? "Published" : "Draft"}</span>
-                        <div className="flex gap-1.5 ml-auto md:ml-0">
-                          <Link href={`/dashboard/products/${p.id}/edit`} className="text-xs font-bold px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800">Edit</Link>
-                          <button onClick={() => togglePublish(p)} className="text-xs font-bold px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800">{p.published ? "Unpublish" : "Publish"}</button>
-                          {p.published && <button onClick={() => setSharing(p.id)} className="text-xs font-bold px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800">Share</button>}
-                          <button onClick={() => duplicate(p)} className="text-xs font-bold px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 hidden sm:block">Duplicate</button>
-                          <button onClick={() => remove([p.id])} className="text-xs font-bold px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/50 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30">Delete</button>
-                        </div>
                       </div>
                     </div>
                   );
@@ -189,7 +248,11 @@ export default function DashboardProducts() {
         </>
       )}
 
-      {message && <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 rounded-full shadow-xl z-[120] text-sm font-semibold anim-pop">{message}</div>}
+      {bulk === "category" && <ChoiceSheet title="Move to a category" choices={CATEGORIES.map((c) => ({ label: c.label, onClick: () => bulkCategory(c.key) }))} onClose={() => setBulk(null)} />}
+      {bulk === "price" && <ChoiceSheet title="Change prices" message={`For ${selected.length} selected product${selected.length === 1 ? "" : "s"}`} choices={[-30, -20, -10, 10, 20].map((n) => ({ label: `${n > 0 ? "Raise" : "Cut"} by ${Math.abs(n)}%`, onClick: () => bulkPrice(n) }))} onClose={() => setBulk(null)} />}
+      {confirmDelete && <ChoiceSheet title={`Delete ${confirmDelete.length} product${confirmDelete.length > 1 ? "s" : ""}?`} message="This cannot be undone." choices={[{ label: "Delete", danger: true, onClick: () => remove(confirmDelete) }]} onClose={() => setConfirmDelete(null)} />}
+
+      {message && <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 h-11 px-5 rounded-full bg-black dark:bg-white text-white dark:text-black shadow-xl z-[120] text-sm font-semibold flex items-center anim-pop">{message}</div>}
       {sharing && <ShareModal path={`/product/${sharing}`} title="Share product" onClose={() => setSharing(null)} />}
     </div>
   );

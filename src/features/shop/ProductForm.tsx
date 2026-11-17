@@ -1,20 +1,33 @@
 "use client";
+import LoadingGate from "@/components/ui/LoadingGate";
+import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { getAuthUser } from "@/lib/auth";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { uploadMedia } from "@/lib/social";
 import { productImages } from "@/lib/format";
+import { CATEGORIES, OPTION_PRESETS, SIZE_SETS } from "@/lib/categories";
 
-interface VariantRow { id?: string; name: string; price: string; stock: string }
+interface OptionGroup { name: string; values: string[] }
+interface VariantRow { id?: string; name: string; price: string; touched: boolean; stock: string; sku: string; image: string; file?: File }
 
-const input = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none text-sm";
-const label = "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1";
-const card = "bg-white dark:bg-[#16181C] p-5 md:p-6 rounded-2xl border border-gray-200 dark:border-gray-800 space-y-4";
-const MAX_IMAGES = 6;
+const field = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-[16px]";
+const area = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-3xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-[16px] resize-none";
+const label = "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5 px-1";
+const card = "bg-white dark:bg-[#16181C] p-5 rounded-3xl border border-gray-200 dark:border-gray-800 space-y-4";
+const pill = "h-10 px-4 rounded-full text-sm font-semibold border border-gray-200 dark:border-gray-700 active:bg-gray-100 dark:active:bg-gray-800 whitespace-nowrap";
+const MAX_IMAGES = 8;
 
-// One form for adding and editing a product
+// Every combination of the option values, e.g. Size M, L and Color Red, Blue make four variants
+const combos = (groups: OptionGroup[]): string[] => {
+  const live = groups.filter((g) => g.name.trim() && g.values.length);
+  if (!live.length) return [];
+  return live.reduce<string[][]>((acc, g) => acc.flatMap((a) => g.values.map((v) => [...a, v])), [[]]).map((c) => c.join(" / "));
+};
+
 export default function ProductForm({ productId }: { productId?: string }) {
   const router = useRouter();
   const supabase = createClient();
@@ -23,12 +36,22 @@ export default function ProductForm({ productId }: { productId?: string }) {
   const [storeId, setStoreId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("");
+  const [brand, setBrand] = useState("");
+  const [tags, setTags] = useState("");
   const [price, setPrice] = useState("");
   const [comparePrice, setComparePrice] = useState("");
   const [sku, setSku] = useState("");
   const [stock, setStock] = useState("");
+  const [lowStock, setLowStock] = useState("5");
+  const [weight, setWeight] = useState("");
+  const [sizeGuide, setSizeGuide] = useState("");
+  const [featured, setFeatured] = useState(false);
   const [published, setPublished] = useState(true);
+  const [options, setOptions] = useState<OptionGroup[]>([]);
+  const [valueDraft, setValueDraft] = useState<Record<number, string>>({});
   const [variants, setVariants] = useState<VariantRow[]>([]);
+  const [pickFor, setPickFor] = useState<number | null>(null);
   const [images, setImages] = useState<string[]>([]);
   const [newFiles, setNewFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(!!productId);
@@ -37,7 +60,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
 
   useEffect(() => {
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       if (!user) return router.push("/login");
       setUserId(user.id);
       const { data: store } = await supabase.from("stores").select("id").eq("owner_id", user.id).maybeSingle();
@@ -47,23 +70,25 @@ export default function ProductForm({ productId }: { productId?: string }) {
       if (productId) {
         const { data: p } = await supabase.from("products").select("*, product_variants (*)").eq("id", productId).eq("store_id", store.id).maybeSingle();
         if (!p) return router.push("/dashboard/products");
-        setTitle(p.title || "");
-        setDescription(p.description || "");
+        setTitle(p.title || ""); setDescription(p.description || ""); setCategory(p.category || ""); setBrand(p.brand || "");
+        setTags((p.tags || []).join(", "));
         setPrice(String((p.price || 0) / 100));
         setComparePrice(p.compare_at_price ? String(p.compare_at_price / 100) : "");
-        setSku(p.sku || "");
-        setStock(String(p.stock ?? ""));
-        setPublished(!!p.published);
+        setSku(p.sku || ""); setStock(String(p.stock ?? "")); setLowStock(String(p.low_stock_threshold ?? 5));
+        setWeight(p.weight_grams ? String(p.weight_grams) : ""); setSizeGuide(p.size_guide || "");
+        setFeatured(!!p.featured); setPublished(!!p.published);
+        setOptions(Array.isArray(p.options) ? p.options : []);
         setImages(productImages(p));
-        setVariants((p.product_variants || []).map((v: any) => ({ id: v.id, name: v.name, price: v.price ? String(v.price / 100) : "", stock: String(v.stock ?? 0) })));
+        setVariants((p.product_variants || []).map((v: any) => ({ id: v.id, name: v.name, price: v.price ? String(v.price / 100) : "", touched: !!v.price && v.price !== p.price, stock: String(v.stock ?? 0), sku: v.sku || "", image: v.image_url || "" })));
         setLoading(false);
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
 
-  const previews = newFiles.map((f) => URL.createObjectURL(f));
+  const previews = useMemo(() => newFiles.map((f) => URL.createObjectURL(f)), [newFiles]);
   const totalImages = images.length + newFiles.length;
+  const allPhotos = [...images, ...previews];
 
   const addFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files || []);
@@ -72,12 +97,36 @@ export default function ProductForm({ productId }: { productId?: string }) {
   };
   const makeCover = (i: number) => setImages((prev) => [prev[i], ...prev.filter((_, idx) => idx !== i)]);
 
-  const updateVariant = (i: number, field: keyof VariantRow, value: string) =>
-    setVariants((prev) => prev.map((v, idx) => (idx === i ? { ...v, [field]: value } : v)));
+  // Universal price: every variant that has not been given its own price follows the main price automatically
+  const followPrice = (v: VariantRow, main: string) => (v.touched ? v : { ...v, price: main });
+  const changePrice = (value: string) => { setPrice(value); setVariants((prev) => prev.map((v) => followPrice(v, value))); };
+
+  // Rebuild variants from the option groups. Rows that already exist keep their stock, photo and own price.
+  const rebuild = (groups: OptionGroup[]) => {
+    setOptions(groups);
+    const names = combos(groups);
+    if (!names.length && groups.every((g) => !g.values.length)) return;
+    setVariants((prev) => names.map((n) => prev.find((v) => v.name === n) || { name: n, price, touched: false, stock: "0", sku: "", image: "" }));
+  };
+  const addGroup = (name = "") => { if (options.some((o) => o.name.toLowerCase() === name.toLowerCase() && name)) return; rebuild([...options, { name, values: [] }]); };
+  const renameGroup = (i: number, name: string) => setOptions((prev) => prev.map((g, idx) => (idx === i ? { ...g, name } : g)));
+  const addValues = (i: number, raw: string) => {
+    const incoming = raw.split(",").map((x) => x.trim()).filter(Boolean);
+    if (!incoming.length) return;
+    const next = options.map((g, idx) => (idx === i ? { ...g, values: Array.from(new Set([...g.values, ...incoming])) } : g));
+    setValueDraft((d) => ({ ...d, [i]: "" }));
+    rebuild(next);
+  };
+  const removeValue = (i: number, v: string) => rebuild(options.map((g, idx) => (idx === i ? { ...g, values: g.values.filter((x) => x !== v) } : g)));
+  const removeGroup = (i: number) => { const next = options.filter((_, idx) => idx !== i); setOptions(next); setVariants(combos(next).length ? combos(next).map((n) => variants.find((v) => v.name === n) || { name: n, price, touched: false, stock: "0", sku: "", image: "" }) : []); };
+  const updateVariant = (i: number, patch: Partial<VariantRow>) => setVariants((prev) => prev.map((v, idx) => (idx === i ? { ...v, ...patch } : v)));
+  const setAllStock = (n: string) => setVariants((prev) => prev.map((v) => ({ ...v, stock: n })));
+  const totalVariantStock = variants.reduce((n, v) => n + (parseInt(v.stock) || 0), 0);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!storeId || !userId) return;
+    if (!category) { setError("Pick a category so shoppers can find this on Explore."); return; }
     setSaving(true);
     setError("");
     try {
@@ -95,6 +144,14 @@ export default function ProductForm({ productId }: { productId?: string }) {
         stock: variants.length > 0 ? 0 : parseInt(stock) || 0,
         published,
         image_urls: allImages,
+        category,
+        brand: brand.trim() || null,
+        tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+        low_stock_threshold: parseInt(lowStock) || 5,
+        weight_grams: weight ? parseInt(weight) : null,
+        size_guide: sizeGuide.trim() || null,
+        options: options.filter((o) => o.name.trim() && o.values.length),
+        featured,
       };
 
       let id = productId;
@@ -109,56 +166,78 @@ export default function ProductForm({ productId }: { productId?: string }) {
       }
 
       if (variants.length > 0 && id) {
-        const { error: vErr } = await supabase.from("product_variants").insert(
-          variants.filter((v) => v.name.trim()).map((v) => ({
-            product_id: id, name: v.name.trim(), price: v.price ? Math.round(parseFloat(v.price) * 100) : null, stock: parseInt(v.stock) || 0,
-          }))
-        );
+        const rows = [];
+        for (const v of variants.filter((x) => x.name.trim())) {
+          const img = v.file ? await uploadMedia(supabase, userId, v.file, "variant") : v.image || null;
+          rows.push({ product_id: id, name: v.name.trim(), price: v.touched && v.price ? Math.round(parseFloat(v.price) * 100) : null, stock: parseInt(v.stock) || 0, sku: v.sku.trim() || null, image_url: img });
+        }
+        const { error: vErr } = await supabase.from("product_variants").insert(rows);
         if (vErr) throw vErr;
       }
       router.push("/dashboard/products");
     } catch (err: any) {
       console.error(err);
-      setError(err?.message?.includes("image_urls") ? "Run the latest SQL (067) first, then try again." : err?.message || "Could not save the product.");
+      const m = String(err?.message || "");
+      setError(/column|image_url|category|options/.test(m) ? "Run the latest SQL (072) in Supabase first, then try again." : m || "Could not save the product.");
       setSaving(false);
     }
   };
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading product...</div>;
+  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
+
+  const Toggle = ({ on, set, name }: { on: boolean; set: (v: boolean) => void; name: string }) => (
+    <button type="button" role="switch" aria-checked={on} aria-label={name} onClick={() => set(!on)} className={`w-12 h-7 shrink-0 rounded-full flex items-center px-1 transition-colors ${on ? "bg-green-500" : "bg-gray-300 dark:bg-gray-600"}`}>
+      <span className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${on ? "translate-x-5" : ""}`} />
+    </button>
+  );
 
   return (
-    <form onSubmit={submit} className="max-w-3xl space-y-5 pb-24 md:pb-8">
+    <form onSubmit={submit} className="max-w-3xl space-y-4 pb-32 md:pb-8">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{productId ? "Edit product" : "Add product"}</h2>
-        <Link href="/dashboard/products" className="text-sm font-medium text-gray-500 hover:text-gray-900 dark:hover:text-white">Cancel</Link>
+        <Link href="/dashboard/products" className="h-10 px-4 rounded-full flex items-center text-sm font-semibold text-gray-500 active:bg-gray-100 dark:active:bg-gray-800">Cancel</Link>
       </div>
 
+      {/* Basics */}
       <div className={card}>
-        <div><label className={label}>Title</label><input value={title} onChange={(e) => setTitle(e.target.value)} required className={input} placeholder="Short sleeve ankara shirt" /></div>
-        <div><label className={label}>Description</label><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className={`${input} resize-none`} placeholder="Describe the fabric, fit and care instructions" /></div>
+        <div><label className={label}>Title</label><input value={title} onChange={(e) => setTitle(e.target.value)} required className={field} placeholder="Short sleeve ankara shirt" /></div>
+        <div><label className={label}>Description</label><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className={area} placeholder="Describe the fabric, fit and care instructions" /></div>
+        <div>
+          <label className={label}>Category</label>
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((c) => (
+              <button key={c.key} type="button" aria-pressed={category === c.key} onClick={() => setCategory(c.key)} className={`${pill} ${category === c.key ? "!bg-black !text-white dark:!bg-white dark:!text-black !border-transparent" : ""}`}>{c.label}</button>
+            ))}
+          </div>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div><label className={label}>Brand (optional)</label><input value={brand} onChange={(e) => setBrand(e.target.value)} className={field} /></div>
+          <div><label className={label}>Search tags</label><input value={tags} onChange={(e) => setTags(e.target.value)} className={field} placeholder="ankara, shirt, summer" /></div>
+        </div>
       </div>
 
+      {/* Photos */}
       <div className={card}>
         <div className="flex items-center justify-between"><h3 className="font-bold">Photos</h3><span className="text-xs text-gray-500">{totalImages}/{MAX_IMAGES}</span></div>
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
           {images.map((src, i) => (
-            <div key={src} className="relative aspect-square rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 group">
+            <div key={src} className="relative aspect-square rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800">
               <img src={src} alt="" className="w-full h-full object-cover" />
-              {i === 0 && <span className="absolute left-1.5 top-1.5 px-2 py-0.5 rounded-full bg-black/70 text-white text-[10px] font-bold">COVER</span>}
-              <div className="absolute inset-x-0 bottom-0 flex justify-between p-1 bg-gradient-to-t from-black/70 to-transparent opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-                {i !== 0 ? <button type="button" onClick={() => makeCover(i)} className="text-[10px] font-semibold text-white px-1">Make cover</button> : <span />}
-                <button type="button" onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))} className="text-[10px] font-semibold text-red-300 px-1">Remove</button>
+              {i === 0 && <span className="absolute left-1.5 top-1.5 h-5 px-2 rounded-full bg-black/70 text-white text-[10px] font-bold flex items-center">COVER</span>}
+              <div className="absolute inset-x-0 bottom-0 flex justify-between p-1.5 bg-gradient-to-t from-black/70 to-transparent">
+                {i !== 0 ? <button type="button" onClick={() => makeCover(i)} className="text-[11px] font-semibold text-white px-1.5 h-6">Cover</button> : <span />}
+                <button type="button" onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))} className="text-[11px] font-semibold text-red-300 px-1.5 h-6">Remove</button>
               </div>
             </div>
           ))}
           {previews.map((src, i) => (
-            <div key={src} className="relative aspect-square rounded-xl overflow-hidden border border-blue-300 dark:border-blue-800">
+            <div key={src} className="relative aspect-square rounded-2xl overflow-hidden border border-blue-300 dark:border-blue-800">
               <img src={src} alt="" className="w-full h-full object-cover" />
-              <button type="button" onClick={() => setNewFiles((prev) => prev.filter((_, idx) => idx !== i))} className="absolute right-1 top-1 w-6 h-6 rounded-full bg-black/70 text-white text-xs">x</button>
+              <button type="button" onClick={() => setNewFiles((prev) => prev.filter((_, idx) => idx !== i))} aria-label="Remove photo" className="absolute right-1.5 top-1.5 w-7 h-7 rounded-full bg-black/70 text-white text-sm">×</button>
             </div>
           ))}
           {totalImages < MAX_IMAGES && (
-            <label className="aspect-square rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 flex flex-col items-center justify-center text-gray-500 hover:border-blue-500 hover:text-blue-500 cursor-pointer transition-colors">
+            <label className="aspect-square rounded-2xl border-2 border-dashed border-gray-300 dark:border-gray-700 flex flex-col items-center justify-center text-gray-500 active:border-blue-500 active:text-blue-500 cursor-pointer transition-colors">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
               <span className="text-xs font-semibold mt-1">Add photo</span>
               <input type="file" accept="image/*" multiple onChange={addFiles} className="hidden" />
@@ -167,48 +246,112 @@ export default function ProductForm({ productId }: { productId?: string }) {
         </div>
       </div>
 
+      {/* Pricing */}
       <div className={card}>
         <h3 className="font-bold">Pricing</h3>
         <div className="grid sm:grid-cols-2 gap-4">
-          <div><label className={label}>Price (₦)</label><input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} required className={input} /></div>
-          <div><label className={label}>Compare at price (₦)</label><input type="number" min="0" step="0.01" value={comparePrice} onChange={(e) => setComparePrice(e.target.value)} className={input} placeholder="Shows as a sale when higher" /></div>
+          <div><label className={label}>Price (₦)</label><input type="number" inputMode="decimal" min="0" step="0.01" value={price} onChange={(e) => changePrice(e.target.value)} required className={field} /></div>
+          <div><label className={label}>Compare at price (₦)</label><input type="number" inputMode="decimal" min="0" step="0.01" value={comparePrice} onChange={(e) => setComparePrice(e.target.value)} className={field} placeholder="Shows as a sale when higher" /></div>
         </div>
+        {variants.length > 0 && <p className="text-xs text-gray-500 px-1">This price applies to every variation below automatically. Change a variation&apos;s price only if it is different.</p>}
       </div>
 
+      {/* Options and variations */}
       <div className={card}>
-        <h3 className="font-bold">Inventory</h3>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div><label className={label}>SKU (optional)</label><input value={sku} onChange={(e) => setSku(e.target.value)} className={input} /></div>
-          {variants.length === 0 && <div><label className={label}>Stock</label><input type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} required className={input} /></div>}
+        <div>
+          <h3 className="font-bold">Options and variations</h3>
+          <p className="text-xs text-gray-500 mt-0.5">Add an option like Size or Color, type its values, and the variations are made for you. Each can have its own photo and stock.</p>
         </div>
 
-        <div className="pt-2">
-          <div className="flex items-center justify-between mb-2">
-            <div><h4 className="text-sm font-semibold">Variants</h4><p className="text-xs text-gray-500">Sizes, colors or any option. Each tracks its own stock.</p></div>
-            <button type="button" onClick={() => setVariants((v) => [...v, { name: "", price: "", stock: "" }])} className="text-sm font-semibold text-blue-600 dark:text-blue-400">Add variant</button>
-          </div>
-          {variants.map((v, i) => (
-            <div key={i} className="grid grid-cols-[1fr_5.5rem_4.5rem_auto] gap-2 mb-2 items-center">
-              <input value={v.name} onChange={(e) => updateVariant(i, "name", e.target.value)} placeholder="Name (e.g. Large)" className={input} />
-              <input type="number" value={v.price} onChange={(e) => updateVariant(i, "price", e.target.value)} placeholder="Price" className={input} />
-              <input type="number" value={v.stock} onChange={(e) => updateVariant(i, "stock", e.target.value)} placeholder="Stock" className={input} />
-              <button type="button" onClick={() => setVariants((prev) => prev.filter((_, idx) => idx !== i))} aria-label="Remove variant" className="text-red-500 px-2">x</button>
+        {options.map((g, gi) => (
+          <div key={gi} className="rounded-2xl border border-gray-200 dark:border-gray-800 p-3 space-y-3">
+            <div className="flex items-center gap-2">
+              <input value={g.name} onChange={(e) => renameGroup(gi, e.target.value)} onBlur={() => rebuild(options)} placeholder="Option name (Size)" className={`${field} !h-11`} />
+              <button type="button" onClick={() => removeGroup(gi)} aria-label="Remove option" className="w-11 h-11 shrink-0 rounded-full text-red-500 active:bg-red-50 dark:active:bg-red-900/20 text-xl">×</button>
             </div>
-          ))}
+            <div className="flex flex-wrap gap-2">
+              {g.values.map((v) => (
+                <span key={v} className="h-9 pl-4 pr-1 rounded-full bg-gray-100 dark:bg-gray-800 text-sm font-semibold flex items-center gap-1">{v}<button type="button" onClick={() => removeValue(gi, v)} aria-label={`Remove ${v}`} className="w-7 h-7 rounded-full text-gray-500 active:bg-gray-200 dark:active:bg-gray-700">×</button></span>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input value={valueDraft[gi] || ""} onChange={(e) => setValueDraft((d) => ({ ...d, [gi]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addValues(gi, valueDraft[gi] || ""); } }} placeholder="Add values, separated by commas" className={`${field} !h-11`} />
+              <button type="button" onClick={() => addValues(gi, valueDraft[gi] || "")} className={`${pill} !h-11`}>Add</button>
+            </div>
+            {g.name.toLowerCase() === "size" && (
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(SIZE_SETS).map(([n, vals]) => <button key={n} type="button" onClick={() => addValues(gi, vals.join(","))} className={`${pill} !h-9 text-xs`}>+ {n} sizes</button>)}
+              </div>
+            )}
+          </div>
+        ))}
+
+        <div className="flex flex-wrap gap-2">
+          {OPTION_PRESETS.filter((n) => !options.some((o) => o.name.toLowerCase() === n.toLowerCase())).map((n) => <button key={n} type="button" onClick={() => addGroup(n)} className={pill}>+ {n}</button>)}
+          <button type="button" onClick={() => addGroup("")} className={pill}>+ Custom</button>
         </div>
+
+        {variants.length > 0 && (
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center justify-between px-1">
+              <p className="text-sm font-semibold">{variants.length} variation{variants.length === 1 ? "" : "s"} · {totalVariantStock} in stock</p>
+              <button type="button" onClick={() => { const n = window.prompt("Set stock for every variation to:", "10"); if (n !== null && /^\d+$/.test(n)) setAllStock(n); }} className="h-9 px-3 rounded-full text-xs font-semibold text-blue-600 dark:text-blue-400 active:bg-blue-500/10">Set all stock</button>
+            </div>
+            {variants.map((v, i) => (
+              <div key={i} className="rounded-2xl border border-gray-200 dark:border-gray-800 p-3 space-y-3">
+                <div className="flex items-center gap-3">
+                  <button type="button" onClick={() => setPickFor(pickFor === i ? null : i)} aria-label={`Photo for ${v.name}`} className="w-14 h-14 shrink-0 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center text-gray-400">
+                    {v.file ? <img src={URL.createObjectURL(v.file)} alt="" className="w-full h-full object-cover" /> : v.image ? <img src={v.image} alt="" className="w-full h-full object-cover" /> : <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>}
+                  </button>
+                  <input value={v.name} onChange={(e) => updateVariant(i, { name: e.target.value })} className={`${field} !h-11 font-semibold`} aria-label="Variation name" />
+                  <button type="button" onClick={() => setVariants((prev) => prev.filter((_, idx) => idx !== i))} aria-label="Remove variation" className="w-11 h-11 shrink-0 rounded-full text-red-500 active:bg-red-50 dark:active:bg-red-900/20 text-xl">×</button>
+                </div>
+                {pickFor === i && (
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                    {allPhotos.map((src) => <button key={src} type="button" onClick={() => { const f = previews.indexOf(src); updateVariant(i, f >= 0 ? { file: newFiles[f], image: "" } : { image: src, file: undefined }); setPickFor(null); }} className="w-12 h-12 shrink-0 rounded-xl overflow-hidden border-2 border-transparent active:border-blue-500"><img src={src} alt="" className="w-full h-full object-cover" /></button>)}
+                    <label className={`${pill} !h-12 flex items-center cursor-pointer`}>Upload<input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { updateVariant(i, { file: f, image: "" }); setPickFor(null); } }} /></label>
+                    {(v.image || v.file) && <button type="button" onClick={() => { updateVariant(i, { image: "", file: undefined }); setPickFor(null); }} className={`${pill} !h-12 text-red-500`}>Remove</button>}
+                  </div>
+                )}
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <span className="block text-[11px] font-semibold text-gray-500 px-1 mb-1">Price (₦){!v.touched && <span className="text-green-600"> · auto</span>}</span>
+                    <input type="number" inputMode="decimal" min="0" step="0.01" value={v.price} onChange={(e) => updateVariant(i, { price: e.target.value, touched: e.target.value !== price })} className={`${field} !h-11 !px-3`} />
+                  </div>
+                  <div><span className="block text-[11px] font-semibold text-gray-500 px-1 mb-1">Stock</span><input type="number" inputMode="numeric" min="0" value={v.stock} onChange={(e) => updateVariant(i, { stock: e.target.value })} className={`${field} !h-11 !px-3`} /></div>
+                  <div><span className="block text-[11px] font-semibold text-gray-500 px-1 mb-1">SKU</span><input value={v.sku} onChange={(e) => updateVariant(i, { sku: e.target.value })} className={`${field} !h-11 !px-3`} /></div>
+                </div>
+                {v.touched && <button type="button" onClick={() => updateVariant(i, { price, touched: false })} className="text-xs font-semibold text-blue-600 dark:text-blue-400 px-1">Use the main price again</button>}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className={`${card} flex items-center justify-between`}>
-        <div><h3 className="font-bold">Visibility</h3><p className="text-sm text-gray-500">{published ? "Published: customers can find and buy this." : "Draft: only you can see this."}</p></div>
-        <button type="button" onClick={() => setPublished((p) => !p)} aria-label="Toggle published" className={`w-12 h-7 rounded-full flex items-center px-1 transition-colors ${published ? "bg-green-500" : "bg-gray-300 dark:bg-gray-600"}`}>
-          <span className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${published ? "translate-x-5" : ""}`} />
+      {/* Inventory and shipping */}
+      <div className={card}>
+        <h3 className="font-bold">Inventory and shipping</h3>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div><label className={label}>SKU (optional)</label><input value={sku} onChange={(e) => setSku(e.target.value)} className={field} /></div>
+          {variants.length === 0 && <div><label className={label}>Stock</label><input type="number" inputMode="numeric" min="0" value={stock} onChange={(e) => setStock(e.target.value)} required className={field} /></div>}
+          <div><label className={label}>Low stock alert at</label><input type="number" inputMode="numeric" min="0" value={lowStock} onChange={(e) => setLowStock(e.target.value)} className={field} /></div>
+          <div><label className={label}>Weight (grams)</label><input type="number" inputMode="numeric" min="0" value={weight} onChange={(e) => setWeight(e.target.value)} className={field} /></div>
+        </div>
+        <div><label className={label}>Size guide or care notes (optional)</label><textarea value={sizeGuide} onChange={(e) => setSizeGuide(e.target.value)} rows={3} className={area} placeholder="M: chest 38 in, length 27 in..." /></div>
+      </div>
+
+      {/* Visibility */}
+      <div className={card}>
+        <div className="flex items-center justify-between gap-4"><div><h3 className="font-bold">Published</h3><p className="text-sm text-gray-500">{published ? "Shoppers can find and buy this." : "Draft: only you can see this."}</p></div><Toggle on={published} set={setPublished} name="Published" /></div>
+        <div className="flex items-center justify-between gap-4"><div><h3 className="font-bold">Featured</h3><p className="text-sm text-gray-500">Show this first on your store page.</p></div><Toggle on={featured} set={setFeatured} name="Featured" /></div>
+      </div>
+
+      {error && <p className="text-sm text-red-500 px-1">{error}</p>}
+      <div className="fixed md:static bottom-[56px] inset-x-0 z-30 p-3 md:p-0 bg-white/95 dark:bg-black/95 md:bg-transparent backdrop-blur md:backdrop-blur-none border-t md:border-0 border-gray-200 dark:border-gray-800">
+        <button type="submit" disabled={saving} className="w-full h-12 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold active:opacity-80 disabled:opacity-50">
+          {saving ? "Saving..." : productId ? "Save changes" : "Add product"}
         </button>
       </div>
-
-      {error && <p className="text-sm text-red-500">{error}</p>}
-      <button type="submit" disabled={saving} className="w-full bg-black dark:bg-white text-white dark:text-black py-3.5 rounded-xl font-semibold hover:opacity-85 disabled:opacity-50">
-        {saving ? "Saving..." : productId ? "Save changes" : "Add product"}
-      </button>
     </form>
   );
 }

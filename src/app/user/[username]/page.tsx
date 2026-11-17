@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
+import { AppShellSkeleton, ProfileSkeleton } from "@/components/ui/PageSkeletons";
 import ProfileView from "@/features/profile/ProfileView";
 
 export default function PublicProfilePage() {
@@ -30,6 +31,6 @@ export default function PublicProfilePage() {
       </div>
     );
   }
-  if (!id) return <div className="min-h-screen bg-gray-50 dark:bg-black" />;
+  if (!id) return <AppShellSkeleton><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>;
   return <ProfileView key={id} profileId={id} />;
 }

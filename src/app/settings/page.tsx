@@ -1,4 +1,5 @@
 "use client";
+import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -15,7 +16,7 @@ export default function SettingsPage() {
   useEffect(() => {
     setMounted(true);
     const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       if (!user) router.push("/login");
       else setUser(user);
     };

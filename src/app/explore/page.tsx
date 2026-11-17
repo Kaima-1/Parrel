@@ -1,166 +1,372 @@
 "use client";
+import LoadingGate from "@/components/ui/LoadingGate";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
+import PagerDots from "@/components/ui/PagerDots";
 import ProductCard from "@/features/shop/ProductCard";
+import { TweetRow } from "@/features/profile/PostThumb";
+import { CATEGORIES, categoryLabel } from "@/lib/categories";
+import { getCache, setCache } from "@/lib/cache";
+import { isVideoUrl } from "@/lib/social";
 
-type Tab = "all" | "products" | "stores" | "people" | "posts";
-const TABS: { key: Tab; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "products", label: "Products" },
+// ---------------------------------------------------------------------------------------------
+// Explore
+//   Under the search bar there is one row of pills: Shop, Posts, Stores, People. No heading.
+//   Each pill that has several pages shows little dots (like a multi photo post on the home feed) so you can see which page you are on.
+//   Swipe sideways on the content to move between the pages of the active pill:
+//     Shop  -> For you, Women, Men, Jewelry, Shoes and more
+//     Posts -> Photos and videos (an Instagram style grid), Text posts
+// ---------------------------------------------------------------------------------------------
+
+type Main = "shop" | "posts" | "stores" | "people";
+interface PageDef { key: string; label: string }
+
+const MAINS: { key: Main; label: string }[] = [
+  { key: "shop", label: "Shop" },
+  { key: "posts", label: "Posts" },
   { key: "stores", label: "Stores" },
   { key: "people", label: "People" },
-  { key: "posts", label: "Posts" },
 ];
-
-// Keeps characters that would break a PostgREST filter out of the search term
-const clean = (q: string) => q.replace(/[,()%*\\]/g, " ").trim();
+const SHOP_PAGES: PageDef[] = [{ key: "all", label: "For you" }, ...CATEGORIES.map((c) => ({ key: c.key, label: c.label }))];
+const POST_PAGES: PageDef[] = [{ key: "media", label: "Photos and videos" }, { key: "text", label: "Text posts" }];
 
 const PRODUCT_SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id )";
+const POST_SELECT = "*, profiles ( username, display_name, avatar_url )";
+const hasMedia = (p: any) => !!(p.image_urls?.length || p.image_url);
+const clean = (q: string) => q.replace(/[,()%*\\]/g, " ").trim();
+const RECENT_KEY = "parrel:recent-searches";
+
+interface Data { products: any[]; stores: any[]; users: any[]; posts: any[] }
+const EMPTY: Data = { products: [], stores: [], users: [], posts: [] };
+
+const uniqueById = <T extends { id: string }>(list: T[]) => Array.from(new Map(list.map((x) => [x.id, x])).values());
+const normPost = (x: any) => ({ ...x, profiles: Array.isArray(x.profiles) ? x.profiles[0] : x.profiles });
+
+// Every word typed has to appear somewhere in the item's text. This runs on the phone, so results change with every key press.
+const matches = (words: string[], ...fields: (string | null | undefined | string[])[]) => {
+  const hay = fields.flat().filter(Boolean).join(" ").toLowerCase();
+  return words.every((w) => hay.includes(w));
+};
+
+function Highlight({ text, words }: { text: string; words: string[] }) {
+  if (!words.length || !text) return <>{text}</>;
+  const re = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "ig");
+  return <>{text.split(re).map((part, i) => (i % 2 ? <mark key={i} className="bg-transparent text-blue-500 font-bold">{part}</mark> : part))}</>;
+}
 
 export default function ExplorePage() {
   const supabase = createClient();
-  const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<Tab>("all");
-  const [loading, setLoading] = useState(true);
-  const [products, setProducts] = useState<any[]>([]);
-  const [stores, setStores] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
-  const [posts, setPosts] = useState<any[]>([]);
+  const router = useRouter();
 
-  // Browse mode (empty search) shows everything that is published
+  const cached = getCache<Data>("explore2");
+  const [base, setBase] = useState<Data>(cached ?? EMPTY);
+  const [extra, setExtra] = useState<Data>(EMPTY); // extra matches found on the server while typing
+  const [loading, setLoading] = useState(!cached);
+  const [query, setQuery] = useState("");
+  const [focused, setFocused] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [main, setMain] = useState<Main>("shop");
+  const [sub, setSub] = useState<Record<Main, number>>({ shop: 0, posts: 0, stores: 0, people: 0 });
+  const [dir, setDir] = useState<"l" | "r" | "">("");
+  const [flash, setFlash] = useState<{ text: string; n: number } | null>(null);
+
+  const term = clean(query);
+  const words = useMemo(() => term.toLowerCase().split(/\s+/).filter(Boolean), [term]);
+  const searching = words.length > 0;
+
+  // ----- Data: browse everything once, then filter instantly while typing and top up from the server -----
   useEffect(() => {
-    const term = clean(query);
-    setLoading(true);
+    (async () => {
+      const [p, s, u, po] = await Promise.all([
+        supabase.from("products").select(PRODUCT_SELECT).eq("published", true).order("created_at", { ascending: false }).limit(200),
+        supabase.from("stores").select("*").eq("published", true).limit(60),
+        supabase.from("profiles").select("id, username, display_name, avatar_url, bio").limit(80),
+        supabase.from("posts").select(POST_SELECT).order("created_at", { ascending: false }).limit(150),
+      ]);
+      const next: Data = { products: p.data || [], stores: s.data || [], users: u.data || [], posts: (po.data || []).map(normPost) };
+      setBase(next);
+      setCache("explore2", next);
+      setLoading(false);
+    })();
+    try { setRecent(JSON.parse(localStorage.getItem(RECENT_KEY) || "[]")); } catch { /* none yet */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!term) { setExtra(EMPTY); return; }
     const timer = setTimeout(async () => {
       const like = `%${term}%`;
-
-      let productQuery = supabase.from("products").select(PRODUCT_SELECT).eq("published", true).order("created_at", { ascending: false }).limit(term ? 40 : 60);
-      if (term) productQuery = productQuery.or(`title.ilike.${like},description.ilike.${like}`);
-
-      let storeQuery = supabase.from("stores").select("*").eq("published", true).limit(term ? 20 : 12);
-      if (term) storeQuery = storeQuery.or(`name.ilike.${like},handle.ilike.${like}`);
-
-      let userQuery = supabase.from("profiles").select("id, username, display_name, avatar_url, bio").limit(term ? 20 : 12);
-      if (term) userQuery = userQuery.or(`username.ilike.${like},display_name.ilike.${like}`);
-
-      let postQuery = supabase.from("posts").select("*, profiles ( username, display_name, avatar_url )").order("created_at", { ascending: false }).limit(term ? 30 : 18);
-      if (term) postQuery = postQuery.ilike("content", like);
-
-      const [p, s, u, po] = await Promise.all([productQuery, storeQuery, userQuery, postQuery]);
-      if (p.error) console.error(p.error);
-      setProducts(p.data || []);
-      setStores(s.data || []);
-      setUsers(u.data || []);
-      setPosts((po.data || []).map((x: any) => ({ ...x, profiles: Array.isArray(x.profiles) ? x.profiles[0] : x.profiles })));
-      setLoading(false);
-    }, term ? 350 : 0);
+      const [p, s, u, po] = await Promise.all([
+        supabase.from("products").select(PRODUCT_SELECT).eq("published", true).or(`title.ilike.${like},description.ilike.${like}`).limit(60),
+        supabase.from("stores").select("*").eq("published", true).or(`name.ilike.${like},handle.ilike.${like}`).limit(30),
+        supabase.from("profiles").select("id, username, display_name, avatar_url, bio").or(`username.ilike.${like},display_name.ilike.${like}`).limit(30),
+        supabase.from("posts").select(POST_SELECT).ilike("content", like).order("created_at", { ascending: false }).limit(60),
+      ]);
+      setExtra({ products: p.data || [], stores: s.data || [], users: u.data || [], posts: (po.data || []).map(normPost) });
+    }, 300);
     return () => clearTimeout(timer);
-  }, [query, supabase]);
+  }, [term, supabase]);
 
-  const searching = clean(query).length > 0;
-  const show = (t: Tab) => tab === "all" || tab === t;
-  const nothing = !loading && products.length + stores.length + users.length + posts.length === 0;
+  const remember = useCallback((q: string) => {
+    const t = clean(q);
+    if (t.length < 2) return;
+    const next = [t, ...recent.filter((r) => r.toLowerCase() !== t.toLowerCase())].slice(0, 8);
+    setRecent(next);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+  }, [recent]);
 
-  const Section = ({ title, children, count }: { title: string; children: React.ReactNode; count: number }) =>
-    count === 0 ? null : (
-      <section>
-        <h2 className="text-lg font-bold mb-3">{title}</h2>
-        {children}
-      </section>
-    );
+  // ----- Results -----
+  const results = useMemo(() => {
+    if (!searching) return base;
+    const products = uniqueById([...base.products.filter((p) => matches(words, p.title, p.description, p.brand, p.tags, categoryLabel(p.category), p.stores?.name)), ...extra.products]);
+    const stores = uniqueById([...base.stores.filter((s) => matches(words, s.name, s.handle, s.description)), ...extra.stores]);
+    const users = uniqueById([...base.users.filter((u) => matches(words, u.username, u.display_name, u.bio)), ...extra.users]);
+    const posts = uniqueById([...base.posts.filter((p) => matches(words, p.content, p.profiles?.username)), ...extra.posts]);
+    return { products, stores, users, posts };
+  }, [base, extra, searching, words]);
+
+  const productsByCat = useMemo(() => {
+    const map: Record<string, any[]> = { all: results.products };
+    for (const c of CATEGORIES) map[c.key] = [];
+    for (const p of results.products) (map[p.category && map[p.category] ? p.category : "other"] ||= []).push(p);
+    return map;
+  }, [results.products]);
+
+  const mediaPosts = useMemo(() => results.posts.filter(hasMedia), [results.posts]);
+  const textPosts = useMemo(() => results.posts.filter((p) => !hasMedia(p)), [results.posts]);
+
+  // While searching, a category with no matches drops out of the dots, so every page you can swipe to has something on it
+  const pages: Record<Main, PageDef[]> = useMemo(() => ({
+    shop: searching ? SHOP_PAGES.filter((p) => p.key === "all" || (productsByCat[p.key]?.length || 0) > 0) : SHOP_PAGES,
+    posts: POST_PAGES,
+    stores: [{ key: "stores", label: "Stores" }],
+    people: [{ key: "people", label: "People" }],
+  }), [searching, productsByCat]);
+
+  const list = pages[main];
+  const idx = Math.min(sub[main], list.length - 1);
+  const page = list[idx];
+
+  const counts: Record<Main, number> = { shop: results.products.length, posts: results.posts.length, stores: results.stores.length, people: results.users.length };
+
+  // When a search has nothing in the pill you are on but does in another, say so with one tap to go there
+  const elsewhere = searching ? MAINS.find((m) => m.key !== main && counts[m.key] > 0 && counts[main] === 0) : undefined;
+
+  const go = (to: number, announce = true) => {
+    const clamped = Math.max(0, Math.min(list.length - 1, to));
+    if (clamped === idx) return;
+    setDir(clamped > idx ? "r" : "l");
+    setSub((s) => ({ ...s, [main]: clamped }));
+    window.scrollTo({ top: 0 });
+    if (announce) setFlash({ text: list[clamped].label, n: Date.now() });
+  };
+  const switchMain = (m: Main) => {
+    if (m === main) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    setDir("");
+    setMain(m);
+    window.scrollTo({ top: 0 });
+  };
+
+  // Keep the page index valid when the list shrinks (for example while typing a search)
+  useEffect(() => { setSub((s) => (s[main] > list.length - 1 ? { ...s, [main]: Math.max(0, list.length - 1) } : s)); }, [list.length, main]);
+  useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(null), 1300); return () => clearTimeout(t); }, [flash]);
+
+  // ----- Swipe sideways: the content follows the finger, then the next page slides in -----
+  const body = useRef<HTMLDivElement>(null);
+  const touch = useRef<{ x: number; y: number; lock: "h" | "v" | null; dx: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    if (list.length < 2) return;
+    // Rows that scroll sideways on their own (and inputs) keep their gesture
+    if ((e.target as HTMLElement).closest("[data-no-swipe]")) { touch.current = null; return; }
+    touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, lock: null, dx: 0 };
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    const t = touch.current;
+    if (!t) return;
+    const dx = e.touches[0].clientX - t.x, dy = e.touches[0].clientY - t.y;
+    if (!t.lock && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) t.lock = Math.abs(dx) > Math.abs(dy) * 1.3 ? "h" : "v";
+    if (t.lock !== "h") return;
+    const edge = (dx > 0 && idx === 0) || (dx < 0 && idx === list.length - 1);
+    t.dx = dx;
+    if (body.current) { body.current.style.transition = "none"; body.current.style.transform = `translateX(${edge ? dx * 0.18 : dx * 0.55}px)`; }
+  };
+  const onTouchEnd = () => {
+    const t = touch.current;
+    touch.current = null;
+    if (body.current) { body.current.style.transition = "transform .18s ease-out"; body.current.style.transform = "translateX(0)"; }
+    if (t?.lock === "h" && Math.abs(t.dx) > 70) go(idx + (t.dx < 0 ? 1 : -1));
+  };
+
+  // ----- Pieces -----
+  const storeCard = (s: any) => (
+    <Link key={s.id} href={`/store/${s.handle}`} className="flex items-center gap-3 p-3.5 bg-white dark:bg-[#16181C] rounded-3xl border border-gray-200 dark:border-gray-800 active:scale-[0.98] transition min-w-0">
+      <div className="w-14 h-14 rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">
+        {s.logo_url ? <img src={s.logo_url} alt="" className="w-full h-full object-cover" /> : s.name?.charAt(0)}
+      </div>
+      <div className="min-w-0 flex-1"><p className="font-bold truncate"><Highlight text={s.name} words={words} /></p><p className="text-xs text-gray-500 truncate">@{s.handle}</p></div>
+      <span className="h-8 px-3.5 rounded-full bg-gray-100 dark:bg-white/10 text-xs font-semibold flex items-center shrink-0">Visit</span>
+    </Link>
+  );
+
+  const personRow = (u: any) => (
+    <Link key={u.id} href={`/user/${u.username}`} className="flex items-center gap-3 px-4 min-h-[68px] border-b border-gray-100 dark:border-gray-800 last:border-0 active:bg-gray-50 dark:active:bg-white/5">
+      <Avatar url={u.avatar_url} name={u.username} size={46} />
+      <div className="min-w-0 flex-1"><p className="font-bold truncate"><Highlight text={u.display_name || u.username} words={words} /></p><p className="text-sm text-gray-500 truncate">@<Highlight text={u.username} words={words} /></p></div>
+    </Link>
+  );
+
+  // Instagram style grid: three columns, with a large tile now and then (alternating sides)
+  const mediaGrid = (
+    <div className="grid grid-cols-3 gap-0.5 md:gap-1 [grid-auto-flow:dense] rounded-2xl overflow-hidden">
+      {mediaPosts.map((post, i) => {
+        const src = post.image_urls?.[0] || post.image_url;
+        const many = (post.image_urls?.length || 0) > 1;
+        const big = i % 10 === 0;
+        const right = Math.floor(i / 10) % 2 === 1;
+        return (
+          <Link key={post.id} href={`/post/${post.id}`} className={`relative block bg-gray-100 dark:bg-[#16181C] overflow-hidden active:opacity-80 ${big ? `col-span-2 row-span-2 ${right ? "col-start-2" : ""}` : "aspect-square"}`} style={big ? { aspectRatio: "1 / 1" } : undefined}>
+            {isVideoUrl(src)
+              ? <video src={`${src}#t=0.1`} muted playsInline preload="metadata" className="absolute inset-0 w-full h-full object-cover" />
+              : <img src={src} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />}
+            {(isVideoUrl(src) || many) && (
+              <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/55 text-white flex items-center justify-center backdrop-blur-sm">
+                {isVideoUrl(src)
+                  ? <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+                  : <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h10a2 2 0 012 2v10a2 2 0 01-2 2H8a2 2 0 01-2-2V9a2 2 0 012-2zM4 15V5a2 2 0 012-2h10" /></svg>}
+              </span>
+            )}
+          </Link>
+        );
+      })}
+    </div>
+  );
+
+  const empty = (text: string) => <div className="text-center py-16 px-6 text-gray-500">{text}</div>;
+
+  const content = () => {
+    if (loading) {
+      return (
+        <LoadingGate>
+          <div className="grid grid-cols-2 gap-3 mt-4">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton aspect-[4/5] rounded-3xl" />)}</div>
+        </LoadingGate>
+      );
+    }
+    if (elsewhere) {
+      return (
+        <div className="text-center py-14 px-6">
+          <p className="font-bold text-lg">Nothing in {MAINS.find((m) => m.key === main)?.label} for &ldquo;{term}&rdquo;</p>
+          <button onClick={() => switchMain(elsewhere.key)} className="mt-4 h-11 px-6 rounded-full bg-black dark:bg-white text-white dark:text-black font-semibold text-sm">See {counts[elsewhere.key]} in {elsewhere.label}</button>
+        </div>
+      );
+    }
+    if (main === "shop") {
+      const items = productsByCat[page.key] || [];
+      if (items.length === 0) return empty(searching ? `No products match "${term}".` : page.key === "all" ? "No products yet." : `Nothing in ${page.label} yet.`);
+      return <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5 auto-rows-fr">{items.map((p) => <ProductCard key={p.id} product={p} />)}</div>;
+    }
+    if (main === "posts") {
+      if (page.key === "media") return mediaPosts.length ? mediaGrid : empty(searching ? `No photos or videos match "${term}".` : "No photos or videos yet.");
+      return textPosts.length
+        ? <div className="bg-white dark:bg-[#16181C] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden [&>article:last-child]:border-b-0">{textPosts.map((p) => <TweetRow key={p.id} post={p} onOpen={() => router.push(`/post/${p.id}`)} />)}</div>
+        : empty(searching ? `No text posts match "${term}".` : "No text posts yet.");
+    }
+    if (main === "stores") return results.stores.length ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">{results.stores.map(storeCard)}</div> : empty(searching ? `No stores match "${term}".` : "No stores yet.");
+    return results.users.length ? <div className="bg-white dark:bg-[#16181C] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">{results.users.map(personRow)}</div> : empty(searching ? `No people match "${term}".` : "No people yet.");
+  };
+
+  const showSuggestions = focused && !searching;
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 p-4 md:p-8 max-w-6xl mx-auto w-full pb-24 md:pb-8">
-        <div className="sticky top-[var(--topbar-h,53px)] transition-[top] duration-300 md:top-0 z-40 bg-gray-50/90 dark:bg-black/90 backdrop-blur-md py-2 -mx-1 px-1">
+      <main className="flex-1 min-w-0 px-4 md:px-8 pb-24 md:pb-8 max-w-6xl mx-auto w-full overflow-x-hidden">
+        <div className="sticky top-[var(--topbar-h,53px)] transition-[top] duration-300 md:top-0 z-40 bg-gray-50/95 dark:bg-black/95 backdrop-blur-md pt-2 pb-2 -mx-4 px-4 md:-mx-1 md:px-1">
+          {/* Search */}
           <div className="relative">
-            <svg className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            <svg className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
             <input
-              type="text"
-              placeholder="Search products, stores, people and posts"
+              type="search"
+              enterKeyHint="search"
+              placeholder="Search products, stores, people, posts"
+              aria-label="Search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-2xl pl-12 pr-10 py-3.5 focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white shadow-sm transition-colors placeholder-gray-400"
+              onFocus={() => setFocused(true)}
+              onBlur={() => setTimeout(() => setFocused(false), 150)}
+              onKeyDown={(e) => { if (e.key === "Enter") { remember(query); (e.target as HTMLInputElement).blur(); } }}
+              className="w-full bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-full pl-12 pr-12 h-12 text-[16px] focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white shadow-sm transition-colors [&::-webkit-search-cancel-button]:hidden"
             />
-            {query && <button onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>}
+            {query && <button onMouseDown={(e) => e.preventDefault()} onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center text-gray-400 active:bg-gray-100 dark:active:bg-white/10"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>}
           </div>
-          <div className="flex gap-2 mt-3 overflow-x-auto no-scrollbar">
-            {TABS.map((t) => (
-              <button key={t.key} onClick={() => setTab(t.key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${tab === t.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>{t.label}</button>
-            ))}
+
+          {/* Pills. The dots inside the active pill show which page of it you are on. */}
+          <div role="tablist" data-no-swipe className="flex gap-2 mt-2.5 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
+            {MAINS.map((m) => {
+              const active = main === m.key;
+              const n = counts[m.key];
+              return (
+                <button
+                  key={m.key}
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={active && pages[m.key].length > 1 ? `${m.label}, page ${idx + 1} of ${pages[m.key].length}: ${page.label}` : m.label}
+                  onClick={() => switchMain(m.key)}
+                  className={`h-12 min-w-[84px] px-5 rounded-full flex flex-col items-center justify-center gap-0.5 shrink-0 transition-colors ${active ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}
+                >
+                  <span className="text-sm font-semibold leading-none whitespace-nowrap">{m.label}{searching && n > 0 && <span className="ml-1.5 text-xs opacity-60">{n}</span>}</span>
+                  <PagerDots count={pages[m.key].length} index={idx} active={active} tone={active ? "auto" : "dark"} />
+                </button>
+              );
+            })}
+          </div>
+          <span className="sr-only" aria-live="polite">{page?.label}</span>
+
+          {/* Recent searches and categories appear when the field is tapped and empty */}
+          {showSuggestions && (
+            <div className="absolute left-4 right-4 md:left-1 md:right-1 mt-2 bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl shadow-xl p-3 anim-pop z-50" onMouseDown={(e) => e.preventDefault()}>
+              {recent.length > 0 && (
+                <>
+                  <div className="flex items-center justify-between px-1 pb-1">
+                    <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Recent</p>
+                    <button onClick={() => { setRecent([]); try { localStorage.removeItem(RECENT_KEY); } catch { /* ignore */ } }} className="h-8 px-3 rounded-full text-xs font-semibold text-blue-500 active:bg-blue-500/10">Clear</button>
+                  </div>
+                  <div className="flex flex-wrap gap-2 pb-3">
+                    {recent.map((r) => <button key={r} onClick={() => setQuery(r)} className="h-9 px-4 rounded-full bg-gray-100 dark:bg-white/10 text-sm font-medium">{r}</button>)}
+                  </div>
+                </>
+              )}
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-500 px-1 pb-1.5">Try a category</p>
+              <div className="flex flex-wrap gap-2">
+                {CATEGORIES.slice(0, 8).map((c) => <button key={c.key} onClick={() => { setMain("shop"); setSub((s) => ({ ...s, shop: SHOP_PAGES.findIndex((p) => p.key === c.key) })); setQuery(""); setFocused(false); window.scrollTo({ top: 0 }); }} className="h-9 px-4 rounded-full border border-gray-200 dark:border-gray-700 text-sm font-medium">{c.short || c.label}</button>)}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* The page name shows for a moment after a swipe, then fades */}
+        {flash && (
+          <div className="pointer-events-none fixed left-1/2 -translate-x-1/2 top-[calc(var(--topbar-h,53px)+8.5rem)] md:top-40 z-[45]">
+            <span key={flash.n} className="anim-label h-8 px-4 rounded-full bg-black/80 dark:bg-white/90 text-white dark:text-black text-xs font-semibold flex items-center shadow-lg">{flash.text}</span>
+          </div>
+        )}
+
+        <div ref={body} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd} style={{ touchAction: "pan-y" }} className="mt-3 min-h-[60dvh]">
+          <div key={`${main}-${page?.key}`} className={dir === "r" ? "anim-from-right" : dir === "l" ? "anim-from-left" : "anim-fade"}>
+            {content()}
           </div>
         </div>
 
-        {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-            {Array.from({ length: 8 }).map((_, i) => <div key={i} className="aspect-[4/5] rounded-2xl bg-gray-200 dark:bg-gray-800 animate-pulse" />)}
-          </div>
-        ) : nothing ? (
-          <div className="text-center py-20 text-gray-500">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{searching ? "No results found" : "Nothing to explore yet"}</h2>
-            <p>{searching ? `We couldn't find anything matching "${query}".` : "Published products and posts will show up here."}</p>
-          </div>
-        ) : (
-          <div className="space-y-10 mt-6">
-            {show("products") && (
-              <Section title={searching ? "Products" : "Shop all products"} count={products.length}>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
-                  {products.map((p) => <ProductCard key={p.id} product={p} />)}
-                </div>
-              </Section>
-            )}
-
-            {show("stores") && (
-              <Section title="Stores" count={stores.length}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {stores.map((s) => (
-                    <Link key={s.id} href={`/store/${s.handle}`} className="flex items-center gap-3 p-4 bg-white dark:bg-[#16181C] rounded-2xl border border-gray-200 dark:border-gray-800 hover:shadow-md transition-all">
-                      <div className="w-12 h-12 rounded-xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">
-                        {s.logo_url ? <img src={s.logo_url} alt="" className="w-full h-full object-cover" /> : s.name?.charAt(0)}
-                      </div>
-                      <div className="min-w-0"><p className="font-bold truncate">{s.name}</p><p className="text-xs text-gray-500 truncate">@{s.handle}</p></div>
-                    </Link>
-                  ))}
-                </div>
-              </Section>
-            )}
-
-            {show("people") && (
-              <Section title="People" count={users.length}>
-                <div className="bg-white dark:bg-[#16181C] rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
-                  {users.map((u) => (
-                    <div key={u.id} className="flex items-center gap-3 p-4 border-b border-gray-100 dark:border-gray-800 last:border-0">
-                      <Avatar url={u.avatar_url} name={u.username} size={44} userId={u.id} username={u.username} />
-                      <Link href={`/user/${u.username}`} className="min-w-0 flex-1">
-                        <p className="font-bold truncate">{u.display_name}</p>
-                        <p className="text-sm text-gray-500 truncate">@{u.username}</p>
-                      </Link>
-                    </div>
-                  ))}
-                </div>
-              </Section>
-            )}
-
-            {show("posts") && (
-              <Section title="Posts" count={posts.length}>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                  {posts.map((post) => {
-                    const img = post.image_urls?.[0] || post.image_url;
-                    return (
-                      <Link key={post.id} href={`/post/${post.id}`} className="relative aspect-square rounded-xl overflow-hidden bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 hover:opacity-90 transition-opacity">
-                        {img ? <img src={img} alt="" className="w-full h-full object-cover" loading="lazy" /> : <p className="p-3 text-sm line-clamp-6 break-words text-gray-700 dark:text-gray-300">{post.content}</p>}
-                        <span className="absolute left-2 bottom-2 px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-medium">@{post.profiles?.username}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </Section>
-            )}
+        {/* Desktop has no swipe, so the pages get arrows */}
+        {list.length > 1 && (
+          <div className="hidden md:flex items-center justify-center gap-3 mt-8">
+            <button onClick={() => go(idx - 1)} disabled={idx === 0} aria-label="Previous page" className="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] flex items-center justify-center disabled:opacity-30"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg></button>
+            <span className="min-w-[160px] text-center text-sm font-semibold">{page.label}</span>
+            <button onClick={() => go(idx + 1)} disabled={idx === list.length - 1} aria-label="Next page" className="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] flex items-center justify-center disabled:opacity-30"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 5l7 7-7 7" /></svg></button>
           </div>
         )}
       </main>

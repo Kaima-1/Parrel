@@ -8,7 +8,7 @@ import { useTheme } from "@/components/providers/ThemeProvider";
 import { useStories } from "@/components/providers/StoriesProvider";
 import NotificationsPanel from "@/features/notifications/NotificationsPanel";
 import { uploadMedia } from "@/lib/social";
-import { loginUrl } from "@/lib/auth";
+import { loginUrl, getAuthUser } from "@/lib/auth";
 import CreatePostModal, { CreateMode } from "@/features/feed/components/CreatePostModal";
 
 const ICONS = {
@@ -34,6 +34,10 @@ function Icon({ name, className = "w-6 h-6", filled = false }: { name: IconName;
   );
 }
 
+// Remembered between pages, because each page draws its own navigation bar. This stops the badge and sign-in state
+// from resetting and refetching every time you move to another page.
+const navCache: { unread: number; meId: string | null; guest: boolean; hasStore: boolean | null; at: number } = { unread: 0, meId: null, guest: false, hasStore: null, at: 0 };
+
 const NAV = {
   home: { href: "/", label: "Home", icon: "home" as const },
   explore: { href: "/explore", label: "Explore", icon: "search" as const },
@@ -49,21 +53,18 @@ export default function Navbar() {
   const { theme, setTheme } = useTheme();
   const { refresh: refreshStories, openStory } = useStories();
 
-  const [mounted, setMounted] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
   const [createMode, setCreateMode] = useState<CreateMode | null>(null);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [hasStore, setHasStore] = useState<boolean | null>(null);
+  const [unreadCount, setUnreadCount] = useState(navCache.unread);
+  const [hasStore, setHasStore] = useState<boolean | null>(navCache.hasStore);
   const [uploadingStory, setUploadingStory] = useState(false);
-  const [meId, setMeId] = useState<string | null>(null);
-  const [guest, setGuest] = useState(false);
+  const [meId, setMeId] = useState<string | null>(navCache.meId);
+  const [guest, setGuest] = useState(navCache.guest);
   const [barHidden, setBarHidden] = useState(false);
   const storyInput = useRef<HTMLInputElement>(null);
-
-  useEffect(() => setMounted(true), []);
 
   // Phones: the top bar slides away while you read further down the feed and comes back when you scroll up
   useEffect(() => {
@@ -88,11 +89,16 @@ export default function Navbar() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { if (!cancelled) setGuest(true); return; }
+      const { data: { user } } = await getAuthUser(supabase);
+      if (!user) { navCache.guest = true; navCache.meId = null; if (!cancelled) setGuest(true); return; }
+      navCache.guest = false; navCache.meId = user.id;
       setGuest(false);
       setMeId(user.id);
+      // The unread count is only re-checked if the last check is more than 20 seconds old
+      if (Date.now() - navCache.at < 20_000) return;
+      navCache.at = Date.now();
       const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false);
+      navCache.unread = count || 0;
       if (!cancelled) setUnreadCount(count || 0);
     })();
     setShowMore(false);
@@ -121,6 +127,7 @@ export default function Navbar() {
     setShowNotifs(false);
     if (hasStore === null && meId) {
       const { data } = await supabase.from("stores").select("id").eq("owner_id", meId).maybeSingle();
+      navCache.hasStore = !!data;
       setHasStore(!!data);
     }
   };
@@ -164,6 +171,9 @@ export default function Navbar() {
     { label: "Product", hint: hasStore === false ? "Create your store first" : "List something to sell", onClick: () => router.push(hasStore === false ? "/store/create" : "/dashboard/products/new"), icon: "M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" },
   ];
 
+  // Home only matches the exact address, every other tab stays highlighted on its sub pages too
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"));
+
   const CreateMenu = ({ className }: { className: string }) => (
     <div className={`absolute w-64 bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-800 rounded-2xl shadow-xl py-2 z-[80] anim-pop ${className}`}>
       {createItems.map((item) => (
@@ -177,15 +187,6 @@ export default function Navbar() {
       ))}
     </div>
   );
-
-  if (!mounted) {
-    return (
-      <>
-        <div className="md:hidden h-[53px] shrink-0" />
-        <div className="hidden md:block w-20 shrink-0" />
-      </>
-    );
-  }
 
   const expanded = isHovered && !showNotifs;
   const linkClass = (active: boolean) =>
@@ -215,17 +216,19 @@ export default function Navbar() {
       {/* Mobile bottom bar */}
       <div className="md:hidden fixed bottom-0 inset-x-0 bg-white/90 dark:bg-black/90 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 z-50 flex justify-around items-center pb-[env(safe-area-inset-bottom)]">
         {[NAV.home, NAV.explore].map((l) => (
-          <Link key={l.href} href={l.href} aria-label={l.label} className={`flex items-center justify-center p-3 w-full ${pathname === l.href ? "text-black dark:text-white" : "text-gray-400"}`}>
-            <Icon name={l.icon} filled={pathname === l.href} />
+          <Link key={l.href} href={l.href} aria-label={l.label} aria-current={isActive(l.href) ? "page" : undefined} className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${isActive(l.href) ? "text-black dark:text-white" : "text-gray-400"}`}>
+            <Icon name={l.icon} filled={isActive(l.href)} />
+            <span className={`text-[10px] leading-none ${isActive(l.href) ? "font-bold" : "font-medium"}`}>{l.label === "Messages" ? "Chats" : l.label}</span>
           </Link>
         ))}
         <div data-create-menu className="relative w-full flex justify-center">
-          <button onClick={toggleCreate} aria-label="Create" className={`p-3 ${showCreate ? "text-black dark:text-white" : "text-gray-400"}`}><Icon name="plus" /></button>
+          <button onClick={toggleCreate} aria-label="Create" aria-expanded={showCreate} className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${showCreate ? "text-black dark:text-white" : "text-gray-400"}`}><Icon name="plus" /><span className="text-[10px] leading-none font-medium">Create</span></button>
           {showCreate && <CreateMenu className="bottom-full mb-2 left-1/2 -translate-x-1/2" />}
         </div>
         {[NAV.messages, NAV.profile].map((l) => (
-          <Link key={l.href} href={l.href} aria-label={l.label} className={`flex items-center justify-center p-3 w-full ${pathname === l.href ? "text-black dark:text-white" : "text-gray-400"}`}>
-            <Icon name={l.icon} filled={pathname === l.href} />
+          <Link key={l.href} href={l.href} aria-label={l.label} aria-current={isActive(l.href) ? "page" : undefined} className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${isActive(l.href) ? "text-black dark:text-white" : "text-gray-400"}`}>
+            <Icon name={l.icon} filled={isActive(l.href)} />
+            <span className={`text-[10px] leading-none ${isActive(l.href) ? "font-bold" : "font-medium"}`}>{l.label === "Messages" ? "Chats" : l.label}</span>
           </Link>
         ))}
       </div>
@@ -238,7 +241,7 @@ export default function Navbar() {
         className={`hidden md:flex flex-col fixed left-0 top-0 h-screen border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-black p-4 transition-all duration-300 z-[70] ${expanded ? "w-64 shadow-xl" : "w-20"}`}
       >
         <div className="flex items-center mb-8 h-10 overflow-hidden whitespace-nowrap">
-          {expanded ? <h1 className="text-2xl font-black tracking-tighter truncate text-gray-900 dark:text-white">Parrel</h1> : <div className="w-10 h-10 rounded-xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center font-bold text-xl mx-auto">S</div>}
+          {expanded ? <h1 className="text-2xl font-black tracking-tighter truncate text-gray-900 dark:text-white">Parrel</h1> : <div className="w-10 h-10 rounded-xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center font-black text-xl mx-auto">P</div>}
         </div>
 
         <nav className="flex flex-col gap-2 flex-1">
@@ -326,7 +329,7 @@ export default function Navbar() {
         />
       )}
 
-      {showNotifs && <NotificationsPanel onClose={() => setShowNotifs(false)} onOpened={() => setUnreadCount(0)} />}
+      {showNotifs && <NotificationsPanel onClose={() => setShowNotifs(false)} onOpened={() => { navCache.unread = 0; setUnreadCount(0); }} />}
     </>
   );
 }

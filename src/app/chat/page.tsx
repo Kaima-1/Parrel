@@ -3,14 +3,22 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import MediaTray from "@/features/chat/MediaTray";
+import LoadingGate from "@/components/ui/LoadingGate";
+import { getCache, setCache } from "@/lib/cache";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
 import MessageBubble from "@/features/chat/MessageBubble";
-import SharedHistory from "@/features/chat/SharedHistory";
+import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
+import SharedHistory, { Tab as DetailsTab } from "@/features/chat/SharedHistory";
 import ShareModal from "@/components/ui/ShareModal";
 import { classifyMessage, previewMessage } from "@/features/chat/SharedPreview";
 import MediaViewer from "@/features/chat/media/MediaViewer";
+import FileViewer from "@/features/chat/media/FileViewer";
+import ChoiceSheet from "@/components/ui/ChoiceSheet";
+import Toast from "@/components/ui/Toast";
+import { loadHiddenLocal, saveHiddenLocal, removeHiddenLocal } from "@/lib/hiddenMessages";
 import CameraCapture from "@/features/chat/media/CameraCapture";
 import MediaEditor from "@/features/chat/media/MediaEditor";
 import VoiceRecorder from "@/features/chat/media/VoiceRecorder";
@@ -44,13 +52,28 @@ function ChatContent() {
   const router = useRouter();
   const params = useSearchParams();
   // /chat?with=<userId> is a conversation. /chat alone is the list, so the phone back button returns to it.
-  const withId = params.get("with") || params.get("sellerId");
+  const urlWith = params.get("with") || params.get("sellerId");
+  // The open conversation lives in local state and the address bar is kept in step with the History API.
+  // That makes going back (button or swipe) a plain state change, with no server round trip in between.
+  const [withId, setWithId] = useState<string | null>(urlWith);
+  const pushed = useRef(false);
+  useEffect(() => { setWithId(urlWith); }, [urlWith]);
+  useEffect(() => {
+    const onPop = () => {
+      const sp = new URLSearchParams(window.location.search);
+      pushed.current = false;
+      setWithId(sp.get("with") || sp.get("sellerId"));
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const { stories, openGroups, refresh: refreshStories } = useStories();
 
   const [user, setUser] = useState<any>(null);
   const [myProfile, setMyProfile] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
-  const [activeChats, setActiveChats] = useState<any[]>([]);
+  // The chat list is remembered between visits, so coming back to Messages shows it straight away
+  const [activeChats, setActiveChats] = useState<any[]>(() => getCache<any[]>("chats") ?? []);
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [followingIds, setFollowingIds] = useState<string[]>([]);
 
@@ -81,17 +104,21 @@ function ChatContent() {
   const [attachMenu, setAttachMenu] = useState(false);
   const [showJump, setShowJump] = useState(false);
   const [missed, setMissed] = useState(0);
-  const [chatsLoaded, setChatsLoaded] = useState(false);
+  const [chatsLoaded, setChatsLoaded] = useState(() => !!getCache("chats"));
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlderUi, setLoadingOlderUi] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const nearBottom = useRef(true);
-  const galleryInput = useRef<HTMLInputElement>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
   const hasVideo = pendingPreviews.some((p) => p.kind === "video");
   useEffect(() => { if (hasVideo && pendingMode === "timer") setPendingMode("keep"); }, [hasVideo, pendingMode]);
   const [forwardMsg, setForwardMsg] = useState<any>(null);
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [deleteAsk, setDeleteAsk] = useState<any[] | null>(null);
+  const [chatDeleteAsk, setChatDeleteAsk] = useState<any>(null);
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
+  const [fileView, setFileView] = useState<Attachment | null>(null);
+  const pendingDeletes = useRef<Map<string, { timer: any; commit: () => void }>>(new Map());
   const [otherTyping, setOtherTyping] = useState(false);
   const [otherOnline, setOtherOnline] = useState(false);
 
@@ -99,6 +126,7 @@ function ChatContent() {
   const [showNewMessageModal, setShowNewMessageModal] = useState(false);
   const [modalSearchQuery, setModalSearchQuery] = useState("");
   const [showDetails, setShowDetails] = useState(false);
+  const [detailsTab, setDetailsTab] = useState<{ tab: DetailsTab; n: number } | null>(null);
   const [quickMenu, setQuickMenu] = useState<string | null>(null);
 
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -162,6 +190,7 @@ function ChatContent() {
       return tb - ta;
     });
     setActiveChats(list);
+    setCache("chats", list);
     setChatsLoaded(true);
   }, [supabase]);
 
@@ -216,6 +245,10 @@ function ChatContent() {
       setHasMore((rows || []).length === PAGE);
       setMessages(msgs);
       setMessagesLoading(false);
+      // Messages this person deleted for themselves on another device (works once the hidden_messages table exists)
+      if (msgs.length) supabase.from("hidden_messages").select("message_id").eq("user_id", me.id).in("message_id", msgs.map((x: any) => x.id)).then(({ data }) => {
+        if (data?.length) setHidden((prev) => new Set([...prev, ...data.map((r: any) => r.message_id)]));
+      });
       loadReactions();
       // Nothing below needs to hold up showing the messages
       supabase.from("chat_settings").upsert({ user_id: me.id, other_user_id: other.id, is_unread: false, is_deleted: false }, { onConflict: "user_id,other_user_id" }).then(() => {});
@@ -266,6 +299,7 @@ function ChatContent() {
       const user = session?.user;
       if (!user) return router.push("/login");
       setUser(user);
+      setHidden(new Set(loadHiddenLocal(user.id)));
       // Everything loads side by side and shows up as it arrives
       fetchActiveChats(user.id);
       supabase.from("profiles").select("id, username, avatar_url").eq("id", user.id).maybeSingle().then(({ data }) => setMyProfile(data));
@@ -285,15 +319,19 @@ function ChatContent() {
 
   // The room opens straight away on tap, the address bar catches up behind it
   const openChat = (other: any) => {
+    window.history.pushState(null, "", `/chat?with=${other.id}`);
+    pushed.current = true;
+    setWithId(other.id);
     if (user) startConversation(other, user);
-    router.push(`/chat?with=${other.id}`);
   };
   const closeChat = () => {
     setShowDetails(false);
     openingId.current = null;
     setSelectedUser(null);
     setConversationId(null);
-    router.push("/chat");
+    setWithId(null);
+    if (pushed.current) { pushed.current = false; window.history.back(); }
+    else window.history.replaceState(null, "", "/chat");
   };
 
   // The address bar decides which conversation is open
@@ -418,7 +456,6 @@ function ChatContent() {
   };
 
   // Tapping outside a small menu closes it (and only closes it)
-  useOutsideDismiss(attachMenu, (t) => !!t.closest?.("[data-attach-menu]"), () => setAttachMenu(false));
   useOutsideDismiss(!!quickMenu, (t) => !!t.closest?.("[data-quick-menu]"), () => setQuickMenu(null));
 
   useEffect(() => {
@@ -426,7 +463,7 @@ function ChatContent() {
     const handler = (e: MouseEvent) => {
       if (window.innerWidth < 768) return;
       const t = e.target as Element;
-      if (!t.closest?.("[data-details-panel]") && !t.closest?.("[data-details-trigger]") && !t.closest?.("[data-msg-popup]")) setShowDetails(false);
+      if (!t.closest?.("[data-details-panel]") && !t.closest?.("[data-details-trigger]") && !t.closest?.("[data-msg-popup]") && !t.closest?.("[data-viewer]") && !t.closest?.("[data-overlay]")) setShowDetails(false);
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -493,9 +530,7 @@ function ChatContent() {
     }
   };
 
-  const pickFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const picked = Array.from(e.target.files || []);
-    e.target.value = "";
+  const addFiles = (picked: File[]) => {
     if (picked.length) setPending((prev) => [...prev, ...picked].slice(0, 10));
   };
 
@@ -550,13 +585,70 @@ function ChatContent() {
     }
   };
 
-  const unsend = async (m: any) => {
-    if (!window.confirm("Unsend this message for everyone?")) return;
-    const before = messages;
-    setMessages((prev) => prev.filter((x) => x.id !== m.id));
-    const { error } = await supabase.from("messages").delete().eq("id", m.id).eq("sender_id", user.id);
-    if (error) { console.error(error); setMessages(before); setSendError("Could not unsend that message."); return; }
-    refreshChats(user.id);
+  // ---------- Deleting ----------
+  // A deleted message disappears at once and the toast offers Undo for five seconds before it is really removed.
+  const removeMessages = (list: any[], scope: "me" | "everyone") => {
+    if (!user || list.length === 0) return;
+    const ids = list.map((m) => m.id);
+    const key = `${scope}:${ids.join(",")}`;
+    haptic(10);
+    setHidden((prev) => new Set([...prev, ...ids]));
+    if (scope === "me") saveHiddenLocal(user.id, ids);
+
+    const commit = async () => {
+      pendingDeletes.current.delete(key);
+      if (scope === "everyone") {
+        const { error } = await supabase.from("messages").delete().in("id", ids).eq("sender_id", user.id);
+        if (error) {
+          console.error(error);
+          setHidden((prev) => { const n = new Set(prev); ids.forEach((i) => n.delete(i)); return n; });
+          setSendError("Could not delete. Please try again.");
+          return;
+        }
+        setMessages((prev) => prev.filter((x) => !ids.includes(x.id)));
+        refreshChats(user.id);
+      } else {
+        supabase.from("hidden_messages").upsert(ids.map((id) => ({ user_id: user.id, message_id: id }))).then(() => {});
+      }
+    };
+    const timer = setTimeout(commit, 5000);
+    pendingDeletes.current.set(key, { timer, commit });
+    setToast({
+      text: ids.length > 1 ? `${ids.length} messages deleted` : "Message deleted",
+      undo: () => {
+        clearTimeout(timer);
+        pendingDeletes.current.delete(key);
+        setHidden((prev) => { const n = new Set(prev); ids.forEach((i) => n.delete(i)); return n; });
+        if (scope === "me") removeHiddenLocal(user.id, ids);
+        setToast(null);
+      },
+    });
+  };
+  // Leaving the page finishes any delete that is still waiting
+  useEffect(() => {
+    const flush = () => pendingDeletes.current.forEach((p) => { clearTimeout(p.timer); p.commit(); });
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, []);
+
+  // Jumps to a message in the chat and flashes it, loading older messages first when it is far back
+  const goToMessage = async (id: string) => {
+    setShowDetails(false);
+    setViewer(null);
+    setFileView(null);
+    for (let i = 0; i < 10; i++) {
+      await new Promise((r) => setTimeout(r, i === 0 ? 80 : 160));
+      const el = document.getElementById(`msg-${id}`);
+      if (el) {
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+        el.classList.add("msg-flash");
+        setTimeout(() => el.classList.remove("msg-flash"), 1800);
+        return;
+      }
+      if (!hasMoreRef.current) break;
+      await loadOlder();
+    }
+    setToast({ text: "That message is no longer in this chat." });
   };
 
   const react = async (m: any, emoji: string) => {
@@ -598,7 +690,7 @@ function ChatContent() {
       if (action === "delete") updates.is_deleted = true;
       await saveChatSetting(chat.user.id, updates);
       setQuickMenu(null);
-      if (action === "delete" && selectedUser?.id === chat.user.id) { setShowDetails(false); router.push("/chat"); }
+      if (action === "delete" && selectedUser?.id === chat.user.id) { closeChat(); }
       await fetchActiveChats(user.id);
     } catch (err) {
       console.error(err);
@@ -623,15 +715,42 @@ function ChatContent() {
 
   // ---------- Derived ----------
   const formatTime = (d: string) => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  // Messages this person deleted for themselves are left out everywhere
+  const visible = useMemo(() => messages.filter((m) => !hidden.has(m.id)), [messages, hidden]);
+  const personName = (id: string) => (user && id === user.id ? "You" : selectedUser?.display_name || selectedUser?.username || "Contact");
+  const metaFor = (m: any) => ({ messageId: m.id, senderName: personName(m.sender_id), at: m.created_at, mine: !!user && m.sender_id === user.id });
+  // Every photo and video in the chat, oldest first, so the viewer can move through all of them
+  const buildMediaList = (): Attachment[] => {
+    const out: Attachment[] = [];
+    for (const m of visible) {
+      if (m.attachments?.length) {
+        if (m.view_mode && m.view_mode !== "keep") continue;
+        m.attachments.forEach((a: any) => { if (a.kind === "image" || a.kind === "video") out.push({ ...a, meta: metaFor(m) }); });
+      } else {
+        const { kind } = classifyMessage(m.content || "");
+        if (kind === "image" || kind === "video") out.push({ url: m.content, kind, meta: metaFor(m) });
+      }
+    }
+    return out;
+  };
+  const openBubbleMedia = (m: any, items: Attachment[], i: number) => {
+    const list = buildMediaList();
+    const url = items[i]?.url;
+    const idx = list.findIndex((x) => x.url === url && x.meta?.messageId === m.id);
+    if (idx >= 0) setViewer({ items: list, start: idx, mode: "keep" });
+    else setViewer({ items, start: i, mode: "keep" });
+  };
+  const messageById = (id?: string) => messages.find((x) => x.id === id);
+
   // The message list is rebuilt only when messages or reactions change, so typing in the box never redraws the history
   const messageList = useMemo(() => {
     if (!user) return null;
-    const byId = new Map<string, any>(messages.map((m) => [m.id, m]));
-    const lastMine = [...messages].reverse().find((m) => m.sender_id === user.id)?.id;
+    const byId = new Map<string, any>(visible.map((m) => [m.id, m]));
+    const lastMine = [...visible].reverse().find((m) => m.sender_id === user.id)?.id;
     const reactionsByMessage = new Map<string, any[]>();
     reactions.forEach((r) => { const list = reactionsByMessage.get(r.message_id); if (list) list.push(r); else reactionsByMessage.set(r.message_id, [r]); });
     const groups: [string, any[]][] = [];
-    messages.forEach((m) => {
+    visible.forEach((m) => {
       const label = formatDate(m.created_at);
       const last = groups[groups.length - 1];
       if (last && last[0] === label) last[1].push(m); else groups.push([label, [m]]);
@@ -651,15 +770,16 @@ function ChatContent() {
             onReact={(emoji) => react(m, emoji)}
             onReply={() => setReplyTo(m)}
             onForward={() => setForwardMsg(m)}
-            onUnsend={() => unsend(m)}
-            onOpenMedia={(items, i) => setViewer({ items, start: i, mode: "keep" })}
+            onDelete={() => setDeleteAsk([m])}
+            onOpenMedia={(items, i) => openBubbleMedia(m, items, i)}
+            onOpenFile={(f) => setFileView({ ...f, meta: metaFor(m) })}
             onOpenSecret={() => openSecret(m)}
           />
         ))}
       </div>
     ));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages, reactions, user]);
+  }, [visible, reactions, user, selectedUser]);
 
 
   const friendStories = stories.filter((s) => s.user_id === user?.id || followingIds.includes(s.user_id));
@@ -674,7 +794,7 @@ function ChatContent() {
     return mine.length ? mine[mine.length - 1] : null;
   };
 
-  if (!mounted || !user) return <ChatPageSkeleton />;
+  if (!mounted || !user) return <LoadingGate><ChatPageSkeleton /></LoadingGate>;
 
   const selectedChat = selectedUser ? activeChats.find((c) => c.user.id === selectedUser.id) : null;
   const selectedStory = selectedUser ? latestStoryFor(selectedUser.id) : null;
@@ -720,7 +840,7 @@ function ChatContent() {
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar pb-24">
-            {!chatsLoaded && <ChatListSkeleton />}
+            {!chatsLoaded && <LoadingGate delay={150}><ChatListSkeleton /></LoadingGate>}
             {chatsLoaded && filteredChats.length === 0 && <p className="text-center text-gray-500 text-sm py-10">No conversations yet.</p>}
             {filteredChats.map((chat) => {
               const story = latestStoryFor(chat.user.id);
@@ -747,11 +867,11 @@ function ChatContent() {
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>
                     </button>
                     {quickMenu === chat.user.id && (
-                      <div className="absolute right-0 top-full w-48 bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-800 rounded-xl shadow-xl z-50 py-1 anim-pop">
-                        <button onClick={() => handleQuickAction("unread", chat)} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-800">Mark as unread</button>
-                        <button onClick={() => handleQuickAction("pin", chat)} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-800">{chat.isPinned ? "Unpin" : "Pin"}</button>
-                        <button onClick={() => handleQuickAction("mute", chat)} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-800">{chat.isMuted ? "Unmute" : "Mute"}</button>
-                        <button onClick={() => handleQuickAction("delete", chat)} className="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20">Delete</button>
+                      <div className={`absolute right-0 top-full w-48 ${MENU_CARD} z-50 anim-pop`}>
+                        <button onClick={() => handleQuickAction("unread", chat)} className={MENU_ITEM}>Mark as unread</button>
+                        <button onClick={() => handleQuickAction("pin", chat)} className={MENU_ITEM}>{chat.isPinned ? "Unpin" : "Pin"}</button>
+                        <button onClick={() => handleQuickAction("mute", chat)} className={MENU_ITEM}>{chat.isMuted ? "Unmute" : "Mute"}</button>
+                        <button onClick={() => setChatDeleteAsk(chat)} className={`${MENU_ITEM} ${MENU_DANGER}`}>Delete</button>
                       </div>
                     )}
                   </div>
@@ -786,7 +906,7 @@ function ChatContent() {
 
               <div className="relative flex-1 min-h-0">
                 <div ref={scrollerRef} onScroll={onScrollMessages} className="h-full overflow-y-auto overflow-x-hidden no-scrollbar overscroll-contain p-4 md:p-6 space-y-3">
-                  {messagesLoading ? <MessagesSkeleton /> : (
+                  {messagesLoading ? <LoadingGate delay={150}><MessagesSkeleton /></LoadingGate> : (
                     <>
                       {messageList}
                       {otherTyping && <div className="flex"><span className="px-4 py-2.5 rounded-2xl bg-[#EFEFEF] dark:bg-[#262626] text-gray-500 text-sm anim-fade">typing...</span></div>}
@@ -833,7 +953,7 @@ function ChatContent() {
                           <button onClick={() => setPending((all) => all.filter((_, idx) => idx !== i))} aria-label="Remove" className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white text-[11px] leading-none">x</button>
                         </div>
                       ))}
-                      <button onClick={() => galleryInput.current?.click()} aria-label="Add more" className="w-[72px] h-[72px] rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center text-2xl text-gray-400 shrink-0">+</button>
+                      <button onClick={() => setAttachMenu(true)} aria-label="Add more" className="w-[72px] h-[72px] rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center text-2xl text-gray-400 shrink-0">+</button>
                     </div>
                     {pendingPreviews.every((p) => p.kind === "image" || p.kind === "video") && (
                       <div className="mt-2"><ViewModePicker mode={pendingMode} seconds={pendingSeconds} allowTimer={!hasVideo} onChange={(m, s) => { setPendingMode(m); setPendingSeconds(s); }} /></div>
@@ -841,26 +961,15 @@ function ChatContent() {
                   </div>
                 )}
 
-                <input ref={galleryInput} type="file" accept="image/*,video/*" multiple className="hidden" onChange={pickFiles} />
-                <input ref={fileInput} type="file" multiple className="hidden" onChange={pickFiles} />
-
                 {recordingVoice ? (
                   <VoiceRecorder onSend={sendVoice} onCancel={() => setRecordingVoice(false)} />
                 ) : (
                   <form onSubmit={sendMessage} className="flex items-center gap-2">
-                    {/* One + button holds camera, photos and files */}
-                    <div data-attach-menu className="relative shrink-0">
-                      <button type="button" onClick={() => { haptic(6); setAttachMenu((v) => !v); }} aria-label="Add camera, photos or files" className={`w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90 ${attachMenu ? "bg-blue-500 text-white rotate-45" : "bg-gray-100 dark:bg-[#1c1c1c] text-gray-700 dark:text-gray-200"}`}>
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 5v14m7-7H5" /></svg>
-                      </button>
-                      {attachMenu && (
-                        <div className="absolute bottom-full left-0 mb-2 w-56 bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl py-1 z-30 anim-pop">
-                          <button type="button" onClick={() => { setAttachMenu(false); setCameraOpen(true); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-[#333]"><span className="w-8 h-8 rounded-full bg-rose-100 dark:bg-rose-900/30 text-rose-500 flex items-center justify-center"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg></span>Camera</button>
-                          <button type="button" onClick={() => { setAttachMenu(false); galleryInput.current?.click(); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-[#333]"><span className="w-8 h-8 rounded-full bg-violet-100 dark:bg-violet-900/30 text-violet-500 flex items-center justify-center"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg></span>Photos and videos</button>
-                          <button type="button" onClick={() => { setAttachMenu(false); fileInput.current?.click(); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-[#333]"><span className="w-8 h-8 rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-500 flex items-center justify-center"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" /></svg></span>File</button>
-                        </div>
-                      )}
-                    </div>
+                    {/* One + button opens the media tray: library, camera and files */}
+                    <button type="button" onClick={() => { haptic(6); setAttachMenu(true); }} aria-label="Add media" className="shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90 bg-gray-100 dark:bg-[#1c1c1c] text-gray-700 dark:text-gray-200">
+                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 5v14m7-7H5" /></svg>
+                    </button>
+                    {attachMenu && <MediaTray onFiles={addFiles} onCamera={() => setCameraOpen(true)} onClose={() => setAttachMenu(false)} />}
 
                     <input type="text" value={newMessage} onChange={(e) => onTyping(e.target.value)} placeholder={pending.length > 0 ? "Add a caption..." : "Message..."} className="flex-1 min-w-0 h-11 px-4 rounded-full bg-gray-100 dark:bg-[#1c1c1c] border border-transparent focus:border-gray-300 dark:focus:border-gray-700 text-[15px] text-gray-900 dark:text-white outline-none placeholder-gray-500 transition-colors" />
 
@@ -886,24 +995,53 @@ function ChatContent() {
 
           {/* Details: a floating card on desktop so the chat keeps its width, a full page on phones */}
           {selectedUser && showDetails && (
-            <div data-details-panel className="fixed inset-0 z-[80] md:absolute md:inset-auto md:right-3 md:top-[68px] md:bottom-3 md:w-[300px] md:z-30 bg-white dark:bg-black md:dark:bg-[#16181C] md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 md:shadow-2xl flex flex-col overflow-hidden anim-side">
-              <div className="p-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between shrink-0">
-                <h3 className="font-bold text-lg px-1">Details</h3>
-                <button onClick={() => setShowDetails(false)} aria-label="Close details" className="p-2 text-gray-500"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+            <div data-details-panel className="fixed inset-0 z-[80] md:absolute md:inset-auto md:right-3 md:top-[68px] md:bottom-3 md:w-[320px] md:z-30 bg-white dark:bg-black md:dark:bg-[#16181C] md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 md:shadow-2xl flex flex-col overflow-hidden anim-side">
+              <div className="shrink-0 h-14 px-2 flex items-center gap-1 border-b border-gray-200 dark:border-gray-800 pt-[env(safe-area-inset-top)] box-content">
+                <button onClick={() => setShowDetails(false)} aria-label="Close details" className="w-11 h-11 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 active:bg-gray-100 dark:active:bg-white/10">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg>
+                </button>
+                <h3 className="font-bold text-lg">Details</h3>
               </div>
-              <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar p-4">
-                <div className="flex flex-col items-center text-center mb-4">
-                  <Avatar url={selectedStory ? selectedStory.media_url : selectedUser.avatar_url} name={selectedUser.username} size={72} ring={!!selectedStory} userId={selectedUser.id} username={selectedUser.username} className="text-2xl" />
-                  <p className="font-bold text-lg mt-2 break-words max-w-full">{selectedUser.display_name}</p>
+              <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
+                <div className="flex flex-col items-center text-center pt-6 pb-4 px-4">
+                  <Avatar url={selectedStory ? selectedStory.media_url : selectedUser.avatar_url} name={selectedUser.username} size={88} ring={!!selectedStory} userId={selectedUser.id} username={selectedUser.username} className="text-3xl" />
+                  <p className="font-bold text-xl mt-3 break-words max-w-full">{selectedUser.display_name}</p>
                   <p className="text-sm text-gray-500">@{selectedUser.username}</p>
                 </div>
-                <div className="grid grid-cols-2 gap-2 mb-4">
-                  <Link href={`/user/${selectedUser.username}`} className="text-center py-2 rounded-xl bg-gray-100 dark:bg-[#262626] font-semibold text-sm hover:bg-gray-200 dark:hover:bg-[#333]">Profile</Link>
-                  {selectedChat && <button onClick={() => handleQuickAction("mute", selectedChat)} className="py-2 rounded-xl bg-gray-100 dark:bg-[#262626] font-semibold text-sm hover:bg-gray-200 dark:hover:bg-[#333]">{selectedChat.isMuted ? "Unmute" : "Mute"}</button>}
-                  {selectedChat && <button onClick={() => handleQuickAction("pin", selectedChat)} className="py-2 rounded-xl bg-gray-100 dark:bg-[#262626] font-semibold text-sm hover:bg-gray-200 dark:hover:bg-[#333]">{selectedChat.isPinned ? "Unpin" : "Pin"}</button>}
-                  {selectedChat && <button onClick={() => handleQuickAction("delete", selectedChat)} className="py-2 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-500 font-semibold text-sm hover:bg-red-100 dark:hover:bg-red-900/30">Delete</button>}
+
+                {/* The four things people do most, as big labelled buttons */}
+                <div className="grid grid-cols-4 gap-1 px-3 pb-5">
+                  {[
+                    { label: "Profile", href: `/user/${selectedUser.username}`, icon: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" },
+                    ...(selectedChat ? [
+                      { label: selectedChat.isMuted ? "Unmute" : "Mute", onClick: () => handleQuickAction("mute", selectedChat), icon: selectedChat.isMuted ? "M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.66V5a2 2 0 10-4 0v.34C7.67 6.17 6 8.39 6 11v3.2c0 .53-.21 1.04-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" : "M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.66V5a2 2 0 10-4 0v.34C7.67 6.17 6 8.39 6 11v3.2c0 .53-.21 1.04-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9M3 3l18 18" },
+                      { label: selectedChat.isPinned ? "Unpin" : "Pin", onClick: () => handleQuickAction("pin", selectedChat), icon: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" },
+                      { label: "Delete chat", danger: true, onClick: () => setChatDeleteAsk(selectedChat), icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" },
+                    ] : []),
+                  ].map((b: any) => {
+                    const inner = (<>
+                      <span className={`w-12 h-12 rounded-full flex items-center justify-center ${b.danger ? "bg-red-50 dark:bg-red-900/20 text-red-500" : "bg-gray-100 dark:bg-[#262626] text-gray-800 dark:text-gray-100"}`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={b.icon} /></svg></span>
+                      <span className={`text-xs font-medium ${b.danger ? "text-red-500" : "text-gray-600 dark:text-gray-300"}`}>{b.label}</span>
+                    </>);
+                    const cls = "flex flex-col items-center gap-1.5 py-1 active:opacity-60";
+                    return b.href ? <Link key={b.label} href={b.href} className={cls}>{inner}</Link> : <button key={b.label} onClick={b.onClick} className={cls}>{inner}</button>;
+                  })}
                 </div>
-                <SharedHistory messages={messages} onOpenMedia={openImage} onOpenItems={(items, i) => setViewer({ items, start: i, mode: "keep" })} />
+
+                <div className="px-4 border-t border-gray-100 dark:border-gray-800 pt-4">
+                  <SharedHistory
+                    messages={visible}
+                    myId={user.id}
+                    nameOf={personName}
+                    onOpenMedia={(items, i) => setViewer({ items, start: i, mode: "keep" })}
+                    onOpenFile={(f) => setFileView(f)}
+                    onGoToMessage={goToMessage}
+                    onForward={(m) => setForwardMsg(m)}
+                    onDelete={(list) => setDeleteAsk(list)}
+                    onToast={(text) => setToast({ text })}
+                    tabRequest={detailsTab}
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -913,7 +1051,53 @@ function ChatContent() {
 
       {forwardMsg && <ShareModal text={forwardMsg.content || forwardMsg.attachments?.[0]?.url || ""} title="Forward message" onClose={() => setForwardMsg(null)} />}
 
-      {viewer && <MediaViewer items={viewer.items} start={viewer.start} mode={viewer.mode} timerSeconds={viewer.timerSeconds} onClose={() => setViewer(null)} />}
+      {viewer && (
+        <MediaViewer
+          items={viewer.items}
+          start={viewer.start}
+          mode={viewer.mode}
+          timerSeconds={viewer.timerSeconds}
+          onClose={() => setViewer(null)}
+          onGoToMessage={goToMessage}
+          onAllMedia={() => { setViewer(null); setShowDetails(true); setDetailsTab((d) => ({ tab: "media", n: (d?.n || 0) + 1 })); }}
+          onShare={(it) => { const m = messageById(it.meta?.messageId); if (m) setForwardMsg(m); }}
+          onReply={(id) => { const m = messageById(id); if (m) { setViewer(null); setReplyTo(m); } }}
+          onDelete={(id) => { const m = messageById(id); if (m) setDeleteAsk([m]); }}
+        />
+      )}
+      {fileView && (
+        <FileViewer
+          file={fileView}
+          onClose={() => setFileView(null)}
+          onGoToMessage={goToMessage}
+          onShare={(f) => { const m = messageById(f.meta?.messageId); if (m) setForwardMsg(m); }}
+          onDelete={(id) => { const m = messageById(id); if (m) setDeleteAsk([m]); }}
+        />
+      )}
+      {deleteAsk && (() => {
+        const mine = !!user && deleteAsk.every((m) => m.sender_id === user.id);
+        const n = deleteAsk.length;
+        return (
+          <ChoiceSheet
+            title={n > 1 ? `Delete ${n} messages?` : "Delete this message?"}
+            message={mine ? "You can remove it for both of you, or only for you." : "This removes it for you only. The other person still has it."}
+            choices={[
+              ...(mine ? [{ label: "Delete for everyone", hint: "Removed from both chats", danger: true, onClick: () => removeMessages(deleteAsk, "everyone") }] : []),
+              { label: "Delete for me", hint: "Only removed from your view", danger: !mine, onClick: () => removeMessages(deleteAsk, "me") },
+            ]}
+            onClose={() => setDeleteAsk(null)}
+          />
+        );
+      })()}
+      {chatDeleteAsk && (
+        <ChoiceSheet
+          title="Delete this conversation?"
+          message="It disappears from your list. The other person keeps their copy."
+          choices={[{ label: "Delete conversation", danger: true, onClick: () => { handleQuickAction("delete", chatDeleteAsk); } }]}
+          onClose={() => setChatDeleteAsk(null)}
+        />
+      )}
+      {toast && <Toast text={toast.text} onAction={toast.undo} onDismiss={() => setToast(null)} />}
       {cameraOpen && <CameraCapture onClose={() => setCameraOpen(false)} onCaptured={(r) => { setCameraOpen(false); setCaptured(r); }} />}
       {editIndex !== null && pending[editIndex] && (
         <MediaEditor
@@ -964,7 +1148,7 @@ function ChatContent() {
 
 export default function ChatPage() {
   return (
-    <Suspense fallback={<ChatPageSkeleton />}>
+    <Suspense fallback={<LoadingGate><ChatPageSkeleton /></LoadingGate>}>
       <ChatContent />
     </Suspense>
   );

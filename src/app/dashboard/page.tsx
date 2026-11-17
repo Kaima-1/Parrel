@@ -1,4 +1,5 @@
 "use client";
+import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -20,7 +21,7 @@ export default function DashboardOverview() {
 
   useEffect(() => {
     const fetchAnalytics = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       if (!user) return router.push("/login");
 
       const { data: store } = await supabase.from("stores").select("*").eq("owner_id", user.id).maybeSingle();
@@ -56,7 +57,7 @@ export default function DashboardOverview() {
 
   const aov = kpis.orders > 0 ? (kpis.revenue / kpis.orders) / 100 : 0;
 
-  if (loading) return <div className="animate-pulse space-y-4"><div className="h-24 bg-gray-200 dark:bg-gray-800 rounded-2xl w-full"></div></div>;
+  if (loading) return <div className="animate-pulse space-y-4"><div className="h-24 bg-gray-200 dark:bg-gray-800 rounded-3xl w-full"></div></div>;
 
   const checklist = [
     { label: "Add your store logo and banner", done: !!(store?.logo_url || store?.banner_url), href: "/dashboard/settings" },
@@ -78,7 +79,7 @@ export default function DashboardOverview() {
       </div>
 
       {doneCount < checklist.length && (
-        <div className="bg-white dark:bg-[#16181C] p-5 rounded-2xl border border-gray-200 dark:border-gray-800">
+        <div className="bg-white dark:bg-[#16181C] p-5 rounded-3xl border border-gray-200 dark:border-gray-800">
           <div className="flex items-center justify-between mb-3"><h3 className="font-bold">Get your store ready</h3><span className="text-xs font-semibold text-gray-500">{doneCount} of {checklist.length}</span></div>
           <div className="h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 mb-4 overflow-hidden"><div className="h-full bg-green-500 transition-all" style={{ width: `${(doneCount / checklist.length) * 100}%` }} /></div>
           <div className="space-y-2">
@@ -94,19 +95,19 @@ export default function DashboardOverview() {
 
       {/* KPI Cards - Tight Grid for Mobile */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-        <div className="bg-white dark:bg-[#16181C] p-3 md:p-5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <div className="bg-white dark:bg-[#16181C] p-3 md:p-5 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
           <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Revenue</h3>
           <p className="text-lg md:text-2xl font-black truncate">₦{(kpis.revenue / 100).toLocaleString()}</p>
         </div>
-        <div className="bg-white dark:bg-[#16181C] p-3 md:p-5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <div className="bg-white dark:bg-[#16181C] p-3 md:p-5 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
           <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Orders</h3>
           <p className="text-lg md:text-2xl font-black">{kpis.orders}</p>
         </div>
-        <div className="bg-white dark:bg-[#16181C] p-3 md:p-5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <div className="bg-white dark:bg-[#16181C] p-3 md:p-5 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
           <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Customers</h3>
           <p className="text-lg md:text-2xl font-black">{kpis.customers}</p>
         </div>
-        <div className="bg-white dark:bg-[#16181C] p-3 md:p-5 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <div className="bg-white dark:bg-[#16181C] p-3 md:p-5 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
           <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Avg Order</h3>
           <p className="text-lg md:text-2xl font-black truncate">₦{aov.toLocaleString()}</p>
         </div>
@@ -126,7 +127,7 @@ export default function DashboardOverview() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
         
         {/* Revenue Chart */}
-        <div className="bg-white dark:bg-[#16181C] p-4 md:p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <div className="bg-white dark:bg-[#16181C] p-4 md:p-6 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
           <h3 className="font-bold text-sm md:text-base mb-4 text-gray-900 dark:text-white">Revenue Trend (7 Days)</h3>
           <div className="h-56 md:h-72 w-full">
             {salesData.length === 0 ? (
@@ -149,7 +150,7 @@ export default function DashboardOverview() {
         </div>
 
         {/* Top Products Chart */}
-        <div className="bg-white dark:bg-[#16181C] p-4 md:p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <div className="bg-white dark:bg-[#16181C] p-4 md:p-6 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
           <h3 className="font-bold text-sm md:text-base mb-4 text-gray-900 dark:text-white">Top Selling Products</h3>
           <div className="h-56 md:h-72 w-full">
             {topProducts.length === 0 ? (

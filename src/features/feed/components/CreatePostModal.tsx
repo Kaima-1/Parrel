@@ -1,4 +1,5 @@
 "use client";
+import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -39,7 +40,7 @@ export default function CreatePostModal({ mode = "post", onClose, onCreated }: P
 
   useEffect(() => {
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       if (!user) return;
       const { data } = await supabase.from("profiles").select("id, username, avatar_url").eq("id", user.id).maybeSingle();
       setMe(data);

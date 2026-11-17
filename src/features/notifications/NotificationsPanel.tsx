@@ -1,4 +1,7 @@
 "use client";
+import LoadingGate from "@/components/ui/LoadingGate";
+import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -51,7 +54,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
 
   useEffect(() => {
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       if (!user) return setLoading(false);
       setUserId(user.id);
       const [{ data, error }, followingIds] = await Promise.all([
@@ -136,7 +139,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
 
       <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-4">
         {loading ? (
-          <p className="text-center text-gray-500 text-sm py-10">Loading...</p>
+          <LoadingGate delay={150}><div className="p-4"><ListRowsSkeleton rows={6} /></div></LoadingGate>
         ) : grouped.length === 0 ? (
           <p className="text-center text-gray-500 text-sm py-16">Nothing here yet.</p>
         ) : (

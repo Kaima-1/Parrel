@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { loginUrl } from "@/lib/auth";
+import { loginUrl, getAuthUser } from "@/lib/auth";
 import ShareModal from "@/components/ui/ShareModal";
 import { addToLocalCart } from "@/lib/cart";
+import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
 
 interface ProductMenuProps {
   product: any;
@@ -72,7 +73,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     }
     setOpen(true);
     if (me) return;
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     if (!user) return;
     setMe(user.id);
     const { data } = await supabase.from("product_saves").select("id").eq("user_id", user.id).eq("product_id", product.id).maybeSingle();
@@ -114,7 +115,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     try { await navigator.clipboard.writeText(`${window.location.origin}${path}`); setToast("Link copied"); } catch { setToast("Could not copy link."); }
   };
 
-  const item = "w-full text-left px-4 py-2.5 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors";
+  const item = MENU_ITEM;
 
   return (
     <div data-product-menu={product.id} className={className}>
@@ -122,13 +123,13 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
         ref={buttonRef}
         onClick={toggle}
         aria-label="Product actions"
-        className={buttonClassName || "w-8 h-8 rounded-full bg-white/90 dark:bg-black/70 backdrop-blur flex items-center justify-center shadow hover:scale-105 active:scale-95 transition-transform"}
+        className={buttonClassName || "w-9 h-9 rounded-full bg-white/90 dark:bg-black/70 backdrop-blur flex items-center justify-center shadow hover:scale-105 active:scale-95 transition-transform"}
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>
       </button>
 
       {open && (
-        <div style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }} className="fixed bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-800 rounded-xl shadow-xl z-[140] py-1 anim-pop">
+        <div style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }} className={`fixed ${MENU_CARD} z-[140] anim-pop`}>
           <button onClick={() => { setOpen(false); setSharing(true); }} className={item}>Share</button>
           {!soldOut && context === "card" && <button onClick={addToCart} className={item}>{hasVariants ? "Choose options" : "Add to cart"}</button>}
           {!soldOut && context === "page" && <button onClick={addToCart} className={item}>Add to cart</button>}
@@ -137,7 +138,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
           {product.stores?.handle && <button onClick={() => router.push(`/store/${product.stores.handle}`)} className={item}>Visit store</button>}
           <button onClick={copyLink} className={item}>Copy link</button>
           {isOwn && <button onClick={() => router.push(`/dashboard/products/${product.id}/edit`)} className={item}>Edit product</button>}
-          {!isOwn && <button onClick={report} className={`${item} text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20`}>Report</button>}
+          {!isOwn && <button onClick={report} className={`${item} ${MENU_DANGER}`}>Report</button>}
         </div>
       )}
 

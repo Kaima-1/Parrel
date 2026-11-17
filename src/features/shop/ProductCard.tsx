@@ -11,25 +11,31 @@ interface ProductCardProps {
   showStore?: boolean;
 }
 
+// One product tile. Rounded card, pill chips, same proportions on every screen: the photo is always 4:5 and the text block
+// always reserves the same height, so a grid never ends up with cards of different sizes.
 export default function ProductCard({ product, showStore = true }: ProductCardProps) {
   const onSale = product.compare_at_price && product.compare_at_price > product.price;
+  const discount = onSale ? Math.round((1 - product.price / product.compare_at_price) * 100) : 0;
   const soldOut = product.stock !== undefined && product.stock <= 0 && !(product.product_variants?.length > 0);
 
   return (
-    <div className="group relative flex flex-col bg-white dark:bg-[#16181C] rounded-2xl border border-gray-200 dark:border-gray-800 hover:shadow-lg transition-all">
-      <Link href={`/product/${product.id}`} className="block overflow-hidden rounded-2xl">
-        <div className="relative aspect-square bg-gray-100 dark:bg-gray-800 overflow-hidden">
-          <ProductImage product={product} className="group-hover:scale-105 transition-transform duration-500" />
-          {onSale && <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold">SALE</span>}
-          {soldOut && <span className="absolute inset-x-0 bottom-0 py-1 bg-black/70 text-white text-xs font-semibold text-center">Sold out</span>}
+    <div className="group relative flex flex-col h-full bg-white dark:bg-[#16181C] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden md:hover:shadow-lg transition-shadow">
+      <Link href={`/product/${product.id}`} className="flex flex-col flex-1 min-w-0">
+        <div className="relative aspect-[4/5] bg-gray-100 dark:bg-gray-800 overflow-hidden">
+          <ProductImage product={product} className="md:group-hover:scale-105 transition-transform duration-500" />
+          {onSale && <span className="absolute top-2.5 left-2.5 h-6 px-2.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center">-{discount}%</span>}
+          {soldOut && <span className="absolute inset-x-2.5 bottom-2.5 h-7 rounded-full bg-black/70 text-white text-xs font-semibold flex items-center justify-center">Sold out</span>}
         </div>
-        <div className="p-3">
-          <h3 className="font-semibold text-sm line-clamp-1">{product.title}</h3>
-          {showStore && product.stores?.name && <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">{product.stores.name}</p>}
-          {product.rating_count > 0 && <div className="flex items-center gap-1 mt-1"><Stars value={Number(product.rating_avg)} size={12} /><span className="text-[11px] text-gray-500">({product.rating_count})</span></div>}
-          <p className="mt-1 text-sm">
-            <span className="font-bold">{formatPrice(product.price)}</span>
-            {onSale && <span className="ml-2 text-xs text-gray-400 line-through">{formatPrice(product.compare_at_price)}</span>}
+        <div className="p-3 flex flex-col gap-1 flex-1 min-w-0">
+          <h3 className="font-semibold text-sm leading-snug line-clamp-2 min-h-[2.5rem]">{product.title}</h3>
+          <div className="min-h-[16px] flex items-center gap-1 min-w-0">
+            {product.rating_count > 0
+              ? <><Stars value={Number(product.rating_avg)} size={12} /><span className="text-[11px] text-gray-500">({product.rating_count})</span></>
+              : showStore && product.stores?.name ? <span className="text-xs text-gray-500 truncate">{product.stores.name}</span> : null}
+          </div>
+          <p className="mt-auto pt-1 flex items-baseline gap-2 flex-wrap">
+            <span className="font-bold text-[15px]">{formatPrice(product.price)}</span>
+            {onSale && <span className="text-xs text-gray-400 line-through">{formatPrice(product.compare_at_price)}</span>}
           </p>
         </div>
       </Link>

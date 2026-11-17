@@ -1,4 +1,7 @@
 "use client";
+import LoadingGate from "@/components/ui/LoadingGate";
+import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -26,7 +29,7 @@ export default function DashboardOrders() {
   const [message, setMessage] = useState("");
 
   const fetchOrders = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     if (!user) return router.push("/login");
     const { data: store } = await supabase.from("stores").select("id").eq("owner_id", user.id).maybeSingle();
     if (!store) return router.push("/store/create");
@@ -77,7 +80,7 @@ export default function DashboardOrders() {
     });
   }, [orders, filter, search]);
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading orders...</div>;
+  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
 
   return (
     <div className="space-y-5">
@@ -89,14 +92,14 @@ export default function DashboardOrders() {
           { label: "To fulfill", value: counts.pending + counts.processing },
           { label: "Revenue", value: formatPrice(revenue) },
         ].map((k) => (
-          <div key={k.label} className="bg-white dark:bg-[#16181C] p-3 md:p-4 rounded-2xl border border-gray-200 dark:border-gray-800">
+          <div key={k.label} className="bg-white dark:bg-[#16181C] p-3 md:p-4 rounded-3xl border border-gray-200 dark:border-gray-800">
             <p className="text-[11px] md:text-xs text-gray-500 uppercase tracking-wider">{k.label}</p>
             <p className="text-lg md:text-2xl font-black mt-1 truncate">{k.value}</p>
           </div>
         ))}
       </div>
 
-      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by order number or customer" className="w-full bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by order number or customer" className="w-full bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-full px-4 h-11 text-[16px] outline-none focus:ring-2 focus:ring-blue-500" />
       <div className="flex gap-2 overflow-x-auto no-scrollbar">
         {["all", ...STATUSES].map((s) => (
           <button key={s} onClick={() => setFilter(s)} className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap capitalize transition-colors ${filter === s ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>
@@ -106,14 +109,14 @@ export default function DashboardOrders() {
       </div>
 
       {visible.length === 0 ? (
-        <div className="bg-white dark:bg-[#16181C] p-12 text-center rounded-2xl border border-gray-200 dark:border-gray-800 text-gray-500">{orders.length === 0 ? "No orders yet. Share your store to get your first sale." : "No orders match."}</div>
+        <div className="bg-white dark:bg-[#16181C] p-12 text-center rounded-3xl border border-gray-200 dark:border-gray-800 text-gray-500">{orders.length === 0 ? "No orders yet. Share your store to get your first sale." : "No orders match."}</div>
       ) : (
         <div className="space-y-3">
           {visible.map((order) => {
             const isOpen = open === order.id;
             const items = order.order_items || [];
             return (
-              <div key={order.id} className="bg-white dark:bg-[#16181C] rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+              <div key={order.id} className="bg-white dark:bg-[#16181C] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">
                 <button onClick={() => setOpen(isOpen ? null : order.id)} className="w-full p-4 flex items-center gap-3 text-left hover:bg-gray-50 dark:hover:bg-[#1a1d22] transition-colors">
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-xs text-gray-500">#{order.reference || order.id.split("-")[0].toUpperCase()}</p>

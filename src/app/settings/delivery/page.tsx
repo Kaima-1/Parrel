@@ -1,4 +1,5 @@
 "use client";
+import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -36,7 +37,7 @@ export default function DeliverySettingsPage() {
   const [expiry, setExpiry] = useState("");
 
   const load = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     if (!user) return router.push("/login?next=/settings/delivery");
     setUserId(user.id);
     const [{ data: p }, { data: a }, { data: c }] = await Promise.all([

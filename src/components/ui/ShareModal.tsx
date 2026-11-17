@@ -1,4 +1,6 @@
 "use client";
+import BottomSheet from "@/components/ui/BottomSheet";
+import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -27,7 +29,7 @@ export default function ShareModal({ path = "", text, title = "Share", onClose }
 
   useEffect(() => {
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       if (!user) return;
       setMe(user.id);
       const [{ data }, ids] = await Promise.all([
@@ -70,8 +72,7 @@ export default function ShareModal({ path = "", text, title = "Share", onClose }
     .sort((a, b) => Number(following.includes(b.id)) - Number(following.includes(a.id)));
 
   return (
-    <div className="fixed inset-0 z-[130] bg-black/60 flex items-end md:items-center justify-center anim-fade" onClick={onClose}>
-      <div className="bg-white dark:bg-[#16181C] w-full md:max-w-md rounded-t-2xl md:rounded-2xl h-[70vh] md:h-[520px] flex flex-col overflow-hidden anim-sheet" onClick={(e) => e.stopPropagation()}>
+    <BottomSheet onClose={onClose} z={300} className="bg-white dark:bg-[#16181C] text-gray-900 dark:text-white h-[70dvh] md:h-[520px]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[448px]">
         <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between shrink-0">
           <h2 className="font-bold flex-1 text-center">{title}</h2>
           <button onClick={onClose} aria-label="Close" className="p-1 text-gray-500"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
@@ -83,7 +84,7 @@ export default function ShareModal({ path = "", text, title = "Share", onClose }
         <div className="px-4 pb-2 shrink-0">
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search people" className="w-full bg-gray-100 dark:bg-[#0f1114] rounded-xl px-3 py-2 text-sm outline-none" />
         </div>
-        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pb-4">
+        <div data-sheet-scroll className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-4 pb-4">
           {list.length === 0 ? <p className="text-center text-gray-500 text-sm mt-8">No people found.</p> : list.map((p) => (
             <div key={p.id} className="flex items-center justify-between py-2 gap-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -95,7 +96,6 @@ export default function ShareModal({ path = "", text, title = "Share", onClose }
           ))}
         </div>
         {toast && <div className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-black dark:bg-white text-white dark:text-black px-4 py-2 rounded-full text-sm font-semibold anim-pop">{toast}</div>}
-      </div>
-    </div>
+    </BottomSheet>
   );
 }

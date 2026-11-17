@@ -1,7 +1,7 @@
 /** Cart lives in localStorage. Items are keyed by product plus variant. */
 export interface CartInput {
   product: { id: string; title: string; price: number; image_urls?: string[] | null; image_url?: string | null };
-  variant?: { id: string; name: string; price?: number | null } | null;
+  variant?: { id: string; name: string; price?: number | null; image_url?: string | null } | null;
   quantity?: number;
 }
 
@@ -9,7 +9,7 @@ export function addToLocalCart({ product, variant, quantity = 1 }: CartInput) {
   const cart = JSON.parse(localStorage.getItem("cart") || "[]");
   const cartItemId = variant ? `${product.id}-${variant.id}` : product.id;
   const price = variant?.price || product.price;
-  const image = product.image_urls?.[0] || product.image_url || null;
+  const image = variant?.image_url || product.image_urls?.[0] || product.image_url || null;
   const existing = cart.findIndex((item: any) => item.cartItemId === cartItemId);
   if (existing > -1) cart[existing].quantity += quantity;
   else cart.push({ cartItemId, id: product.id, title: product.title, image, variantName: variant?.name ?? null, price, quantity });
@@ -39,7 +39,9 @@ export const writeCart = (items: CartLine[]) => localStorage.setItem("cart", JSO
 export async function enrichCart(supabase: any, items: CartLine[]): Promise<CartLine[]> {
   const ids = Array.from(new Set(items.map((i) => i.id)));
   if (ids.length === 0) return items;
-  const { data } = await supabase.from("products").select("id, title, image_urls, image_url, store_id, stock, stores ( name, handle )").in("id", ids);
+  // Select everything, like the product pages do, so one missing column can never break the store lookup
+  const { data, error } = await supabase.from("products").select("*, stores ( name, handle )").in("id", ids);
+  if (error) console.error("enrichCart failed:", error.message);
   const byId = new Map<string, any>((data || []).map((p: any) => [p.id, p]));
   return items.map((i) => {
     const p = byId.get(i.id);

@@ -1,4 +1,7 @@
 "use client";
+import LoadingGate from "@/components/ui/LoadingGate";
+import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { getAuthUser } from "@/lib/auth";
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -16,7 +19,7 @@ export default function Onboarding() {
 
   useEffect(() => {
     const checkUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       if (!user) {
         router.push("/login");
       } else {
@@ -31,7 +34,7 @@ export default function Onboarding() {
     setSaving(true);
     setMessage("");
 
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     if (!user) return;
 
     const { error } = await supabase
@@ -48,7 +51,7 @@ export default function Onboarding() {
     }
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-white dark:bg-black text-gray-500">Loading...</div>;
+  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
 
   return (
     <div className="flex min-h-screen bg-white dark:bg-black transition-colors items-center justify-center p-4">

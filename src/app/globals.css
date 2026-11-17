@@ -83,15 +83,30 @@ p, h1, h2, h3, h4, span { overflow-wrap: anywhere; }
   }
 }
 
+/* Phones and tablets: pressing and holding never highlights text or images, only text fields stay selectable */
+@media (pointer: coarse), (hover: none) {
+  body, body * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input, textarea, [contenteditable="true"], [contenteditable="true"] * {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+  img, video, a { -webkit-user-drag: none; }
+}
+
 /* While a finger is held down the whole page refuses selection, set by the useLongPress hook */
-html.is-pressing, html.is-pressing * {
+html.is-pressing {
   -webkit-user-select: none !important;
   user-select: none !important;
   -webkit-touch-callout: none !important;
 }
 
 /* Instant press feedback, so a tap looks registered before the next page has loaded */
-:where(a, button:not(:disabled), [role="button"]):active {
+:where(a, button:not(:disabled), [role="button"]:not([data-no-dim])):active {
   opacity: 0.72;
   transition: opacity 0s;
 }
@@ -112,3 +127,74 @@ html.is-pressing, html.is-pressing * {
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
 }
+
+/* The message a person jumped to flashes once, so the eye finds it */
+@keyframes msg-flash { 0%, 100% { background-color: transparent; } 20%, 70% { background-color: rgba(59, 130, 246, 0.22); } }
+.msg-flash { animation: msg-flash 1.8s ease-out; }
+
+/* ---------- Usability basics ---------- */
+
+/* Pulling down on a page or a sheet never reloads the browser by accident */
+html, body { overscroll-behavior-y: none; }
+
+/* Keyboard and switch users can always see where they are */
+:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; border-radius: 6px; }
+:focus:not(:focus-visible) { outline: none; }
+
+/* Text fields are at least 16px on touch screens. Smaller text makes iPhones zoom in when a field is tapped. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  textarea,
+  select { font-size: 16px; }
+}
+
+/* People who ask their device for less motion get none */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+/* Visible, readable disabled controls */
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+
+/* Screen reader only text */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* ---------- Patch 13 ---------- */
+
+/* Sideways page change on Explore (the new page slides in from the side the finger went) */
+@keyframes page-from-right { from { transform: translateX(28px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes page-from-left { from { transform: translateX(-28px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.anim-from-right { animation: page-from-right 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-from-left { animation: page-from-left 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* A small label that appears for a moment and fades, so a swipe says where it landed */
+@keyframes label-flash { 0% { opacity: 0; transform: translateY(-4px); } 12%, 70% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }
+.anim-label { animation: label-flash 1.3s ease-out forwards; }
+
+/* Every tap target is at least 44px tall on a phone. Pills and round buttons keep their own sizes through these helpers. */
+.tap-44 { min-height: 44px; min-width: 44px; }
+
+/* Safe areas, so bars never sit under the iPhone home indicator or notch */
+.pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
+
+/* Media never stretches buttons or cards out of shape on any device */
+img, video { max-width: 100%; }
+button, a { -webkit-tap-highlight-color: transparent; }
+
+/* Dark and light mode: native controls follow the theme (date pickers, scrollbars, number spinners) */
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+
+/* Number inputs lose their stepper arrows, which look different on every browser and push text around */
+input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+/* Text never gets stretched by iOS font boosting when the phone turns sideways */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* Form fields: the same pill and radius everywhere */
+.field { width: 100%; background: transparent; border: 1px solid rgb(209 213 219); border-radius: 9999px; padding: 0 1rem; height: 46px; outline: none; transition: box-shadow .15s, border-color .15s; }
+.dark .field { border-color: rgb(55 65 81); }
+.field:focus { box-shadow: 0 0 0 2px #3b82f6; border-color: transparent; }
+textarea.field { height: auto; border-radius: 1.25rem; padding: .75rem 1rem; }

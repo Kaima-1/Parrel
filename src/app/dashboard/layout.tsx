@@ -1,4 +1,5 @@
 "use client";
+import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -24,7 +25,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       if (!user) return;
       const { data } = await supabase.from("stores").select("name, handle, logo_url").eq("owner_id", user.id).maybeSingle();
       if (data) setStore(data);
@@ -47,7 +48,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
           <nav className="flex flex-col gap-1 flex-1 overflow-y-auto no-scrollbar">
             {TABS.map((t) => (
-              <Link key={t.href} href={t.href} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${isActive(t.href) ? "bg-gray-100 dark:bg-gray-800 text-black dark:text-white" : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900"}`}>
+              <Link key={t.href} href={t.href} className={`flex items-center gap-3 px-4 h-11 rounded-full text-sm font-semibold transition-colors ${isActive(t.href) ? "bg-gray-100 dark:bg-gray-800 text-black dark:text-white" : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900"}`}>
                 <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={t.icon} /></svg>
                 {t.name}
               </Link>
@@ -57,16 +58,22 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </aside>
 
         <main className="flex-1 min-w-0 pb-32 md:pb-8">
-          {/* Mobile tabs */}
-          <div className="md:hidden sticky top-[var(--topbar-h,53px)] transition-[top] duration-300 z-40 bg-white/90 dark:bg-[#16181C]/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 px-4 pt-3">
-            <h1 className="text-lg font-black mb-2 truncate">{store?.name || "Dashboard"}</h1>
-            <div className="flex gap-5 overflow-x-auto no-scrollbar">
+          {/* Mobile tabs: pills, with the active one scrolled into view */}
+          <div className="md:hidden sticky top-[var(--topbar-h,53px)] transition-[top] duration-300 z-40 bg-gray-50/95 dark:bg-black/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 pt-3 pb-3">
+            <div className="flex items-center gap-3 px-4 mb-3">
+              <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">
+                {store?.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store?.name?.charAt(0) || "S"}
+              </div>
+              <h1 className="text-lg font-black truncate flex-1">{store?.name || "Dashboard"}</h1>
+              {store && <Link href={`/store/${store.handle}`} className="h-9 px-4 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] text-xs font-semibold flex items-center shrink-0">View store</Link>}
+            </div>
+            <div className="flex gap-2 overflow-x-auto no-scrollbar px-4">
               {TABS.map((t) => (
-                <Link key={t.href} href={t.href} className={`pb-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${isActive(t.href) ? "border-black dark:border-white" : "border-transparent text-gray-500"}`}>{t.name}</Link>
+                <Link key={t.href} href={t.href} ref={(el) => { if (el && isActive(t.href)) el.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap flex items-center shrink-0 transition-colors ${isActive(t.href) ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}>{t.name}</Link>
               ))}
             </div>
           </div>
-          <div className="p-4 md:p-8 max-w-5xl">{children}</div>
+          <div className="p-4 md:p-8 max-w-5xl pb-28 md:pb-8">{children}</div>
         </main>
       </div>
     </div>

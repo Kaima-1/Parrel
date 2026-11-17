@@ -1,4 +1,5 @@
 "use client";
+import { getAuthUser } from "@/lib/auth";
 
 import { useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -39,7 +40,7 @@ export default function CreatePost({ onPostCreated, mode = "post" }: { onPostCre
     setLoading(true);
     setUploadStatus("Uploading images...");
 
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     if (!user) return;
 
     const uploadedUrls: string[] = [];

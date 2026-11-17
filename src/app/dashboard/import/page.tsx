@@ -1,11 +1,12 @@
 "use client";
+import { getAuthUser } from "@/lib/auth";
 
-import { useState, useRef } from "react";
+import { useState, useRef, Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import Papa from "papaparse";
 
-export default function ImportPage() {
+function ImportContent() {
   const [activeTab, setActiveTab] = useState<"csv" | "api">("csv");
   
   // CSV State
@@ -80,7 +81,7 @@ export default function ImportPage() {
     setError("");
     setProgress("Reading file...");
 
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     if (!user) return router.push("/login");
 
     const { data: storeData } = await supabase.from("stores").select("id").eq("owner_id", user.id).single();
@@ -219,7 +220,7 @@ export default function ImportPage() {
       </div>
 
       {activeTab === "csv" && (
-        <div className="bg-white dark:bg-[#16181C] rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 p-6 md:p-10 animate-in fade-in duration-300">
+        <div className="bg-white dark:bg-[#16181C] rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 p-6 md:p-10 animate-in fade-in duration-300">
           <div className="mb-8">
             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">1. Select your current platform</label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -251,14 +252,14 @@ export default function ImportPage() {
             {error && <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-4 rounded-xl text-sm mb-4">{error}</div>}
             
             {isUploading ? (
-              <div className="text-center py-10 bg-gray-50 dark:bg-black/30 rounded-2xl border border-gray-200 dark:border-gray-800">
+              <div className="text-center py-10 bg-gray-50 dark:bg-black/30 rounded-3xl border border-gray-200 dark:border-gray-800">
                 <div className="animate-spin w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
                 <p className="font-semibold text-lg">{progress}</p>
               </div>
             ) : (
               <div className="space-y-4">
                 <input type="file" accept=".csv" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
-                <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-10 text-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-3xl p-10 text-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                   {file ? (
                     <div className="flex items-center justify-center gap-2 text-blue-600 dark:text-blue-400 font-semibold">
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
@@ -287,22 +288,22 @@ export default function ImportPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white dark:bg-[#16181C] p-6 rounded-2xl border border-gray-200 dark:border-gray-800 flex items-center justify-between">
+            <div className="bg-white dark:bg-[#16181C] p-6 rounded-3xl border border-gray-200 dark:border-gray-800 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-lg">Shopify</h3>
                 <p className="text-xs text-gray-500 mt-1">Sync your entire catalog automatically.</p>
               </div>
-              <button onClick={() => handleApiConnect("Shopify")} disabled={apiConnecting === "Shopify" || apiSuccess === "Shopify"} className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${apiSuccess === "Shopify" ? 'bg-green-100 text-green-700' : 'bg-[#95BF47] text-white hover:bg-[#86ad3f]'}`}>
+              <button onClick={() => handleApiConnect("Shopify")} disabled={apiConnecting === "Shopify" || apiSuccess === "Shopify"} className={`h-11 px-5 rounded-full inline-flex items-center justify-center text-sm font-semibold transition-colors ${apiSuccess === "Shopify" ? 'bg-green-100 text-green-700' : 'bg-[#95BF47] text-white hover:bg-[#86ad3f]'}`}>
                 {apiConnecting === "Shopify" ? "Connecting..." : apiSuccess === "Shopify" ? "Connected!" : "Connect"}
               </button>
             </div>
 
-            <div className="bg-white dark:bg-[#16181C] p-6 rounded-2xl border border-gray-200 dark:border-gray-800 flex items-center justify-between">
+            <div className="bg-white dark:bg-[#16181C] p-6 rounded-3xl border border-gray-200 dark:border-gray-800 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-lg">WooCommerce</h3>
                 <p className="text-xs text-gray-500 mt-1">Import directly via REST API.</p>
               </div>
-              <button onClick={() => handleApiConnect("WooCommerce")} disabled={apiConnecting === "WooCommerce" || apiSuccess === "WooCommerce"} className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${apiSuccess === "WooCommerce" ? 'bg-green-100 text-green-700' : 'bg-[#96588A] text-white hover:bg-[#854b7a]'}`}>
+              <button onClick={() => handleApiConnect("WooCommerce")} disabled={apiConnecting === "WooCommerce" || apiSuccess === "WooCommerce"} className={`h-11 px-5 rounded-full inline-flex items-center justify-center text-sm font-semibold transition-colors ${apiSuccess === "WooCommerce" ? 'bg-green-100 text-green-700' : 'bg-[#96588A] text-white hover:bg-[#854b7a]'}`}>
                 {apiConnecting === "WooCommerce" ? "Connecting..." : apiSuccess === "WooCommerce" ? "Connected!" : "Connect"}
               </button>
             </div>
@@ -310,5 +311,13 @@ export default function ImportPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ImportPage() {
+  return (
+    <Suspense fallback={null}>
+      <ImportContent />
+    </Suspense>
   );
 }

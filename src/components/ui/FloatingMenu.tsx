@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
 import type { OverlayAction } from "@/components/ui/ActionOverlay";
+import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
 
 interface Props {
   /** Screen position of the button that opened the menu */
@@ -14,7 +15,7 @@ interface Props {
 }
 
 // Desktop dropdown that stays on screen wherever its button is
-export default function FloatingMenu({ anchor, actions, header, onClose, width = 230 }: Props) {
+export default function FloatingMenu({ anchor, actions, header, onClose, width = 208 }: Props) {
   useOutsideDismiss(true, (t) => !!t.closest?.("[data-floating-menu]"), onClose);
 
   useEffect(() => {
@@ -32,13 +33,10 @@ export default function FloatingMenu({ anchor, actions, header, onClose, width =
   const top = anchor.bottom + 6 + height > window.innerHeight ? Math.max(8, anchor.top - 6 - height) : anchor.bottom + 6;
 
   return (
-    <div data-floating-menu style={{ top, left, width }} className="fixed z-[150] bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl py-1 anim-pop">
+    <div data-floating-menu style={{ top, left, width }} className={`fixed z-[150] ${MENU_CARD} anim-pop`}>
       {header && <p className="px-4 py-2.5 text-xs text-gray-500 border-b border-gray-100 dark:border-gray-700">{header}</p>}
       {actions.map((a) => (
-        <button key={a.label} onClick={() => { onClose(); a.onClick(); }} className={`w-full flex items-center justify-between gap-3 px-4 py-2.5 text-sm font-semibold text-left hover:bg-gray-100 dark:hover:bg-[#333] ${a.danger ? "text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20" : ""}`}>
-          {a.label}
-          <svg className="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={a.icon} /></svg>
-        </button>
+        <button key={a.label} onClick={() => { onClose(); a.onClick(); }} className={`${MENU_ITEM} ${a.danger ? MENU_DANGER : ""}`}>{a.label}</button>
       ))}
     </div>
   );

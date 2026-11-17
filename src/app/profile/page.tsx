@@ -1,8 +1,10 @@
 "use client";
+import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { AppShellSkeleton, ProfileSkeleton } from "@/components/ui/PageSkeletons";
 import ProfileView from "@/features/profile/ProfileView";
 
 export default function ProfilePage() {
@@ -12,13 +14,13 @@ export default function ProfilePage() {
 
   useEffect(() => {
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       if (!user) return router.push("/login");
       setId(user.id);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!id) return <div className="min-h-screen bg-gray-50 dark:bg-black" />;
+  if (!id) return <AppShellSkeleton><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>;
   return <ProfileView profileId={id} />;
 }

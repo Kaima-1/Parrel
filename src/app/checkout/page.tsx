@@ -1,4 +1,5 @@
 "use client";
+import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import { CartLine, enrichCart, groupByStore, readCart, writeCart } from "@/lib/c
 import { formatPrice } from "@/lib/format";
 import { addressLabel, cardLabel, detectBrand, formatCardNumber, formatExpiry, isValidCardNumber, onlyDigits, parseExpiry } from "@/lib/payment";
 
-const field = "w-full bg-white dark:bg-[#0f1114] border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500 transition-shadow";
+const field = "w-full min-w-0 bg-white dark:bg-[#0f1114] border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 transition-shadow appearance-none truncate";
 const label = "block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5";
 
 export default function CheckoutPage() {
@@ -63,7 +64,7 @@ export default function CheckoutPage() {
       Object.entries(byStore).forEach(([sid, list]) => { pick[sid] = list[0].id; });
       setZoneId(pick);
 
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       if (!user) return router.push("/login?next=/checkout");
       setUserId(user.id);
       const [{ data: profile }, { data: addrs }, { data: cards }] = await Promise.all([
@@ -87,8 +88,15 @@ export default function CheckoutPage() {
 
   const applyCode = async (storeId: string) => {
     const code = (codes[storeId] || "").trim().toUpperCase();
-    if (!code) return;
-    const { data } = await supabase.from("discounts").select("*").eq("store_id", storeId).eq("code", code).eq("is_active", true).maybeSingle();
+    if (!code) return setCodeErrors((e) => ({ ...e, [storeId]: "Enter a discount code first." }));
+    const group = groups.find((g) => g.storeId === storeId);
+    const subtotal = group ? group.items.reduce((n, i) => n + i.price * i.quantity, 0) : 0;
+    // The check runs in the database, so buyers never need read access to the store's list of codes
+    const { data, error } = await supabase.rpc("validate_discount", { p_store_id: storeId, p_code: code, p_subtotal: subtotal });
+    if (error) {
+      setDiscounts((d) => ({ ...d, [storeId]: null }));
+      return setCodeErrors((e) => ({ ...e, [storeId]: `Could not check the code: ${error.message}` }));
+    }
     setDiscounts((d) => ({ ...d, [storeId]: data || null }));
     setCodeErrors((e) => ({ ...e, [storeId]: data ? "" : "That code is not valid for this store." }));
   };
@@ -137,7 +145,7 @@ export default function CheckoutPage() {
     const missingZone = groups.find((g) => (zones[g.storeId] || []).length > 0 && !zoneId[g.storeId]);
     if (missingZone) return setError(`Choose a delivery area for ${missingZone.storeName}.`);
 
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     if (!user) return router.push("/login?next=/checkout");
 
     setPlacing(true);
@@ -185,21 +193,21 @@ export default function CheckoutPage() {
     router.push(`/checkout/success?orderId=${orderIds[0]}`);
   };
 
-  if (!ready) return <div className="min-h-screen bg-gray-50 dark:bg-black" />;
+  if (!ready) return <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black"><Navbar /><main className="flex-1 p-4 md:p-8"><div className="max-w-5xl mx-auto space-y-4"><div className="skeleton h-8 w-40 rounded-full" /><div className="skeleton h-72 rounded-3xl" /><div className="skeleton h-48 rounded-3xl" /></div></main></div>;
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
       <main className="flex-1 min-w-0 p-4 md:p-8 pb-32 md:pb-8">
-        <form onSubmit={placeOrder} className="max-w-5xl mx-auto">
+        <form onSubmit={placeOrder} className="w-full max-w-5xl mx-auto">
           <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
             <Link href="/cart" className="hover:text-gray-900 dark:hover:text-white">Cart</Link><span>/</span><span className="text-gray-900 dark:text-white">Checkout</span>
           </div>
           <h1 className="text-2xl md:text-3xl font-black mb-6">Checkout</h1>
 
-          <div className="grid lg:grid-cols-[1fr_360px] gap-6 items-start">
-            <div className="space-y-5">
-              <section className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 md:p-6">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+            <div className="space-y-5 min-w-0">
+              <section className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl p-5 md:p-6">
                 <h2 className="font-bold text-lg mb-4">1. Contact and delivery</h2>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div><label className={label}>Full name</label><input value={name} disabled readOnly className={`${field} opacity-70 cursor-not-allowed`} /></div>
@@ -219,8 +227,8 @@ export default function CheckoutPage() {
                   </select>
                   {addressChoice === "new" && (
                     <div className="mt-3">
-                      <textarea value={newAddress} onChange={(e) => setNewAddress(e.target.value)} rows={3} autoComplete="street-address" placeholder="Street, area, city, state" className={`${field} resize-none`} />
-                      <label className="flex items-center gap-2 mt-2 text-sm text-gray-600 dark:text-gray-400"><input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} />Save this address to my profile</label>
+                      <textarea value={newAddress} onChange={(e) => setNewAddress(e.target.value)} rows={3} autoComplete="street-address" placeholder="Street, area, city, state" className={`${field} !h-auto !rounded-3xl py-3 resize-none whitespace-normal`} />
+                      <label className="flex items-center gap-2 mt-2 text-sm text-gray-600 dark:text-gray-400"><input type="checkbox" className="w-5 h-5 rounded shrink-0" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} />Save this address to my profile</label>
                     </div>
                   )}
                 </div>
@@ -238,7 +246,7 @@ export default function CheckoutPage() {
                         <input value={cardNumber} onChange={(e) => setCardNumber(formatCardNumber(e.target.value))} inputMode="numeric" autoComplete="cc-number" placeholder="Card number" className={field} />
                         <input value={cardExpiry} onChange={(e) => setCardExpiry(formatExpiry(e.target.value))} inputMode="numeric" autoComplete="cc-exp" placeholder="MM/YY" className={field} />
                       </div>
-                      <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400"><input type="checkbox" checked={saveCard} onChange={(e) => setSaveCard(e.target.checked)} />Save this card (only the last 4 digits and expiry are kept)</label>
+                      <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400"><input type="checkbox" className="w-5 h-5 rounded shrink-0" checked={saveCard} onChange={(e) => setSaveCard(e.target.checked)} />Save this card (only the last 4 digits and expiry are kept)</label>
                     </div>
                   )}
                 </div>
@@ -250,12 +258,12 @@ export default function CheckoutPage() {
                   const t = totalsFor(g);
                   const list = zones[g.storeId] || [];
                   return (
-                    <div key={g.storeId} className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden">
+                    <div key={g.storeId} className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl overflow-hidden">
                       <div className="px-5 py-3 border-b border-gray-100 dark:border-gray-800 font-bold text-sm">{g.storeName}</div>
                       <div className="divide-y divide-gray-100 dark:divide-gray-800">
                         {g.items.map((i) => (
                           <div key={i.cartItemId} className="p-4 flex gap-3">
-                            <div className="w-16 h-16 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800 shrink-0"><ProductImage url={i.image} /></div>
+                            <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 shrink-0"><ProductImage url={i.image} /></div>
                             <div className="flex-1 min-w-0"><p className="font-semibold text-sm line-clamp-2">{i.title}</p>{i.variantName && <p className="text-xs text-gray-500">{i.variantName}</p>}<p className="text-xs text-gray-500 mt-0.5">Qty {i.quantity}</p></div>
                             <p className="font-bold text-sm shrink-0">{formatPrice(i.price * i.quantity)}</p>
                           </div>
@@ -267,8 +275,8 @@ export default function CheckoutPage() {
                           {list.length === 0 ? <p className="text-sm text-gray-500">This store has not set delivery areas, so delivery is free or arranged with the seller.</p> : (
                             <div className="grid sm:grid-cols-2 gap-2">
                               {list.map((z) => (
-                                <label key={z.id} className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border-2 cursor-pointer transition-colors ${zoneId[g.storeId] === z.id ? "border-black dark:border-white bg-white dark:bg-[#16181C]" : "border-gray-200 dark:border-gray-700 hover:border-gray-400"}`}>
-                                  <span className="flex items-center gap-2 min-w-0"><input type="radio" name={`zone-${g.storeId}`} checked={zoneId[g.storeId] === z.id} onChange={() => setZoneId((s) => ({ ...s, [g.storeId]: z.id }))} /><span className="text-sm font-semibold truncate">{z.name}</span></span>
+                                <label key={z.id} className={`flex items-center justify-between gap-3 px-4 min-h-[52px] rounded-full border-2 cursor-pointer transition-colors ${zoneId[g.storeId] === z.id ? "border-black dark:border-white bg-white dark:bg-[#16181C]" : "border-gray-200 dark:border-gray-700 hover:border-gray-400"}`}>
+                                  <span className="flex items-center gap-2 min-w-0"><input type="radio" className="w-5 h-5" name={`zone-${g.storeId}`} checked={zoneId[g.storeId] === z.id} onChange={() => setZoneId((s) => ({ ...s, [g.storeId]: z.id }))} /><span className="text-sm font-semibold truncate">{z.name}</span></span>
                                   <span className="text-sm font-bold shrink-0">{formatPrice(z.fee)}</span>
                                 </label>
                               ))}
@@ -278,8 +286,8 @@ export default function CheckoutPage() {
                         <div>
                           <label className={label}>Discount code</label>
                           <div className="flex gap-2">
-                            <input value={codes[g.storeId] || ""} onChange={(e) => setCodes((c) => ({ ...c, [g.storeId]: e.target.value }))} placeholder="Enter code" className={`${field} uppercase`} />
-                            <button type="button" onClick={() => applyCode(g.storeId)} className="px-5 rounded-xl bg-black dark:bg-white text-white dark:text-black font-semibold text-sm hover:opacity-85">Apply</button>
+                            <input value={codes[g.storeId] || ""} onChange={(e) => setCodes((c) => ({ ...c, [g.storeId]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(g.storeId); } }} placeholder="Enter code" className={`${field} uppercase`} />
+                            <button type="button" onClick={() => applyCode(g.storeId)} className="h-12 px-6 rounded-full bg-black dark:bg-white text-white dark:text-black font-semibold text-sm active:opacity-80 shrink-0">Apply</button>
                           </div>
                           {codeErrors[g.storeId] && <p className="text-xs text-red-500 mt-1.5">{codeErrors[g.storeId]}</p>}
                           {discounts[g.storeId] && <p className="text-xs text-green-600 dark:text-green-400 mt-1.5">Code applied. You save {formatPrice(t.discount)}.</p>}
@@ -298,7 +306,7 @@ export default function CheckoutPage() {
             </div>
 
             <aside className="lg:sticky lg:top-6 space-y-4">
-              <div className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-2xl p-5">
+              <div className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl p-5">
                 <h2 className="font-bold text-lg mb-4">Order summary</h2>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between"><span className="text-gray-500">Items</span><span className="font-semibold">{formatPrice(grand.subtotal)}</span></div>
@@ -307,7 +315,7 @@ export default function CheckoutPage() {
                 </div>
                 <div className="flex justify-between items-end mt-4 pt-4 border-t border-gray-100 dark:border-gray-800"><span className="font-bold">Total</span><span className="text-2xl font-black">{formatPrice(grand.total)}</span></div>
                 {error && <p className="text-sm text-red-500 mt-4">{error}</p>}
-                <button type="submit" disabled={placing} className="hidden lg:block w-full mt-5 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold disabled:opacity-50 transition-colors">{placing ? "Placing order..." : `Place order · ${formatPrice(grand.total)}`}</button>
+                <button type="submit" disabled={placing} className="hidden lg:block w-full mt-5 h-12 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold disabled:opacity-50 transition-colors">{placing ? "Placing order..." : `Place order · ${formatPrice(grand.total)}`}</button>
                 {groups.length > 1 && <p className="text-xs text-gray-500 mt-3">You are ordering from {groups.length} stores. Each store ships separately.</p>}
               </div>
             </aside>
@@ -316,7 +324,7 @@ export default function CheckoutPage() {
           {/* Phones: sticky place order bar */}
           <div className="lg:hidden fixed bottom-[56px] inset-x-0 z-40 bg-white/95 dark:bg-[#16181C]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3">
             <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Total</p><p className="text-lg font-black truncate">{formatPrice(grand.total)}</p></div>
-            <button type="submit" disabled={placing} className="px-8 py-3 rounded-xl bg-blue-600 text-white font-bold disabled:opacity-50">{placing ? "Placing..." : "Place order"}</button>
+            <button type="submit" disabled={placing} className="h-12 px-8 rounded-full bg-blue-600 text-white font-bold disabled:opacity-50 shrink-0">{placing ? "Placing..." : "Place order"}</button>
           </div>
         </form>
       </main>

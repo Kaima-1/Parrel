@@ -4,11 +4,16 @@ import { memo, useEffect, useState } from "react";
 import SharedPreview, { classifyMessage, previewMessage } from "@/features/chat/SharedPreview";
 import ActionOverlay from "@/components/ui/ActionOverlay";
 import AudioPlayer from "@/features/chat/media/AudioPlayer";
-import { Attachment, QUICK_REACTIONS, firstEmoji, formatBytes } from "@/features/chat/media/types";
+import { Attachment, QUICK_REACTIONS, formatBytes } from "@/features/chat/media/types";
+import dynamic from "next/dynamic";
+// The emoji library and its list of emoji only download when it is first opened
+const EmojiLibrary = dynamic(() => import("@/components/ui/EmojiLibrary"), { ssr: false });
+import { recordEmoji, useEmojiSuggestions } from "@/lib/emojiStore";
 import { downloadFile } from "@/lib/download";
 import { haptic } from "@/lib/haptics";
 import { useLongPress } from "@/hooks/useLongPress";
 import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
+import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
 
 export { QUICK_REACTIONS };
 
@@ -22,8 +27,9 @@ interface Props {
   onReact: (emoji: string) => void;
   onReply: () => void;
   onForward: () => void;
-  onUnsend: () => void;
+  onDelete: () => void;
   onOpenMedia: (items: Attachment[], index: number) => void;
+  onOpenFile: (file: Attachment) => void;
   onOpenSecret: () => void;
 }
 
@@ -59,12 +65,13 @@ function MediaGrid({ items, onOpen }: { items: Attachment[]; onOpen: (index: num
   );
 }
 
-function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, onReact, onReply, onForward, onUnsend, onOpenMedia, onOpenSecret }: Props) {
+function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, onReact, onReply, onForward, onDelete, onOpenMedia, onOpenFile, onOpenSecret }: Props) {
   const [popup, setPopup] = useState<Popup>(null);
   const [copied, setCopied] = useState(false);
   const [sheet, setSheet] = useState(false);
-  const [customEmoji, setCustomEmoji] = useState(false);
-  const [typedEmoji, setTypedEmoji] = useState("");
+  const [library, setLibrary] = useState(false);
+  const { suggested } = useEmojiSuggestions(6);
+  const react = (emoji: string) => { recordEmoji(emoji); onReact(emoji); setPopup(null); };
   const { pressing, bind } = useLongPress({ onLongPress: () => setSheet(true), ms: LONG_PRESS_MS });
 
   const atts: Attachment[] = message.attachments || [];
@@ -163,9 +170,9 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
           <div key={a.url} className={`px-3 py-2.5 rounded-[22px] ${bubble}`}><AudioPlayer src={a.url} duration={a.duration} isMe={isMe} /></div>
         ))}
         {files.map((f) => (
-          <button key={f.url} onClick={() => downloadFile(f.url, f.name || "file")} className={`flex items-center gap-3 px-3 py-2.5 rounded-[22px] w-[250px] max-w-full text-left ${bubble}`}>
+          <button key={f.url} onClick={() => onOpenFile(f)} className={`flex items-center gap-3 px-3 py-2.5 rounded-[22px] w-[250px] max-w-full text-left ${bubble}`}>
             <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isMe ? "bg-white/25" : "bg-blue-500 text-white"}`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg></span>
-            <span className="min-w-0"><span className="block text-sm font-semibold truncate">{f.name || "File"}</span><span className="block text-xs opacity-75">{formatBytes(f.size)} · Tap to save</span></span>
+            <span className="min-w-0"><span className="block text-sm font-semibold truncate">{f.name || "File"}</span><span className="block text-xs opacity-75">{formatBytes(f.size)} · Tap to open</span></span>
           </button>
         ))}
         {hasCaption && <p className={`px-4 py-2.5 rounded-[22px] text-[15px] whitespace-pre-wrap break-words ${bubble}`}>{message.content}</p>}
@@ -178,7 +185,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
   }
 
   return (
-    <div className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
+    <div id={`msg-${message.id}`} className={`flex flex-col rounded-2xl ${isMe ? "items-end" : "items-start"}`}>
       {replyTo && (
         <div className="max-w-[75%] md:max-w-[55%] mb-[-8px] px-3.5 pt-2 pb-3.5 rounded-[18px] text-xs bg-gray-200/70 dark:bg-[#1c1c1c] text-gray-600 dark:text-gray-400 truncate">
           Replying to: {previewMessage(replyTo)}
@@ -198,23 +205,19 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
 
       {popup?.kind === "emoji" && (
         <div data-msg-popup={message.id} style={{ top: popup.top, left: popup.left }} className="fixed z-[140] flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-700 shadow-xl anim-pop">
-          {customEmoji ? (
-            <input autoFocus value={typedEmoji} placeholder="Type an emoji" onChange={(e) => { setTypedEmoji(e.target.value); const em = firstEmoji(e.target.value); if (em) { onReact(em); setPopup(null); setCustomEmoji(false); setTypedEmoji(""); } }} className="w-32 bg-transparent outline-none text-lg" />
-          ) : (
-            <>
-              {QUICK_REACTIONS.map((e) => <button key={e} onClick={() => { haptic(8); onReact(e); setPopup(null); }} className="text-xl hover:scale-125 active:scale-95 transition-transform">{e}</button>)}
-              <button onClick={() => setCustomEmoji(true)} aria-label="Choose any emoji" className="w-7 h-7 rounded-full bg-gray-100 dark:bg-[#3a3a3a] flex items-center justify-center text-gray-600 dark:text-gray-300"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M12 5v14m7-7H5" /></svg></button>
-            </>
-          )}
+          {suggested.map((e) => <button key={e} onClick={() => { haptic(8); react(e); }} className="text-xl hover:scale-125 active:scale-95 transition-transform">{e}</button>)}
+          <button onClick={() => setLibrary(true)} aria-label="More emoji" className="w-7 h-7 rounded-full bg-gray-100 dark:bg-[#3a3a3a] flex items-center justify-center text-gray-600 dark:text-gray-300"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M12 5v14m7-7H5" /></svg></button>
         </div>
       )}
 
+      {library && <EmojiLibrary onPick={react} onClose={() => { setLibrary(false); setPopup(null); }} />}
+
       {popup?.kind === "more" && (
-        <div data-msg-popup={message.id} style={{ top: popup.top, left: popup.left, width: 224 }} className="fixed z-[140] bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl py-1 anim-pop">
-          <p className="px-4 py-2.5 text-xs text-gray-500 border-b border-gray-100 dark:border-gray-700">{time}</p>
-          <button onClick={() => { setPopup(null); onReply(); }} className="w-full flex items-center justify-between px-4 py-2.5 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-[#333]">Reply<Icon d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></button>
-          {copyText && <button onClick={copy} className="w-full flex items-center justify-between px-4 py-2.5 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-[#333]">Copy<Icon d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></button>}
-          {isMe && <button onClick={() => { setPopup(null); onUnsend(); }} className="w-full flex items-center justify-between px-4 py-2.5 text-sm font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20">Unsend<Icon d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></button>}
+        <div data-msg-popup={message.id} style={{ top: popup.top, left: popup.left, width: 208 }} className={`fixed z-[140] ${MENU_CARD} anim-pop`}>
+          <p className="px-4 py-2 text-xs text-gray-500 border-b border-gray-100 dark:border-gray-800">{time}</p>
+          <button onClick={() => { setPopup(null); onReply(); }} className={MENU_ITEM}>Reply</button>
+          {copyText && <button onClick={copy} className={MENU_ITEM}>Copy</button>}
+          <button onClick={() => { setPopup(null); onDelete(); }} className={`${MENU_ITEM} ${MENU_DANGER}`}>Delete</button>
         </div>
       )}
 
@@ -229,7 +232,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
             { label: "Share", icon: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8", onClick: () => { setSheet(false); onForward(); } },
             ...(copyText && !isSecret ? [{ label: "Copy", icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z", onClick: () => { setSheet(false); copy(); } }] : []),
             ...(!isSecret && atts.some((a) => a.kind === "image" || a.kind === "video") ? [{ label: "Save to device", icon: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4", onClick: () => { setSheet(false); const first = atts.find((a) => a.kind === "image" || a.kind === "video"); if (first) downloadFile(first.url, "parrel"); } }] : []),
-            ...(isMe ? [{ label: "Unsend", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => { setSheet(false); onUnsend(); } }] : []),
+            { label: "Delete", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => { setSheet(false); onDelete(); } },
           ]}
         />
       )}

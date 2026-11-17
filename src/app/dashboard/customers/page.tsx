@@ -1,4 +1,7 @@
 "use client";
+import LoadingGate from "@/components/ui/LoadingGate";
+import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -19,7 +22,7 @@ export default function DashboardCustomers() {
 
   useEffect(() => {
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await getAuthUser(supabase);
       if (!user) return router.push("/login");
       const { data: store } = await supabase.from("stores").select("id").eq("owner_id", user.id).maybeSingle();
       if (!store) return router.push("/store/create");
@@ -66,7 +69,7 @@ export default function DashboardCustomers() {
   const totalRevenue = customers.reduce((n, c) => n + c.totalSpent, 0);
   const repeat = customers.filter((c) => c.orderCount > 1).length;
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading customers...</div>;
+  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
 
   return (
     <div className="space-y-5">
@@ -78,7 +81,7 @@ export default function DashboardCustomers() {
           { label: "Repeat buyers", value: repeat },
           { label: "Total spent", value: formatPrice(totalRevenue) },
         ].map((k) => (
-          <div key={k.label} className="bg-white dark:bg-[#16181C] p-3 md:p-4 rounded-2xl border border-gray-200 dark:border-gray-800">
+          <div key={k.label} className="bg-white dark:bg-[#16181C] p-3 md:p-4 rounded-3xl border border-gray-200 dark:border-gray-800">
             <p className="text-[11px] md:text-xs text-gray-500 uppercase tracking-wider">{k.label}</p>
             <p className="text-lg md:text-2xl font-black mt-1 truncate">{k.value}</p>
           </div>
@@ -86,15 +89,15 @@ export default function DashboardCustomers() {
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customers" className="flex-1 bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-2.5 text-sm outline-none sm:w-48">
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customers" className="flex-1 bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-full px-4 h-11 text-[16px] outline-none focus:ring-2 focus:ring-blue-500" />
+        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-full px-4 h-11 text-[16px] outline-none sm:w-48">
           <option value="spent">Top spenders</option>
           <option value="orders">Most orders</option>
           <option value="recent">Most recent</option>
         </select>
       </div>
 
-      <div className="bg-white dark:bg-[#16181C] rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+      <div className="bg-white dark:bg-[#16181C] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">
         {visible.length === 0 ? (
           <div className="p-12 text-center text-gray-500">{customers.length === 0 ? "No customers yet." : "No customers match."}</div>
         ) : (

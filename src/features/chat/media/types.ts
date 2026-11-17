@@ -1,6 +1,9 @@
 export type AttachmentKind = "image" | "video" | "audio" | "file";
 export type ViewMode = "keep" | "once" | "timer";
 
+/** Where an attachment came from, so the viewer can show who sent it and jump back to the message */
+export interface AttachmentMeta { messageId: string; senderName: string; at: string; mine: boolean }
+
 export interface Attachment {
   url: string;
   kind: AttachmentKind;
@@ -9,6 +12,7 @@ export interface Attachment {
   mime?: string;
   /** Seconds, for voice notes and videos */
   duration?: number;
+  meta?: AttachmentMeta;
 }
 
 export const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "👍"];

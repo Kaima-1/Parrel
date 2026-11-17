@@ -1,4 +1,7 @@
 "use client";
+import LoadingGate from "@/components/ui/LoadingGate";
+import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { getAuthUser } from "@/lib/auth";
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -19,7 +22,7 @@ export default function DashboardAds() {
   const supabase = createClient();
 
   const fetchData = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     if (!user) return router.push("/login");
 
     const { data: store } = await supabase.from("stores").select("id").eq("owner_id", user.id).single();
@@ -43,7 +46,7 @@ export default function DashboardAds() {
   const createCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsCreating(true);
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await getAuthUser(supabase);
     const { data: store } = await supabase.from("stores").select("id").eq("owner_id", user?.id).single();
 
     const budgetInKobo = Math.round(parseFloat(budget) * 100);
@@ -63,7 +66,7 @@ export default function DashboardAds() {
     alert("Campaign created successfully!");
   };
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading marketing tools...</div>;
+  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
 
   return (
     <div className="space-y-8">
@@ -76,7 +79,7 @@ export default function DashboardAds() {
         
         {/* Create Campaign Form */}
         <div className="md:col-span-1">
-          <div className="bg-white dark:bg-[#16181C] p-6 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800">
+          <div className="bg-white dark:bg-[#16181C] p-6 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
             <h3 className="font-bold mb-4">Boost a Post</h3>
             <form onSubmit={createCampaign} className="space-y-4">
               <div>
@@ -85,7 +88,7 @@ export default function DashboardAds() {
                   value={selectedPost} 
                   onChange={e => setSelectedPost(e.target.value)} 
                   required
-                  className="w-full bg-gray-50 dark:bg-black/50 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none"
+                  className="w-full bg-gray-50 dark:bg-black/50 border border-gray-200 dark:border-gray-700 rounded-full px-4 h-11 text-[16px] outline-none"
                 >
                   <option value="">Choose a post...</option>
                   {posts.map(p => (
@@ -95,11 +98,11 @@ export default function DashboardAds() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Budget (₦)</label>
-                <input type="number" value={budget} onChange={e => setBudget(e.target.value)} required placeholder="5000" className="w-full bg-gray-50 dark:bg-black/50 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none" />
+                <input type="number" value={budget} onChange={e => setBudget(e.target.value)} required placeholder="5000" className="w-full bg-gray-50 dark:bg-black/50 border border-gray-200 dark:border-gray-700 rounded-full px-4 h-11 text-[16px] outline-none" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Duration (Days)</label>
-                <select value={duration} onChange={e => setDuration(e.target.value)} className="w-full bg-gray-50 dark:bg-black/50 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none">
+                <select value={duration} onChange={e => setDuration(e.target.value)} className="w-full bg-gray-50 dark:bg-black/50 border border-gray-200 dark:border-gray-700 rounded-full px-4 h-11 text-[16px] outline-none">
                   <option value="1">1 Day</option>
                   <option value="3">3 Days</option>
                   <option value="7">7 Days</option>
@@ -115,7 +118,7 @@ export default function DashboardAds() {
 
         {/* Active Campaigns List */}
         <div className="md:col-span-2">
-          <div className="bg-white dark:bg-[#16181C] rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <div className="bg-white dark:bg-[#16181C] rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
             <div className="p-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-black/30">
               <h3 className="font-bold">Active Campaigns</h3>
             </div>

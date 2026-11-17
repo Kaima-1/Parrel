@@ -5,6 +5,10 @@ import ViewModePicker from "@/features/chat/media/ViewModePicker";
 import VideoPlayer from "@/features/chat/media/VideoPlayer";
 import { ViewMode } from "@/features/chat/media/types";
 import { haptic } from "@/lib/haptics";
+import dynamic from "next/dynamic";
+// The emoji library and its list of emoji only download when it is first opened
+const EmojiLibrary = dynamic(() => import("@/components/ui/EmojiLibrary"), { ssr: false });
+import { EMOJI_FONT, recordEmoji, useEmojiSuggestions } from "@/lib/emojiStore";
 
 interface Props {
   kind: "image" | "video";
@@ -21,14 +25,18 @@ type Tool = "none" | "crop" | "draw" | "emoji";
 interface Stroke { color: string; size: number; points: { x: number; y: number }[] }
 interface Sticker { id: number; emoji: string; x: number; y: number; size: number }
 interface Rect { x: number; y: number; w: number; h: number }
+// Every change is remembered in order, so Undo steps back through drawing, emoji and cropping alike
+type Step =
+  | { type: "stroke" }
+  | { type: "sticker"; id: number }
+  | { type: "crop"; base: HTMLCanvasElement; size: { w: number; h: number }; strokes: Stroke[]; stickers: Sticker[] };
 
 const COLORS = ["#ffffff", "#000000", "#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
-const EMOJIS = ["😀", "😂", "😍", "😎", "🔥", "❤️", "👍", "🎉", "😭", "🙏", "✨", "💯"];
 const ASPECTS: { label: string; ratio: number | null }[] = [{ label: "Free", ratio: null }, { label: "1:1", ratio: 1 }, { label: "4:5", ratio: 0.8 }, { label: "16:9", ratio: 16 / 9 }];
 const MAX_SIDE = 1600;
 
-const ToolButton = ({ active, label, onClick, children }: { active?: boolean; label: string; onClick: () => void; children: React.ReactNode }) => (
-  <button onClick={onClick} aria-label={label} title={label} className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors ${active ? "bg-white text-black" : "bg-white/15 text-white hover:bg-white/25"}`}>{children}</button>
+const ToolButton = ({ active, label, onClick, children, disabled }: { active?: boolean; label: string; onClick: () => void; children: React.ReactNode; disabled?: boolean }) => (
+  <button onClick={onClick} disabled={disabled} aria-label={label} title={label} className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors disabled:opacity-30 ${active ? "bg-white text-black" : "text-white hover:bg-white/15 active:bg-white/25"}`}>{children}</button>
 );
 
 // Edit a photo (crop, draw, emoji) or preview a video, choose how it is viewed, then send, save or discard
@@ -51,7 +59,10 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
   const [seconds, setSeconds] = useState(5);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [library, setLibrary] = useState(false);
+  const { suggested } = useEmojiSuggestions(6);
   const [notice, setNotice] = useState("");
+  const [log, setLog] = useState<Step[]>([]);
   const drawing = useRef<Stroke | null>(null);
   const drag = useRef<any>(null);
   const [url, setUrl] = useState("");
@@ -78,14 +89,24 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
     img.src = url;
   }, [kind, url]);
 
-  // Fit the canvas inside the available space
+  // Fit the canvas inside the stage, and keep fitting whenever the stage changes size
   const measure = useCallback(() => {
     const el = wrapRef.current;
     if (!el || !size.w) return;
-    const s = Math.min(el.clientWidth / size.w, el.clientHeight / size.h);
-    setBox({ w: Math.round(size.w * s), h: Math.round(size.h * s) });
+    const cs = getComputedStyle(el);
+    const availW = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const availH = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const s = Math.min(availW / size.w, availH / size.h);
+    if (s > 0) setBox({ w: Math.round(size.w * s), h: Math.round(size.h * s) });
   }, [size]);
-  useEffect(() => { measure(); window.addEventListener("resize", measure); return () => window.removeEventListener("resize", measure); }, [measure]);
+  useEffect(() => {
+    measure();
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure]);
 
   const paint = useCallback((ctx: CanvasRenderingContext2D) => {
     const base = baseRef.current;
@@ -107,7 +128,7 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (const st of stickers) {
-      ctx.font = `${st.size}px serif`;
+      ctx.font = `${st.size}px ${EMOJI_FONT}`;
       ctx.fillText(st.emoji, st.x, st.y);
       if (st.id === selected && tool === "emoji") {
         ctx.strokeStyle = "rgba(255,255,255,0.9)";
@@ -137,6 +158,7 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
       (e.target as Element).setPointerCapture(e.pointerId);
       drawing.current = { color, size: brush, points: [toBase(e)] };
       setStrokes((s) => [...s, drawing.current!]);
+      setLog((l) => [...l, { type: "stroke" }]);
     } else if (tool === "emoji") {
       const p = toBase(e);
       const hit = [...stickers].reverse().find((s) => Math.hypot(s.x - p.x, s.y - p.y) < s.size * 0.7);
@@ -160,18 +182,35 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
 
   const addSticker = (emoji: string) => {
     haptic(8);
+    recordEmoji(emoji);
     const id = Date.now();
     setStickers((s) => [...s, { id, emoji, x: size.w / 2, y: size.h / 2, size: Math.round(size.w * 0.16) }]);
+    setLog((l) => [...l, { type: "sticker", id }]);
     setSelected(id);
   };
   const resizeSticker = (d: number) => setStickers((all) => all.map((s) => (s.id === selected ? { ...s, size: Math.max(30, s.size * d) } : s)));
   const removeSticker = () => { setStickers((all) => all.filter((s) => s.id !== selected)); setSelected(null); };
   const undo = () => {
     haptic(6);
-    if (tool === "emoji" && stickers.length) setStickers((s) => s.slice(0, -1));
-    else if (strokes.length) setStrokes((s) => s.slice(0, -1));
-    else if (stickers.length) setStickers((s) => s.slice(0, -1));
+    // Steps that no longer have anything to undo (a sticker that was already removed) are skipped
+    const stack = [...log];
+    while (stack.length) {
+      const step = stack.pop()!;
+      if (step.type === "stroke" && strokes.length) { setStrokes((s) => s.slice(0, -1)); break; }
+      if (step.type === "sticker" && stickers.some((s) => s.id === step.id)) { setStickers((all) => all.filter((s) => s.id !== step.id)); setSelected(null); break; }
+      if (step.type === "crop") {
+        baseRef.current = step.base;
+        setSize(step.size);
+        setStrokes(step.strokes);
+        setStickers(step.stickers);
+        setCrop(null);
+        setTool("none");
+        break;
+      }
+    }
+    setLog(stack);
   };
+  const canUndo = log.some((st) => st.type === "crop" || (st.type === "stroke" && strokes.length > 0) || (st.type === "sticker" && stickers.some((s) => s.id === st.id)));
 
   // ----- Crop -----
   const startCrop = () => {
@@ -221,6 +260,8 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
   const applyCrop = () => {
     if (!crop || !baseRef.current) return;
     const base = baseRef.current;
+    // Keep the photo as it was, so Undo can bring the crop back
+    setLog((l) => [...l, { type: "crop", base, size, strokes, stickers }]);
     const c = document.createElement("canvas");
     c.width = Math.round(crop.w); c.height = Math.round(crop.h);
     c.getContext("2d")!.drawImage(base, crop.x, crop.y, crop.w, crop.h, 0, 0, c.width, c.height);
@@ -269,90 +310,113 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
     setTimeout(() => setNotice(""), 2200);
   };
 
-  const icon = (d: string) => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} /></svg>;
+  const icon = (d: string, cls = "w-5 h-5") => <svg className={cls} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} /></svg>;
   const pct = (v: number, total: number) => `${(v / total) * 100}%`;
   const handle = "absolute w-6 h-6 -m-3 rounded-full bg-white border-2 border-blue-500 touch-none";
+  const chip = "h-9 px-3.5 rounded-full text-xs font-bold shrink-0 transition-colors";
+  const sendIcon = <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>;
 
   return (
-    <div className="fixed inset-0 z-[240] bg-black flex flex-col anim-fade select-none">
-      {/* Top bar */}
-      <div className="flex items-center justify-between gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 shrink-0">
-        <button onClick={() => setConfirmDiscard(true)} aria-label="Cancel" className="w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center">{icon("M6 18L18 6M6 6l12 12")}</button>
-        <p className="text-white/70 text-sm font-semibold">{kind === "video" ? "Video" : "Edit photo"}</p>
-        <button onClick={save} aria-label="Save to device" className="h-11 px-4 rounded-full bg-white/15 text-white text-sm font-semibold flex items-center gap-1.5">{icon("M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4")}Save</button>
-      </div>
+    <div className="fixed inset-0 z-[240] bg-neutral-950 flex flex-col anim-fade select-none touch-nosel">
+      {/* Top: close on the left, save on the right */}
+      <header className="flex items-center justify-between gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 shrink-0">
+        <button onClick={() => setConfirmDiscard(true)} aria-label="Close" className="w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center active:bg-white/20">{icon("M6 18L18 6M6 6l12 12")}</button>
+        <p className="text-white/60 text-sm font-semibold">{kind === "video" ? "Preview" : "Edit photo"}</p>
+        <button onClick={save} aria-label="Save to device" className="h-11 w-11 md:w-auto md:px-4 rounded-full bg-white/10 text-white text-sm font-semibold flex items-center justify-center gap-1.5 active:bg-white/20">
+          {icon("M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4")}<span className="hidden md:inline">Save</span>
+        </button>
+      </header>
 
-      {/* Tool options */}
-      {tool === "draw" && (
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 px-4 py-2 anim-fade">
-          {COLORS.map((c) => <button key={c} onClick={() => setColor(c)} aria-label={`Color ${c}`} className={`w-7 h-7 rounded-full border-2 ${color === c ? "border-white scale-110" : "border-white/30"}`} style={{ background: c }} />)}
-          <input type="range" min={3} max={24} value={brush} onChange={(e) => setBrush(Number(e.target.value))} aria-label="Brush size" className="w-24 accent-white" />
-        </div>
-      )}
-      {tool === "emoji" && (
-        <div className="px-4 pb-2 anim-fade">
-          <div className="flex gap-2 overflow-x-auto no-scrollbar justify-start md:justify-center">{EMOJIS.map((e) => <button key={e} onClick={() => addSticker(e)} className="text-2xl w-10 h-10 shrink-0 rounded-full bg-white/10 hover:bg-white/20">{e}</button>)}</div>
-          {selected !== null && <div className="flex justify-center gap-2 mt-2"><button onClick={() => resizeSticker(0.85)} className="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">Smaller</button><button onClick={() => resizeSticker(1.2)} className="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">Bigger</button><button onClick={removeSticker} className="px-3 py-1 rounded-full bg-red-500/80 text-white text-xs font-semibold">Remove</button></div>}
-        </div>
-      )}
-      {tool === "crop" && (
-        <div className="flex items-center justify-center gap-2 px-4 pb-2 anim-fade">
-          {ASPECTS.map((a) => <button key={a.label} onClick={() => applyAspect(a.ratio)} className={`px-3 py-1 rounded-full text-xs font-bold ${aspect === a.ratio ? "bg-white text-black" : "bg-white/15 text-white"}`}>{a.label}</button>)}
-          <button onClick={() => { setCrop(null); setTool("none"); }} className="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">Cancel</button>
-          <button onClick={applyCrop} className="px-4 py-1 rounded-full bg-blue-500 text-white text-xs font-bold">Done</button>
-        </div>
-      )}
-
-      {/* Canvas or video */}
-      <div ref={wrapRef} className="flex-1 min-h-0 flex items-center justify-center px-3">
-        {kind === "video" ? (
-          <VideoPlayer src={url} className="w-full h-full rounded-2xl" />
-        ) : (
-          <div className="relative touch-none" style={{ width: box.w, height: box.h }}>
-            <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} className="w-full h-full rounded-xl touch-none" />
-            {tool === "crop" && crop && (
-              <div className="absolute inset-0" onPointerMove={cropMove} onPointerUp={onUp}>
-                <div className="absolute inset-0 bg-black/55 pointer-events-none" style={{ clipPath: `polygon(0 0,100% 0,100% 100%,0 100%,0 0,${pct(crop.x, size.w)} ${pct(crop.y, size.h)},${pct(crop.x, size.w)} ${pct(crop.y + crop.h, size.h)},${pct(crop.x + crop.w, size.w)} ${pct(crop.y + crop.h, size.h)},${pct(crop.x + crop.w, size.w)} ${pct(crop.y, size.h)},${pct(crop.x, size.w)} ${pct(crop.y, size.h)})` }} />
-                <div onPointerDown={cropDown("move")} className="absolute border-2 border-white cursor-move touch-none" style={{ left: pct(crop.x, size.w), top: pct(crop.y, size.h), width: pct(crop.w, size.w), height: pct(crop.h, size.h) }}>
-                  <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none">{Array.from({ length: 9 }).map((_, i) => <div key={i} className="border border-white/25" />)}</div>
+      {/* Stage: the photo or video, with the tools floating at its edge */}
+      <div className="relative flex-1 min-h-0">
+        <div ref={wrapRef} className="absolute inset-0 flex items-center justify-center px-3 md:px-6">
+          {kind === "video" ? (
+            <VideoPlayer src={url} className="w-full h-full rounded-2xl" />
+          ) : (
+            <div className="relative touch-none shadow-2xl shadow-black/60" style={{ width: box.w, height: box.h }}>
+              <canvas ref={canvasRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} className="w-full h-full rounded-xl touch-none" />
+              {tool === "crop" && crop && (
+                <div className="absolute inset-0" onPointerMove={cropMove} onPointerUp={onUp}>
+                  <div className="absolute inset-0 bg-black/55 pointer-events-none" style={{ clipPath: `polygon(0 0,100% 0,100% 100%,0 100%,0 0,${pct(crop.x, size.w)} ${pct(crop.y, size.h)},${pct(crop.x, size.w)} ${pct(crop.y + crop.h, size.h)},${pct(crop.x + crop.w, size.w)} ${pct(crop.y + crop.h, size.h)},${pct(crop.x + crop.w, size.w)} ${pct(crop.y, size.h)},${pct(crop.x, size.w)} ${pct(crop.y, size.h)})` }} />
+                  <div onPointerDown={cropDown("move")} className="absolute border-2 border-white cursor-move touch-none" style={{ left: pct(crop.x, size.w), top: pct(crop.y, size.h), width: pct(crop.w, size.w), height: pct(crop.h, size.h) }}>
+                    <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none">{Array.from({ length: 9 }).map((_, i) => <div key={i} className="border border-white/25" />)}</div>
+                  </div>
+                  {[["nw", crop.x, crop.y], ["ne", crop.x + crop.w, crop.y], ["sw", crop.x, crop.y + crop.h], ["se", crop.x + crop.w, crop.y + crop.h]].map(([t, x, y]) => (
+                    <div key={t as string} onPointerDown={cropDown(t as string)} className={handle} style={{ left: pct(x as number, size.w), top: pct(y as number, size.h), cursor: `${t}-resize` }} />
+                  ))}
                 </div>
-                {[["nw", crop.x, crop.y], ["ne", crop.x + crop.w, crop.y], ["sw", crop.x, crop.y + crop.h], ["se", crop.x + crop.w, crop.y + crop.h]].map(([t, x, y]) => (
-                  <div key={t as string} onPointerDown={cropDown(t as string)} className={handle} style={{ left: pct(x as number, size.w), top: pct(y as number, size.h), cursor: `${t}-resize` }} />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-        {!ready && kind === "image" && <p className="text-white/70 text-sm">Loading photo...</p>}
-      </div>
+              )}
+            </div>
+          )}
+          {!ready && kind === "image" && <div className="skeleton absolute inset-x-6 inset-y-2 rounded-2xl" aria-label="Loading photo" />}
+        </div>
 
-      {/* Tools, view option and send */}
-      <div className="px-3 md:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0 bg-gradient-to-t from-black via-black/95 to-transparent">
         {kind === "image" && ready && (
-          <div className="flex items-center justify-center gap-3 mb-3">
+          <div className="absolute right-3 top-3 flex flex-col gap-1 p-1 rounded-full bg-black/55 backdrop-blur-md border border-white/10">
             <ToolButton label="Crop" active={tool === "crop"} onClick={() => (tool === "crop" ? setTool("none") : startCrop())}>{icon("M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14")}</ToolButton>
             <ToolButton label="Draw" active={tool === "draw"} onClick={() => { setCrop(null); setTool(tool === "draw" ? "none" : "draw"); }}>{icon("M15.232 5.232l3.536 3.536M9 13l6.768-6.768a2.5 2.5 0 113.536 3.536L12.536 16.536 8 18l1-5z")}</ToolButton>
             <ToolButton label="Add emoji" active={tool === "emoji"} onClick={() => { setCrop(null); setTool(tool === "emoji" ? "none" : "emoji"); }}>{icon("M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z")}</ToolButton>
-            <ToolButton label="Undo" onClick={undo}>{icon("M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6")}</ToolButton>
+            <ToolButton label="Undo" disabled={!canUndo} onClick={undo}>{icon("M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6")}</ToolButton>
           </div>
         )}
-        <div className="flex items-start gap-2 max-w-2xl mx-auto">
-          {onRetake && <button onClick={onRetake} className="h-12 px-4 rounded-full bg-white/15 text-white text-sm font-semibold shrink-0">Retake</button>}
-          {!hideViewMode ? (
-            <div className="flex-1 min-w-0"><ViewModePicker mode={mode} seconds={seconds} allowTimer={kind === "image"} onChange={(m, s) => { setMode(m); setSeconds(s); }} dark /></div>
-          ) : <div className="flex-1" />}
-          <button onClick={send} disabled={busy || (kind === "image" && !ready)} className="h-12 px-6 rounded-full bg-blue-500 text-white font-bold flex items-center gap-2 active:scale-95 transition disabled:opacity-50 shrink-0">
-            {busy ? "..." : doneLabel}
-            {doneLabel === "Send" && <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>}
-          </button>
-        </div>
       </div>
 
+      {/* Options for the chosen tool. This strip is always the same height, so the photo never jumps when a tool opens. */}
+      <div className="shrink-0 h-[60px] flex items-center justify-center px-3 overflow-hidden">
+        {tool === "draw" && (
+          <div className="flex items-center gap-3 anim-fade">
+            {COLORS.map((c) => <button key={c} onClick={() => setColor(c)} aria-label={`Color ${c}`} className={`w-7 h-7 rounded-full border-2 shrink-0 transition-transform ${color === c ? "border-white scale-125" : "border-white/30"}`} style={{ background: c }} />)}
+            <input type="range" min={3} max={24} value={brush} onChange={(e) => setBrush(Number(e.target.value))} aria-label="Brush size" className="w-20 md:w-28 accent-white" />
+          </div>
+        )}
+        {tool === "emoji" && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full anim-fade">
+            {suggested.map((e) => <button key={e} onClick={() => addSticker(e)} className="text-2xl w-10 h-10 shrink-0 rounded-full bg-white/10 active:bg-white/25" style={{ fontFamily: EMOJI_FONT }}>{e}</button>)}
+            <button onClick={() => setLibrary(true)} aria-label="More emoji" className="w-10 h-10 shrink-0 rounded-full bg-white text-black flex items-center justify-center">{icon("M12 5v14m7-7H5")}</button>
+            {selected !== null && (
+              <>
+                <span className="w-px h-6 bg-white/20 mx-1 shrink-0" />
+                <button onClick={() => resizeSticker(0.85)} aria-label="Smaller" className="w-10 h-10 shrink-0 rounded-full bg-white/10 text-white flex items-center justify-center">{icon("M20 12H4")}</button>
+                <button onClick={() => resizeSticker(1.2)} aria-label="Bigger" className="w-10 h-10 shrink-0 rounded-full bg-white/10 text-white flex items-center justify-center">{icon("M12 5v14m7-7H5")}</button>
+                <button onClick={removeSticker} aria-label="Remove sticker" className="w-10 h-10 shrink-0 rounded-full bg-red-500/80 text-white flex items-center justify-center">{icon("M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16")}</button>
+              </>
+            )}
+          </div>
+        )}
+        {tool === "crop" && (
+          <div className="w-full max-w-md flex items-center gap-1.5 anim-fade">
+            <button onClick={() => { setCrop(null); setTool("none"); }} aria-label="Cancel crop" className="w-10 h-10 shrink-0 rounded-full bg-white/10 text-white flex items-center justify-center active:bg-white/20">{icon("M6 18L18 6M6 6l12 12")}</button>
+            <div className="flex-1 min-w-0 grid grid-cols-4 gap-1.5">
+              {ASPECTS.map((a) => <button key={a.label} onClick={() => applyAspect(a.ratio)} className={`h-9 rounded-full text-xs font-bold transition-colors ${aspect === a.ratio ? "bg-white text-black" : "bg-white/10 text-white"}`}>{a.label}</button>)}
+            </div>
+            <button onClick={applyCrop} aria-label="Apply crop" className="w-10 h-10 shrink-0 rounded-full bg-blue-500 text-white flex items-center justify-center active:scale-95">{icon("M5 13l4 4L19 7")}</button>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom: retake and the view option on the left, send on the right */}
+      <footer className="shrink-0 px-3 md:px-6 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto max-w-xl flex items-center gap-2">
+          {onRetake && (
+            <button onClick={onRetake} aria-label="Retake" className="h-12 w-12 md:w-auto md:px-5 rounded-full bg-white/10 text-white text-sm font-semibold flex items-center justify-center gap-2 shrink-0 active:bg-white/20">
+              {icon("M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15")}<span className="hidden md:inline">Retake</span>
+            </button>
+          )}
+          {!hideViewMode && <ViewModePicker mode={mode} seconds={seconds} allowTimer={kind === "image"} onChange={(m, s) => { setMode(m); setSeconds(s); }} dark floating />}
+          <div className="flex-1" />
+          <button onClick={send} disabled={busy || (kind === "image" && !ready)} className="h-12 px-6 rounded-full bg-blue-500 text-white font-bold flex items-center gap-2 active:scale-95 transition disabled:opacity-50 shrink-0">
+            {busy ? "..." : doneLabel}
+            {doneLabel === "Send" && sendIcon}
+          </button>
+        </div>
+      </footer>
+
       {notice && <div className="absolute top-20 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-white text-black text-sm font-semibold anim-pop">{notice}</div>}
+      {library && <EmojiLibrary closeOnPick onPick={addSticker} onClose={() => setLibrary(false)} />}
 
       {/* Discard warning */}
       {confirmDiscard && (
-        <div className="absolute inset-0 z-10 bg-black/70 flex items-center justify-center p-6 anim-fade" onClick={() => setConfirmDiscard(false)}>
+        <div data-overlay className="absolute inset-0 z-10 bg-black/70 flex items-center justify-center p-6 anim-fade" onClick={() => setConfirmDiscard(false)}>
           <div className="w-full max-w-sm bg-white dark:bg-[#262626] text-gray-900 dark:text-white rounded-2xl overflow-hidden anim-pop" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 text-center">
               <h3 className="font-bold text-lg">Discard this {kind === "video" ? "video" : "photo"}?</h3>
