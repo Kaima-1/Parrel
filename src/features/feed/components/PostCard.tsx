@@ -912,7 +912,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                     <PostVideo src={src} onOpen={() => handleMediaTap(i)} onMeta={(w, h) => i === 0 && fitRatio(w, h)} />
                   ) : (
                     <button type="button" onClick={() => handleMediaTap(i)} aria-label="View photo" className="absolute inset-0 w-full h-full cursor-zoom-in">
-                      <img src={src} alt="Post media" draggable={false} onLoad={(e) => i === 0 && fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} className="absolute inset-0 w-full h-full object-cover" />
+                      <img src={src} alt="Post media" loading="lazy" decoding="async" draggable={false} onLoad={(e) => i === 0 && fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} className="absolute inset-0 w-full h-full object-cover" />
                       {/* Appears on hover (desktop) or while touching (phone) */}
                       <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 group-hover/img:bg-black/20 group-active/img:bg-black/25 transition-colors">
                         <span className="opacity-0 scale-90 group-hover/img:opacity-100 group-hover/img:scale-100 group-active/img:opacity-100 group-active/img:scale-100 transition-all duration-200 w-14 h-14 rounded-full bg-black/45 backdrop-blur-md border border-white/25 flex items-center justify-center text-white">

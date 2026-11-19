@@ -8,10 +8,41 @@ export function isVideoUrl(url?: string | null): boolean {
   return !!url && /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url);
 }
 
+// Shrinks photos before upload so every view downloads far fewer bytes (egress is limited on the free plan)
+async function compressImage(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1440 / Math.max(bitmap.width, bitmap.height));
+    const w = Math.round(bitmap.width * scale);
+    const h = Math.round(bitmap.height * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.82));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
+
+export const MAX_VIDEO_MB = 30;
+
 export async function uploadMedia(supabase: any, userId: string, file: File, prefix: string): Promise<string> {
-  const ext = (file.name.split(".").pop() || "bin").toLowerCase();
+  if (file.type.startsWith("video/") && file.size > MAX_VIDEO_MB * 1024 * 1024) {
+    throw new Error(`Videos must be under ${MAX_VIDEO_MB} MB. Trim or compress it and try again.`);
+  }
+  const upload = await compressImage(file);
+  const ext = (upload.name.split(".").pop() || "bin").toLowerCase();
   const path = `${prefix}-${userId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const { error } = await supabase.storage.from(POST_MEDIA_BUCKET).upload(path, file, { cacheControl: "3600", upsert: false });
+  // File names are unique, so browsers can keep each file for a year
+  const { error } = await supabase.storage.from(POST_MEDIA_BUCKET).upload(path, upload, { cacheControl: "31536000", upsert: false });
   if (error) throw error;
   const { data } = supabase.storage.from(POST_MEDIA_BUCKET).getPublicUrl(path);
   return data.publicUrl as string;
