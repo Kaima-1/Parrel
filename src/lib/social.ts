@@ -41,6 +41,25 @@ export async function uploadMedia(supabase: any, userId: string, file: File, pre
   const upload = await compressImage(file);
   const ext = (upload.name.split(".").pop() || "bin").toLowerCase();
   const path = `${prefix}-${userId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  // Files go to Cloudflare R2 (free downloads). If R2 is not set up yet, they fall back to Supabase Storage.
+  const contentType = upload.type || "application/octet-stream";
+  const cache = "public, max-age=31536000, immutable";
+  const { data: { session } } = await supabase.auth.getSession();
+  const res = await fetch("/api/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` },
+    body: JSON.stringify({ path, contentType, size: upload.size }),
+  });
+  if (res.ok) {
+    const { uploadUrl, publicUrl } = await res.json();
+    const put = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": contentType, "Cache-Control": cache }, body: upload });
+    if (!put.ok) throw new Error("Upload failed. Please try again.");
+    return publicUrl as string;
+  }
+  if (res.status !== 501) {
+    const j = await res.json().catch(() => ({}));
+    throw new Error(j.error || "Upload failed. Please try again.");
+  }
   // File names are unique, so browsers can keep each file for a year
   const { error } = await supabase.storage.from(POST_MEDIA_BUCKET).upload(path, upload, { cacheControl: "31536000", upsert: false });
   if (error) throw error;
