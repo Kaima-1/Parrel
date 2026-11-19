@@ -252,7 +252,7 @@ export default function DashboardProducts() {
       {bulk === "price" && <ChoiceSheet title="Change prices" message={`For ${selected.length} selected product${selected.length === 1 ? "" : "s"}`} choices={[-30, -20, -10, 10, 20].map((n) => ({ label: `${n > 0 ? "Raise" : "Cut"} by ${Math.abs(n)}%`, onClick: () => bulkPrice(n) }))} onClose={() => setBulk(null)} />}
       {confirmDelete && <ChoiceSheet title={`Delete ${confirmDelete.length} product${confirmDelete.length > 1 ? "s" : ""}?`} message="This cannot be undone." choices={[{ label: "Delete", danger: true, onClick: () => remove(confirmDelete) }]} onClose={() => setConfirmDelete(null)} />}
 
-      {message && <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 h-11 px-5 rounded-full bg-black dark:bg-white text-white dark:text-black shadow-xl z-[120] text-sm font-semibold flex items-center anim-pop">{message}</div>}
+      {message && <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-8 left-1/2 -translate-x-1/2 h-11 px-5 rounded-full bg-black dark:bg-white text-white dark:text-black shadow-xl z-[120] text-sm font-semibold flex items-center anim-pop">{message}</div>}
       {sharing && <ShareModal path={`/product/${sharing}`} title="Share product" onClose={() => setSharing(null)} />}
     </div>
   );

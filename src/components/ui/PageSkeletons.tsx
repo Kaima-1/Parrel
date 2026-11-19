@@ -2,16 +2,24 @@ import { Skeleton, SkeletonCircle, SkeletonLines, SkeletonRoot } from "@/compone
 
 // The same frame the real pages use: a narrow rail on desktop and a bottom bar on phones.
 // It is drawn here too because the app bar is part of each page, so it is not on screen while a page loads.
-export function AppShellSkeleton({ children }: { children: React.ReactNode }) {
+export function AppShellSkeleton({ children, topBar = true }: { children: React.ReactNode; topBar?: boolean }) {
   return (
     <div className="flex flex-col md:flex-row h-[100dvh] bg-white dark:bg-black overflow-hidden">
       <aside className="hidden md:flex w-20 shrink-0 flex-col items-center gap-6 py-6 border-r border-gray-200 dark:border-gray-800">
         <Skeleton className="h-9 w-9 rounded-xl" />
         {Array.from({ length: 6 }).map((_, i) => <SkeletonCircle key={i} size={28} />)}
       </aside>
-      <div className="flex-1 min-h-0 min-w-0 overflow-hidden">{children}</div>
+      <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
+        {topBar && (
+          <div className="md:hidden shrink-0 h-[calc(53px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+            <Skeleton className="h-6 w-24" />
+            <div className="flex gap-4"><SkeletonCircle size={26} /><SkeletonCircle size={26} /></div>
+          </div>
+        )}
+        <div className="flex-1 min-h-0 min-w-0 w-full overflow-hidden">{children}</div>
+      </div>
       <nav className="md:hidden shrink-0 h-14 border-t border-gray-200 dark:border-gray-800 flex items-center justify-around px-4 pb-[env(safe-area-inset-bottom)]">
-        {Array.from({ length: 5 }).map((_, i) => <SkeletonCircle key={i} size={26} />)}
+        {Array.from({ length: 4 }).map((_, i) => <SkeletonCircle key={i} size={26} />)}
       </nav>
     </div>
   );
@@ -19,16 +27,14 @@ export function AppShellSkeleton({ children }: { children: React.ReactNode }) {
 
 export function PostCardSkeleton() {
   return (
-    <div className="bg-white dark:bg-black md:rounded-2xl md:border border-gray-200 dark:border-gray-800 overflow-hidden">
-      <div className="flex items-center gap-3 p-3">
-        <SkeletonCircle size={40} />
-        <div className="flex-1 space-y-2"><Skeleton className="h-3 w-32" /><Skeleton className="h-2.5 w-20" /></div>
+    <div className="bg-white dark:bg-[#16181C] border-b-[8px] border-gray-100 dark:border-black md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 overflow-hidden">
+      <div className="flex items-center gap-3 px-4 pt-3 pb-2">
+        <SkeletonCircle size={44} />
+        <div className="flex-1 space-y-2"><Skeleton className="h-4 w-36" /><Skeleton className="h-3 w-16" /></div>
       </div>
-      <Skeleton className="w-full aspect-[4/5] max-h-[60dvh] rounded-none" />
-      <div className="p-3 space-y-3">
-        <div className="flex gap-4"><SkeletonCircle size={24} /><SkeletonCircle size={24} /><SkeletonCircle size={24} /></div>
-        <SkeletonLines lines={2} />
-      </div>
+      <div className="px-4 pb-3"><SkeletonLines lines={2} /></div>
+      <div className="mx-3"><Skeleton className="w-full aspect-[4/5] max-h-[55dvh] rounded-[22px]" /></div>
+      <div className="px-4 py-4 flex gap-6"><Skeleton className="h-6 w-14 rounded-full" /><Skeleton className="h-6 w-14 rounded-full" /><Skeleton className="h-6 w-14 rounded-full" /></div>
     </div>
   );
 }
@@ -42,7 +48,7 @@ export function FeedSkeleton({ posts = 2 }: { posts?: number }) {
             <div key={i} className="flex flex-col items-center gap-1.5 shrink-0"><SkeletonCircle size={60} /><Skeleton className="h-2.5 w-12" /></div>
           ))}
         </div>
-        <div className="max-w-[470px] mx-auto space-y-4">
+        <div className="max-w-[560px] mx-auto">
           {Array.from({ length: posts }).map((_, i) => <PostCardSkeleton key={i} />)}
         </div>
       </div>
@@ -106,22 +112,26 @@ export function ChatPageSkeleton() {
   );
 }
 
+// Same shape as the real profile: banner, avatar overlapping it, name block, buttons, tabs, then posts
 export function ProfileSkeleton() {
   return (
     <SkeletonRoot label="Loading profile">
-      <div className="max-w-[935px] mx-auto p-4 md:p-8">
-        <div className="flex items-center gap-5 md:gap-12">
-          <SkeletonCircle size={96} className="md:!w-[150px] md:!h-[150px]" />
-          <div className="flex-1 space-y-3">
-            <Skeleton className="h-5 w-40" />
-            <div className="flex gap-6"><Skeleton className="h-4 w-16" /><Skeleton className="h-4 w-16" /><Skeleton className="h-4 w-16" /></div>
-            <SkeletonLines lines={2} className="max-w-sm" />
-          </div>
+      <div className="max-w-4xl mx-auto">
+        <Skeleton className="w-full h-36 md:h-52 rounded-none" />
+        <div className="px-4 -mt-12 flex items-end justify-between">
+          <SkeletonCircle size={96} className="ring-4 ring-white dark:ring-black" />
+          <div className="flex gap-2 pb-1"><Skeleton className="h-10 w-28 rounded-full" /><Skeleton className="h-10 w-28 rounded-full" /></div>
         </div>
-        <div className="mt-6 flex gap-2"><Skeleton className="h-9 flex-1 rounded-lg" /><Skeleton className="h-9 flex-1 rounded-lg" /></div>
-        <div className="mt-8 grid grid-cols-3 gap-0.5 md:gap-4">
-          {Array.from({ length: 9 }).map((_, i) => <Skeleton key={i} className="aspect-square rounded-none md:rounded-lg" />)}
+        <div className="px-4 mt-4 space-y-2.5">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-4 w-24" />
+          <SkeletonLines lines={2} className="max-w-sm" />
+          <div className="flex gap-6 pt-1"><Skeleton className="h-4 w-16" /><Skeleton className="h-4 w-20" /><Skeleton className="h-4 w-20" /></div>
         </div>
+        <div className="mt-5 flex border-y border-gray-200 dark:border-gray-800">
+          {Array.from({ length: 4 }).map((_, i) => <div key={i} className="flex-1 py-4 flex justify-center"><Skeleton className="h-4 w-14" /></div>)}
+        </div>
+        <div className="mt-3"><PostCardSkeleton /></div>
       </div>
     </SkeletonRoot>
   );
@@ -130,7 +140,7 @@ export function ProfileSkeleton() {
 export function SinglePostSkeleton() {
   return (
     <SkeletonRoot label="Loading post">
-      <div className="max-w-[470px] mx-auto md:py-4"><PostCardSkeleton /></div>
+      <div className="max-w-[560px] mx-auto md:py-4"><PostCardSkeleton /></div>
     </SkeletonRoot>
   );
 }

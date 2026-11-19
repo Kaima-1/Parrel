@@ -73,7 +73,7 @@ export default function StoryViewer({ groups, startGroup, currentUserId, onClose
   return (
     <div className="fixed inset-0 z-[200] bg-black flex items-center justify-center anim-fade">
       <div className="relative w-full h-full md:h-[92vh] md:max-w-[420px] md:rounded-xl overflow-hidden bg-black">
-        <div className="absolute top-0 inset-x-0 z-20 p-3 bg-gradient-to-b from-black/70 to-transparent">
+        <div className="absolute top-0 inset-x-0 z-20 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] bg-gradient-to-b from-black/70 to-transparent">
           <div className="flex gap-1 mb-3">
             {group.stories.map((s, idx) => (
               <div key={s.id} className="h-[3px] flex-1 bg-white/30 rounded-full overflow-hidden">

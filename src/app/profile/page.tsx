@@ -21,6 +21,6 @@ export default function ProfilePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!id) return <AppShellSkeleton><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>;
+  if (!id) return <AppShellSkeleton topBar={false}><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>;
   return <ProfileView profileId={id} />;
 }

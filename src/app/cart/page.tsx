@@ -76,14 +76,14 @@ export default function CartPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 p-4 md:p-8 pb-44 md:pb-8">
+      <main className="flex-1 min-w-0 p-4 md:p-8 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-8">
         <div className="max-w-5xl mx-auto">
-          <div className="flex items-end justify-between mb-6">
-            <div><h1 className="text-2xl md:text-3xl font-black">Shopping cart</h1><p className="text-sm text-gray-500">{items.length} item{items.length === 1 ? "" : "s"}</p></div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-6">
+            <div><h1 className="text-2xl md:text-3xl font-black whitespace-nowrap">Shopping cart</h1><p className="text-sm text-gray-500">{items.length} item{items.length === 1 ? "" : "s"}{selected.length > 0 && selected.length !== items.length ? `, ${selected.length} selected` : ""}</p></div>
             {items.length > 0 && (
-              <div className="flex gap-4 text-sm font-semibold">
-                <button onClick={() => setSelected(selected.length === items.length ? [] : items.map((i) => i.cartItemId))} className="h-10 px-3 rounded-full text-blue-600 dark:text-blue-400 active:bg-blue-500/10">{selected.length === items.length ? "Deselect all" : "Select all"}</button>
-                <button onClick={() => { if (window.confirm("Remove everything from your cart?")) { persist([]); setSelected([]); } }} className="h-10 px-3 rounded-full text-red-500 active:bg-red-50 dark:active:bg-red-900/20">Clear cart</button>
+              <div className="flex gap-2 text-sm font-semibold">
+                <button onClick={() => setSelected(selected.length === items.length ? [] : items.map((i) => i.cartItemId))} className="h-10 px-4 rounded-full whitespace-nowrap border border-blue-500/40 text-blue-600 dark:text-blue-400 active:bg-blue-500/10">{selected.length === items.length ? "Deselect all" : "Select all"}</button>
+                <button onClick={() => { if (window.confirm("Remove everything from your cart?")) { persist([]); setSelected([]); } }} className="h-10 px-4 rounded-full whitespace-nowrap border border-red-500/40 text-red-500 active:bg-red-50 dark:active:bg-red-900/20">Clear cart</button>
               </div>
             )}
           </div>
@@ -142,7 +142,7 @@ export default function CartPage() {
 
       {/* Phones: summary bar above the bottom navigation */}
       {items.length > 0 && (
-        <div className="lg:hidden fixed bottom-[56px] inset-x-0 z-40 bg-white/95 dark:bg-[#16181C]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3 pb-[calc(0.75rem)]">
+        <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#16181C]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3 pb-[calc(0.75rem)]">
           <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Subtotal ({count})</p><p className="text-lg font-black truncate">{formatPrice(subtotal)}</p></div>
           <button onClick={checkout} disabled={chosen.length === 0} className="h-12 px-8 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold disabled:opacity-40">Checkout</button>
         </div>

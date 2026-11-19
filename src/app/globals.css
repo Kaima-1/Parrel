@@ -83,14 +83,17 @@ p, h1, h2, h3, h4, span { overflow-wrap: anywhere; }
   }
 }
 
-/* Phones and tablets: pressing and holding never highlights text or images, only text fields stay selectable */
-@media (pointer: coarse), (hover: none) {
+/* Phone view (a narrow window or any touch screen): the whole app behaves like an installed app.
+   Text and images cannot be selected, held or dragged, and pinch or double tap zoom is off.
+   Text fields stay selectable, and anything marked data-selectable (an order number, a code to copy) can be selected too. */
+@media (max-width: 767px), (pointer: coarse), (hover: none) {
+  html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body, body * {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
   }
-  input, textarea, [contenteditable="true"], [contenteditable="true"] * {
+  input, textarea, [contenteditable="true"], [contenteditable="true"] *, [data-selectable], [data-selectable] * {
     -webkit-user-select: text;
     user-select: text;
     -webkit-touch-callout: default;

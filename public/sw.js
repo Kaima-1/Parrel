@@ -1,3 +1,4 @@
+importScripts('/push-handler.js');
 // Minimal service worker so Parrel can be installed to the home screen. It never caches pages or data,
 // so people always see current orders and prices. Only the offline page is stored.
 const OFFLINE = "/offline.html";

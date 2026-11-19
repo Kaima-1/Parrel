@@ -149,7 +149,7 @@ export default function CreatePostModal({ mode = "post", onClose, onCreated }: P
             )}
 
             <div className={`flex-1 min-h-0 flex flex-col ${hasMedia ? "md:w-[340px] md:border-l border-gray-200 dark:border-gray-700" : ""}`}>
-              <div className="flex items-center gap-3 px-4 pt-4">
+              <div className="flex items-center gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
                 <Avatar url={me?.avatar_url} name={me?.username} size={32} />
                 <span className="font-semibold text-sm">{me?.username || "..."}</span>
               </div>

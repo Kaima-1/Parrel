@@ -114,6 +114,12 @@ export default function CheckoutPage() {
     setCodeErrors((e) => ({ ...e, [storeId]: "" }));
   };
 
+  const removeCode = (storeId: string) => {
+    setDiscounts((d) => ({ ...d, [storeId]: null }));
+    setCodes((c) => ({ ...c, [storeId]: "" }));
+    setCodeErrors((e) => ({ ...e, [storeId]: "" }));
+  };
+
   const totalsFor = (g: { storeId: string; items: CartLine[] }) => {
     const subtotal = g.items.reduce((n, i) => n + i.price * i.quantity, 0);
     const zone = (zones[g.storeId] || []).find((z) => z.id === zoneId[g.storeId]) || null;
@@ -225,7 +231,7 @@ export default function CheckoutPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 p-4 md:p-8 pb-32 md:pb-8">
+      <main className="flex-1 min-w-0 p-4 md:p-8 pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-8">
         <form onSubmit={placeOrder} className="w-full max-w-5xl mx-auto">
           <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
             <Link href="/cart" className="hover:text-gray-900 dark:hover:text-white">Cart</Link><span>/</span><span className="text-gray-900 dark:text-white">Checkout</span>
@@ -280,7 +286,7 @@ export default function CheckoutPage() {
               </section>
 
               <section className="space-y-4">
-                <h2 className="font-bold text-lg px-1">2. Review items and delivery</h2>
+                <div className="px-1"><h2 className="font-bold text-lg">2. Review items and delivery</h2><p className="text-xs text-gray-500 mt-0.5">Each store packs and delivers its own order, so you pay delivery and use codes per store.</p></div>
                 {groups.map((g) => {
                   const t = totalsFor(g);
                   const list = zones[g.storeId] || [];
@@ -291,14 +297,14 @@ export default function CheckoutPage() {
                         {g.items.map((i) => (
                           <div key={i.cartItemId} className="p-4 flex gap-3">
                             <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 shrink-0"><ProductImage url={i.image} /></div>
-                            <div className="flex-1 min-w-0"><p className="font-semibold text-sm line-clamp-2">{i.title}</p>{i.variantName && <p className="text-xs text-gray-500">{i.variantName}</p>}<p className="text-xs text-gray-500 mt-0.5">Qty {i.quantity}</p></div>
+                            <div className="flex-1 min-w-0"><p className="font-semibold text-sm line-clamp-2">{i.title}</p>{i.variantName && <p className="text-xs text-gray-500">{i.variantName}</p>}<p className="text-xs text-gray-500 mt-0.5">{formatPrice(i.price)} each, Qty {i.quantity}</p></div>
                             <p className="font-bold text-sm shrink-0">{formatPrice(i.price * i.quantity)}</p>
                           </div>
                         ))}
                       </div>
                       <div className="p-5 bg-gray-50 dark:bg-black/20 space-y-4 rounded-b-3xl">
                         <div>
-                          <label className={label}>Delivery area</label>
+                          <label className={label}>Delivery area{list.length > 0 && !zoneId[g.storeId] ? <span className="ml-2 normal-case tracking-normal text-orange-500 font-semibold">Choose one to continue</span> : null}</label>
                           {list.length === 0 ? <p className="text-sm text-gray-500">This store has not set delivery areas, so delivery is free or arranged with the seller.</p> : (
                             <DropdownSelect
                               ariaLabel={`Delivery area for ${g.storeName}`}
@@ -311,12 +317,23 @@ export default function CheckoutPage() {
                         </div>
                         <div>
                           <label className={label}>Discount code</label>
-                          <div className="flex gap-2">
-                            <input value={codes[g.storeId] || ""} onChange={(e) => setCodes((c) => ({ ...c, [g.storeId]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(g.storeId); } }} placeholder="Enter code" className={`${field} uppercase`} />
-                            <button type="button" onClick={() => applyCode(g.storeId)} className="h-12 px-6 rounded-full bg-black dark:bg-white text-white dark:text-black font-semibold text-sm active:opacity-80 shrink-0">Apply</button>
-                          </div>
-                          {codeErrors[g.storeId] && <p className="text-xs text-red-500 mt-1.5">{codeErrors[g.storeId]}</p>}
-                          {discounts[g.storeId] && <p className="text-xs text-green-600 dark:text-green-400 mt-1.5">Code applied. You save {formatPrice(t.discount)}.</p>}
+                          {discounts[g.storeId] ? (
+                            <div className="flex items-center justify-between gap-3 rounded-2xl border border-green-500/40 bg-green-500/10 px-4 py-3">
+                              <div className="min-w-0">
+                                <p className="text-sm font-bold text-green-700 dark:text-green-400 font-mono truncate">{discounts[g.storeId].code}</p>
+                                <p className="text-xs text-green-700/80 dark:text-green-400/80">You save {formatPrice(t.discount)}</p>
+                              </div>
+                              <button type="button" onClick={() => removeCode(g.storeId)} className="h-9 px-4 rounded-full text-sm font-semibold text-red-500 active:bg-red-500/10 shrink-0">Remove</button>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex gap-2">
+                                <input value={codes[g.storeId] || ""} onChange={(e) => setCodes((c) => ({ ...c, [g.storeId]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(g.storeId); } }} placeholder="Enter code" className={`${field} uppercase min-w-0`} />
+                                <button type="button" onClick={() => applyCode(g.storeId)} className="h-12 px-6 rounded-full bg-black dark:bg-white text-white dark:text-black font-semibold text-sm active:opacity-80 shrink-0">Apply</button>
+                              </div>
+                              {codeErrors[g.storeId] && <p className="text-xs text-red-500 mt-1.5">{codeErrors[g.storeId]}</p>}
+                            </>
+                          )}
                         </div>
                         <div className="text-sm space-y-1 pt-1">
                           <div className="flex justify-between text-gray-500"><span>Items</span><span>{formatPrice(t.subtotal)}</span></div>
@@ -348,7 +365,7 @@ export default function CheckoutPage() {
           </div>
 
           {/* Phones: sticky place order bar */}
-          <div className="lg:hidden fixed bottom-[56px] inset-x-0 z-40 bg-white/95 dark:bg-[#16181C]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3">
+          <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#16181C]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3">
             <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Total</p><p className="text-lg font-black truncate">{formatPrice(grand.total)}</p></div>
             <button type="submit" disabled={placing} className="h-12 px-8 rounded-full bg-blue-600 text-white font-bold disabled:opacity-50 shrink-0">{placing ? "Placing..." : "Place order"}</button>
           </div>

@@ -9,7 +9,7 @@ import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
 import PagerDots from "@/components/ui/PagerDots";
 import ProductCard from "@/features/shop/ProductCard";
-import { TweetRow } from "@/features/profile/PostThumb";
+import ExplorePosts, { PostTab } from "@/features/explore/ExplorePosts";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
 import { getCache, setCache } from "@/lib/cache";
 import { isVideoUrl } from "@/lib/social";
@@ -20,7 +20,7 @@ import { isVideoUrl } from "@/lib/social";
 //   Each pill that has several pages shows little dots (like a multi photo post on the home feed) so you can see which page you are on.
 //   Swipe sideways on the content to move between the pages of the active pill:
 //     Shop  -> For you, Women, Men, Jewelry, Shoes and more
-//     Posts -> Photos and videos (an Instagram style grid), Text posts
+//     Posts -> Trending, Latest, Following (full posts, laid out like the home feed)
 // ---------------------------------------------------------------------------------------------
 
 type Main = "shop" | "posts" | "stores" | "people";
@@ -33,11 +33,10 @@ const MAINS: { key: Main; label: string }[] = [
   { key: "people", label: "People" },
 ];
 const SHOP_PAGES: PageDef[] = [{ key: "all", label: "For you" }, ...CATEGORIES.map((c) => ({ key: c.key, label: c.label }))];
-const POST_PAGES: PageDef[] = [{ key: "media", label: "Photos and videos" }, { key: "text", label: "Text posts" }];
+const POST_PAGES: PageDef[] = [{ key: "trending", label: "Trending" }, { key: "latest", label: "Latest" }, { key: "following", label: "Following" }];
 
 const PRODUCT_SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id )";
 const POST_SELECT = "*, profiles ( username, display_name, avatar_url )";
-const hasMedia = (p: any) => !!(p.image_urls?.length || p.image_url);
 const clean = (q: string) => q.replace(/[,()%*\\]/g, " ").trim();
 const RECENT_KEY = "parrel:recent-searches";
 
@@ -137,9 +136,6 @@ export default function ExplorePage() {
     return map;
   }, [results.products]);
 
-  const mediaPosts = useMemo(() => results.posts.filter(hasMedia), [results.posts]);
-  const textPosts = useMemo(() => results.posts.filter((p) => !hasMedia(p)), [results.posts]);
-
   // While searching, a category with no matches drops out of the dots, so every page you can swipe to has something on it
   const pages: Record<Main, PageDef[]> = useMemo(() => ({
     shop: searching ? SHOP_PAGES.filter((p) => p.key === "all" || (productsByCat[p.key]?.length || 0) > 0) : SHOP_PAGES,
@@ -221,30 +217,6 @@ export default function ExplorePage() {
   );
 
   // Instagram style grid: three columns, with a large tile now and then (alternating sides)
-  const mediaGrid = (
-    <div className="grid grid-cols-3 gap-0.5 md:gap-1 [grid-auto-flow:dense] rounded-2xl overflow-hidden">
-      {mediaPosts.map((post, i) => {
-        const src = post.image_urls?.[0] || post.image_url;
-        const many = (post.image_urls?.length || 0) > 1;
-        const big = i % 10 === 0;
-        const right = Math.floor(i / 10) % 2 === 1;
-        return (
-          <Link key={post.id} href={`/post/${post.id}`} className={`relative block bg-gray-100 dark:bg-[#16181C] overflow-hidden active:opacity-80 ${big ? `col-span-2 row-span-2 ${right ? "col-start-2" : ""}` : "aspect-square"}`} style={big ? { aspectRatio: "1 / 1" } : undefined}>
-            {isVideoUrl(src)
-              ? <video src={`${src}#t=0.1`} muted playsInline preload="metadata" className="absolute inset-0 w-full h-full object-cover" />
-              : <img src={src} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />}
-            {(isVideoUrl(src) || many) && (
-              <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/55 text-white flex items-center justify-center backdrop-blur-sm">
-                {isVideoUrl(src)
-                  ? <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
-                  : <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h10a2 2 0 012 2v10a2 2 0 01-2 2H8a2 2 0 01-2-2V9a2 2 0 012-2zM4 15V5a2 2 0 012-2h10" /></svg>}
-              </span>
-            )}
-          </Link>
-        );
-      })}
-    </div>
-  );
 
   const empty = (text: string) => <div className="text-center py-16 px-6 text-gray-500">{text}</div>;
 
@@ -270,10 +242,7 @@ export default function ExplorePage() {
       return <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5 auto-rows-fr">{items.map((p) => <ProductCard key={p.id} product={p} />)}</div>;
     }
     if (main === "posts") {
-      if (page.key === "media") return mediaPosts.length ? mediaGrid : empty(searching ? `No photos or videos match "${term}".` : "No photos or videos yet.");
-      return textPosts.length
-        ? <div className="bg-white dark:bg-[#16181C] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden [&>article:last-child]:border-b-0">{textPosts.map((p) => <TweetRow key={p.id} post={p} onOpen={() => router.push(`/post/${p.id}`)} />)}</div>
-        : empty(searching ? `No text posts match "${term}".` : "No text posts yet.");
+      return <ExplorePosts posts={results.posts} tab={page.key as PostTab} emptyText={searching ? `No posts match "${term}".` : "No posts yet."} />;
     }
     if (main === "stores") return results.stores.length ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">{results.stores.map(storeCard)}</div> : empty(searching ? `No stores match "${term}".` : "No stores yet.");
     return results.users.length ? <div className="bg-white dark:bg-[#16181C] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">{results.users.map(personRow)}</div> : empty(searching ? `No people match "${term}".` : "No people yet.");
@@ -292,7 +261,7 @@ export default function ExplorePage() {
             <input
               type="search"
               enterKeyHint="search"
-              placeholder="Search products, stores, people, posts"
+              placeholder="Search Parrel"
               aria-label="Search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -326,6 +295,14 @@ export default function ExplorePage() {
               );
             })}
           </div>
+          {/* Desktop: the sub tabs stay up here with the search, so there is no need to scroll to the bottom to change them */}
+          {pages[main].length > 1 && (
+            <div role="tablist" aria-label={`${MAINS.find((m) => m.key === main)?.label} sections`} className="hidden md:flex gap-1 mt-2 p-1 rounded-full bg-gray-100 dark:bg-[#16181C] w-fit">
+              {pages[main].map((pg, i) => (
+                <button key={pg.key} role="tab" aria-selected={i === idx} onClick={() => go(i)} className={`h-9 px-5 rounded-full text-sm font-semibold transition-colors ${i === idx ? "bg-white dark:bg-[#2a2d33] text-black dark:text-white shadow-sm" : "text-gray-500 hover:text-black dark:hover:text-white"}`}>{pg.label}</button>
+              ))}
+            </div>
+          )}
           <span className="sr-only" aria-live="polite">{page?.label}</span>
 
           {/* Recent searches and categories appear when the field is tapped and empty */}
@@ -365,7 +342,7 @@ export default function ExplorePage() {
 
         {/* Desktop has no swipe, so the pages get arrows */}
         {list.length > 1 && (
-          <div className="hidden md:flex items-center justify-center gap-3 mt-8">
+          <div className="hidden items-center justify-center gap-3 mt-8">
             <button onClick={() => go(idx - 1)} disabled={idx === 0} aria-label="Previous page" className="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] flex items-center justify-center disabled:opacity-30"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg></button>
             <span className="min-w-[160px] text-center text-sm font-semibold">{page.label}</span>
             <button onClick={() => go(idx + 1)} disabled={idx === list.length - 1} aria-label="Next page" className="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] flex items-center justify-center disabled:opacity-30"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 5l7 7-7 7" /></svg></button>

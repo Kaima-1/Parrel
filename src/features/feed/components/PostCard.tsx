@@ -20,6 +20,9 @@ import { recordEmoji } from "@/lib/emojiStore";
 import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
 const EmojiTray = dynamic(() => import("@/components/ui/EmojiTray"), { ssr: false });
 import { EMPTY_IDS, getOrCreateConversation, isVideoUrl, notify, setFollow } from "@/lib/social";
+import PostVideo from "@/components/media/PostVideo";
+import MediaViewer from "@/components/media/MediaViewer";
+import { formatCount, registerPost } from "@/lib/mediaFeed";
 
 type PanelType = "likes" | "comments" | "share" | "reposts" | "menu" | "repostCaption";
 const SIDE_PANELS: PanelType[] = ["likes", "comments", "share", "reposts"];
@@ -32,6 +35,8 @@ interface PostCardProps {
   /** @deprecated Story rings now come from StoriesProvider. Kept so older callers still compile. */
   storyUserIds?: string[];
   /** Shown in repost feeds for text posts: the reposter, their comment and when they reposted */
+  /** Drop the card frame when a parent already draws it (profile timeline) */
+  bare?: boolean;
   quote?: { reposterId: string; reposterName: string; reposterAvatar?: string | null; caption?: string | null; at?: string };
   // Kept so older pages that still pass them keep compiling. The card manages its own panel now.
   activePanelInfo?: unknown;
@@ -45,11 +50,11 @@ const recordedViews = new Set<string>();
 const HeartFilled = ({ cls }: { cls: string }) => (
   <svg className={cls} fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" /></svg>
 );
-const HeartOutline = ({ cls }: { cls: string }) => (
-  <svg className={cls} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+const HeartOutline = ({ cls, sw = 1.5 }: { cls: string; sw?: number }) => (
+  <svg className={cls} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={sw} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
 );
 
-export default function PostCard({ post, currentUser, onUpdate, followingIds = EMPTY_IDS, quote }: PostCardProps) {
+export default function PostCard({ post, currentUser, onUpdate, followingIds = EMPTY_IDS, quote, bare }: PostCardProps) {
   const supabase = createClient();
   const router = useRouter();
   const me = currentUser?.id ?? null;
@@ -80,6 +85,15 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   const cardRef = useRef<HTMLDivElement>(null);
   const [repostRows, setRepostRows] = useState<any[]>([]);
   const [repostCaption, setRepostCaption] = useState("");
+  const [viewer, setViewer] = useState<{ index: number } | null>(null);
+  const tapTimer = useRef<any>(null);
+  const [repostAnchor, setRepostAnchor] = useState<{ top: number; left: number; bottom: number; right: number } | null>(null);
+  const [replyAnchor, setReplyAnchor] = useState<{ top: number; left: number; bottom: number; right: number } | null>(null);
+  const [pinned, setPinned] = useState(!!post.pinned_at);
+  useEffect(() => setPinned(!!post.pinned_at), [post.pinned_at]);
+  const [repostMenu, setRepostMenu] = useState<any | null>(null);
+  const [replyMenu, setReplyMenu] = useState<{ reply: any; repost: any } | null>(null);
+  const pendingRepost = useRef<Promise<unknown> | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   // All slides share one frame sized from the first photo, so mixed shapes never leave gaps
   const [ratio, setRatio] = useState(1);
@@ -111,6 +125,18 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
   const images: string[] = post.image_urls?.length ? post.image_urls : post.image_url ? [post.image_url] : [];
   const hasMedia = images.length > 0;
+  if (hasMedia) {
+    registerPost({
+      id: post.id,
+      urls: images,
+      author: { username: first(post.profiles)?.username, avatar_url: first(post.profiles)?.avatar_url },
+      content: post.content,
+      likes: serverFlags.likes,
+      comments: post.comments?.length || 0,
+      reposts: serverFlags.reposts,
+      views: post.views_count || 0,
+    });
+  }
   // Never show more than 5 dots; the window slides toward the end and small dots hint at more
   const MAX_DOTS = 5;
   const dots = images.length <= MAX_DOTS
@@ -166,7 +192,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   const panelBackdropRef = useRef<HTMLDivElement>(null);
   useSheetDrag(panelRef, panelBackdropRef, () => setPanel(null), !!panel && SIDE_PANELS.includes(panel));
   useOutsideDismiss(
-    !!panel && !commentMenu && !shareCommentId,
+    !!panel && !commentMenu && !shareCommentId && !repostMenu && !replyMenu,
     (t) => !!(t.closest?.(`[data-popover="${post.id}"]`) || t.closest?.(`[data-panel-trigger="${post.id}"]`)),
     () => setPanel(null),
   );
@@ -294,10 +320,17 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     }
   };
 
-  const handleDoubleTap = () => {
+  // Tap media: opens the viewer. Two quick taps like the post instead.
+  const handleMediaTap = (i: number) => {
     const now = Date.now();
-    if (now - lastTap.current < 300 && !flags.liked) handleLike();
+    if (now - lastTap.current < 300) {
+      clearTimeout(tapTimer.current);
+      lastTap.current = 0;
+      if (!flags.liked) handleLike();
+      return;
+    }
     lastTap.current = now;
+    tapTimer.current = setTimeout(() => setViewer({ index: i }), 300);
   };
 
   const handleSave = async () => {
@@ -327,10 +360,12 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     if (!guardAuth()) return;
     haptic(14);
     setFlags((f) => ({ ...f, reposted: true, reposts: f.reposts + 1 }));
-    setPanel(null);
+    // Like TikTok: right after reposting, a text box opens so a caption can be added (or skipped)
+    setPanel(caption === undefined ? "repostCaption" : null);
     try {
-      const { error } = await supabase.from("reposts").insert({ post_id: post.id, user_id: me, caption: caption?.trim() || null });
-      if (error) throw error;
+      const run = (async () => { const { error } = await supabase.from("reposts").insert({ post_id: post.id, user_id: me, caption: caption?.trim() || null }); if (error) throw error; })();
+      pendingRepost.current = run.catch(() => {});
+      await run;
       await notify(supabase, post.user_id, me!, "repost", post.id);
       setToast(caption?.trim() ? "Reposted with your caption" : "Reposted");
       onUpdate?.();
@@ -360,6 +395,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     if (!guardAuth()) return;
     const text = repostCaption.trim();
     try {
+      await pendingRepost.current;
       const { error } = await supabase.from("reposts").update({ caption: text || null }).eq("post_id", post.id).eq("user_id", me);
       if (error) throw error;
       setMyCaption(text);
@@ -373,6 +409,49 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   };
 
   const toggleRepost = () => (flags.reposted ? undoRepost() : doRepost());
+
+  const togglePin = async () => {
+    if (!guardAuth()) return;
+    setPanel(null);
+    const next = !pinned;
+    try {
+      if (next) {
+        const { count: pins } = await supabase.from("posts").select("id", { count: "exact", head: true }).eq("user_id", me).not("pinned_at", "is", null);
+        if ((pins || 0) >= 3) { setToast("You can pin up to 3 posts."); return; }
+      }
+      const { error } = await supabase.from("posts").update({ pinned_at: next ? new Date().toISOString() : null }).eq("id", post.id).eq("user_id", me);
+      if (error) throw error;
+      setPinned(next);
+      setToast(next ? "Pinned to your profile" : "Unpinned");
+      window.dispatchEvent(new Event("parrel:post-pinned"));
+      onUpdate?.();
+    } catch (err) {
+      console.error(err);
+      setToast("Could not update pin. Has migration 090 been run?");
+    }
+  };
+
+  const deleteMyCaption = async () => {
+    if (!guardAuth()) return;
+    try {
+      const { error } = await supabase.from("reposts").update({ caption: null }).eq("post_id", post.id).eq("user_id", me);
+      if (error) throw error;
+      setMyCaption("");
+      setToast("Caption removed");
+      await loadReposts().catch(() => {});
+      onUpdate?.();
+    } catch (err) {
+      console.error(err);
+      setToast("Could not remove caption.");
+    }
+  };
+
+  const deleteRepostReply = async (id: string) => {
+    if (!guardAuth()) return;
+    const { error } = await supabase.from("repost_replies").delete().eq("id", id).eq("user_id", me);
+    if (error) { console.error(error); setToast("Could not delete reply."); return; }
+    await loadReposts().catch(() => {});
+  };
 
   const toggleRepostLike = async (r: any) => {
     if (!guardAuth()) return;
@@ -591,7 +670,6 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
               </span>
             )}
             <button onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)} className="font-semibold hover:text-gray-800 dark:hover:text-gray-200">Reply</button>
-            {comment.user_id === me && <button onClick={() => deleteComment(comment.id)} className="font-semibold text-red-500 hover:text-red-600">Delete</button>}
           </div>
         </LongPressArea>
           {replyingTo === comment.id && (
@@ -655,6 +733,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
           <button onClick={copyLink} className={menuItem}>Copy link</button>
           {!isOwn && me && <button onClick={hidePost} className={menuItem}>Not interested</button>}
           {!isOwn && me && <button onClick={reportPost} className={`${menuItem} ${MENU_DANGER}`}>Report</button>}
+          {isOwn && <button onClick={togglePin} className={menuItem}>{pinned ? "Unpin from profile" : "Pin to profile"}</button>}
           {isOwn && <button onClick={deletePost} className={`${menuItem} ${MENU_DANGER}`}>Delete post</button>}
         </div>
       )}
@@ -663,55 +742,53 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
   const headerRow = (
     <div className="flex items-center gap-2 min-w-0">
-      <Link href={`/user/${author.username}`} className="font-semibold text-sm text-gray-900 dark:text-white truncate">@{author.username || "user"}</Link>
-      <span className="text-xs text-gray-500 shrink-0">{timeAgo(post.created_at)}</span>
+      <Link href={`/user/${author.username}`} className="font-extrabold text-[17px] text-gray-900 dark:text-white truncate">@{author.username || "user"}</Link>
+      <span className="text-sm font-medium text-gray-500 shrink-0">{timeAgo(post.created_at)}</span>
     </div>
   );
 
   const actionBtn = "flex items-center gap-1.5 hover:opacity-70 transition-all active:scale-90";
-  const icon = "w-6 h-6 text-gray-800 dark:text-gray-200";
-  const count = "text-sm font-semibold min-w-[0.75rem] text-left";
+  const icon = "w-7 h-7 text-gray-900 dark:text-gray-100";
+  const count = "text-[16px] font-bold min-w-[0.75rem] text-left tabular-nums whitespace-nowrap";
   const actions = (
-    <div className="flex items-center gap-5">
+    <div className="flex items-center justify-between w-full">
       <div className="flex items-center gap-1.5">
         <button onClick={handleLike} aria-label="Like" className="hover:opacity-70 transition-all active:scale-90">
-          {flags.liked ? <HeartFilled cls="w-6 h-6 text-red-500" /> : <HeartOutline cls={icon} />}
+          {flags.liked ? <HeartFilled cls="w-7 h-7 text-red-500" /> : <HeartOutline cls={icon} sw={2.1} />}
         </button>
         <button data-panel-trigger={post.id} onClick={() => flags.likes > 0 && togglePanel("likes")} aria-label="See who liked this" className={count}>{flags.likes}</button>
       </div>
 
       <button data-panel-trigger={post.id} onClick={() => togglePanel("comments")} aria-label="Comments" className={actionBtn}>
-        <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+        <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
         <span className={count}>{commentsCount}</span>
       </button>
 
       <div className="relative flex items-center gap-1.5">
         <button onClick={toggleRepost} aria-label={flags.reposted ? "Undo repost" : "Repost"} className="hover:opacity-70 transition-all active:scale-90">
-          <svg className={`w-6 h-6 ${flags.reposted ? "text-green-500" : "text-gray-800 dark:text-gray-200"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+          <svg className={`w-7 h-7 ${flags.reposted ? "text-green-500" : "text-gray-900 dark:text-gray-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
         </button>
         <button data-panel-trigger={post.id} onClick={() => flags.reposts > 0 && togglePanel("reposts")} aria-label="See who reposted this" className={count}>{flags.reposts}</button>
       </div>
 
-      {!hasMedia && (
-        <span className="flex items-center gap-1.5 text-gray-800 dark:text-gray-200" title="Views" aria-label={`${post.views_count || 0} views`}>
-          <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-          <span className={count}>{post.views_count || 0}</span>
-        </span>
-      )}
+      <span className="flex items-center gap-1.5 text-gray-900 dark:text-gray-100" title={`${post.views_count || 0} people viewed this`} aria-label={`${post.views_count || 0} viewers`}>
+        <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1.6" fill="currentColor" /><path d="M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.5 5.5a9.2 9.2 0 000 13M18.5 5.5a9.2 9.2 0 010 13" /></svg>
+        <span className={count}>{formatCount(post.views_count || 0)}</span>
+      </span>
       <button data-panel-trigger={post.id} onClick={() => togglePanel("share")} aria-label="Share" className={actionBtn}>
-        <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+        <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
       </button>
-      <button onClick={handleSave} aria-label="Save" className={`ml-auto ${actionBtn}`}>
+      <button onClick={handleSave} aria-label="Save" className={actionBtn}>
         {flags.saved ? (
-          <svg className="w-6 h-6 text-black dark:text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M5 3a2 2 0 00-2 2v16l9-4 9 4V5a2 2 0 00-2-2H5z" /></svg>
+          <svg className="w-7 h-7 text-black dark:text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M5 3a2 2 0 00-2 2v16l9-4 9 4V5a2 2 0 00-2-2H5z" /></svg>
         ) : (
-          <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+          <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
         )}
       </button>
     </div>
   );
 
-  // TikTok style repost bar under the buttons: friends' faces, a pill saying how many reposted, and a pencil to edit your own caption.
+  // TikTok style repost bar under the buttons: friends' faces and a pill saying how many reposted.
   // "Friends" are the people you follow. Tapping the pill opens the repost popup (it works like the comments popup).
   const friendSet = new Set<string>([...following, ...followingIds]);
   const friendReposts = (post.reposts || [])
@@ -722,7 +799,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     <div className="relative mt-3 flex items-center gap-2 min-h-[44px]">
       <button
         data-panel-trigger={post.id}
-        onClick={() => { setRepostScope("friends"); togglePanel("reposts"); }}
+        onClick={() => togglePanel("reposts")}
         aria-label={`${friendReposts.length} friends reposted. See who`}
         className="flex items-center gap-2 h-11 rounded-full pl-1.5 pr-4 bg-gray-100 dark:bg-white/10 active:scale-[0.98] transition-transform max-w-full min-w-0"
       >
@@ -733,29 +810,6 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
         </span>
         <span className="text-[15px] font-bold whitespace-nowrap">{friendReposts.length} reposted</span>
       </button>
-      {flags.reposted && (
-        <button
-          data-panel-trigger={post.id}
-          onClick={() => togglePanel("repostCaption")}
-          aria-label={myCaption ? "Edit your repost caption" : "Add a caption to your repost"}
-          className="w-11 h-11 shrink-0 rounded-full bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-800 dark:text-gray-100 active:scale-95 transition-transform"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536M9 13l6.768-6.768a2.5 2.5 0 113.536 3.536L12.536 16.536 8 18l1-5z" /></svg>
-        </button>
-      )}
-      {panel === "repostCaption" && (
-        <div data-popover={post.id} className={`absolute left-0 top-full mt-2 w-[min(18rem,100%)] ${MENU_CARD} z-[60] p-3 anim-pop`}>
-          <p className="text-xs font-semibold text-gray-500 mb-2">Caption for your repost</p>
-          <textarea value={repostCaption} onChange={(e) => setRepostCaption(e.target.value)} rows={3} maxLength={280} placeholder="Say something about this post..." className="w-full bg-gray-100 dark:bg-[#0f1114] rounded-2xl p-3 text-[16px] outline-none resize-none" autoFocus />
-          <div className="flex items-center justify-between mt-2">
-            <span className="text-[11px] text-gray-400">{repostCaption.length}/280</span>
-            <div className="flex gap-2">
-              <button onClick={() => setPanel(null)} className="h-9 px-4 rounded-full text-sm font-semibold text-gray-500">Cancel</button>
-              <button onClick={saveCaption} className="h-9 px-5 rounded-full text-sm font-semibold bg-blue-500 text-white active:bg-blue-600">Save</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 
@@ -767,8 +821,37 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   const byFriendsFirst = (list: any[], idOf: (x: any) => string) =>
     [...list].sort((a, b) => Number(following.includes(idOf(b))) - Number(following.includes(idOf(a))));
   const orderedLikers = byFriendsFirst(likers, (u) => u.id);
+  const copyText = (t: string) => { navigator.clipboard?.writeText(t).then(() => setToast("Copied")).catch(() => {}); };
+
+  // Press and hold a repost: reply, like and copy for everyone. Your own repost can also be edited or deleted.
+  const repostActions = (r: any): OverlayAction[] => {
+    const own = r.user_id === me;
+    const liked = r.likes.some((l: any) => l.user_id === me);
+    const list: OverlayAction[] = [
+      { label: "Reply", icon: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6", onClick: () => { setReplyRepostId(r.id); setRepostReplyText(""); } },
+      { label: liked ? "Unlike" : "Like", icon: "M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z", onClick: () => toggleRepostLike(r) },
+    ];
+    if (r.caption) list.push({ label: "Copy text", icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z", onClick: () => copyText(r.caption) });
+    if (own) {
+      list.push({ label: r.caption ? "Edit caption" : "Add caption", icon: "M15.232 5.232l3.536 3.536M9 13l6.768-6.768a2.5 2.5 0 113.536 3.536L12.536 16.536 8 18l1-5z", onClick: () => setPanel("repostCaption") });
+      if (r.caption) list.push({ label: "Delete", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: deleteMyCaption });
+      list.push({ label: "Remove repost", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: undoRepost });
+    }
+    return list;
+  };
+
+  // Press and hold a reply: reply back, copy, and delete your own
+  const replyActions = (rep: any, r: any): OverlayAction[] => {
+    const list: OverlayAction[] = [
+      { label: "Reply", icon: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6", onClick: () => { setReplyRepostId(r.id); setRepostReplyText(`@${rep.profiles?.username || ""} `); } },
+      { label: "Copy text", icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z", onClick: () => copyText(rep.content) },
+    ];
+    if (rep.user_id === me) list.push({ label: "Delete reply", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => deleteRepostReply(rep.id) });
+    return list;
+  };
+
   const orderedAllReposts = byFriendsFirst(repostRows, (r) => r.user_id);
-  const orderedReposts = repostScope === "friends" ? orderedAllReposts.filter((r) => friendSet.has(r.user_id) || r.user_id === me) : orderedAllReposts;
+  const orderedReposts = orderedAllReposts.filter((r) => friendSet.has(r.user_id) || r.user_id === me);
 
   const panelTitle = panel === "share" ? "Share" : panel === "likes" ? "Likes" : panel === "reposts" ? "Reposts" : "Comments";
   const topLevel = comments.filter((c) => !c.parent_id);
@@ -791,9 +874,9 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   );
 
   return (
-    <div ref={cardRef} className="relative w-full max-w-[470px] mx-auto bg-white dark:bg-[#16181C] border-b md:border border-gray-200 dark:border-gray-800 md:rounded-xl shadow-sm flex flex-col">
+    <div ref={cardRef} className={bare ? "relative w-full flex flex-col" : "relative w-full max-w-[560px] mx-auto bg-white dark:bg-[#16181C] border-b-[8px] border-gray-100 dark:border-black md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 flex flex-col"}>
       {toast && (
-        <div className="fixed bottom-24 md:bottom-10 left-1/2 -translate-x-1/2 bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 rounded-full shadow-xl z-[120] text-sm font-semibold anim-pop">
+        <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-10 left-1/2 -translate-x-1/2 bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 rounded-full shadow-xl z-[120] text-sm font-semibold anim-pop">
           {toast}
         </div>
       )}
@@ -801,20 +884,21 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
       {hasMedia ? (
         <>
           <div className="flex items-center gap-3 px-4 pt-3 pb-2">
-            <Avatar url={author.avatar_url} name={author.username} size={32} userId={post.user_id} username={author.username} />
+            <Avatar url={author.avatar_url} name={author.username} size={44} userId={post.user_id} username={author.username} />
             <div className="flex-1 min-w-0">{headerRow}</div>
             {menuButton}
           </div>
           {post.content && (
-            <div className="px-4 pb-2 text-sm text-gray-800 dark:text-gray-100">
+            <div className="px-4 pb-3 text-[17px] leading-snug font-medium text-gray-900 dark:text-gray-50">
               <p className={`whitespace-pre-wrap break-words ${captionOpen ? "" : "line-clamp-2"}`}>{post.content}</p>
               {!captionOpen && ((post.content || "").length > 220 || ((post.content || "").match(/\n/g) || []).length > 3) && <button onClick={() => setCaptionOpen(true)} className="text-gray-500 font-semibold">more</button>}
             </div>
           )}
 
-          <div className="relative select-none group">
+          <div data-media-post={post.id} className="relative select-none group mx-3 rounded-[22px] overflow-hidden">
             <div
               ref={scrollerRef}
+              data-no-swipe
               style={{ aspectRatio: ratio }}
               className={`post-media flex w-full no-scrollbar overscroll-x-contain bg-black/5 dark:bg-black ${images.length > 1 ? "overflow-x-auto overflow-y-hidden snap-x snap-mandatory" : "overflow-hidden"}`}
               onScroll={(e) => {
@@ -823,11 +907,19 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
               }}
             >
               {images.map((src, i) => (
-                <div key={i} onClick={handleDoubleTap} className="relative w-full h-full shrink-0 snap-center snap-always overflow-hidden">
+                <div key={i} className="relative w-full h-full shrink-0 snap-center snap-always overflow-hidden group/img">
                   {isVideoUrl(src) ? (
-                    <video src={src} controls playsInline onLoadedMetadata={(e) => i === 0 && fitRatio(e.currentTarget.videoWidth, e.currentTarget.videoHeight)} className="absolute inset-0 w-full h-full object-cover bg-black" />
+                    <PostVideo src={src} onOpen={() => handleMediaTap(i)} onMeta={(w, h) => i === 0 && fitRatio(w, h)} />
                   ) : (
-                    <img src={src} alt="Post media" draggable={false} onLoad={(e) => i === 0 && fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} className="absolute inset-0 w-full h-full object-cover" />
+                    <button type="button" onClick={() => handleMediaTap(i)} aria-label="View photo" className="absolute inset-0 w-full h-full cursor-zoom-in">
+                      <img src={src} alt="Post media" draggable={false} onLoad={(e) => i === 0 && fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} className="absolute inset-0 w-full h-full object-cover" />
+                      {/* Appears on hover (desktop) or while touching (phone) */}
+                      <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 group-hover/img:bg-black/20 group-active/img:bg-black/25 transition-colors">
+                        <span className="opacity-0 scale-90 group-hover/img:opacity-100 group-hover/img:scale-100 group-active/img:opacity-100 group-active/img:scale-100 transition-all duration-200 w-14 h-14 rounded-full bg-black/45 backdrop-blur-md border border-white/25 flex items-center justify-center text-white">
+                          <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V6a2 2 0 012-2h3M15 4h3a2 2 0 012 2v3M20 15v3a2 2 0 01-2 2h-3M9 20H6a2 2 0 01-2-2v-3" /><circle cx="12" cy="12" r="2.2" /></svg>
+                        </span>
+                      </span>
+                    </button>
                   )}
                 </div>
               ))}
@@ -860,15 +952,15 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
           <div className="flex items-center gap-3 px-4 pt-3 pb-1">
             {quote ? (
               <>
-                <Avatar url={quote.reposterAvatar} name={quote.reposterName} size={32} userId={quote.reposterId} username={quote.reposterName} />
+                <Avatar url={quote.reposterAvatar} name={quote.reposterName} size={44} userId={quote.reposterId} username={quote.reposterName} />
                 <div className="flex-1 min-w-0 flex items-center gap-2">
-                  <Link href={`/user/${quote.reposterName}`} className="font-semibold text-sm text-gray-900 dark:text-white truncate">@{quote.reposterName}</Link>
-                  {quote.at && <span className="text-xs text-gray-500 shrink-0">{timeAgo(quote.at)}</span>}
+                  <Link href={`/user/${quote.reposterName}`} className="font-extrabold text-[17px] text-gray-900 dark:text-white truncate">@{quote.reposterName}</Link>
+                  {quote.at && <span className="text-sm font-medium text-gray-500 shrink-0">{timeAgo(quote.at)}</span>}
                 </div>
               </>
             ) : (
               <>
-                <Avatar url={author.avatar_url} name={author.username} size={32} userId={post.user_id} username={author.username} />
+                <Avatar url={author.avatar_url} name={author.username} size={44} userId={post.user_id} username={author.username} />
                 <div className="flex-1 min-w-0">{headerRow}</div>
               </>
             )}
@@ -877,7 +969,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
           {quote ? (
             <div className="px-4 pt-1 pb-3">
-              {quote.caption && <p className="text-[15px] whitespace-pre-wrap break-words mb-3">{quote.caption}</p>}
+              {quote.caption && <p className="text-[17px] leading-snug font-medium whitespace-pre-wrap break-words mb-3">{quote.caption}</p>}
               {/* The original post, embedded like a quote tweet */}
               <Link href={`/post/${post.id}`} className="block border border-gray-200 dark:border-gray-700 rounded-xl p-3 hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors">
                 <div className="flex items-center gap-2 mb-1">
@@ -890,7 +982,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             </div>
           ) : (
             post.content && (
-              <div className="px-4 pt-1 pb-3 text-[15px] text-gray-900 dark:text-gray-100">
+              <div className="px-4 pt-1 pb-3 text-[17px] leading-snug font-medium text-gray-900 dark:text-gray-50">
                 <p className={`whitespace-pre-wrap break-words ${captionOpen ? "" : "line-clamp-6"}`}>{post.content}</p>
                 {!captionOpen && ((post.content || "").length > 220 || ((post.content || "").match(/\n/g) || []).length > 3) && <button onClick={() => setCaptionOpen(true)} className="text-gray-500 font-semibold text-sm">Show more</button>}
               </div>
@@ -923,13 +1015,6 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             </div>
 
             <div data-sheet-scroll className="flex-1 overflow-y-auto overscroll-contain overflow-x-hidden p-4 no-scrollbar">
-              {panel === "reposts" && !loadingPanel && (
-                <div className="flex gap-2 mb-3">
-                  {([["friends", "Friends"], ["all", "Everyone"]] as const).map(([k, l]) => (
-                    <button key={k} onClick={() => setRepostScope(k)} className={`h-9 px-4 rounded-full text-sm font-semibold ${repostScope === k ? "bg-black text-white dark:bg-white dark:text-black" : "bg-gray-100 dark:bg-white/10"}`}>{l}</button>
-                  ))}
-                </div>
-              )}
               {loadingPanel ? (
                 <ListRowsSkeleton rows={6} />
               ) : panel === "share" ? (
@@ -973,21 +1058,21 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                   <div className="text-center text-gray-500 text-sm mt-10">No likes yet.</div>
                 ) : (
                   <>
-                    {orderedLikers.some((u) => following.includes(u.id)) && <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">People you follow</p>}
+                    {orderedLikers.some((u) => following.includes(u.id)) && <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Friends</p>}
                     {orderedLikers.filter((u) => following.includes(u.id)).map((u) => personRow(u))}
-                    {orderedLikers.some((u) => following.includes(u.id)) && orderedLikers.some((u) => !following.includes(u.id)) && <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mt-3 mb-1">Everyone else</p>}
+                    {orderedLikers.some((u) => following.includes(u.id)) && orderedLikers.some((u) => !following.includes(u.id)) && <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mt-3 mb-1">Others</p>}
                     {orderedLikers.filter((u) => !following.includes(u.id)).map((u) => personRow(u))}
                   </>
                 )
               ) : panel === "reposts" ? (
                 orderedReposts.length === 0 ? (
-                  <div className="text-center text-gray-500 text-sm mt-10">{repostScope === "friends" ? "None of the people you follow have reposted this." : "No reposts yet."}</div>
+                  <div className="text-center text-gray-500 text-sm mt-10">None of your friends have reposted this.</div>
                 ) : (
                   orderedReposts.map((r, idx) => {
                     const liked = r.likes.some((l: any) => l.user_id === me);
                     const isFriend = following.includes(r.user_id);
                     const prevFriend = idx > 0 && following.includes(orderedReposts[idx - 1].user_id);
-                    const heading = idx === 0 ? (isFriend ? "People you follow" : "Everyone") : (!isFriend && prevFriend ? "Everyone else" : null);
+                    const heading = null as string | null;
                     return (
                       <div key={r.id} className="py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
                         {heading && <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{heading}</p>}
@@ -999,6 +1084,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                               {following.includes(r.user_id) && <span className="ml-2 text-[10px] font-semibold text-blue-500">FRIEND</span>}
                               <span className="text-xs text-gray-500 ml-2">{timeAgo(r.created_at)}</span>
                             </p>
+                            <LongPressArea onLongPress={() => { setRepostAnchor(null); setRepostMenu(r); }} className="min-w-0">
                             {r.caption ? <p className="text-sm mt-0.5 break-words">{r.caption}</p> : <p className="text-sm mt-0.5 text-gray-500">Reposted this</p>}
                             <div className="flex items-center gap-4 mt-1.5 text-xs text-gray-500">
                               <button onClick={() => toggleRepostLike(r)} className="flex items-center gap-1 font-semibold">
@@ -1006,12 +1092,19 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                                 {r.likes.length > 0 && <span>{r.likes.length}</span>}
                               </button>
                               <button onClick={() => { setReplyRepostId(replyRepostId === r.id ? null : r.id); setRepostReplyText(""); }} className="font-semibold hover:text-gray-800 dark:hover:text-gray-200">Reply</button>
+                              <button onClick={(e) => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setRepostAnchor({ top: b.top, left: b.left, bottom: b.bottom, right: b.right }); setRepostMenu(r); }} aria-label="Repost actions" className="hidden md:flex ml-auto p-1 rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800">
+                                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="12" cy="19" r="1.8" /></svg>
+                              </button>
                             </div>
+                            </LongPressArea>
                             {r.replies.map((rep: any) => (
-                              <div key={rep.id} className="flex gap-2 mt-2">
+                              <LongPressArea key={rep.id} onLongPress={() => { setReplyAnchor(null); setReplyMenu({ reply: rep, repost: r }); }} className="flex gap-2 mt-2">
                                 <Avatar url={rep.profiles?.avatar_url} name={rep.profiles?.username} size={24} userId={rep.profiles?.id} username={rep.profiles?.username} />
-                                <p className="text-sm break-words min-w-0"><span className="font-bold mr-1">{rep.profiles?.username}</span>{rep.content}</p>
-                              </div>
+                                <p className="text-sm break-words min-w-0 flex-1"><span className="font-bold mr-1">{rep.profiles?.username}</span>{rep.content}</p>
+                                <button onClick={(e) => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); setReplyAnchor({ top: b.top, left: b.left, bottom: b.bottom, right: b.right }); setReplyMenu({ reply: rep, repost: r }); }} aria-label="Reply actions" className="hidden md:flex shrink-0 p-1 rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800">
+                                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="12" cy="19" r="1.8" /></svg>
+                                </button>
+                              </LongPressArea>
                             ))}
                             {replyRepostId === r.id && (
                               <form onSubmit={(e) => submitRepostReply(e, r)} className="mt-2 flex items-center gap-2">
@@ -1051,6 +1144,47 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             )}
           </div>
         </>
+      )}
+      {/* Caption box: opens right after reposting, and again from press and hold, Edit caption */}
+      {panel === "repostCaption" && (
+        <>
+          <div onClick={() => setPanel(null)} className="fixed inset-0 bg-black/50 z-[90] anim-fade" />
+          <div data-popover={post.id} className="fixed z-[100] inset-x-3 top-[calc(env(safe-area-inset-top,0px)+4.5rem)] md:inset-x-auto md:left-[calc(50%-210px)] md:top-1/4 md:w-[420px] bg-white dark:bg-[#16181C] rounded-2xl shadow-2xl p-4 anim-pop">
+            <p className="font-bold text-base mb-1">{myCaption ? "Edit your caption" : "Add a caption"}</p>
+            <p className="text-xs text-gray-500 mb-3">{myCaption ? "People see this with your repost." : "You reposted this. Say something about it, or skip."}</p>
+            <textarea value={repostCaption} onChange={(e) => setRepostCaption(e.target.value)} rows={3} maxLength={280} placeholder="Say something about this post..." className="w-full bg-gray-100 dark:bg-[#0f1114] rounded-2xl p-3 text-[16px] outline-none resize-none" autoFocus />
+            <div className="flex items-center justify-between mt-3">
+              <span className="text-[11px] text-gray-400">{repostCaption.length}/280</span>
+              <div className="flex gap-2">
+                <button onClick={() => setPanel(null)} className="h-10 px-4 rounded-full text-sm font-semibold text-gray-500">{myCaption ? "Cancel" : "Skip"}</button>
+                <button onClick={saveCaption} className="h-10 px-5 rounded-full text-sm font-semibold bg-blue-500 text-white active:bg-blue-600">Save</button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+      {viewer && <MediaViewer startPostId={post.id} startIndex={viewer.index} onClose={() => setViewer(null)} />}
+      {repostMenu && !repostAnchor && (
+        <ActionOverlay
+          align="left"
+          onClose={() => setRepostMenu(null)}
+          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#1c1c1c] p-3"><p className="font-bold text-sm">{repostMenu.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{repostMenu.caption || "Reposted this"}</p></div>}
+          actions={repostActions(repostMenu).map((a) => ({ ...a, onClick: () => { setRepostMenu(null); a.onClick(); } }))}
+        />
+      )}
+      {repostMenu && repostAnchor && (
+        <FloatingMenu anchor={repostAnchor} actions={repostActions(repostMenu)} onClose={() => { setRepostMenu(null); setRepostAnchor(null); }} />
+      )}
+      {replyMenu && replyAnchor && (
+        <FloatingMenu anchor={replyAnchor} actions={replyActions(replyMenu.reply, replyMenu.repost)} onClose={() => { setReplyMenu(null); setReplyAnchor(null); }} />
+      )}
+      {replyMenu && !replyAnchor && (
+        <ActionOverlay
+          align="left"
+          onClose={() => setReplyMenu(null)}
+          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#1c1c1c] p-3"><p className="font-bold text-sm">{replyMenu.reply.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{replyMenu.reply.content}</p></div>}
+          actions={replyActions(replyMenu.reply, replyMenu.repost).map((a) => ({ ...a, onClick: () => { setReplyMenu(null); a.onClick(); } }))}
+        />
       )}
       {commentMenu && !commentMenu.anchor && (
         <ActionOverlay

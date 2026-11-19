@@ -4,6 +4,7 @@ import { getAuthUser } from "@/lib/auth";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
+import AccountSheet from "@/components/layout/AccountSheet";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -11,6 +12,7 @@ export default function SettingsPage() {
   const [user, setUser] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [sheet, setSheet] = useState<null | "menu" | "logout">(null);
   const router = useRouter();
   const supabase = createClient();
 
@@ -28,20 +30,18 @@ export default function SettingsPage() {
     getUser();
   }, [router, supabase]);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push("/login");
-  };
+  const handleLogout = () => setSheet("logout");
 
   if (!mounted || !user) return null;
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-100 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
-      <Navbar />
+      <Navbar hideTopBar />
       <main className="flex-1 pb-24 md:pb-8">
         
-        <div className="bg-white dark:bg-[#16181C] border-b border-gray-200 dark:border-gray-800 p-4 md:p-6 sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40">
-          <h1 className="text-xl font-bold text-center md:text-left">Settings and activity</h1>
+        {/* Glued under the status bar: it does not move with the app's top bar, so it never jumps while scrolling */}
+        <div className="bg-white dark:bg-[#16181C] border-b border-gray-200 dark:border-gray-800 px-4 py-3 md:p-6 sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40">
+          <h1 className="text-lg md:text-xl font-bold text-center md:text-left leading-tight">Settings</h1>
         </div>
 
         <div className="max-w-2xl mx-auto p-4 space-y-6">
@@ -145,6 +145,12 @@ export default function SettingsPage() {
 
           <div>
             <div className="bg-white dark:bg-[#16181C] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+              <button onClick={() => setSheet("menu")} className="w-full flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
+                <div className="flex items-center gap-4">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+                  <p className="font-semibold">Switch account</p>
+                </div>
+              </button>
               <button onClick={handleLogout} className="w-full flex items-center justify-between p-4 active:bg-red-50 dark:active:bg-red-900/20 text-red-600 transition-colors">
                 <div className="flex items-center gap-4">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
@@ -156,6 +162,7 @@ export default function SettingsPage() {
 
         </div>
       </main>
+      {sheet && <AccountSheet mode={sheet} onClose={() => setSheet(null)} />}
     </div>
   );
 }

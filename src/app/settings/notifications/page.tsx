@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
+import { pushState, enablePush, disablePush, sendTestPush, type PushState } from "@/lib/pushClient";
 
 const ROWS: { key: string; title: string; hint: string }[] = [
   { key: "orders", title: "Orders and payments", hint: "Order updates, payouts and disputes" },
@@ -19,6 +20,31 @@ export default function NotificationSettings() {
   const [uid, setUid] = useState<string | null>(null);
   const [s, setS] = useState<Record<string, boolean>>({ orders: true, social: true, messages: true, promotions: false, email_orders: true });
   const [saved, setSaved] = useState("");
+  const [push, setPush] = useState<PushState | "loading">("loading");
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushNote, setPushNote] = useState("");
+
+  useEffect(() => { pushState().then(setPush).catch(() => setPush("unsupported")); }, []);
+
+  const turnOn = async () => {
+    setPushBusy(true); setPushNote("");
+    const r = await enablePush();
+    setPushNote(r.ok ? "Alerts are on for this device." : r.error || "Could not turn on alerts.");
+    setPush(await pushState());
+    setPushBusy(false);
+  };
+  const turnOff = async () => {
+    setPushBusy(true); setPushNote("");
+    await disablePush();
+    setPush(await pushState());
+    setPushBusy(false);
+  };
+  const test = async () => {
+    setPushBusy(true); setPushNote("");
+    const r = await sendTestPush();
+    setPushNote(r.ok ? "Test alert sent. It should appear in a moment." : r.error || "Could not send a test alert.");
+    setPushBusy(false);
+  };
 
   useEffect(() => {
     (async () => {
@@ -51,6 +77,24 @@ export default function NotificationSettings() {
           <span className="text-xs text-gray-500">{saved}</span>
         </div>
         <div className="max-w-2xl mx-auto p-4 mt-4">
+          <div className="bg-white dark:bg-[#16181C] rounded-xl border border-gray-200 dark:border-gray-800 p-4 mb-4">
+            <p className="font-semibold">Alerts on this device</p>
+            <p className="text-xs text-gray-500 mt-0.5 mb-3">
+              {push === "loading" ? "Checking this device..." :
+               push === "unavailable" ? "Alerts are not set up on the server yet." :
+               push === "unsupported" ? "This browser cannot show alerts." :
+               push === "needs-install" ? "On iPhone, add Parrel to your Home Screen first (Share, then Add to Home Screen), then open it from there to turn alerts on." :
+               push === "blocked" ? "Alerts are blocked for Parrel. Allow notifications for it in your phone or browser settings, then come back." :
+               push === "on" ? "You will get an alert for new messages and order updates, based on the switches below." :
+               "Get an alert for new messages and order updates, even when the app is closed."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {push === "off" && <button onClick={turnOn} disabled={pushBusy} className="h-10 px-5 rounded-full bg-blue-600 text-white text-sm font-semibold disabled:opacity-50">{pushBusy ? "Working..." : "Turn on alerts"}</button>}
+              {push === "on" && <button onClick={test} disabled={pushBusy} className="h-10 px-5 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold disabled:opacity-50">Send a test alert</button>}
+              {push === "on" && <button onClick={turnOff} disabled={pushBusy} className="h-10 px-5 rounded-full text-sm font-semibold text-red-500 disabled:opacity-50">Turn off</button>}
+            </div>
+            {pushNote && <p className="text-xs text-gray-500 mt-2">{pushNote}</p>}
+          </div>
           <div className="bg-white dark:bg-[#16181C] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
             {ROWS.map((r, i) => (
               <div key={r.key} className={`flex items-center justify-between gap-4 p-4 ${i < ROWS.length - 1 ? "border-b border-gray-100 dark:border-gray-800" : ""}`}>

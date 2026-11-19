@@ -10,14 +10,12 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
-import { PostThumb, ProductThumb } from "@/features/profile/PostThumb";
 import { useStories } from "@/components/providers/StoriesProvider";
-import ProfileFeed from "@/features/profile/ProfileFeed";
+import ProfileTimeline from "@/features/profile/ProfileTimeline";
 import ChoiceSheet from "@/components/ui/ChoiceSheet";
-import { getFollowingIds, getPostCounts, PostCounts, setFollow, uploadMedia } from "@/lib/social";
+import { getFollowingIds, setFollow, uploadMedia } from "@/lib/social";
 
 type TabKey = "posts" | "reposts" | "saved" | "tagged";
-const isMedia = (p: any) => !!(p?.image_urls?.length || p?.image_url);
 
 // One profile screen for both /profile (yours) and /user/[username] (anyone else), so they always match.
 export default function ProfileView({ profileId }: { profileId: string }) {
@@ -37,8 +35,6 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const [tab, setTab] = useState<TabKey>("posts");
   const [tabPosts, setTabPosts] = useState<Record<string, any[]>>({});
   const [tabLoading, setTabLoading] = useState(false);
-  const [counts_, setCounts_] = useState<Record<string, PostCounts>>({});
-  const [feed, setFeed] = useState<{ tab: TabKey; startId: string } | null>(null);
   const [listType, setListType] = useState<"followers" | "following" | null>(null);
   const [listUsers, setListUsers] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
@@ -70,8 +66,9 @@ export default function ProfileView({ profileId }: { profileId: string }) {
       .select("*, profiles ( display_name, username, avatar_url )")
       .eq("user_id", profileId)
       .order("created_at", { ascending: false });
-    setPosts(postsData || []);
-    getPostCounts(supabase, (postsData || []).map((p: any) => p.id)).then((c) => setCounts_((prev) => ({ ...prev, ...c })));
+    // Pinned posts come first (newest pin first), then the rest by date
+    const ordered = [...(postsData || [])].sort((a: any, b: any) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0) || (a.pinned_at && b.pinned_at ? (a.pinned_at < b.pinned_at ? 1 : -1) : 0));
+    setPosts(ordered);
 
     const [{ data: storeData }, following] = await Promise.all([
       supabase.from("stores").select("*").eq("owner_id", profileId).maybeSingle(),
@@ -84,6 +81,13 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     await loadCounts();
     setReady(true);
   }, [profileId, router, supabase, loadCounts]);
+
+  // Pinning a post from its menu re-sorts this profile
+  useEffect(() => {
+    const again = () => { loadAll(); };
+    window.addEventListener("parrel:post-pinned", again);
+    return () => window.removeEventListener("parrel:post-pinned", again);
+  }, [loadAll]);
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
@@ -125,7 +129,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     }
   };
 
-  // Reposts, Saved and Tagged load on demand. Every item renders as a thumbnail.
+  // Reposts, Saved and Tagged load on demand. 
   const loadTab = useCallback(async (key: TabKey) => {
     if (key === "posts" || !me) return;
     setTabLoading(true);
@@ -154,7 +158,6 @@ export default function ProfileView({ profileId }: { profileId: string }) {
         ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
       }
       setTabPosts((prev) => ({ ...prev, [key]: items }));
-      getPostCounts(supabase, items.filter((i) => i.kind === "post").map((i) => i.post.id)).then((c) => setCounts_((prev) => ({ ...prev, ...c })));
     } catch (err) {
       console.error(err);
       setTabPosts((prev) => ({ ...prev, [key]: [] }));
@@ -220,7 +223,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     ...(isOwn ? [{ key: "saved" as TabKey, label: "Saved" }] : []),
     { key: "tagged", label: "Tagged" },
   ];
-  // Photos, videos and text posts all live in one grid. Text posts show a dark "no image" tile.
+  // Every section is a timeline of full posts, like a Twitter profile.
   const items: any[] = tab === "posts" ? posts.map((p) => ({ kind: "post", post: p })) : tabPosts[tab];
   const shown = items || [];
   const postCount = posts.length;
@@ -250,12 +253,6 @@ export default function ProfileView({ profileId }: { profileId: string }) {
             {profile.banner_url && <img src={profile.banner_url} alt="" className="w-full h-full object-cover" />}
           </div>
 
-          {/* Settings: top right, mobile only, own profile only */}
-          {isOwn && (
-            <Link href="/settings" aria-label="Settings" className="md:hidden absolute top-4 right-4 p-2 bg-black/50 backdrop-blur-md rounded-full text-white z-10 hover:bg-black/70 transition-colors">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-            </Link>
-          )}
 
           <div className="max-w-4xl mx-auto px-4 md:px-8">
             <div className="relative -mt-14 md:-mt-16 mb-4 flex justify-between items-end">
@@ -340,34 +337,34 @@ export default function ProfileView({ profileId }: { profileId: string }) {
 
         <div className="max-w-4xl mx-auto">
           {items === undefined || (tabLoading && items.length === 0) ? (
-            <LoadingGate><div className="grid grid-cols-3 gap-px">{Array.from({ length: 9 }).map((_, i) => <div key={i} className="skeleton aspect-[3/4] rounded-none" />)}</div></LoadingGate>
+            <LoadingGate><div className="divide-y divide-gray-200 dark:divide-gray-800">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="flex gap-3 px-4 py-4"><div className="skeleton w-10 h-10 rounded-full shrink-0" /><div className="flex-1 space-y-2"><div className="skeleton h-3 w-1/3 rounded" /><div className="skeleton h-3 w-full rounded" /><div className="skeleton h-3 w-2/3 rounded" /></div></div>)}</div></LoadingGate>
           ) : shown.length === 0 ? (
-            <p className="text-gray-500 text-center py-12 px-6">{emptyText[tab]}</p>
+            isOwn && tab === "posts" ? (
+              <div className="min-h-[50dvh] flex flex-col items-center justify-center gap-4 px-6 text-center">
+                <p className="text-gray-500">{emptyText[tab]}</p>
+                <Link href="/create" className="px-8 h-11 inline-flex items-center rounded-full bg-blue-500 text-white font-bold hover:bg-blue-600 active:scale-95 transition">Post</Link>
+              </div>
+            ) : (
+              <p className="text-gray-500 text-center py-12 px-6">{emptyText[tab]}</p>
+            )
           ) : (
-            <div className="grid grid-cols-3 gap-px bg-gray-200 dark:bg-gray-900">
-              {shown.map((item, i) => {
-                if (item.kind === "product") return <ProductThumb key={`p-${item.product.id}`} product={item.product} />;
-                return <PostThumb key={`${tab}-${item.post.id}-${i}`} post={item.post} counts={counts_[item.post.id]} caption={tab === "reposts" ? item.caption : null} onOpen={() => setFeed({ tab, startId: item.post.id })} />;
-              })}
-            </div>
+            <>
+            {isOwn && tab === "posts" && (
+              <div className="flex justify-center py-4 border-b-[8px] border-gray-100 dark:border-black md:border-b-0">
+                <Link href="/create" className="px-8 h-10 inline-flex items-center rounded-full bg-blue-500 text-white text-[15px] font-bold hover:bg-blue-600 active:scale-95 transition">Post</Link>
+              </div>
+            )}
+            <ProfileTimeline
+              key={`${tab}-${shown.length}`}
+              items={shown}
+              me={me}
+              followingIds={myFollowing}
+              reposter={tab === "reposts" ? { id: profile.id, username: profile.username, displayName: profile.display_name, avatar: profile.avatar_url } : undefined}
+            />
+            </>
           )}
         </div>
       </main>
-
-      {feed && items && (
-        <ProfileFeed
-          title={tabs.find((t) => t.key === feed.tab)?.label || "Posts"}
-          items={shown.filter((i) => i.kind === "post").map((i) => ({ post: i.post, caption: feed.tab === "reposts" ? i.caption : null, at: i.at }))}
-          startId={feed.startId}
-          me={me}
-          followingIds={myFollowing}
-          reposterName={feed.tab === "reposts" ? profile.username : undefined}
-          reposterDisplay={profile.display_name}
-          reposterId={profile.id}
-          reposterAvatar={profile.avatar_url}
-          onClose={() => setFeed(null)}
-        />
-      )}
 
       {safetyMenu === "main" && (
         <ChoiceSheet

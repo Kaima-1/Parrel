@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { serviceClient } from "@/lib/server/service";
+import { flushPushQueue } from "@/lib/server/push";
 
 /**
  * Paystack tells us here that money moved. This is the only thing that marks an order paid.
@@ -38,5 +39,6 @@ export async function POST(req: Request) {
     // A 500 makes Paystack retry later, which is what we want for a temporary database problem
     return NextResponse.json({ error: "Processing failed" }, { status: 500 });
   }
+  await flushPushQueue().catch(() => {});
   return NextResponse.json({ ok: true });
 }

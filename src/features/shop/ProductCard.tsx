@@ -26,14 +26,16 @@ export default function ProductCard({ product, showStore = true }: ProductCardPr
           {onSale && <span className="absolute top-2.5 left-2.5 h-6 px-2.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center">-{discount}%</span>}
           {soldOut && <span className="absolute inset-x-2.5 bottom-2.5 h-7 rounded-full bg-black/70 text-white text-xs font-semibold flex items-center justify-center">Sold out</span>}
         </div>
-        <div className="p-3 flex flex-col gap-1 flex-1 min-w-0">
-          <h3 className="font-semibold text-sm leading-snug line-clamp-2 min-h-[2.5rem]">{product.title}</h3>
-          <div className="min-h-[16px] flex items-center gap-1 min-w-0">
-            {product.rating_count > 0
-              ? <><Stars value={Number(product.rating_avg)} size={12} /><span className="text-[11px] text-gray-500">({product.rating_count})</span></>
-              : showStore && product.stores?.name ? <span className="text-xs text-gray-500 truncate">{product.stores.name}</span> : null}
-          </div>
-          <p className="mt-auto pt-1 flex items-baseline gap-2 flex-wrap">
+        <div className="px-3 pt-2.5 pb-3 flex flex-col gap-0.5 flex-1 min-w-0">
+          <h3 className="font-semibold text-sm leading-snug line-clamp-2">{product.title}</h3>
+          {(product.rating_count > 0 || (showStore && product.stores?.name)) && (
+            <div className="flex items-center gap-1 min-w-0">
+              {product.rating_count > 0
+                ? <><Stars value={Number(product.rating_avg)} size={12} /><span className="text-[11px] text-gray-500">({product.rating_count})</span></>
+                : <span className="text-xs text-gray-500 truncate">{product.stores.name}</span>}
+            </div>
+          )}
+          <p className="pt-0.5 flex items-baseline gap-2 flex-wrap">
             <span className="font-bold text-[15px]">{formatPrice(product.price)}</span>
             {onSale && <span className="text-xs text-gray-400 line-through">{formatPrice(product.compare_at_price)}</span>}
           </p>

@@ -22,7 +22,7 @@ export function SkeletonLines({ lines = 3, className = "" }: { lines?: number; c
 // Screen readers hear one short message instead of a pile of empty boxes
 export function SkeletonRoot({ children, label = "Loading" }: { children: React.ReactNode; label?: string }) {
   return (
-    <div role="status" aria-busy="true" aria-live="polite">
+    <div role="status" aria-busy="true" aria-live="polite" className="w-full min-w-0">
       <span className="sr-only">{label}</span>
       {children}
     </div>

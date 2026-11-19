@@ -105,7 +105,7 @@ export default function ProductPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 pb-44 md:pb-10 overflow-x-clip">
+      <main className="flex-1 min-w-0 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-10 overflow-x-clip">
         <div className="max-w-6xl mx-auto md:p-8">
           <nav className="hidden md:flex text-sm text-gray-500 mb-4 items-center gap-2 flex-wrap">
             <Link href="/explore" className="hover:text-gray-900 dark:hover:text-white">Shop</Link><span>/</span>
@@ -256,7 +256,7 @@ export default function ProductPage() {
       </main>
 
       {/* Phones: sticky buy bar */}
-      <div className="md:hidden fixed bottom-[56px] inset-x-0 z-40 bg-white/95 dark:bg-[#16181C]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-2.5">
+      <div className="md:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#16181C]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-2.5">
         <div className="min-w-0 shrink-0 max-w-[28%]"><p className="text-lg font-black truncate">{formatPrice(price)}</p>{onSale && <p className="text-xs text-gray-400 line-through truncate">{formatPrice(product.compare_at_price)}</p>}</div>
         <button onClick={addToCart} disabled={!canBuy} className={`flex-1 h-12 rounded-full font-bold border-2 text-sm ${added ? "bg-green-600 border-green-600 text-white" : "border-black dark:border-white"} disabled:opacity-40`}>{added ? "Added" : "Add to cart"}</button>
         <button onClick={buyNow} disabled={!canBuy} className="flex-1 h-12 rounded-full font-bold text-sm bg-black dark:bg-white text-white dark:text-black disabled:opacity-40">Buy now</button>

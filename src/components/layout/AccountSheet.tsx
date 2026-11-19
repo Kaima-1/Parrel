@@ -1,0 +1,140 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import Avatar from "@/components/ui/Avatar";
+import { clearLocalSession, listAccounts, removeAccount, saveAccount, SavedAccount } from "@/lib/accounts";
+
+/** Keeps this device's list of signed in accounts fresh (tokens change when they refresh). Mount once. */
+export function AccountSync() {
+  const supabase = useMemo(() => createClient(), []);
+  useEffect(() => {
+    let alive = true;
+    const keep = async (session: any) => {
+      if (!session?.user || !alive) return;
+      const { data } = await supabase.from("profiles").select("username, display_name, avatar_url").eq("id", session.user.id).maybeSingle();
+      if (!alive || !data?.username) return;
+      saveAccount({ id: session.user.id, username: data.username, display_name: data.display_name, avatar_url: data.avatar_url, email: session.user.email, access_token: session.access_token, refresh_token: session.refresh_token });
+    };
+    supabase.auth.getSession().then(({ data }) => keep(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => { keep(session); });
+    return () => { alive = false; sub.subscription.unsubscribe(); };
+  }, [supabase]);
+  return null;
+}
+
+interface Props {
+  /** menu: the account card, switch list, settings and log out. logout: straight to the confirmation. */
+  mode?: "menu" | "logout";
+  onClose: () => void;
+}
+
+export default function AccountSheet({ mode = "menu", onClose }: Props) {
+  const supabase = useMemo(() => createClient(), []);
+  const router = useRouter();
+  const [accounts, setAccounts] = useState<SavedAccount[]>([]);
+  const [meId, setMeId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(mode === "logout");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setAccounts(listAccounts());
+    supabase.auth.getUser().then(({ data }) => setMeId(data.user?.id || null));
+  }, [supabase]);
+
+  const current = accounts.find((a) => a.id === meId);
+  const others = accounts.filter((a) => a.id !== meId);
+
+  const switchTo = async (acc: SavedAccount) => {
+    setBusy(acc.id);
+    setError("");
+    const { error: err } = await supabase.auth.setSession({ access_token: acc.access_token, refresh_token: acc.refresh_token });
+    if (err) {
+      removeAccount(acc.id);
+      setAccounts(listAccounts());
+      setBusy("");
+      setError(`@${acc.username}'s login expired. Add the account again to switch to it.`);
+      return;
+    }
+    window.location.href = "/";
+  };
+
+  const addAccount = () => {
+    setBusy("add");
+    clearLocalSession();
+    window.location.href = "/login?add=1";
+  };
+
+  const logout = async () => {
+    setBusy("logout");
+    if (meId) removeAccount(meId);
+    await supabase.auth.signOut({ scope: "local" });
+    window.location.href = "/login";
+  };
+
+  return (
+    <div className="fixed inset-0 z-[200] flex items-end md:items-center justify-center">
+      <div onClick={onClose} className="absolute inset-0 bg-black/60 anim-fade" />
+      <div className="relative w-full md:w-[420px] max-h-[88dvh] overflow-y-auto bg-white dark:bg-[#16181C] rounded-t-3xl md:rounded-3xl pb-[max(1rem,env(safe-area-inset-bottom))] anim-pop">
+        <div className="md:hidden mx-auto mt-2.5 mb-1 h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-700" />
+
+        {confirming ? (
+          <div className="p-6 text-center">
+            <div className="mx-auto mb-4 w-14 h-14 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center">
+              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+            </div>
+            <h2 className="text-xl font-extrabold">Log out{current ? ` of @${current.username}` : ""}?</h2>
+            <p className="text-sm text-gray-500 mt-2">{others.length > 0 ? "You can switch to your other account any time." : "You will need to log in again to use Parrel."}</p>
+            <div className="mt-6 flex flex-col gap-2">
+              <button onClick={logout} disabled={busy === "logout"} className="h-12 rounded-full bg-red-500 text-white font-bold active:scale-[0.98] disabled:opacity-60">{busy === "logout" ? "Logging out..." : "Log out"}</button>
+              <button onClick={mode === "logout" ? onClose : () => setConfirming(false)} className="h-12 rounded-full bg-gray-100 dark:bg-white/10 font-semibold">Stay logged in</button>
+            </div>
+          </div>
+        ) : (
+          <div className="p-5">
+            {/* Current account */}
+            <div className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 dark:bg-white/5">
+              <div className="rounded-full ring-2 ring-blue-500 ring-offset-2 ring-offset-gray-50 dark:ring-offset-[#1b1d22]"><Avatar url={current?.avatar_url} name={current?.username} size={52} ring={false} /></div>
+              <div className="min-w-0 flex-1">
+                <p className="font-extrabold text-lg truncate">{current?.display_name || current?.username || "You"}</p>
+                <p className="text-sm text-gray-500 truncate">{current ? `@${current.username}` : ""}</p>
+              </div>
+              <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-blue-500/15 text-blue-500">Active</span>
+            </div>
+
+            {/* Other accounts */}
+            <p className="mt-5 mb-2 px-1 text-xs font-bold uppercase tracking-wider text-gray-500">Switch account</p>
+            <div className="space-y-1">
+              {others.map((a) => (
+                <button key={a.id} onClick={() => switchTo(a)} disabled={!!busy} className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-gray-50 dark:hover:bg-white/5 active:bg-gray-100 dark:active:bg-white/10 text-left disabled:opacity-60">
+                  <Avatar url={a.avatar_url} name={a.username} size={44} ring={false} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold truncate">{a.display_name || a.username}</p>
+                    <p className="text-sm text-gray-500 truncate">@{a.username}</p>
+                  </div>
+                  <span className="text-sm font-semibold text-blue-500">{busy === a.id ? "Switching..." : "Switch"}</span>
+                </button>
+              ))}
+              <button onClick={addAccount} disabled={!!busy} className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-gray-50 dark:hover:bg-white/5 text-left disabled:opacity-60">
+                <div className="w-11 h-11 rounded-full border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center text-gray-500">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 6v12m6-6H6" /></svg>
+                </div>
+                <div className="flex-1"><p className="font-bold">Add another account</p><p className="text-sm text-gray-500">Log in to a second account</p></div>
+              </button>
+            </div>
+            {error && <p className="mt-3 text-sm text-red-500 px-1">{error}</p>}
+
+            <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-800 space-y-1">
+              <button onClick={() => setConfirming(true)} className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-red-50 dark:hover:bg-red-500/10 text-red-500 font-semibold text-left">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                Log out
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

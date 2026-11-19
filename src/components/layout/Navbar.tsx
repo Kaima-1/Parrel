@@ -10,6 +10,7 @@ import NotificationsPanel from "@/features/notifications/NotificationsPanel";
 import { uploadMedia } from "@/lib/social";
 import { loginUrl, getAuthUser } from "@/lib/auth";
 import CreatePostModal, { CreateMode } from "@/features/feed/components/CreatePostModal";
+import AccountSheet, { AccountSync } from "@/components/layout/AccountSheet";
 
 const ICONS = {
   home: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
@@ -47,7 +48,7 @@ const NAV = {
   profile: { href: "/profile", label: "Profile", icon: "user" as const },
 };
 
-export default function Navbar() {
+export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } = {}) {
   const supabase = createClient();
   const router = useRouter();
   const pathname = usePathname();
@@ -57,6 +58,9 @@ export default function Navbar() {
   const [isHovered, setIsHovered] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
+  const lpTimer = useRef<any>(null);
+  const lpFired = useRef(false);
+  const [accountSheet, setAccountSheet] = useState<null | "menu" | "logout">(null);
   const [showNotifs, setShowNotifs] = useState(false);
   const [createMode, setCreateMode] = useState<CreateMode | null>(null);
   const [unreadCount, setUnreadCount] = useState(navCache.unread);
@@ -83,8 +87,10 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   useEffect(() => {
-    document.documentElement.style.setProperty("--topbar-h", barHidden ? "0px" : "53px");
-    return () => { document.documentElement.style.setProperty("--topbar-h", "53px"); };
+    // The top bar also covers the phone status bar area when the app is installed, so that space is part of its height
+    const inset = "env(safe-area-inset-top, 0px)";
+    document.documentElement.style.setProperty("--topbar-h", barHidden ? inset : `calc(53px + ${inset})`);
+    return () => { document.documentElement.style.setProperty("--topbar-h", "calc(53px + env(safe-area-inset-top, 0px))"); };
   }, [barHidden]);
 
   // Unread badge: refresh on navigation
@@ -137,10 +143,8 @@ export default function Navbar() {
     }
   };
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push("/login");
-  };
+  // Logging out always asks first, and the sheet also offers switching to another account
+  const handleLogout = () => setAccountSheet("logout");
 
   const addStory = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -201,9 +205,17 @@ export default function Navbar() {
     <>
       <input ref={storyInput} type="file" accept="image/*,video/*" className="hidden" onChange={addStory} />
 
+      {!guest && <AccountSync />}
+      {accountSheet && <AccountSheet mode={accountSheet} onClose={() => setAccountSheet(null)} />}
+
+      {/* Phone status bar and notch area: always covered, so scrolling content and sticky headers never show through it */}
+      <div aria-hidden className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-white dark:bg-black z-[55] pointer-events-none" />
+
+      {!hideTopBar && (
+      <>
       {/* Mobile top bar (fixed, with a spacer so content never hides under it) */}
-      <div className="md:hidden h-[53px] shrink-0" />
-      <div className={`md:hidden fixed top-0 inset-x-0 h-[53px] flex items-center justify-between bg-white/85 dark:bg-black/85 backdrop-blur-md px-4 border-b border-gray-200 dark:border-gray-800 z-50 transition-transform duration-300 ${barHidden ? "-translate-y-full" : "translate-y-0"}`}>
+      <div className="md:hidden h-[calc(53px+env(safe-area-inset-top,0px))] shrink-0" />
+      <div className={`md:hidden fixed top-0 inset-x-0 h-[calc(53px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] flex items-center justify-between bg-white/85 dark:bg-black/85 backdrop-blur-md px-4 border-b border-gray-200 dark:border-gray-800 z-50 transition-transform duration-300 ${barHidden ? "-translate-y-full" : "translate-y-0"}`}>
         <h1 className="text-xl font-black tracking-tighter text-gray-900 dark:text-white">Parrel</h1>
         <div className="flex items-center gap-3 text-gray-700 dark:text-gray-200">
           <Link href="/cart" aria-label="Cart" className="relative p-1"><Icon name="cart" /></Link>
@@ -215,8 +227,55 @@ export default function Navbar() {
               <Badge className="-top-0.5 -right-0.5" />
             </button>
           )}
+          {!guest && pathname === NAV.profile.href && (
+            <div data-more-menu className="relative">
+              <button onClick={() => setShowMore((v) => !v)} aria-label="More" className="p-1">
+                <Icon name="menu" className="w-6 h-6" />
+              </button>
+          {showMore && (
+            <div className="md:hidden fixed top-[calc(env(safe-area-inset-top,0px)+56px)] right-3 mb-0 w-64 bg-white dark:bg-[#262626] rounded-2xl shadow-xl overflow-hidden py-2 z-50 border border-gray-100 dark:border-gray-800 anim-pop">
+              {!guest && (
+                <Link href="/orders" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                  <span className="font-medium">My orders</span>
+                </Link>
+              )}
+              {isAdmin && (
+                <Link href="/admin" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                  <span className="font-medium">Admin console</span>
+                </Link>
+              )}
+              <Link href="/settings" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
+                <Icon name="settings" className="w-5 h-5" />
+                <span className="font-medium">Settings</span>
+              </Link>
+              <div className="w-full flex items-center justify-between px-4 py-3 text-gray-900 dark:text-white">
+                <div className="flex items-center gap-4"><Icon name="moon" className="w-5 h-5" /><span className="font-medium">Dark mode</span></div>
+                <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Toggle dark mode" className={`w-9 h-5 rounded-full flex items-center px-0.5 transition-colors ${theme === "dark" ? "bg-blue-500" : "bg-gray-300 dark:bg-gray-600"}`}>
+                  <div className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform ${theme === "dark" ? "translate-x-4" : "translate-x-0"}`} />
+                </button>
+              </div>
+              {!guest && (
+                <button onClick={() => { setShowMore(false); setAccountSheet("menu"); }} className="w-full flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors text-left">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+                  <span className="font-medium">Switch account</span>
+                </button>
+              )}
+              <div className="h-px bg-gray-200 dark:bg-[#3a3a3a] my-1" />
+              {!guest && <button onClick={handleLogout} className="w-full flex items-center gap-4 px-4 py-3 text-red-600 dark:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-left">
+                <Icon name="logout" className="w-5 h-5" />
+                <span className="font-medium">Log out</span>
+              </button>}
+            </div>
+          )}
+            </div>
+          )}
         </div>
       </div>
+
+      </>
+      )}
 
       {/* Mobile bottom bar */}
       <div className="md:hidden fixed bottom-0 inset-x-0 bg-white/90 dark:bg-black/90 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 z-50 flex justify-around items-center pb-[env(safe-area-inset-bottom)]">
@@ -226,10 +285,6 @@ export default function Navbar() {
             <span className={`text-[10px] leading-none ${isActive(l.href) ? "font-bold" : "font-medium"}`}>{l.label === "Messages" ? "Chats" : l.label}</span>
           </Link>
         ))}
-        <div data-create-menu className="relative w-full flex justify-center">
-          <button onClick={toggleCreate} aria-label="Create" aria-expanded={showCreate} className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${showCreate ? "text-black dark:text-white" : "text-gray-400"}`}><Icon name="plus" /><span className="text-[10px] leading-none font-medium">Create</span></button>
-          {showCreate && <CreateMenu className="bottom-full mb-2 left-1/2 -translate-x-1/2" />}
-        </div>
         {[NAV.messages, NAV.profile].map((l) => (
           <Link key={l.href} href={l.href} aria-label={l.label} aria-current={isActive(l.href) ? "page" : undefined} className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${isActive(l.href) ? "text-black dark:text-white" : "text-gray-400"}`}>
             <Icon name={l.icon} filled={isActive(l.href)} />
@@ -257,14 +312,6 @@ export default function Navbar() {
             </Link>
           ))}
 
-          <div data-create-menu className="relative">
-            <button onClick={toggleCreate} className={linkClass(showCreate)}>
-              <Icon name="plus" className="w-6 h-6 shrink-0" />
-              {expanded && <span className="truncate">Post</span>}
-            </button>
-            {showCreate && <CreateMenu className="left-full ml-3 top-0" />}
-          </div>
-
           {[NAV.messages, NAV.cart].map((l) => (
             <Link key={l.href} href={l.href} className={linkClass(pathname === l.href)}>
               <Icon name={l.icon} className="w-6 h-6 shrink-0" filled={pathname === l.href} />
@@ -280,7 +327,16 @@ export default function Navbar() {
             {expanded && <span className="truncate">Notifications</span>}
           </button>
 
-          <Link href={NAV.profile.href} className={linkClass(pathname === NAV.profile.href)}>
+          <Link
+            href={NAV.profile.href}
+            className={`${linkClass(pathname === NAV.profile.href)} select-none [-webkit-touch-callout:none]`}
+            onTouchStart={() => { lpFired.current = false; clearTimeout(lpTimer.current); lpTimer.current = setTimeout(() => { lpFired.current = true; if (!guest) setAccountSheet("menu"); }, 500); }}
+            onTouchEnd={() => clearTimeout(lpTimer.current)}
+            onTouchMove={() => clearTimeout(lpTimer.current)}
+            onTouchCancel={() => clearTimeout(lpTimer.current)}
+            onContextMenu={(e) => e.preventDefault()}
+            onClick={(e) => { if (lpFired.current) { e.preventDefault(); lpFired.current = false; } }}
+          >
             <Icon name="user" className="w-6 h-6 shrink-0" filled={pathname === NAV.profile.href} />
             {expanded && <span className="truncate">Profile</span>}
           </Link>
@@ -328,6 +384,12 @@ export default function Navbar() {
                   <div className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform ${theme === "dark" ? "translate-x-4" : "translate-x-0"}`} />
                 </button>
               </div>
+              {!guest && (
+                <button onClick={() => { setShowMore(false); setAccountSheet("menu"); }} className="w-full flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors text-left">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+                  <span className="font-medium">Switch account</span>
+                </button>
+              )}
               <div className="h-px bg-gray-200 dark:bg-[#3a3a3a] my-1" />
               {!guest && <button onClick={handleLogout} className="w-full flex items-center gap-4 px-4 py-3 text-red-600 dark:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-left">
                 <Icon name="logout" className="w-5 h-5" />

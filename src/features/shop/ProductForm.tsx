@@ -192,7 +192,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
   );
 
   return (
-    <form onSubmit={submit} className="max-w-3xl space-y-4 pb-32 md:pb-8">
+    <form onSubmit={submit} className="max-w-3xl space-y-4 pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-8">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{productId ? "Edit product" : "Add product"}</h2>
         <Link href="/dashboard/products" className="h-10 px-4 rounded-full flex items-center text-sm font-semibold text-gray-500 active:bg-gray-100 dark:active:bg-gray-800">Cancel</Link>
@@ -347,7 +347,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
       </div>
 
       {error && <p className="text-sm text-red-500 px-1">{error}</p>}
-      <div className="fixed md:static bottom-[56px] inset-x-0 z-30 p-3 md:p-0 bg-white/95 dark:bg-black/95 md:bg-transparent backdrop-blur md:backdrop-blur-none border-t md:border-0 border-gray-200 dark:border-gray-800">
+      <div className="fixed md:static bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 p-3 md:p-0 bg-white/95 dark:bg-black/95 md:bg-transparent backdrop-blur md:backdrop-blur-none border-t md:border-0 border-gray-200 dark:border-gray-800">
         <button type="submit" disabled={saving} className="w-full h-12 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold active:opacity-80 disabled:opacity-50">
           {saving ? "Saving..." : productId ? "Save changes" : "Add product"}
         </button>
