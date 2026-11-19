@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { setMuted, useMuted } from "@/lib/videoPrefs";
 
 export const SpeakerIcon = ({ muted, className = "w-4 h-4" }: { muted: boolean; className?: string }) => (
@@ -16,7 +16,18 @@ export const SpeakerIcon = ({ muted, className = "w-4 h-4" }: { muted: boolean; 
  */
 export default function PostVideo({ src, onOpen, onMeta }: { src: string; onOpen: () => void; onMeta?: (w: number, h: number) => void }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
   const muted = useMuted();
+  // The file is only requested once the video is close to the screen, so videos far down a feed cost nothing
+  const [near, setNear] = useState(false);
+
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "300px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => { if (ref.current) ref.current.muted = muted; }, [muted]);
 
@@ -31,13 +42,13 @@ export default function PostVideo({ src, onOpen, onMeta }: { src: string; onOpen
     io.observe(v);
     return () => io.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [near]);
 
   return (
-    <div className="absolute inset-0 bg-black cursor-pointer" onClick={onOpen}>
+    <div ref={wrap} className="absolute inset-0 bg-black cursor-pointer" onClick={onOpen}>
       <video
         ref={ref}
-        src={src}
+        src={near ? `${src}#t=0.1` : undefined}
         muted
         loop
         playsInline
