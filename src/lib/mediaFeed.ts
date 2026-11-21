@@ -1,5 +1,7 @@
 // A small registry of the posts currently drawn on the page, so the full screen viewer can
 // move on to the next video post without having to know which page opened it.
+import { hydratePosts, isVideoUrl } from "@/lib/social";
+
 export interface FeedPost {
   id: string;
   urls: string[];
@@ -9,6 +11,10 @@ export interface FeedPost {
   comments: number;
   reposts: number;
   views: number;
+  userId?: string;
+  createdAt?: string;
+  /** The full post row with its likes, saves and reposts, so the viewer can show who liked and saved without asking again */
+  raw?: any;
 }
 
 const posts = new Map<string, FeedPost>();
@@ -29,3 +35,59 @@ export const formatCount = (n: number) => {
   if (n >= 1e3) return `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, "")}K`;
   return String(n);
 };
+
+const first = (v: any) => (Array.isArray(v) ? v[0] : v);
+
+/** Turns a database post (already hydrated with likes, comments, saves and reposts) into a registry entry */
+export function toFeedPost(post: any): FeedPost {
+  const urls: string[] = post.image_urls?.length ? post.image_urls : post.image_url ? [post.image_url] : [];
+  const profile = first(post.profiles) || {};
+  return {
+    id: post.id,
+    urls,
+    author: { username: profile.username, avatar_url: profile.avatar_url },
+    content: post.content,
+    likes: post.likes?.length || 0,
+    comments: post.comments?.length || 0,
+    reposts: post.reposts?.length || 0,
+    views: post.views_count || 0,
+    userId: post.user_id,
+    createdAt: post.created_at,
+    raw: post,
+  };
+}
+
+/**
+ * Endless video scrolling: loads the next page of video posts older than the cursor.
+ * Returns the new post ids (already registered) and the cursor to continue from, or an empty list when there is nothing older.
+ */
+export async function loadMoreVideoPosts(supabase: any, cursor: string | null, skip: Set<string>): Promise<{ ids: string[]; cursor: string | null }> {
+  let at = cursor;
+  const found: string[] = [];
+  for (let round = 0; round < 3 && found.length < 6; round++) {
+    let q = supabase.from("posts").select("*, profiles ( display_name, username, avatar_url )").order("created_at", { ascending: false }).limit(40);
+    if (at) q = q.lt("created_at", at);
+    const { data } = await q;
+    if (!data || data.length === 0) return { ids: found, cursor: null };
+    at = data[data.length - 1].created_at;
+    const videos = data.filter((p: any) => (p.image_urls?.length ? p.image_urls : p.image_url ? [p.image_url] : []).some(isVideoUrl) && !skip.has(p.id));
+    if (videos.length) {
+      const hydrated = await hydratePosts(supabase, videos);
+      hydrated.forEach((p: any) => { registerPost(toFeedPost(p)); found.push(p.id); });
+    }
+    if (data.length < 40) { return { ids: found, cursor: null }; }
+  }
+  return { ids: found, cursor: at };
+}
+
+const viewed = new Set<string>();
+/** Counts a view (once per person per day on the server, and once per page load here) */
+export async function recordView(supabase: any, postId: string, me: string | null) {
+  if (viewed.has(postId)) return;
+  viewed.add(postId);
+  try {
+    let key = localStorage.getItem("viewer_key");
+    if (!key) { key = crypto.randomUUID(); localStorage.setItem("viewer_key", key); }
+    await supabase.rpc("record_post_view", { p_post_id: postId, p_viewer: me || key });
+  } catch { /* a missed view is not worth an error */ }
+}

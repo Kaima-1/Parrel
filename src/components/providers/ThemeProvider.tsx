@@ -23,6 +23,7 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
 export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   const [theme, setTheme] = useState<Theme>("system");
+  const [ready, setReady] = useState(false);
   const supabase = createClient();
 
   useEffect(() => {
@@ -30,21 +31,43 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
     if (savedTheme) {
       setTheme(savedTheme);
     }
+    setReady(true);
   }, []);
 
   useEffect(() => {
+    if (!ready) return;
     const root = window.document.documentElement;
     root.classList.remove("light", "dark");
 
+    const paint = (mode: "dark" | "light") => {
+      root.classList.remove("light", "dark");
+      root.classList.add(mode);
+      root.style.colorScheme = mode;
+      // The phone's status bar and browser chrome take the page colour
+      const color = mode === "dark" ? "#010023" : "#FBF8F1";
+      const metas = document.querySelectorAll('meta[name="theme-color"]');
+      if (metas.length === 0) {
+        const meta = document.createElement("meta");
+        meta.name = "theme-color";
+        meta.content = color;
+        document.head.appendChild(meta);
+      } else {
+        metas.forEach((m) => { m.setAttribute("content", color); m.removeAttribute("media"); });
+      }
+    };
+
     if (theme === "system") {
-      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      root.classList.add(systemTheme);
-      return;
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      paint(mq.matches ? "dark" : "light");
+      localStorage.setItem("ui-theme", "system");
+      const follow = () => paint(mq.matches ? "dark" : "light");
+      mq.addEventListener("change", follow);
+      return () => mq.removeEventListener("change", follow);
     }
 
-    root.classList.add(theme);
+    paint(theme);
     localStorage.setItem("ui-theme", theme);
-  }, [theme]);
+  }, [theme, ready]);
 
   const value = {
     theme,

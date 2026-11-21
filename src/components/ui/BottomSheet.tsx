@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 interface Props {
   onClose: () => void;
   children: React.ReactNode;
-  /** Colors and size of the sheet itself, for example "bg-white dark:bg-[#1c1c1c] h-[60dvh]" */
+  /** Colors and size of the sheet itself, for example "bg-white dark:bg-[#12123C] h-[60dvh]" */
   className?: string;
   /** Extra classes that place the sheet on desktop, where it is a card instead of a sheet */
   desktopClass?: string;

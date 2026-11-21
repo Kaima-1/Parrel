@@ -16,20 +16,30 @@ const STORE_PATH = /^\/store\/([a-z0-9_.-]+)$/i;
 
 export type SharedKind = "image" | "video" | "post" | "product" | "store" | null;
 
-/** Tells what a message is: an uploaded photo or video, or a link to a post, product or store. */
-export function classifyMessage(content: string): { kind: SharedKind; id?: string; url?: string } {
-  const text = content.trim();
+/**
+ * Tells what a message is: an uploaded photo or video, or a link to a post, product or store.
+ * A link to a post, product or store may carry a short note written above it (the note, a new line, then the link).
+ */
+export function classifyMessage(content: string): { kind: SharedKind; id?: string; url?: string; note?: string } {
+  const raw = (content || "").trim();
+  let text = raw;
+  let note: string | undefined;
+  const nl = raw.lastIndexOf("\n");
+  if (nl > 0) {
+    const last = raw.slice(nl + 1).trim();
+    if (/^https?:\/\//i.test(last) && !/\s/.test(last)) { note = raw.slice(0, nl).trim(); text = last; }
+  }
   if (!/^https?:\/\//i.test(text) || /\s/.test(text)) return { kind: null };
-  if (isVideoUrl(text)) return { kind: "video", url: text };
-  if (IMAGE_URL.test(text) || text.includes("/storage/v1/object/public/")) return { kind: "image", url: text };
+  if (isVideoUrl(text)) return note ? { kind: null } : { kind: "video", url: text };
+  if (IMAGE_URL.test(text) || text.includes("/storage/v1/object/public/")) return note ? { kind: null } : { kind: "image", url: text };
   try {
     const path = new URL(text).pathname;
     const post = path.match(POST_PATH);
-    if (post) return { kind: "post", id: post[1], url: path };
+    if (post) return { kind: "post", id: post[1], url: path, note };
     const product = path.match(PRODUCT_PATH);
-    if (product) return { kind: "product", id: product[1], url: path };
+    if (product) return { kind: "product", id: product[1], url: path, note };
     const store = path.match(STORE_PATH);
-    if (store) return { kind: "store", id: store[1], url: path };
+    if (store) return { kind: "store", id: store[1], url: path, note };
   } catch {
     /* not a valid URL */
   }
@@ -53,7 +63,8 @@ export function previewMessage(m: any): string {
 }
 
 export function previewText(content: string): string {
-  const { kind } = classifyMessage(content);
+  const { kind, note } = classifyMessage(content);
+  if (note) return note;
   if (kind === "image") return "Sent a photo";
   if (kind === "video") return "Sent a video";
   if (kind === "post") return "Shared a post";
@@ -103,7 +114,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
   const { data, missing } = useLookup(info.kind, info.id);
 
   const radius = "rounded-[22px]";
-  const frame = `block ${radius} overflow-hidden border border-black/10 dark:border-white/10 bg-white dark:bg-[#1c1c1c] text-gray-900 dark:text-gray-100 shadow-sm`;
+  const frame = `block ${radius} overflow-hidden border border-black/10 dark:border-white/10 bg-white dark:bg-[#12123C] text-gray-900 dark:text-gray-100 shadow-sm`;
   const width = fluid ? "w-full" : "w-[250px] max-w-full";
   const muted = "text-gray-500 dark:text-gray-400";
   const gone = (what: string) => <div className={`${frame} ${width} px-4 py-3 text-xs italic ${muted}`}>This {what} is no longer available.</div>;
@@ -132,11 +143,10 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
         {img ? (
           isVideoUrl(img) ? <video src={img} muted playsInline className="w-full aspect-square object-cover" /> : <img src={img} alt="" loading="lazy" className="w-full aspect-square object-cover" />
         ) : (
-          <div className="mx-3 mb-1 p-3 rounded-xl bg-gray-50 dark:bg-[#16181C]"><p className="text-sm line-clamp-5 break-words">{data?.content || "Loading..."}</p></div>
+          <div className="mx-3 mb-1 p-3 rounded-xl bg-gray-50 dark:bg-[#0B0B33]"><p className="text-sm line-clamp-5 break-words">{data?.content || "Loading..."}</p></div>
         )}
-        <div className="px-3 py-2.5">
-          {img && data?.content && <p className="text-xs line-clamp-2 break-words mb-1">{data.content}</p>}
-          <p className="text-xs font-semibold text-blue-500">View post</p>
+        <div className={img && data?.content ? "px-3 py-2.5" : "hidden"}>
+          {img && data?.content && <p className="text-xs line-clamp-2 break-words">{data.content}</p>}
         </div>
       </Link>
     );

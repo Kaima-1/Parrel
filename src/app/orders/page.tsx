@@ -50,7 +50,7 @@ export default function MyOrdersPage() {
 
           <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5">
             {FILTERS.map((f) => (
-              <button key={f.key} onClick={() => setFilter(f.key)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${filter === f.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800"}`}>
+              <button key={f.key} onClick={() => setFilter(f.key)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${filter === f.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800"}`}>
                 {f.label} <span className="opacity-60">{orders.filter((o) => f.match(o.status)).length}</span>
               </button>
             ))}
@@ -59,7 +59,7 @@ export default function MyOrdersPage() {
           {loading ? (
             <LoadingGate><ListRowsSkeleton rows={4} /></LoadingGate>
           ) : visible.length === 0 ? (
-            <div className="bg-white dark:bg-[#16181C] p-12 text-center rounded-3xl border border-gray-200 dark:border-gray-800 text-gray-500">
+            <div className="bg-white dark:bg-[#0B0B33] p-12 text-center rounded-3xl border border-gray-200 dark:border-gray-800 text-gray-500">
               {orders.length === 0 ? <>You have not ordered anything yet. <Link href="/explore" className="text-blue-500 font-semibold">Start exploring</Link></> : "No orders in this list."}
             </div>
           ) : (
@@ -67,7 +67,7 @@ export default function MyOrdersPage() {
               {visible.map((o) => {
                 const items = o.order_items || [];
                 return (
-                  <Link key={o.id} href={`/orders/${o.id}`} className="block bg-white dark:bg-[#16181C] rounded-3xl border border-gray-200 dark:border-gray-800 p-4 hover:border-gray-400 dark:hover:border-gray-600 transition-colors">
+                  <Link key={o.id} href={`/orders/${o.id}`} className="block bg-white dark:bg-[#0B0B33] rounded-3xl border border-gray-200 dark:border-gray-800 p-4 hover:border-gray-400 dark:hover:border-gray-600 transition-colors">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-mono text-xs text-gray-500">{orderNumber(o)}</p>

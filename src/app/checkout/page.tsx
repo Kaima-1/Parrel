@@ -12,7 +12,7 @@ import { CartLine, enrichCart, groupByStore, readCart, writeCart } from "@/lib/c
 import { formatPrice } from "@/lib/format";
 import { addressLabel, cardLabel, detectBrand, formatCardNumber, formatExpiry, isValidCardNumber, onlyDigits, parseExpiry } from "@/lib/payment";
 
-const field = "w-full min-w-0 bg-white dark:bg-[#0f1114] border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 transition-shadow appearance-none truncate";
+const field = "w-full min-w-0 bg-white dark:bg-[#070729] border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 transition-shadow appearance-none truncate";
 const label = "block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5";
 
 export default function CheckoutPage() {
@@ -240,7 +240,7 @@ export default function CheckoutPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
             <div className="space-y-5 min-w-0">
-              <section className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl p-5 md:p-6">
+              <section className="bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-3xl p-5 md:p-6">
                 <h2 className="font-bold text-lg mb-4">1. Contact and delivery</h2>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div><label className={label}>Full name</label><input value={name} disabled readOnly className={`${field} opacity-70 cursor-not-allowed`} /></div>
@@ -291,7 +291,7 @@ export default function CheckoutPage() {
                   const t = totalsFor(g);
                   const list = zones[g.storeId] || [];
                   return (
-                    <div key={g.storeId} className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl">
+                    <div key={g.storeId} className="bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-3xl">
                       <div className="px-5 py-3 border-b border-gray-100 dark:border-gray-800 font-bold text-sm">{g.storeName}</div>
                       <div className="divide-y divide-gray-100 dark:divide-gray-800">
                         {g.items.map((i) => (
@@ -349,7 +349,7 @@ export default function CheckoutPage() {
             </div>
 
             <aside className="lg:sticky lg:top-6 space-y-4">
-              <div className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl p-5">
+              <div className="bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-3xl p-5">
                 <h2 className="font-bold text-lg mb-4">Order summary</h2>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between"><span className="text-gray-500">Items</span><span className="font-semibold">{formatPrice(grand.subtotal)}</span></div>
@@ -365,7 +365,7 @@ export default function CheckoutPage() {
           </div>
 
           {/* Phones: sticky place order bar */}
-          <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#16181C]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3">
+          <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0B0B33]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3">
             <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Total</p><p className="text-lg font-black truncate">{formatPrice(grand.total)}</p></div>
             <button type="submit" disabled={placing} className="h-12 px-8 rounded-full bg-blue-600 text-white font-bold disabled:opacity-50 shrink-0">{placing ? "Placing..." : "Place order"}</button>
           </div>

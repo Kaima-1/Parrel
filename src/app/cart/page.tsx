@@ -59,7 +59,7 @@ export default function CartPage() {
   };
 
   const summary = (
-    <div className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl p-5">
+    <div className="bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-3xl p-5">
       <h2 className="font-bold text-lg mb-4">Order summary</h2>
       <div className="space-y-2 text-sm">
         <div className="flex justify-between"><span className="text-gray-500">Items ({count})</span><span className="font-semibold">{formatPrice(subtotal)}</span></div>
@@ -91,7 +91,7 @@ export default function CartPage() {
           {loading ? (
             <LoadingGate><div className="space-y-3">{[0, 1].map((i) => <div key={i} className="h-32 rounded-3xl bg-gray-200 dark:bg-gray-800 animate-pulse" />)}</div></LoadingGate>
           ) : items.length === 0 ? (
-            <div className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl p-12 text-center">
+            <div className="bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-3xl p-12 text-center">
               <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center"><svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg></div>
               <h2 className="text-xl font-bold mb-1">Your cart is empty</h2>
               <p className="text-gray-500 mb-6">Find something you love in Explore.</p>
@@ -103,7 +103,7 @@ export default function CartPage() {
                 {groups.map((g) => {
                   const ids = g.items.map((i) => i.cartItemId);
                   return (
-                    <section key={g.storeId} className="bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl overflow-hidden">
+                    <section key={g.storeId} className="bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-3xl overflow-hidden">
                       <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
                         <input type="checkbox" checked={ids.every((id) => selected.includes(id))} onChange={() => toggleStore(ids)} aria-label={`Select ${g.storeName}`} className="w-5 h-5 rounded" />
                         {g.storeHandle ? <Link href={`/store/${g.storeHandle}`} className="font-bold text-sm hover:underline">{g.storeName}</Link> : <span className="font-bold text-sm">{g.storeName}</span>}
@@ -142,7 +142,7 @@ export default function CartPage() {
 
       {/* Phones: summary bar above the bottom navigation */}
       {items.length > 0 && (
-        <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#16181C]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3 pb-[calc(0.75rem)]">
+        <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0B0B33]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3 pb-[calc(0.75rem)]">
           <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Subtotal ({count})</p><p className="text-lg font-black truncate">{formatPrice(subtotal)}</p></div>
           <button onClick={checkout} disabled={chosen.length === 0} className="h-12 px-8 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold disabled:opacity-40">Checkout</button>
         </div>

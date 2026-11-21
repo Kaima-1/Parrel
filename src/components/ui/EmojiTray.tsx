@@ -31,7 +31,7 @@ export default function EmojiTray({ onPick, onClose, heightClass = "h-[220px]" }
   );
 
   return (
-    <div className={`shrink-0 flex flex-col border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] ${heightClass} anim-sheet`}>
+    <div className={`shrink-0 flex flex-col border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0B0B33] ${heightClass} anim-sheet`}>
       <div className="shrink-0 flex items-center gap-0.5 px-2 pt-1.5 overflow-x-auto no-scrollbar">
         {groups.map((g) => <button key={g.id} type="button" onClick={() => jump(g.id)} aria-label={g.label} className="w-9 h-8 shrink-0 rounded-full text-lg flex items-center justify-center active:bg-gray-100 dark:active:bg-white/10" style={{ fontFamily: EMOJI_FONT }}>{g.icon}</button>)}
         <button type="button" onClick={onClose} aria-label="Close emoji" className="ml-auto w-9 h-8 shrink-0 rounded-full flex items-center justify-center text-gray-500 active:bg-gray-100 dark:active:bg-white/10"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M19 9l-7 7-7-7" /></svg></button>

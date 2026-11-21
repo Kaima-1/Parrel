@@ -95,7 +95,7 @@ export default function ProductPage() {
   };
 
   const qtyBox = (
-    <div className="flex items-center h-12 rounded-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#16181C] shrink-0">
+    <div className="flex items-center h-12 rounded-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#0B0B33] shrink-0">
       <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity" disabled={qty <= 1} className="w-11 h-full rounded-l-full active:bg-gray-100 dark:active:bg-gray-800 disabled:opacity-30 text-lg">−</button>
       <span className="w-8 text-center font-bold">{qty}</span>
       <button onClick={() => setQty((q) => Math.min(maxQty, q + 1))} aria-label="Increase quantity" disabled={qty >= maxQty} className="w-11 h-full rounded-r-full active:bg-gray-100 dark:active:bg-gray-800 disabled:opacity-30 text-lg">+</button>
@@ -146,7 +146,7 @@ export default function ProductPage() {
                   <h1 className="text-2xl md:text-3xl font-black mt-1 break-words leading-tight">{product.title}</h1>
                   {product.brand && <p className="text-sm text-gray-500 mt-1">{product.brand}</p>}
                 </div>
-                <ProductMenu product={product} context="page" variant={variant} onAddToCart={addToCart} buttonClassName="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] flex items-center justify-center active:bg-gray-100 dark:active:bg-gray-800" />
+                <ProductMenu product={product} context="page" variant={variant} onAddToCart={addToCart} buttonClassName="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0B0B33] flex items-center justify-center active:bg-gray-100 dark:active:bg-gray-800" />
               </div>
 
               <a href="#reviews" className="inline-flex items-center gap-2 mt-3 min-h-[32px]">
@@ -194,12 +194,12 @@ export default function ProductPage() {
               {isMine && <Link href={`/dashboard/products/${product.id}/edit`} className="hidden md:flex mt-3 h-12 items-center justify-center rounded-full border border-gray-300 dark:border-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-gray-900">Edit product</Link>}
 
               <div className="mt-6 grid sm:grid-cols-2 gap-3">
-                <div className="p-4 rounded-3xl bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800">
+                <div className="p-4 rounded-3xl bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800">
                   <p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Delivery</p>
                   <p className="font-semibold">{cheapest === null ? "Arranged with the seller" : cheapest === 0 ? "Free delivery available" : `From ${formatPrice(cheapest)}`}</p>
                   <p className="text-xs text-gray-500 mt-1">{zones.length > 0 ? `${zones.length} delivery area${zones.length === 1 ? "" : "s"}. Choose yours at checkout.` : "Message the seller to agree delivery."}</p>
                 </div>
-                <div className="p-4 rounded-3xl bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800">
+                <div className="p-4 rounded-3xl bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800">
                   <p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Sold by</p>
                   <Link href={`/store/${product.stores?.handle}`} className="flex items-center gap-2.5 min-w-0">
                     <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">{product.stores?.logo_url ? <img src={product.stores.logo_url} alt="" className="w-full h-full object-cover" /> : product.stores?.name?.charAt(0)}</div>
@@ -212,7 +212,7 @@ export default function ProductPage() {
           </div>
 
           {/* Details */}
-          <section className="mt-8 mx-4 md:mx-0 bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl">
+          <section className="mt-8 mx-4 md:mx-0 bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-3xl">
             <div className="flex gap-2 p-3 border-b border-gray-200 dark:border-gray-800">
               {([["description", "Description"], ["delivery", "Delivery and returns"]] as const).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`h-10 px-5 rounded-full text-sm font-semibold whitespace-nowrap ${tab === k ? "bg-black text-white dark:bg-white dark:text-black" : "bg-gray-100 dark:bg-white/10"}`}>{l}</button>)}
             </div>
@@ -220,7 +220,7 @@ export default function ProductPage() {
               {tab === "description" && (
                 <div className="max-w-3xl">
                   <p className="whitespace-pre-wrap break-words text-gray-700 dark:text-gray-300 leading-relaxed">{product.description || "The seller has not added a description yet."}</p>
-                  {product.size_guide && <div className="mt-5 rounded-2xl bg-gray-50 dark:bg-[#0f1114] p-4"><p className="text-sm font-bold mb-1">Size guide</p><p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">{product.size_guide}</p></div>}
+                  {product.size_guide && <div className="mt-5 rounded-2xl bg-gray-50 dark:bg-[#070729] p-4"><p className="text-sm font-bold mb-1">Size guide</p><p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">{product.size_guide}</p></div>}
                   <dl className="mt-6 grid grid-cols-2 gap-y-3 text-sm max-w-md">
                     {product.category && <><dt className="text-gray-500">Category</dt><dd className="font-semibold">{categoryLabel(product.category)}</dd></>}
                     {product.brand && <><dt className="text-gray-500">Brand</dt><dd className="font-semibold">{product.brand}</dd></>}
@@ -256,7 +256,7 @@ export default function ProductPage() {
       </main>
 
       {/* Phones: sticky buy bar */}
-      <div className="md:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#16181C]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-2.5">
+      <div className="md:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0B0B33]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-2.5">
         <div className="min-w-0 shrink-0 max-w-[28%]"><p className="text-lg font-black truncate">{formatPrice(price)}</p>{onSale && <p className="text-xs text-gray-400 line-through truncate">{formatPrice(product.compare_at_price)}</p>}</div>
         <button onClick={addToCart} disabled={!canBuy} className={`flex-1 h-12 rounded-full font-bold border-2 text-sm ${added ? "bg-green-600 border-green-600 text-white" : "border-black dark:border-white"} disabled:opacity-40`}>{added ? "Added" : "Add to cart"}</button>
         <button onClick={buyNow} disabled={!canBuy} className="flex-1 h-12 rounded-full font-bold text-sm bg-black dark:bg-white text-white dark:text-black disabled:opacity-40">Buy now</button>

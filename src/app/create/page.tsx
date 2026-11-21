@@ -7,6 +7,8 @@ import Avatar from "@/components/ui/Avatar";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
 import { createPost, MAX_CAPTION, MAX_POST_FILES } from "@/lib/posts";
+import PostMediaEditor from "@/features/feed/components/PostMediaEditor";
+import { haptics } from "@/lib/haptics";
 
 const EMOJIS = ["😀", "😂", "😍", "🥰", "😎", "🔥", "🎉", "👏", "🙏", "❤️", "💯", "✨"];
 
@@ -21,6 +23,8 @@ export default function CreatePage() {
   const [showEmoji, setShowEmoji] = useState(false);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState<number | null>(null);
+  const move = (i: number, dir: -1 | 1) => setFiles((f) => { const j = i + dir; if (j < 0 || j >= f.length) return f; const c = [...f]; [c[i], c[j]] = [c[j], c[i]]; haptics.select(); return c; });
   const fileRef = useRef<HTMLInputElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -80,11 +84,11 @@ export default function CreatePage() {
     <div className="flex flex-col md:flex-row min-h-[100dvh] bg-white md:bg-gray-100 dark:bg-black">
       <div className="max-md:hidden contents"><Navbar /></div>
       <main className="flex-1 min-w-0 flex md:items-start md:justify-center md:py-10 md:px-6">
-        <div className="w-full md:max-w-[680px] flex flex-col min-h-[100dvh] md:min-h-[520px] bg-white dark:bg-black md:dark:bg-[#16181C] md:rounded-3xl md:border border-gray-200 dark:border-gray-800 md:shadow-sm">
+        <div className="w-full md:max-w-[680px] flex flex-col min-h-[100dvh] md:min-h-[520px] bg-white dark:bg-black md:dark:bg-[#0B0B33] md:rounded-3xl md:border border-gray-200 dark:border-gray-800 md:shadow-sm">
           {/* Top bar */}
-          <div className="sticky top-0 z-20 flex items-center justify-between px-4 h-14 pt-[env(safe-area-inset-top,0px)] box-content bg-white/90 dark:bg-black/90 md:dark:bg-[#16181C]/90 backdrop-blur-md md:rounded-t-2xl">
+          <div className="sticky top-0 z-20 flex items-center justify-between px-4 h-14 pt-[env(safe-area-inset-top,0px)] box-content glass md:rounded-t-2xl">
             <button onClick={cancel} className="text-[16px] font-semibold text-gray-700 dark:text-gray-200 -ml-1 px-1 py-2">Cancel</button>
-            <button onClick={share} disabled={posting || !dirty} className="h-9 px-6 rounded-full bg-blue-500 text-white text-[15px] font-bold disabled:opacity-40 active:scale-95 transition">{posting ? "Posting..." : "Post"}</button>
+            <button onClick={share} disabled={posting || !dirty} className="h-9 px-6 rounded-full bg-blue-500 text-white text-[15px] font-bold disabled:opacity-40 press">{posting ? "Posting..." : "Post"}</button>
           </div>
 
           {/* Writing area */}
@@ -107,9 +111,16 @@ export default function CreatePage() {
                   {previews.map((p, i) => (
                     <div key={p.url} className={`relative overflow-hidden rounded-2xl bg-black/5 dark:bg-white/5 ${previews.length === 1 ? "aspect-[4/3]" : "aspect-square"}`}>
                       {p.video ? <video src={p.url} muted playsInline className="absolute inset-0 w-full h-full object-cover" /> : <img src={p.url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-                      <button onClick={() => setFiles((f) => f.filter((_, idx) => idx !== i))} aria-label="Remove" className="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center">
+                      <button onClick={() => setFiles((f) => f.filter((_, idx) => idx !== i))} aria-label="Remove" className="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center press">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
                       </button>
+                      <div className="absolute bottom-2 inset-x-2 flex items-center justify-between">
+                        <div className="flex gap-1.5">
+                          {i > 0 && <button onClick={() => move(i, -1)} aria-label="Move earlier" className="w-8 h-8 rounded-full glass text-white flex items-center justify-center press" style={{ background: "rgba(1,0,35,.6)" }}><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" /></svg></button>}
+                          {i < previews.length - 1 && <button onClick={() => move(i, 1)} aria-label="Move later" className="w-8 h-8 rounded-full glass text-white flex items-center justify-center press" style={{ background: "rgba(1,0,35,.6)" }}><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg></button>}
+                        </div>
+                        {!p.video && <button onClick={() => { haptics.tap(); setEditing(i); }} className="h-8 px-3.5 rounded-full glass text-white text-xs font-bold flex items-center gap-1.5 press" style={{ background: "rgba(1,0,35,.6)" }}><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6" /></svg>Edit</button>}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -119,7 +130,7 @@ export default function CreatePage() {
           </div>
 
           {/* Tools */}
-          <div className="sticky bottom-0 bg-white/95 dark:bg-black/95 md:dark:bg-[#16181C]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:rounded-b-2xl">
+          <div className="sticky bottom-0 bg-white/95 dark:bg-black/95 md:dark:bg-[#0B0B33]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:rounded-b-2xl">
             {showEmoji && (
               <div className="flex flex-wrap gap-1 pb-2">
                 {EMOJIS.map((e) => <button key={e} onClick={() => setText((t) => (t + e).slice(0, MAX_CAPTION))} className="text-2xl w-10 h-10 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">{e}</button>)}
@@ -139,6 +150,7 @@ export default function CreatePage() {
           </div>
         </div>
       </main>
+      {editing !== null && files[editing] && <PostMediaEditor file={files[editing]} onCancel={() => setEditing(null)} onDone={(f) => { setFiles((all) => all.map((x, i) => (i === editing ? f : x))); setEditing(null); }} />}
       <input ref={fileRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
     </div>
   );

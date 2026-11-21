@@ -15,7 +15,7 @@ import { DISPUTE_LABEL, STATUS_BADGE, STATUS_LABEL, orderNumber } from "@/lib/or
 const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Reports", "Users", "Orders", "Payouts", "Settings", "Audit"] as const;
 type Tab = (typeof TABS)[number];
 
-const card = "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-3xl p-4";
+const card = "bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-3xl p-4";
 const btn = "h-9 px-4 rounded-full text-xs font-bold";
 const dark = `${btn} bg-black dark:bg-white text-white dark:text-black`;
 const line = `${btn} border border-gray-300 dark:border-gray-700`;
@@ -50,7 +50,7 @@ export default function AdminPage() {
         <div className="max-w-5xl mx-auto">
           <h1 className="text-2xl md:text-3xl font-black mb-4">Admin console</h1>
           <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5">
-            {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${tab === t ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800"}`}>{t}</button>)}
+            {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${tab === t ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800"}`}>{t}</button>)}
           </div>
           {tab === "Overview" && <Overview supabase={supabase} />}
           {tab === "Disputes" && <Disputes supabase={supabase} say={say} />}
@@ -207,7 +207,7 @@ function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) =
     say(error, "Done."); reload();
   };
   return (<div className="space-y-3">
-    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] px-4 text-[16px]" />
+    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0B0B33] px-4 text-[16px]" />
     {!rows ? <Loading /> : rows.map((u: any) => {
       const suspended = u.suspended_until && new Date(u.suspended_until) > new Date();
       return (<div key={u.id} className={`${card} flex items-center justify-between gap-3 flex-wrap`}>
@@ -226,7 +226,7 @@ function Orders({ supabase }: { supabase: any }) {
     return (await query).data || [];
   }, [q]);
   return (<div className="space-y-3">
-    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order number" className="w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] px-4 text-[16px]" />
+    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order number" className="w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0B0B33] px-4 text-[16px]" />
     {!rows ? <Loading /> : rows.map((o: any) => {
       const store = Array.isArray(o.stores) ? o.stores[0] : o.stores;
       return <div key={o.id} className={`${card} flex items-center justify-between gap-3`}><div className="min-w-0"><p className="font-mono text-xs text-gray-500">{orderNumber(o)}</p><p className="font-semibold truncate">{store?.name}</p><p className="text-xs text-gray-500">{new Date(o.created_at).toLocaleString()}</p></div><div className="text-right shrink-0"><p className="font-bold">{formatPrice(o.total)}</p><span className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${STATUS_BADGE[o.status] || ""}`}>{STATUS_LABEL[o.status] || o.status}</span></div></div>;

@@ -14,6 +14,8 @@ import { useStories } from "@/components/providers/StoriesProvider";
 import ProfileTimeline from "@/features/profile/ProfileTimeline";
 import ChoiceSheet from "@/components/ui/ChoiceSheet";
 import { getFollowingIds, setFollow, uploadMedia } from "@/lib/social";
+import { confirmUnfollow } from "@/lib/confirm";
+import { haptics } from "@/lib/haptics";
 
 type TabKey = "posts" | "reposts" | "saved" | "tagged";
 
@@ -93,8 +95,10 @@ export default function ProfileView({ profileId }: { profileId: string }) {
 
   const toggleFollow = async () => {
     if (!me || isOwn || busy) return;
-    setBusy(true);
     const was = isFollowing;
+    if (was && !(await confirmUnfollow(profile?.username))) return;
+    haptics.select();
+    setBusy(true);
     setIsFollowing(!was);
     setCounts((c) => ({ ...c, followers: c.followers + (was ? -1 : 1) }));
     try {
@@ -203,9 +207,10 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     setListUsers((data || []).map((r: any) => (Array.isArray(r.person) ? r.person[0] : r.person)).filter(Boolean));
   };
 
-  const toggleListFollow = async (targetId: string) => {
+  const toggleListFollow = async (targetId: string, name?: string) => {
     if (!me || targetId === me.id) return;
     const was = myFollowing.includes(targetId);
+    if (was && !(await confirmUnfollow(name))) return;
     setMyFollowing((prev) => (was ? prev.filter((id) => id !== targetId) : [...prev, targetId]));
     try {
       await setFollow(supabase, me.id, targetId, !was);
@@ -281,7 +286,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                   <>
                     <Link href="/profile/edit" className="px-5 py-2 bg-black dark:bg-white text-white dark:text-black text-sm font-semibold rounded-full hover:opacity-80 transition-opacity">Edit Profile</Link>
                     <input type="file" accept="image/*,video/*" className="hidden" id="story-upload" onChange={addStory} />
-                    <label htmlFor="story-upload" className="px-5 py-2 bg-gray-100 dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-sm font-semibold rounded-full cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
+                    <label htmlFor="story-upload" className="px-5 py-2 bg-gray-100 dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 text-sm font-semibold rounded-full cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
                       {uploading === "story" ? "Posting..." : "Add Story"}
                     </label>
                   </>
@@ -310,15 +315,15 @@ export default function ProfileView({ profileId }: { profileId: string }) {
             <div className="flex flex-wrap gap-3 mb-5">
               {isOwn ? (
                 store && (
-                  <Link href={`/store/${store.handle}`} className="inline-block bg-gray-100 dark:bg-[#16181C] px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors border border-gray-200 dark:border-gray-800">View Public Store</Link>
+                  <Link href={`/store/${store.handle}`} className="inline-block bg-gray-100 dark:bg-[#0B0B33] px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors border border-gray-200 dark:border-gray-800">View Public Store</Link>
                 )
               ) : (
                 <>
-                  <button onClick={toggleFollow} disabled={busy} className={`px-8 py-2 text-sm font-semibold rounded-xl transition-colors ${isFollowing ? "bg-gray-100 dark:bg-[#16181C] border border-gray-200 dark:border-gray-800" : "bg-blue-600 text-white hover:bg-blue-700"}`}>
+                  <button onClick={toggleFollow} disabled={busy} className={`px-8 py-2 text-sm font-semibold rounded-xl transition-colors ${isFollowing ? "bg-gray-100 dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800" : "bg-blue-600 text-white hover:bg-blue-700"}`}>
                     {isFollowing ? "Following" : "Follow"}
                   </button>
-                  <Link href={`/chat?sellerId=${profile.id}`} className="px-8 py-2 bg-gray-100 dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-sm font-semibold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">Message</Link>
-                  {me && <button onClick={() => setSafetyMenu("main")} aria-label="More actions" className="w-10 py-2 bg-gray-100 dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-sm font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">···</button>}
+                  <Link href={`/chat?sellerId=${profile.id}`} className="px-8 py-2 bg-gray-100 dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 text-sm font-semibold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">Message</Link>
+                  {me && <button onClick={() => setSafetyMenu("main")} aria-label="More actions" className="w-10 py-2 bg-gray-100 dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 text-sm font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">···</button>}
                 </>
               )}
             </div>
@@ -396,7 +401,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
       )}
       {safetyNote && <div role="status" className="fixed z-[310] left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 bg-gray-900 dark:bg-white text-white dark:text-black px-5 h-12 rounded-full flex items-center text-sm font-medium shadow-2xl">{safetyNote}</div>}
       {listType && (
-        <BottomSheet onClose={() => setListType(null)} z={110} className="bg-white dark:bg-[#16181C] text-gray-900 dark:text-white max-h-[75dvh]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[448px]">
+        <BottomSheet onClose={() => setListType(null)} z={110} className="bg-white dark:bg-[#0B0B33] text-gray-900 dark:text-white max-h-[75dvh]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[448px]">
             <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
               <h2 className="font-bold text-lg flex-1 text-center capitalize">{listType}</h2>
               <button onClick={() => setListType(null)} aria-label="Close" className="text-gray-500 p-1">
@@ -416,7 +421,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                     </Link>
                   </div>
                   {me && u.id !== me.id && (
-                    <button onClick={() => toggleListFollow(u.id)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold shrink-0 ${myFollowing.includes(u.id) ? "bg-gray-100 dark:bg-gray-800" : "bg-blue-500 text-white hover:bg-blue-600"}`}>
+                    <button onClick={() => toggleListFollow(u.id, u.username)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold shrink-0 ${myFollowing.includes(u.id) ? "bg-gray-100 dark:bg-gray-800" : "bg-blue-500 text-white hover:bg-blue-600"}`}>
                       {myFollowing.includes(u.id) ? "Following" : "Follow"}
                     </button>
                   )}

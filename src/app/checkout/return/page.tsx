@@ -35,7 +35,7 @@ function ReturnContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref]);
 
-  const box = "bg-white dark:bg-[#16181C] p-8 md:p-12 rounded-3xl border border-gray-200 dark:border-gray-800 max-w-lg w-full text-center";
+  const box = "bg-white dark:bg-[#0B0B33] p-8 md:p-12 rounded-3xl border border-gray-200 dark:border-gray-800 max-w-lg w-full text-center";
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100">
       <Navbar />

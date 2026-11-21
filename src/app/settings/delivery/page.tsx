@@ -10,7 +10,7 @@ import { addressLabel, cardLabel, detectBrand, formatCardNumber, formatExpiry, i
 
 const field = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500";
 const label = "block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1";
-const card = "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 md:p-6";
+const card = "bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 md:p-6";
 
 export default function DeliverySettingsPage() {
   const supabase = createClient();

@@ -126,7 +126,7 @@ export default function StoreSettings() {
     <div className="space-y-8">
       <div className="max-w-2xl">
         <h2 className="text-xl font-bold mb-6">{storeId ? "Store Settings" : "Create Your Store"}</h2>
-        <form onSubmit={handleSaveStore} className="bg-white dark:bg-[#16181C] rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
+        <form onSubmit={handleSaveStore} className="bg-white dark:bg-[#0B0B33] rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
           <div className="relative">
             <div className="h-32 bg-gradient-to-r from-gray-800 to-gray-900 overflow-hidden">{bannerUrl && <img src={bannerUrl} alt="" className="w-full h-full object-cover" />}</div>
             <label className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md text-white text-xs font-semibold cursor-pointer hover:bg-black/70">
@@ -134,7 +134,7 @@ export default function StoreSettings() {
               <input type="file" accept="image/*" className="hidden" onChange={(e) => pickImage(e, "banner")} />
             </label>
             <div className="absolute -bottom-9 left-6">
-              <div className="w-20 h-20 rounded-3xl border-4 border-white dark:border-[#16181C] bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center text-2xl font-bold text-gray-400">
+              <div className="w-20 h-20 rounded-3xl border-4 border-white dark:border-[#0B0B33] bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center text-2xl font-bold text-gray-400">
                 {logoUrl ? <img src={logoUrl} alt="" className="w-full h-full object-cover" /> : name.charAt(0) || "S"}
               </div>
               <label className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold cursor-pointer hover:bg-blue-700">
@@ -195,7 +195,7 @@ export default function StoreSettings() {
           <h2 className="text-xl font-bold mb-4">Delivery Zones</h2>
           <p className="text-sm text-gray-500 mb-4">Add shipping locations and fees for your customers.</p>
           
-          <div className="bg-white dark:bg-[#16181C] p-6 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 space-y-4 mb-4">
+          <div className="bg-white dark:bg-[#0B0B33] p-6 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 space-y-4 mb-4">
             {zones.map(zone => (
               <div key={zone.id} className="flex justify-between items-center p-3 bg-gray-50 dark:bg-black/50 rounded-xl border border-gray-100 dark:border-gray-800">
                 <div>

@@ -26,7 +26,7 @@ export default function ViewModePicker({ mode, seconds, onChange, dark = false, 
   const next = () => onChange(modes[(modes.indexOf(current) + 1) % modes.length], seconds);
   const label = current === "keep" ? "Keep in chat" : current === "once" ? "View once" : `Timer ${seconds}s`;
   const hint = current === "keep" ? "Stays in chat" : current === "once" ? "Opens once" : "Closes itself";
-  const base = dark ? "bg-white/15 text-white" : "bg-gray-100 dark:bg-[#262626] text-gray-900 dark:text-white";
+  const base = dark ? "bg-white/15 text-white" : "bg-gray-100 dark:bg-[#191947] text-gray-900 dark:text-white";
   const on = dark ? "bg-white text-black" : "bg-black text-white dark:bg-white dark:text-black";
 
   return (

@@ -40,7 +40,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <Navbar />
       <div className="flex-1 min-w-0 flex flex-col md:flex-row">
         {/* Desktop sidebar */}
-        <aside className="hidden md:flex flex-col w-60 shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0f1114] p-4 sticky top-0 h-screen">
+        <aside className="hidden md:flex flex-col w-60 shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-[#070729] p-4 sticky top-0 h-screen">
           <div className="flex items-center gap-3 mb-6 px-2">
             <div className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">
               {store?.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store?.name?.charAt(0) || "S"}
@@ -66,11 +66,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {store?.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store?.name?.charAt(0) || "S"}
               </div>
               <h1 className="text-lg font-black truncate flex-1">{store?.name || "Dashboard"}</h1>
-              {store && <Link href={`/store/${store.handle}`} className="h-9 px-4 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#16181C] text-xs font-semibold flex items-center shrink-0">View store</Link>}
+              {store && <Link href={`/store/${store.handle}`} className="h-9 px-4 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0B0B33] text-xs font-semibold flex items-center shrink-0">View store</Link>}
             </div>
             <div className="flex gap-2 overflow-x-auto no-scrollbar px-4">
               {TABS.map((t) => (
-                <Link key={t.href} href={t.href} ref={(el) => { if (el && isActive(t.href)) el.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap flex items-center shrink-0 transition-colors ${isActive(t.href) ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}>{t.name}</Link>
+                <Link key={t.href} href={t.href} ref={(el) => { if (el && isActive(t.href)) el.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap flex items-center shrink-0 transition-colors ${isActive(t.href) ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}>{t.name}</Link>
               ))}
             </div>
           </div>

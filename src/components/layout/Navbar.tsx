@@ -11,6 +11,7 @@ import { uploadMedia } from "@/lib/social";
 import { loginUrl, getAuthUser } from "@/lib/auth";
 import CreatePostModal, { CreateMode } from "@/features/feed/components/CreatePostModal";
 import AccountSheet, { AccountSync } from "@/components/layout/AccountSheet";
+import { haptics } from "@/lib/haptics";
 
 const ICONS = {
   home: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
@@ -71,6 +72,15 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
   const [isAdmin, setIsAdmin] = useState(adminCache.value === true);
   const [barHidden, setBarHidden] = useState(false);
   const storyInput = useRef<HTMLInputElement>(null);
+  // The tapped tab lights up the instant a finger touches it, before the next page has loaded
+  const [pendingTab, setPendingTab] = useState<string | null>(null);
+  useEffect(() => { setPendingTab(null); }, [pathname]);
+  const press = (href: string) => { haptics.tap(); setPendingTab(href); };
+  // Every tab page is fetched ahead of time, so tapping one does not wait on the network
+  useEffect(() => {
+    const t = setTimeout(() => ["/", "/explore", "/chat", "/profile", "/cart"].forEach((r) => { try { router.prefetch(r); } catch { /* ignore */ } }), 400);
+    return () => clearTimeout(t);
+  }, [router]);
 
   // Phones: the top bar slides away while you read further down the feed and comes back when you scroll up
   useEffect(() => {
@@ -181,12 +191,12 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
   ];
 
   // Home only matches the exact address, every other tab stays highlighted on its sub pages too
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"));
+  const isActive = (href: string) => (pendingTab ? pendingTab === href : href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"));
 
   const CreateMenu = ({ className }: { className: string }) => (
-    <div className={`absolute w-64 bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-800 rounded-2xl shadow-xl py-2 z-[80] anim-pop ${className}`}>
+    <div className={`absolute w-64 bg-white dark:bg-[#191947] border border-gray-200 dark:border-gray-800 rounded-2xl shadow-xl py-2 z-[80] anim-pop ${className}`}>
       {createItems.map((item) => (
-        <button key={item.label} onClick={item.onClick} disabled={uploadingStory} className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-gray-100 dark:hover:bg-[#3a3a3a] transition-colors disabled:opacity-60">
+        <button key={item.label} onClick={item.onClick} disabled={uploadingStory} className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-gray-100 dark:hover:bg-[#2A2A5E] transition-colors disabled:opacity-60">
           <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} /></svg>
           <span className="min-w-0">
             <span className="block text-sm font-semibold">{item.label}</span>
@@ -215,8 +225,8 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
       <>
       {/* Mobile top bar (fixed, with a spacer so content never hides under it) */}
       <div className="md:hidden h-[calc(53px+env(safe-area-inset-top,0px))] shrink-0" />
-      <div className={`md:hidden fixed top-0 inset-x-0 h-[calc(53px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] flex items-center justify-between bg-white/85 dark:bg-black/85 backdrop-blur-md px-4 border-b border-gray-200 dark:border-gray-800 z-50 transition-transform duration-300 ${barHidden ? "-translate-y-full" : "translate-y-0"}`}>
-        <h1 className="text-xl font-black tracking-tighter text-gray-900 dark:text-white">Parrel</h1>
+      <div className={`md:hidden fixed top-0 inset-x-0 h-[calc(53px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] flex items-center justify-between glass px-4 border-b z-50 transition-transform duration-300 ${barHidden ? "-translate-y-full" : "translate-y-0"}`}>
+        <h1 className="text-xl font-black tracking-tighter text-[#5a001e] dark:text-white">Parrel</h1>
         <div className="flex items-center gap-3 text-gray-700 dark:text-gray-200">
           <Link href="/cart" aria-label="Cart" className="relative p-1"><Icon name="cart" /></Link>
           {guest ? (
@@ -233,20 +243,20 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
                 <Icon name="menu" className="w-6 h-6" />
               </button>
           {showMore && (
-            <div className="md:hidden fixed top-[calc(env(safe-area-inset-top,0px)+56px)] right-3 mb-0 w-64 bg-white dark:bg-[#262626] rounded-2xl shadow-xl overflow-hidden py-2 z-50 border border-gray-100 dark:border-gray-800 anim-pop">
+            <div className="md:hidden fixed top-[calc(env(safe-area-inset-top,0px)+56px)] right-3 mb-0 w-64 bg-white dark:bg-[#191947] rounded-2xl shadow-xl overflow-hidden py-2 z-50 border border-gray-100 dark:border-gray-800 anim-pop">
               {!guest && (
-                <Link href="/orders" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
+                <Link href="/orders" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors" onClick={() => setShowMore(false)}>
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
                   <span className="font-medium">My orders</span>
                 </Link>
               )}
               {isAdmin && (
-                <Link href="/admin" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
+                <Link href="/admin" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors" onClick={() => setShowMore(false)}>
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
                   <span className="font-medium">Admin console</span>
                 </Link>
               )}
-              <Link href="/settings" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
+              <Link href="/settings" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors" onClick={() => setShowMore(false)}>
                 <Icon name="settings" className="w-5 h-5" />
                 <span className="font-medium">Settings</span>
               </Link>
@@ -257,12 +267,12 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
                 </button>
               </div>
               {!guest && (
-                <button onClick={() => { setShowMore(false); setAccountSheet("menu"); }} className="w-full flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors text-left">
+                <button onClick={() => { setShowMore(false); setAccountSheet("menu"); }} className="w-full flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors text-left">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
                   <span className="font-medium">Switch account</span>
                 </button>
               )}
-              <div className="h-px bg-gray-200 dark:bg-[#3a3a3a] my-1" />
+              <div className="h-px bg-gray-200 dark:bg-[#2A2A5E] my-1" />
               {!guest && <button onClick={handleLogout} className="w-full flex items-center gap-4 px-4 py-3 text-red-600 dark:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-left">
                 <Icon name="logout" className="w-5 h-5" />
                 <span className="font-medium">Log out</span>
@@ -278,15 +288,15 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
       )}
 
       {/* Mobile bottom bar */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 bg-white/90 dark:bg-black/90 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 z-50 flex justify-around items-center pb-[env(safe-area-inset-bottom)]">
+      <div className="md:hidden fixed bottom-0 inset-x-0 glass border-t z-50 flex justify-around items-center pb-[env(safe-area-inset-bottom)]">
         {[NAV.home, NAV.explore].map((l) => (
-          <Link key={l.href} href={l.href} aria-label={l.label} aria-current={isActive(l.href) ? "page" : undefined} className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${isActive(l.href) ? "text-black dark:text-white" : "text-gray-400"}`}>
+          <Link key={l.href} href={l.href} prefetch onPointerDown={() => press(l.href)} aria-label={l.label} aria-current={isActive(l.href) ? "page" : undefined} className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${isActive(l.href) ? "text-[var(--accent)]" : "text-gray-400"} press`}>
             <Icon name={l.icon} filled={isActive(l.href)} />
             <span className={`text-[10px] leading-none ${isActive(l.href) ? "font-bold" : "font-medium"}`}>{l.label === "Messages" ? "Chats" : l.label}</span>
           </Link>
         ))}
         {[NAV.messages, NAV.profile].map((l) => (
-          <Link key={l.href} href={l.href} aria-label={l.label} aria-current={isActive(l.href) ? "page" : undefined} className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${isActive(l.href) ? "text-black dark:text-white" : "text-gray-400"}`}>
+          <Link key={l.href} href={l.href} prefetch onPointerDown={() => press(l.href)} aria-label={l.label} aria-current={isActive(l.href) ? "page" : undefined} className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${isActive(l.href) ? "text-[var(--accent)]" : "text-gray-400"} press`}>
             <Icon name={l.icon} filled={isActive(l.href)} />
             <span className={`text-[10px] leading-none ${isActive(l.href) ? "font-bold" : "font-medium"}`}>{l.label === "Messages" ? "Chats" : l.label}</span>
           </Link>
@@ -301,19 +311,19 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
         className={`hidden md:flex flex-col fixed left-0 top-0 h-screen border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-black p-4 transition-all duration-300 z-[70] ${expanded ? "w-64 shadow-xl" : "w-20"}`}
       >
         <div className="flex items-center mb-8 h-10 overflow-hidden whitespace-nowrap">
-          {expanded ? <h1 className="text-2xl font-black tracking-tighter truncate text-gray-900 dark:text-white">Parrel</h1> : <div className="w-10 h-10 rounded-xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center font-black text-xl mx-auto">P</div>}
+          {expanded ? <h1 className="text-2xl font-black tracking-tighter truncate text-gray-900 dark:text-white">Parrel</h1> : <div className="w-10 h-10 rounded-xl bg-[#5a001e] text-white flex items-center justify-center font-black text-xl mx-auto shadow-lg shadow-[#5a001e]/30">P</div>}
         </div>
 
         <nav className="flex flex-col gap-2 flex-1">
           {[NAV.home, NAV.explore].map((l) => (
-            <Link key={l.href} href={l.href} className={linkClass(pathname === l.href)}>
+            <Link key={l.href} href={l.href} prefetch className={linkClass(pathname === l.href)}>
               <Icon name={l.icon} className="w-6 h-6 shrink-0" filled={pathname === l.href} />
               {expanded && <span className="truncate">{l.label}</span>}
             </Link>
           ))}
 
           {[NAV.messages, NAV.cart].map((l) => (
-            <Link key={l.href} href={l.href} className={linkClass(pathname === l.href)}>
+            <Link key={l.href} href={l.href} prefetch className={linkClass(pathname === l.href)}>
               <Icon name={l.icon} className="w-6 h-6 shrink-0" filled={pathname === l.href} />
               {expanded && <span className="truncate">{l.label}</span>}
             </Link>
@@ -330,7 +340,7 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
           <Link
             href={NAV.profile.href}
             className={`${linkClass(pathname === NAV.profile.href)} select-none [-webkit-touch-callout:none]`}
-            onTouchStart={() => { lpFired.current = false; clearTimeout(lpTimer.current); lpTimer.current = setTimeout(() => { lpFired.current = true; if (!guest) setAccountSheet("menu"); }, 500); }}
+            onTouchStart={() => { lpFired.current = false; clearTimeout(lpTimer.current); lpTimer.current = setTimeout(() => { lpFired.current = true; haptics.longPress(); if (!guest) setAccountSheet("menu"); }, 500); }}
             onTouchEnd={() => clearTimeout(lpTimer.current)}
             onTouchMove={() => clearTimeout(lpTimer.current)}
             onTouchCancel={() => clearTimeout(lpTimer.current)}
@@ -361,20 +371,20 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
             {expanded && <span className="font-medium">More</span>}
           </button>
           {showMore && (
-            <div className="absolute bottom-full left-0 mb-2 w-64 bg-white dark:bg-[#262626] rounded-2xl shadow-xl overflow-hidden py-2 z-50 border border-gray-100 dark:border-gray-800 anim-pop">
+            <div className="absolute bottom-full left-0 mb-2 w-64 bg-white dark:bg-[#191947] rounded-2xl shadow-xl overflow-hidden py-2 z-50 border border-gray-100 dark:border-gray-800 anim-pop">
               {!guest && (
-                <Link href="/orders" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
+                <Link href="/orders" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors" onClick={() => setShowMore(false)}>
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
                   <span className="font-medium">My orders</span>
                 </Link>
               )}
               {isAdmin && (
-                <Link href="/admin" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
+                <Link href="/admin" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors" onClick={() => setShowMore(false)}>
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
                   <span className="font-medium">Admin console</span>
                 </Link>
               )}
-              <Link href="/settings" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors" onClick={() => setShowMore(false)}>
+              <Link href="/settings" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors" onClick={() => setShowMore(false)}>
                 <Icon name="settings" className="w-5 h-5" />
                 <span className="font-medium">Settings</span>
               </Link>
@@ -385,12 +395,12 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
                 </button>
               </div>
               {!guest && (
-                <button onClick={() => { setShowMore(false); setAccountSheet("menu"); }} className="w-full flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#3a3a3a] transition-colors text-left">
+                <button onClick={() => { setShowMore(false); setAccountSheet("menu"); }} className="w-full flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors text-left">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
                   <span className="font-medium">Switch account</span>
                 </button>
               )}
-              <div className="h-px bg-gray-200 dark:bg-[#3a3a3a] my-1" />
+              <div className="h-px bg-gray-200 dark:bg-[#2A2A5E] my-1" />
               {!guest && <button onClick={handleLogout} className="w-full flex items-center gap-4 px-4 py-3 text-red-600 dark:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-left">
                 <Icon name="logout" className="w-5 h-5" />
                 <span className="font-medium">Log out</span>

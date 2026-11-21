@@ -40,20 +40,20 @@ export default function SettingsPage() {
       <main className="flex-1 pb-24 md:pb-8">
         
         {/* Glued under the status bar: it does not move with the app's top bar, so it never jumps while scrolling */}
-        <div className="bg-white dark:bg-[#16181C] border-b border-gray-200 dark:border-gray-800 px-4 py-3 md:p-6 sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40">
+        <div className="bg-white dark:bg-[#0B0B33] border-b border-gray-200 dark:border-gray-800 px-4 py-2.5 md:p-6 sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40 glass">
           <h1 className="text-lg md:text-xl font-bold text-center md:text-left leading-tight">Settings</h1>
         </div>
 
-        <div className="max-w-2xl mx-auto p-4 space-y-6">
+        <div className="max-w-2xl mx-auto px-4 pt-3 pb-4 space-y-5">
           
           <div className="relative">
-            <svg className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-            <input type="text" placeholder="Search" className="w-full bg-gray-200/50 dark:bg-[#16181C] border border-transparent rounded-xl pl-10 pr-4 py-3 text-sm focus:bg-white dark:focus:bg-black outline-none transition-colors" />
+            <svg className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            <input type="text" placeholder="Search" className="w-full h-9 bg-black/5 dark:bg-white/10 border border-transparent rounded-full pl-9 pr-4 text-[16px] focus:bg-white dark:focus:bg-black outline-none transition-colors" />
           </div>
 
           <div>
             <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 px-1">Your account</h2>
-            <div className="bg-white dark:bg-[#16181C] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+            <div className="bg-white dark:bg-[#0B0B33] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
               <Link href="/settings/account" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
                 <div className="flex items-center gap-4">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
@@ -117,7 +117,7 @@ export default function SettingsPage() {
 
           <div>
             <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 px-1">App preferences</h2>
-            <div className="bg-white dark:bg-[#16181C] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+            <div className="bg-white dark:bg-[#0B0B33] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
               <Link href="/settings/appearance" className="flex items-center justify-between p-4 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
                 <div className="flex items-center gap-4">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" /></svg>
@@ -133,7 +133,7 @@ export default function SettingsPage() {
 
           <div>
             <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 px-1">Policies</h2>
-            <div className="bg-white dark:bg-[#16181C] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+            <div className="bg-white dark:bg-[#0B0B33] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
               {[["/terms", "Terms of service"], ["/privacy", "Privacy policy"], ["/guidelines", "Community guidelines"], ["/refund-policy", "Refund policy"], ["/seller-policy", "Seller policy"]].map(([href, label], i, all) => (
                 <Link key={href} href={href} className={`flex items-center justify-between p-4 active:bg-gray-50 dark:active:bg-gray-800 transition-colors ${i < all.length - 1 ? "border-b border-gray-100 dark:border-gray-800" : ""}`}>
                   <p className="font-semibold">{label}</p>
@@ -144,7 +144,7 @@ export default function SettingsPage() {
           </div>
 
           <div>
-            <div className="bg-white dark:bg-[#16181C] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+            <div className="bg-white dark:bg-[#0B0B33] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
               <button onClick={() => setSheet("menu")} className="w-full flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
                 <div className="flex items-center gap-4">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>

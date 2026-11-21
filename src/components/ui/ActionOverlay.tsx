@@ -54,9 +54,9 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
         <div className={`min-h-full flex flex-col justify-center gap-3 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] ${side}`} onClick={closeOnBackground}>
           {onReact && (
             <div className="max-w-full anim-pop">
-              <div className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-white dark:bg-[#2a2a2a] shadow-xl">
-                {suggested.map((e) => <button key={e} onClick={() => react(e)} className="text-[28px] w-11 h-11 rounded-full flex items-center justify-center active:scale-125 active:bg-gray-100 dark:active:bg-[#3a3a3a] transition-transform" style={{ fontFamily: EMOJI_STACK }}>{e}</button>)}
-                <button onClick={() => setLibrary(true)} aria-label="More emoji" className="w-11 h-11 rounded-full bg-gray-100 dark:bg-[#3a3a3a] flex items-center justify-center text-gray-600 dark:text-gray-300 active:scale-90 transition-transform">
+              <div className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-white dark:bg-[#1C1C4A] shadow-xl">
+                {suggested.map((e) => <button key={e} onClick={() => react(e)} className="text-[28px] w-11 h-11 rounded-full flex items-center justify-center active:scale-125 active:bg-gray-100 dark:active:bg-[#2A2A5E] transition-transform" style={{ fontFamily: EMOJI_STACK }}>{e}</button>)}
+                <button onClick={() => setLibrary(true)} aria-label="More emoji" className="w-11 h-11 rounded-full bg-gray-100 dark:bg-[#2A2A5E] flex items-center justify-center text-gray-600 dark:text-gray-300 active:scale-90 transition-transform">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 5v14m7-7H5" /></svg>
                 </button>
               </div>

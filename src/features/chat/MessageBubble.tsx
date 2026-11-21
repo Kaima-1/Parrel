@@ -40,6 +40,58 @@ const Icon = ({ d }: { d: string }) => (
 );
 
 const LONG_PRESS_MS = 420;
+// Long messages show this much at first, and each Show more reveals the next chunk
+const CHUNK = 480;
+// A reply quotes at most this much of the message it answers
+const REPLY_MAX = 90;
+const clip = (t: string, n = REPLY_MAX) => { const x = (t || "").replace(/\s+/g, " ").trim(); return x.length > n ? `${x.slice(0, n).trimEnd()}...` : x; };
+
+function LongText({ text, className = "" }: { text: string; className?: string }) {
+  const [shown, setShown] = useState(CHUNK);
+  const over = text.length > shown;
+  let visible = text;
+  if (over) {
+    const cut = text.lastIndexOf(" ", shown);
+    visible = text.slice(0, cut > shown - 80 ? cut : shown);
+  }
+  return (
+    <p className={`whitespace-pre-wrap ${className}`}>
+      {visible}
+      {over && <>{"... "}<button onClick={(e) => { e.stopPropagation(); setShown((n) => n + CHUNK); }} className="font-bold underline underline-offset-2 opacity-90 press">Show more</button></>}
+    </p>
+  );
+}
+
+// What a reply answers: a thumbnail for media, a short quote for text, never the whole message
+function ReplyPreview({ replyTo, isMe }: { replyTo: any; isMe: boolean }) {
+  const atts: any[] = replyTo.attachments || [];
+  const thumb = atts.find((a) => a.kind === "image" || a.kind === "video");
+  const sharedKind = atts.length === 0 ? classifyMessage(replyTo.content || "").kind : null;
+  const directMedia = sharedKind === "image" || sharedKind === "video" ? (replyTo.content || "").trim() : null;
+  const mediaUrl: string | null = thumb?.url || directMedia;
+  const mediaIsVideo = thumb ? thumb.kind === "video" : sharedKind === "video";
+  const secret = atts.length > 0 && (replyTo.view_mode || "keep") !== "keep";
+  const label = clip(previewMessage(replyTo));
+  const jump = () => {
+    const el = document.getElementById(`msg-${replyTo.id}`);
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.classList.remove("msg-flash");
+    void el.offsetWidth;
+    el.classList.add("msg-flash");
+  };
+  return (
+    <button onClick={jump} className={`max-w-[75%] md:max-w-[55%] mb-[-10px] pl-2 pr-3.5 pt-2 pb-4 rounded-[18px] text-xs text-left flex items-center gap-2 bg-black/[0.06] dark:bg-white/10 text-gray-600 dark:text-gray-300 press ${isMe ? "self-end" : "self-start"}`}>
+      <span className={`w-[3px] self-stretch rounded-full shrink-0 ${isMe ? "bg-[var(--bubble-me)]" : "bg-gray-400"}`} />
+      {mediaUrl && !secret && (
+        <span className="relative w-9 h-9 rounded-lg overflow-hidden bg-black/20 shrink-0">
+          {mediaIsVideo ? <video src={`${mediaUrl}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /> : <img src={mediaUrl} alt="" className="w-full h-full object-cover" />}
+        </span>
+      )}
+      <span className="min-w-0 line-clamp-2 break-words">{label}</span>
+    </button>
+  );
+}
 
 // Media thumbnails use fixed shapes so nothing resizes while the chat scrolls: one photo is 4:5, several are squares
 function MediaGrid({ items, onOpen }: { items: Attachment[]; onOpen: (index: number) => void }) {
@@ -118,7 +170,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
     return acc;
   }, {});
 
-  const bubble = isMe ? "bg-[#3797F0] text-white" : "bg-[#EFEFEF] dark:bg-[#262626] text-black dark:text-white";
+  const bubble = isMe ? "bg-[var(--bubble-me)] text-white" : "bg-[#EFE9DB] dark:bg-[#191947] text-black dark:text-white";
   const time = new Date(message.created_at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
   // Exactly three quick actions on hover: emoji, forward, more
@@ -175,22 +227,24 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
             <span className="min-w-0"><span className="block text-sm font-semibold truncate">{f.name || "File"}</span><span className="block text-xs opacity-75">{formatBytes(f.size)} · Tap to open</span></span>
           </button>
         ))}
-        {hasCaption && <p className={`px-4 py-2.5 rounded-[22px] text-[15px] whitespace-pre-wrap break-words ${bubble}`}>{message.content}</p>}
+        {hasCaption && <div className={`px-4 py-2.5 rounded-[22px] text-[15px] break-words ${bubble}`}><LongText text={message.content} /></div>}
       </div>
     );
   } else if (shared) {
-    body = <SharedPreview content={message.content} onOpenMedia={(url) => onOpenMedia([{ url, kind: "image" }], 0)} />;
+    const note = classifyMessage(message.content).note;
+    body = note ? (
+      <div className={`flex flex-col gap-1.5 ${isMe ? "items-end" : "items-start"}`}>
+        <div className={`px-4 py-2.5 rounded-[22px] break-words [overflow-wrap:anywhere] text-[15px] ${bubble}`}><LongText text={note} /></div>
+        <SharedPreview content={message.content} onOpenMedia={(url) => onOpenMedia([{ url, kind: "image" }], 0)} />
+      </div>
+    ) : <SharedPreview content={message.content} onOpenMedia={(url) => onOpenMedia([{ url, kind: "image" }], 0)} />;
   } else {
-    body = <p className="whitespace-pre-wrap text-[15px] leading-snug">{message.content}</p>;
+    body = <LongText text={message.content} className="text-[15px] leading-snug" />;
   }
 
   return (
     <div id={`msg-${message.id}`} className={`flex flex-col rounded-2xl ${isMe ? "items-end" : "items-start"}`}>
-      {replyTo && (
-        <div className="max-w-[75%] md:max-w-[55%] mb-[-8px] px-3.5 pt-2 pb-3.5 rounded-[18px] text-xs bg-gray-200/70 dark:bg-[#1c1c1c] text-gray-600 dark:text-gray-400 truncate">
-          Replying to: {previewMessage(replyTo)}
-        </div>
-      )}
+      {replyTo && <ReplyPreview replyTo={replyTo} isMe={isMe} />}
 
       <div className={`group/msg relative max-w-[84%] md:max-w-[62%] ${isMe ? "items-end" : "items-start"}`}>
         <div
@@ -204,9 +258,9 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
       </div>
 
       {popup?.kind === "emoji" && (
-        <div data-msg-popup={message.id} style={{ top: popup.top, left: popup.left }} className="fixed z-[140] flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-700 shadow-xl anim-pop">
+        <div data-msg-popup={message.id} style={{ top: popup.top, left: popup.left }} className="fixed z-[140] flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white dark:bg-[#191947] border border-gray-200 dark:border-gray-700 shadow-xl anim-pop">
           {suggested.map((e) => <button key={e} onClick={() => { haptic(8); react(e); }} className="text-xl hover:scale-125 active:scale-95 transition-transform">{e}</button>)}
-          <button onClick={() => setLibrary(true)} aria-label="More emoji" className="w-7 h-7 rounded-full bg-gray-100 dark:bg-[#3a3a3a] flex items-center justify-center text-gray-600 dark:text-gray-300"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M12 5v14m7-7H5" /></svg></button>
+          <button onClick={() => setLibrary(true)} aria-label="More emoji" className="w-7 h-7 rounded-full bg-gray-100 dark:bg-[#2A2A5E] flex items-center justify-center text-gray-600 dark:text-gray-300"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M12 5v14m7-7H5" /></svg></button>
         </div>
       )}
 
@@ -240,7 +294,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
       {Object.keys(grouped).length > 0 && (
         <div className={`flex gap-1 mt-0.5 ${isMe ? "justify-end" : ""}`}>
           {Object.entries(grouped).map(([emoji, g]) => (
-            <button key={emoji} onClick={() => { haptic(6); onReact(emoji); }} className={`px-1.5 py-0.5 rounded-full text-xs border ${g.mine ? "bg-blue-50 dark:bg-blue-900/30 border-blue-300 dark:border-blue-700" : "bg-white dark:bg-[#262626] border-gray-200 dark:border-gray-700"}`}>
+            <button key={emoji} onClick={() => { haptic(6); onReact(emoji); }} className={`px-1.5 py-0.5 rounded-full text-xs border ${g.mine ? "bg-blue-50 dark:bg-blue-900/30 border-blue-300 dark:border-blue-700" : "bg-white dark:bg-[#191947] border-gray-200 dark:border-gray-700"}`}>
               {emoji}{g.count > 1 && <span className="ml-0.5 font-semibold">{g.count}</span>}
             </button>
           ))}
@@ -253,4 +307,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
   );
 }
 
-export default memo(MessageBubble);
+// Handlers are read through a ref on the page, so only real changes redraw a bubble. Sending or receiving one message no longer redraws the whole history.
+const sameReactions = (a: Props["reactions"], b: Props["reactions"]) => a === b || (a.length === b.length && a.every((r, i) => r.id === b[i].id && r.emoji === b[i].emoji && r.user_id === b[i].user_id));
+export default memo(MessageBubble, (a, b) =>
+  a.message === b.message && a.replyTo === b.replyTo && a.isMe === b.isMe && a.isLastMine === b.isLastMine && a.myId === b.myId && sameReactions(a.reactions, b.reactions));

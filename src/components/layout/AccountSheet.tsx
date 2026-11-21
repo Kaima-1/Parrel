@@ -76,9 +76,9 @@ export default function AccountSheet({ mode = "menu", onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-[200] flex items-end md:items-center justify-center">
-      <div onClick={onClose} className="absolute inset-0 bg-black/60 anim-fade" />
-      <div className="relative w-full md:w-[420px] max-h-[88dvh] overflow-y-auto bg-white dark:bg-[#16181C] rounded-t-3xl md:rounded-3xl pb-[max(1rem,env(safe-area-inset-bottom))] anim-pop">
-        <div className="md:hidden mx-auto mt-2.5 mb-1 h-1 w-10 rounded-full bg-gray-300 dark:bg-gray-700" />
+      <div onClick={onClose} className="absolute inset-0 scrim anim-fade" />
+      <div className="relative w-full md:w-[380px] max-h-[56dvh] md:max-h-[520px] overflow-y-auto glass-strong border border-[var(--glass-line)] rounded-t-[28px] md:rounded-3xl pb-[max(0.5rem,env(safe-area-inset-bottom))] anim-sheet md:anim-pop">
+        <div className="md:hidden mx-auto mt-2 mb-0.5 h-1 w-9 rounded-full bg-gray-300 dark:bg-gray-700" />
 
         {confirming ? (
           <div className="p-6 text-center">
@@ -93,41 +93,41 @@ export default function AccountSheet({ mode = "menu", onClose }: Props) {
             </div>
           </div>
         ) : (
-          <div className="p-5">
+          <div className="px-4 pt-2 pb-2">
             {/* Current account */}
-            <div className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 dark:bg-white/5">
-              <div className="rounded-full ring-2 ring-blue-500 ring-offset-2 ring-offset-gray-50 dark:ring-offset-[#1b1d22]"><Avatar url={current?.avatar_url} name={current?.username} size={52} ring={false} /></div>
+            <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/5">
+              <div className="rounded-full ring-2 ring-blue-500 ring-offset-2 ring-offset-gray-50 dark:ring-offset-[#10103A]"><Avatar url={current?.avatar_url} name={current?.username} size={40} ring={false} /></div>
               <div className="min-w-0 flex-1">
-                <p className="font-extrabold text-lg truncate">{current?.display_name || current?.username || "You"}</p>
-                <p className="text-sm text-gray-500 truncate">{current ? `@${current.username}` : ""}</p>
+                <p className="font-extrabold text-[15px] truncate">{current?.display_name || current?.username || "You"}</p>
+                <p className="text-xs text-gray-500 truncate">{current ? `@${current.username}` : ""}</p>
               </div>
               <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-blue-500/15 text-blue-500">Active</span>
             </div>
 
             {/* Other accounts */}
-            <p className="mt-5 mb-2 px-1 text-xs font-bold uppercase tracking-wider text-gray-500">Switch account</p>
+            <p className="mt-3 mb-1 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-500">Switch account</p>
             <div className="space-y-1">
               {others.map((a) => (
-                <button key={a.id} onClick={() => switchTo(a)} disabled={!!busy} className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-gray-50 dark:hover:bg-white/5 active:bg-gray-100 dark:active:bg-white/10 text-left disabled:opacity-60">
-                  <Avatar url={a.avatar_url} name={a.username} size={44} ring={false} />
+                <button key={a.id} onClick={() => switchTo(a)} disabled={!!busy} className="w-full flex items-center gap-3 p-1.5 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 active:bg-black/5 dark:active:bg-white/10 text-left disabled:opacity-60 press">
+                  <Avatar url={a.avatar_url} name={a.username} size={36} ring={false} />
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold truncate">{a.display_name || a.username}</p>
-                    <p className="text-sm text-gray-500 truncate">@{a.username}</p>
+                    <p className="font-bold text-sm truncate">{a.display_name || a.username}</p>
+                    <p className="text-xs text-gray-500 truncate">@{a.username}</p>
                   </div>
                   <span className="text-sm font-semibold text-blue-500">{busy === a.id ? "Switching..." : "Switch"}</span>
                 </button>
               ))}
-              <button onClick={addAccount} disabled={!!busy} className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-gray-50 dark:hover:bg-white/5 text-left disabled:opacity-60">
-                <div className="w-11 h-11 rounded-full border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center text-gray-500">
+              <button onClick={addAccount} disabled={!!busy} className="w-full flex items-center gap-3 p-1.5 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 text-left disabled:opacity-60 press">
+                <div className="w-9 h-9 rounded-full border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center text-gray-500">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 6v12m6-6H6" /></svg>
                 </div>
-                <div className="flex-1"><p className="font-bold">Add another account</p><p className="text-sm text-gray-500">Log in to a second account</p></div>
+                <div className="flex-1"><p className="font-bold text-sm">Add another account</p></div>
               </button>
             </div>
             {error && <p className="mt-3 text-sm text-red-500 px-1">{error}</p>}
 
-            <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-800 space-y-1">
-              <button onClick={() => setConfirming(true)} className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-red-50 dark:hover:bg-red-500/10 text-red-500 font-semibold text-left">
+            <div className="mt-2 pt-1.5 border-t border-[var(--glass-line)]">
+              <button onClick={() => setConfirming(true)} className="w-full flex items-center gap-3 p-2 rounded-2xl hover:bg-red-50 dark:hover:bg-red-500/10 text-red-500 font-semibold text-sm text-left press">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
                 Log out
               </button>

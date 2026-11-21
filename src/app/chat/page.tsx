@@ -25,6 +25,9 @@ import VoiceRecorder from "@/features/chat/media/VoiceRecorder";
 import ViewModePicker from "@/features/chat/media/ViewModePicker";
 import { Attachment, ViewMode, blobToFile, formatBytes, kindFromFile } from "@/features/chat/media/types";
 import { haptic } from "@/lib/haptics";
+import { useVisualViewport } from "@/hooks/useVisualViewport";
+import LongPressArea from "@/components/ui/LongPressArea";
+import ActionOverlay from "@/components/ui/ActionOverlay";
 import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
 import { ChatListSkeleton, ChatPageSkeleton, MessagesSkeleton } from "@/components/ui/PageSkeletons";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -128,6 +131,8 @@ function ChatContent() {
   const [showDetails, setShowDetails] = useState(false);
   const [detailsTab, setDetailsTab] = useState<{ tab: DetailsTab; n: number } | null>(null);
   const [quickMenu, setQuickMenu] = useState<string | null>(null);
+  const [chatSheet, setChatSheet] = useState<any | null>(null);
+  useVisualViewport(true);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const roomChannel = useRef<any>(null);
@@ -742,6 +747,10 @@ function ChatContent() {
   };
   const messageById = (id?: string) => messages.find((x) => x.id === id);
 
+  // Always-current handlers behind one stable reference, so message bubbles can skip redrawing
+  const H = useRef<any>({});
+  H.current = { react, setReplyTo, setForwardMsg, setDeleteAsk, openBubbleMedia, setFileView, metaFor, openSecret };
+
   // The message list is rebuilt only when messages or reactions change, so typing in the box never redraws the history
   const messageList = useMemo(() => {
     if (!user) return null;
@@ -757,7 +766,7 @@ function ChatContent() {
     });
     return groups.map(([date, msgs]) => (
       <div key={date} className="space-y-1.5">
-        <div className="flex justify-center my-3"><span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-[#16181C] px-3 py-1 rounded-full uppercase tracking-wider">{date}</span></div>
+        <div className="flex justify-center my-3"><span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-[#0B0B33] px-3 py-1 rounded-full uppercase tracking-wider">{date}</span></div>
         {msgs.map((m: any) => (
           <MessageBubble
             key={m.id}
@@ -767,13 +776,13 @@ function ChatContent() {
             replyTo={m.reply_to_id ? byId.get(m.reply_to_id) : null}
             reactions={reactionsByMessage.get(m.id) || EMPTY_REACTIONS}
             isLastMine={m.id === lastMine}
-            onReact={(emoji) => react(m, emoji)}
-            onReply={() => setReplyTo(m)}
-            onForward={() => setForwardMsg(m)}
-            onDelete={() => setDeleteAsk([m])}
-            onOpenMedia={(items, i) => openBubbleMedia(m, items, i)}
-            onOpenFile={(f) => setFileView({ ...f, meta: metaFor(m) })}
-            onOpenSecret={() => openSecret(m)}
+            onReact={(emoji) => H.current.react(m, emoji)}
+            onReply={() => H.current.setReplyTo(m)}
+            onForward={() => H.current.setForwardMsg(m)}
+            onDelete={() => H.current.setDeleteAsk([m])}
+            onOpenMedia={(items, i) => H.current.openBubbleMedia(m, items, i)}
+            onOpenFile={(f) => H.current.setFileView({ ...f, meta: H.current.metaFor(m) })}
+            onOpenSecret={() => H.current.openSecret(m)}
           />
         ))}
       </div>
@@ -802,7 +811,7 @@ function ChatContent() {
   const sharedPhotos = messages.filter((m) => classifyMessage(m.content).kind === "image").slice(-9).reverse();
 
   return (
-    <div className="flex flex-col md:flex-row h-[100dvh] bg-white dark:bg-black text-gray-900 dark:text-gray-100 transition-colors overflow-hidden">
+    <div className="vv-fixed flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-hidden">
       <div className={selectedUser ? "max-md:hidden md:contents" : "contents"}><Navbar /></div>
 
       <div className={`flex-1 min-h-0 min-w-0 flex overflow-hidden ${selectedUser ? "" : "pb-14 md:pb-0"}`}>
@@ -836,7 +845,7 @@ function ChatContent() {
           </div>
 
           <div className="px-4 pb-3 border-b border-gray-100 dark:border-gray-800 shrink-0">
-            <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-gray-100 dark:bg-[#16181C] border border-transparent rounded-xl px-4 py-2 text-sm focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
+            <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-gray-100 dark:bg-[#0B0B33] border border-transparent rounded-xl px-4 py-2 text-sm focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar pb-24">
@@ -846,7 +855,7 @@ function ChatContent() {
               const story = latestStoryFor(chat.user.id);
               const unread = chat.unreadCount > 0 || chat.isUnread;
               return (
-                <div key={chat.conversationId} onClick={() => openChat(chat.user)} className={`relative flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-[#16181C] transition-colors ${selectedUser?.id === chat.user.id ? "bg-gray-50 dark:bg-[#16181C]" : ""}`}>
+                <LongPressArea key={chat.conversationId} onClick={() => openChat(chat.user)} onLongPress={() => setChatSheet(chat)} className={`relative flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-[#0B0B33] transition-colors ${selectedUser?.id === chat.user.id ? "bg-gray-50 dark:bg-[#0B0B33]" : ""}`}>
                   <Avatar url={story ? story.media_url : chat.user.avatar_url} name={chat.user.username} size={52} ring={!!story} userId={chat.user.id} username={chat.user.username} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
@@ -862,7 +871,7 @@ function ChatContent() {
                   {chat.unreadCount > 0 && <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-blue-500 text-white text-[11px] font-bold flex items-center justify-center">{chat.unreadCount > 9 ? "9+" : chat.unreadCount}</span>}
                   {chat.unreadCount === 0 && chat.isUnread && <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />}
 
-                  <div data-quick-menu className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
+                  <div data-quick-menu className="relative shrink-0 max-md:hidden" onClick={(e) => e.stopPropagation()}>
                     <button onClick={() => setQuickMenu(quickMenu === chat.user.id ? null : chat.user.id)} aria-label="Chat options" className="p-2 text-gray-400 hover:text-black dark:hover:text-white">
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>
                     </button>
@@ -875,17 +884,40 @@ function ChatContent() {
                       </div>
                     )}
                   </div>
-                </div>
+                </LongPressArea>
               );
             })}
           </div>
         </div>
 
+        {chatSheet && (
+          <ActionOverlay
+            align="left"
+            onClose={() => setChatSheet(null)}
+            preview={
+              <div className="touch-nosel w-[88vw] max-w-[420px] rounded-3xl glass-strong border border-[var(--glass-line)] p-3 flex items-center gap-3">
+                <Avatar url={chatSheet.user.avatar_url} name={chatSheet.user.username} size={52} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold truncate">{chatSheet.user.username}</p>
+                  <p className="text-sm text-gray-500 truncate">{chatSheet.lastMessage ? `${chatSheet.lastMessage.sender_id === user.id ? "You: " : ""}${previewMessage(chatSheet.lastMessage)}` : "Start a conversation"}</p>
+                </div>
+              </div>
+            }
+            actions={[
+              { label: "Open chat", icon: "M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z", onClick: () => { const c = chatSheet; setChatSheet(null); openChat(c.user); } },
+              { label: "Mark as unread", icon: "M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("unread", c); } },
+              { label: chatSheet.isPinned ? "Unpin" : "Pin", icon: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("pin", c); } },
+              { label: chatSheet.isMuted ? "Unmute" : "Mute", icon: "M11 5L6 9H3v6h3l5 4V5zM16 9.5l5 5m0-5l-5 5", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("mute", c); } },
+              { label: "Delete chat", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => { const c = chatSheet; setChatSheet(null); setChatDeleteAsk(c); } },
+            ]}
+          />
+        )}
+
         {/* ===== Chat room ===== */}
         <div className={`relative flex-1 min-w-0 min-h-0 flex-col bg-white dark:bg-black ${selectedUser ? "flex" : "hidden md:flex"}`}>
           {selectedUser ? (
             <>
-              <div className="p-3 pt-[max(0.75rem,env(safe-area-inset-top))] border-b border-gray-200 dark:border-gray-800 flex items-center justify-between bg-white/90 dark:bg-black/90 backdrop-blur-md shrink-0">
+              <div className="relative z-20 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] border-b flex items-center justify-between glass shrink-0">
                 <div className="flex items-center gap-3 min-w-0">
                   <button onClick={closeChat} aria-label="Back" className="md:hidden p-2 -ml-2 text-gray-600 dark:text-gray-300">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
@@ -909,7 +941,7 @@ function ChatContent() {
                   {messagesLoading ? <LoadingGate delay={150}><MessagesSkeleton /></LoadingGate> : (
                     <>
                       {messageList}
-                      {otherTyping && <div className="flex"><span className="px-4 py-2.5 rounded-2xl bg-[#EFEFEF] dark:bg-[#262626] text-gray-500 text-sm anim-fade">typing...</span></div>}
+                      {otherTyping && <div className="flex"><span className="px-4 py-2.5 rounded-2xl bg-[#EFE9DB] dark:bg-[#191947] text-gray-500 text-sm anim-fade">typing...</span></div>}
                     </>
                   )}
                   <div ref={bottomRef} />
@@ -926,7 +958,7 @@ function ChatContent() {
                   tabIndex={showJump ? 0 : -1}
                   aria-hidden={!showJump}
                   aria-label="Jump to the latest message"
-                  className={`absolute right-4 bottom-3 z-20 w-11 h-11 rounded-full bg-white dark:bg-[#262626] border border-gray-200 dark:border-gray-700 shadow-xl flex items-center justify-center text-gray-700 dark:text-gray-200 transition-all duration-200 ease-out active:scale-90 ${showJump ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-3 scale-75 pointer-events-none"}`}
+                  className={`absolute right-4 bottom-3 z-20 w-11 h-11 rounded-full bg-white dark:bg-[#191947] border border-gray-200 dark:border-gray-700 shadow-xl flex items-center justify-center text-gray-700 dark:text-gray-200 transition-all duration-200 ease-out active:scale-90 ${showJump ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-3 scale-75 pointer-events-none"}`}
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M19 9l-7 7-7-7" /></svg>
                   {missed > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-blue-500 text-white text-[11px] font-bold flex items-center justify-center">{missed > 9 ? "9+" : missed}</span>}
@@ -934,15 +966,28 @@ function ChatContent() {
               </div>
 
               {sendError && <p className="px-4 pb-1 text-xs text-red-500 shrink-0">{sendError}</p>}
-              {replyTo && (
-                <div className="mx-3 md:mx-4 mb-1 px-3 py-2 rounded-xl bg-gray-100 dark:bg-[#16181C] flex items-center justify-between gap-3 shrink-0 anim-fade">
-                  <p className="text-xs text-gray-600 dark:text-gray-400 truncate">Replying to {replyTo.sender_id === user.id ? "yourself" : `@${selectedUser.username}`}: {previewMessage(replyTo)}</p>
-                  <button onClick={() => setReplyTo(null)} aria-label="Cancel reply" className="text-gray-500 shrink-0">x</button>
-                </div>
-              )}
+              {replyTo && (() => {
+                const ra: any[] = replyTo.attachments || [];
+                const rt = ra.find((x) => x.kind === "image" || x.kind === "video");
+                const rk = ra.length === 0 ? classifyMessage(replyTo.content || "") : null;
+                const rurl: string | null = rt?.url || (rk && (rk.kind === "image" || rk.kind === "video") ? (replyTo.content || "").trim() : null);
+                const secret = ra.length > 0 && (replyTo.view_mode || "keep") !== "keep";
+                const text = previewMessage(replyTo).replace(/\s+/g, " ").trim();
+                return (
+                  <div className="mx-3 md:mx-4 mb-1 pl-3 pr-2 py-2 rounded-2xl bg-black/[0.05] dark:bg-white/10 flex items-center gap-3 shrink-0 anim-fade">
+                    <span className="w-[3px] self-stretch rounded-full bg-blue-500" />
+                    {rurl && !secret && <span className="w-10 h-10 rounded-lg overflow-hidden bg-black/20 shrink-0">{(rt ? rt.kind === "video" : rk?.kind === "video") ? <video src={`${rurl}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /> : <img src={rurl} alt="" className="w-full h-full object-cover" />}</span>}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-blue-500 truncate">Replying to {replyTo.sender_id === user.id ? "yourself" : `@${selectedUser.username}`}</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-1 break-words">{text.length > 90 ? `${text.slice(0, 90).trimEnd()}...` : text}</p>
+                    </div>
+                    <button onClick={() => setReplyTo(null)} aria-label="Cancel reply" className="w-8 h-8 rounded-full flex items-center justify-center text-gray-500 press shrink-0"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                  </div>
+                );
+              })()}
               <div className="p-3 md:p-4 bg-white dark:bg-black border-t border-gray-100 dark:border-gray-800 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 {pending.length > 0 && !recordingVoice && (
-                  <div className="mb-3 p-3 rounded-2xl bg-gray-50 dark:bg-[#16181C] anim-pop">
+                  <div className="mb-3 p-3 rounded-2xl bg-gray-50 dark:bg-[#0B0B33] anim-pop">
                     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
                       {pendingPreviews.map((p, i) => (
                         <div key={p.url} className="relative w-[72px] h-[72px] rounded-xl overflow-hidden shrink-0 bg-gray-200 dark:bg-gray-800 flex items-center justify-center">
@@ -966,19 +1011,19 @@ function ChatContent() {
                 ) : (
                   <form onSubmit={sendMessage} className="flex items-center gap-2">
                     {/* One + button opens the media tray: library, camera and files */}
-                    <button type="button" onClick={() => { haptic(6); setAttachMenu(true); }} aria-label="Add media" className="shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90 bg-gray-100 dark:bg-[#1c1c1c] text-gray-700 dark:text-gray-200">
+                    <button type="button" onClick={() => { haptic(6); setAttachMenu(true); }} aria-label="Add media" className="shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90 bg-gray-100 dark:bg-[#12123C] text-gray-700 dark:text-gray-200">
                       <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 5v14m7-7H5" /></svg>
                     </button>
                     {attachMenu && <MediaTray onFiles={addFiles} onCamera={() => setCameraOpen(true)} onClose={() => setAttachMenu(false)} />}
 
-                    <input type="text" value={newMessage} onChange={(e) => onTyping(e.target.value)} placeholder={pending.length > 0 ? "Add a caption..." : "Message..."} className="flex-1 min-w-0 h-11 px-4 rounded-full bg-gray-100 dark:bg-[#1c1c1c] border border-transparent focus:border-gray-300 dark:focus:border-gray-700 text-[15px] text-gray-900 dark:text-white outline-none placeholder-gray-500 transition-colors" />
+                    <input type="text" value={newMessage} onChange={(e) => onTyping(e.target.value)} placeholder={pending.length > 0 ? "Add a caption..." : "Message..."} className="flex-1 min-w-0 h-11 px-4 rounded-full bg-gray-100 dark:bg-[#12123C] border border-transparent focus:border-gray-300 dark:focus:border-gray-700 text-[15px] text-gray-900 dark:text-white outline-none placeholder-gray-500 transition-colors" />
 
                     {newMessage.trim() || pending.length > 0 ? (
                       <button type="submit" disabled={uploading} aria-label="Send" className="w-11 h-11 rounded-full bg-blue-500 text-white flex items-center justify-center active:scale-90 transition disabled:opacity-50 shrink-0">
                         {uploading ? <span className="text-sm">...</span> : <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>}
                       </button>
                     ) : (
-                      <button type="button" onClick={() => { haptic(10); setRecordingVoice(true); }} aria-label="Record a voice note" className="w-11 h-11 rounded-full bg-gray-100 dark:bg-[#1c1c1c] text-gray-700 dark:text-gray-200 flex items-center justify-center active:scale-90 transition shrink-0">
+                      <button type="button" onClick={() => { haptic(10); setRecordingVoice(true); }} aria-label="Record a voice note" className="w-11 h-11 rounded-full bg-gray-100 dark:bg-[#12123C] text-gray-700 dark:text-gray-200 flex items-center justify-center active:scale-90 transition shrink-0">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-14 0m7 7v3m-4 0h8M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3z" /></svg>
                       </button>
                     )}
@@ -995,7 +1040,7 @@ function ChatContent() {
 
           {/* Details: a floating card on desktop so the chat keeps its width, a full page on phones */}
           {selectedUser && showDetails && (
-            <div data-details-panel className="fixed inset-0 z-[80] md:absolute md:inset-auto md:right-3 md:top-[68px] md:bottom-3 md:w-[320px] md:z-30 bg-white dark:bg-black md:dark:bg-[#16181C] md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 md:shadow-2xl flex flex-col overflow-hidden anim-side">
+            <div data-details-panel className="fixed inset-0 z-[80] md:absolute md:inset-auto md:right-3 md:top-[68px] md:bottom-3 md:w-[320px] md:z-30 bg-white dark:bg-black md:dark:bg-[#0B0B33] md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 md:shadow-2xl flex flex-col overflow-hidden anim-side">
               <div className="shrink-0 h-14 px-2 flex items-center gap-1 border-b border-gray-200 dark:border-gray-800 pt-[env(safe-area-inset-top)] box-content">
                 <button onClick={() => setShowDetails(false)} aria-label="Close details" className="w-11 h-11 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 active:bg-gray-100 dark:active:bg-white/10">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg>
@@ -1020,7 +1065,7 @@ function ChatContent() {
                     ] : []),
                   ].map((b: any) => {
                     const inner = (<>
-                      <span className={`w-12 h-12 rounded-full flex items-center justify-center ${b.danger ? "bg-red-50 dark:bg-red-900/20 text-red-500" : "bg-gray-100 dark:bg-[#262626] text-gray-800 dark:text-gray-100"}`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={b.icon} /></svg></span>
+                      <span className={`w-12 h-12 rounded-full flex items-center justify-center ${b.danger ? "bg-red-50 dark:bg-red-900/20 text-red-500" : "bg-gray-100 dark:bg-[#191947] text-gray-800 dark:text-gray-100"}`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={b.icon} /></svg></span>
                       <span className={`text-xs font-medium ${b.danger ? "text-red-500" : "text-gray-600 dark:text-gray-300"}`}>{b.label}</span>
                     </>);
                     const cls = "flex flex-col items-center gap-1.5 py-1 active:opacity-60";
@@ -1118,7 +1163,7 @@ function ChatContent() {
 
       {showNewMessageModal && (
         <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 anim-fade" onClick={() => setShowNewMessageModal(false)}>
-          <div className="bg-white dark:bg-[#16181C] w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh] anim-pop" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-[#0B0B33] w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh] anim-pop" onClick={(e) => e.stopPropagation()}>
             <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between relative">
               <h2 className="font-bold text-lg absolute left-1/2 -translate-x-1/2">New message</h2>
               <button onClick={() => setShowNewMessageModal(false)} aria-label="Close" className="ml-auto text-gray-500 z-10"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>

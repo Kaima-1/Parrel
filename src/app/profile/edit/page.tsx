@@ -96,7 +96,7 @@ export default function EditProfilePage() {
           <button onClick={() => router.back()} className="text-sm font-medium text-gray-500 hover:text-gray-900 dark:hover:text-white transition-colors">Cancel</button>
         </div>
 
-        <form onSubmit={handleSave} className="bg-white dark:bg-[#16181C] rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden transition-colors">
+        <form onSubmit={handleSave} className="bg-white dark:bg-[#0B0B33] rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden transition-colors">
           {/* Banner and profile picture */}
           <div className="relative">
             <div className="h-36 bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden">
@@ -107,7 +107,7 @@ export default function EditProfilePage() {
               {uploading === "banner" ? "Uploading..." : "Change banner"}
             </label>
             <div className="absolute -bottom-10 left-6">
-              <div className="w-20 h-20 rounded-full border-4 border-white dark:border-[#16181C] bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-3xl font-bold text-gray-400 overflow-hidden">
+              <div className="w-20 h-20 rounded-full border-4 border-white dark:border-[#0B0B33] bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-3xl font-bold text-gray-400 overflow-hidden">
                 {avatarUrl ? <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" /> : displayName.charAt(0) || "U"}
               </div>
               <input type="file" accept="image/*" id="avatar-file" className="hidden" onChange={(e) => pickImage(e, "avatar")} />

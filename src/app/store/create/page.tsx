@@ -45,7 +45,7 @@ export default function CreateStore() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-black p-4 transition-colors">
-      <div className="w-full max-w-md bg-white dark:bg-[#16181C] p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800">
+      <div className="w-full max-w-md bg-white dark:bg-[#0B0B33] p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800">
         <h1 className="text-2xl font-black mb-2 text-center">Open Your Store</h1>
         <p className="text-center text-gray-500 text-sm mb-6">Set up your shop in less than a minute.</p>
         

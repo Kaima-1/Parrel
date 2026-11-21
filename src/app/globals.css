@@ -4,7 +4,9 @@
 
 @layer base {
   body {
-    @apply bg-[#FAFAFA] text-[#0F1419] dark:bg-[#000000] dark:text-[#E7E9EA] antialiased transition-colors duration-200;
+    background-color: var(--app-bg);
+    color: var(--app-text);
+    @apply antialiased transition-colors duration-200;
   }
 }
 
@@ -117,14 +119,14 @@ html.is-pressing {
 /* Loading skeletons */
 @keyframes skeleton-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 .skeleton {
-  background-color: #e5e7eb;
-  background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  background-color: #ECE5D6;
+  background-image: linear-gradient(90deg, transparent 0%, rgba(255, 253, 248, 0.7) 50%, transparent 100%);
   background-size: 200% 100%;
   background-repeat: no-repeat;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
 .dark .skeleton {
-  background-color: #1f2328;
+  background-color: #14143F;
   background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.07) 50%, transparent 100%);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -132,7 +134,7 @@ html.is-pressing {
 }
 
 /* The message a person jumped to flashes once, so the eye finds it */
-@keyframes msg-flash { 0%, 100% { background-color: transparent; } 20%, 70% { background-color: rgba(59, 130, 246, 0.22); } }
+@keyframes msg-flash { 0%, 100% { background-color: transparent; } 20%, 70% { background-color: color-mix(in srgb, var(--accent) 24%, transparent); } }
 .msg-flash { animation: msg-flash 1.8s ease-out; }
 
 /* ---------- Usability basics ---------- */
@@ -141,7 +143,7 @@ html.is-pressing {
 html, body { overscroll-behavior-y: none; }
 
 /* Keyboard and switch users can always see where they are */
-:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 :focus:not(:focus-visible) { outline: none; }
 
 /* Text fields are at least 16px on touch screens. Smaller text makes iPhones zoom in when a field is tapped. */
@@ -199,5 +201,135 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Form fields: the same pill and radius everywhere */
 .field { width: 100%; background: transparent; border: 1px solid rgb(209 213 219); border-radius: 9999px; padding: 0 1rem; height: 46px; outline: none; transition: box-shadow .15s, border-color .15s; }
 .dark .field { border-color: rgb(55 65 81); }
-.field:focus { box-shadow: 0 0 0 2px #3b82f6; border-color: transparent; }
+.field:focus { box-shadow: 0 0 0 2px var(--accent); border-color: transparent; }
 textarea.field { height: auto; border-radius: 1.25rem; padding: .75rem 1rem; }
+
+
+/* =====================================================================
+   Patch 23: Parrel premium theme
+   Light = ivory, Dark = #010023, brand = #5a001e (lighter shades in dark mode).
+   The named Tailwind colours the app already uses are re-pointed here, so every page picks them up.
+   ===================================================================== */
+:root {
+  --brand: #5a001e;
+  --accent: #5a001e;
+  --app-bg: #FBF8F1;
+  --app-text: #1D1418;
+  --bubble-me: #5a001e;
+  --glass: rgba(255, 253, 248, 0.72);
+  --glass-line: rgba(90, 0, 30, 0.10);
+
+  --color-white: #FFFDF8;
+  --color-black: #010023;
+  --color-gray-50: #FAF6EC;
+  --color-gray-100: #F4EFE3;
+  --color-gray-200: #E9E2D2;
+  --color-gray-300: #D9D0BD;
+  --color-gray-400: #A39A8E;
+  --color-gray-500: #7A7068;
+  --color-gray-600: #5E554F;
+  --color-gray-700: #463E3A;
+  --color-gray-800: #2E2824;
+  --color-gray-900: #1D1418;
+
+  --color-blue-50: #FAF0F3;
+  --color-blue-100: #F3E1E7;
+  --color-blue-200: #E6C2CF;
+  --color-blue-300: #C98AA2;
+  --color-blue-400: #8A2A4C;
+  --color-blue-500: #5a001e;
+  --color-blue-600: #470018;
+  --color-blue-700: #380013;
+  --color-blue-900: #2B000F;
+  --color-blue-950: #1E000A;
+}
+.dark {
+  --accent: #E0527F;
+  --app-bg: #010023;
+  --app-text: #F1EFFA;
+  --bubble-me: #7A1238;
+  --glass: rgba(1, 0, 35, 0.66);
+  --glass-line: rgba(255, 255, 255, 0.08);
+
+  --color-gray-100: #ECEAF7;
+  --color-gray-200: #D8D6EA;
+  --color-gray-300: #B9B7D3;
+  --color-gray-400: #8C8AB0;
+  --color-gray-500: #8F8DB3;
+  --color-gray-600: #6A6AA3;
+  --color-gray-700: #4B4B85;
+  --color-gray-800: #15153E;
+  --color-gray-900: #0A0A30;
+
+  --color-blue-50: #2A0A1F;
+  --color-blue-100: #3C1029;
+  --color-blue-400: #EE6A97;
+  --color-blue-500: #D93A70;
+  --color-blue-600: #BE2A5C;
+  --color-blue-700: #9E214C;
+  --color-blue-900: #4A0F2A;
+  --color-blue-950: #2A0A1F;
+}
+
+/* Glass: the iOS look for bars and sheets (blurred, slightly saturated, hairline edge) */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(1.6) blur(22px);
+  backdrop-filter: saturate(1.6) blur(22px);
+  border-color: var(--glass-line);
+}
+.glass-strong {
+  background: color-mix(in srgb, var(--app-bg) 86%, transparent);
+  -webkit-backdrop-filter: saturate(1.8) blur(30px);
+  backdrop-filter: saturate(1.8) blur(30px);
+}
+
+/* Scrims behind sheets are blurred too */
+.scrim { background: rgba(1, 0, 35, 0.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+/* Like: the heart pops with a soft overshoot, a ring ripples out once */
+@keyframes heart-pop { 0% { transform: scale(1); } 28% { transform: scale(1.38); } 58% { transform: scale(0.92); } 100% { transform: scale(1); } }
+@keyframes heart-ring { 0% { transform: scale(0.4); opacity: 0.55; } 100% { transform: scale(1.9); opacity: 0; } }
+.anim-heart { animation: heart-pop 0.46s cubic-bezier(0.22, 1, 0.36, 1); }
+.heart-ring { animation: heart-ring 0.5s ease-out forwards; }
+@keyframes count-pop { 0% { transform: translateY(5px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+.anim-count { animation: count-pop 0.22s ease-out; }
+
+/* iOS style spring for sheets */
+@keyframes sheet-spring { from { transform: translateY(100%); } 60% { transform: translateY(-1.2%); } to { transform: translateY(0); } }
+.anim-sheet { animation: sheet-spring 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (min-width: 768px) { .anim-sheet { animation-name: slide-in-right; } }
+
+/* Tapping feels physical: controls shrink a touch while pressed */
+.press { transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s; }
+.press:active { transform: scale(0.94); }
+
+/* The chat room and full screen pages follow the visible area, so the keyboard never pushes the top bar out of view */
+.vv-fixed { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); }
+@media (min-width: 768px) { .vv-fixed { position: relative; top: auto; height: 100dvh; } }
+
+/* Page scroll is locked while a full screen layer is open */
+html.layer-open, html.layer-open body { overflow: hidden; }
+
+/* Video seek bar: thumb grows while dragging */
+.seek-track { touch-action: none; }
+.seek-thumb { transition: transform 0.12s ease-out; }
+.seek-track[data-drag="1"] .seek-thumb { transform: translate(-50%, -50%) scale(1.45); }
+
+/* Tablet and desktop: comfortable reading width and hover states only where a pointer exists */
+@media (hover: none) { .hover-only { display: none !important; } }
+@media (min-width: 768px) and (max-width: 1100px) { .tablet-tight { padding-left: 1rem; padding-right: 1rem; } }
+
+/* Theme demo (Appearance page) */
+.demo-phone { box-shadow: 0 30px 60px -25px rgba(90, 0, 30, 0.45), 0 0 0 1px var(--glass-line); }
+@keyframes demo-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-6px) rotate(var(--r, 0deg)); } }
+.demo-float { animation: demo-float 5s ease-in-out infinite; }
+
+/* Moving to the next or previous video */
+@keyframes vslide-up { from { transform: translateY(14%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes vslide-down { from { transform: translateY(-14%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.anim-vslide-up { animation: vslide-up 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.anim-vslide-down { animation: vslide-down 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Text fields inside sheets stay typeable on phones */
+.touch-nosel input, .touch-nosel textarea { -webkit-user-select: text; user-select: text; }

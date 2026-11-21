@@ -27,7 +27,7 @@ export function AppShellSkeleton({ children, topBar = true }: { children: React.
 
 export function PostCardSkeleton() {
   return (
-    <div className="bg-white dark:bg-[#16181C] border-b-[8px] border-gray-100 dark:border-black md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 overflow-hidden">
+    <div className="bg-white dark:bg-[#0B0B33] border-b-[8px] border-gray-100 dark:border-black md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 overflow-hidden">
       <div className="flex items-center gap-3 px-4 pt-3 pb-2">
         <SkeletonCircle size={44} />
         <div className="flex-1 space-y-2"><Skeleton className="h-4 w-36" /><Skeleton className="h-3 w-16" /></div>

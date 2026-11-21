@@ -90,7 +90,7 @@ export default function PricingPage() {
             const features = typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features;
 
             return (
-              <div key={plan.id} className={`relative bg-white dark:bg-[#16181C] rounded-3xl p-8 shadow-sm border-2 transition-all ${isPopular ? 'border-blue-600 dark:border-blue-500 scale-105 z-10' : 'border-gray-200 dark:border-gray-800'}`}>
+              <div key={plan.id} className={`relative bg-white dark:bg-[#0B0B33] rounded-3xl p-8 shadow-sm border-2 transition-all ${isPopular ? 'border-blue-600 dark:border-blue-500 scale-105 z-10' : 'border-gray-200 dark:border-gray-800'}`}>
                 {isPopular && (
                   <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-blue-600 text-white px-4 py-1 rounded-full text-sm font-bold tracking-wide">
                     MOST POPULAR

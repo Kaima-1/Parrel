@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
 import { getFollowingIds, setFollow } from "@/lib/social";
 import { timeAgo } from "@/lib/time";
+import { confirmUnfollow } from "@/lib/confirm";
 
 const TEXT: Record<string, string> = {
   like: "liked your post.",
@@ -97,9 +98,10 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
     router.push(n.type === "follow" || !n.post_id ? `/user/${n.actor?.username}` : `/post/${n.post_id}`);
   };
 
-  const toggleFollow = async (targetId: string) => {
+  const toggleFollow = async (targetId: string, name?: string) => {
     if (!userId) return;
     const was = following.includes(targetId);
+    if (was && !(await confirmUnfollow(name))) return;
     setFollowing((prev) => (was ? prev.filter((id) => id !== targetId) : [...prev, targetId]));
     try {
       await setFollow(supabase, userId, targetId, !was);
@@ -119,10 +121,10 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
   return (
     <div
       data-notif-panel
-      className="fixed z-[75] bg-white dark:bg-[#16181C] border border-gray-200 dark:border-gray-800 shadow-2xl flex flex-col overflow-hidden
+      className="fixed z-[75] bg-[var(--app-bg)] md:bg-white md:dark:bg-[#0B0B33] border-gray-200 dark:border-gray-800 md:border shadow-2xl flex flex-col overflow-hidden
                  inset-0 md:inset-auto md:top-3 md:bottom-3 md:left-[88px] md:w-[400px] md:rounded-2xl anim-side"
     >
-      <div className="flex items-center justify-between px-5 pt-5 pb-3 shrink-0">
+      <div className="flex items-center justify-between px-5 pt-[max(1.25rem,calc(env(safe-area-inset-top,0px)+0.75rem))] md:pt-5 pb-3 shrink-0 glass md:bg-transparent">
         <div className="flex items-center gap-2">
           <button onClick={onClose} aria-label="Close notifications" className="md:hidden p-1 -ml-1">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
@@ -166,7 +168,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
                       <span className="text-gray-500">{timeAgo(n.created_at)}</span>
                     </button>
                     {n.type === "follow" && n.actor?.id ? (
-                      <button onClick={() => toggleFollow(n.actor.id)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold shrink-0 ${following.includes(n.actor.id) ? "bg-gray-100 dark:bg-gray-800" : "bg-blue-500 text-white hover:bg-blue-600"}`}>
+                      <button onClick={() => toggleFollow(n.actor.id, n.actor.username)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold shrink-0 ${following.includes(n.actor.id) ? "bg-gray-100 dark:bg-gray-800" : "bg-blue-500 text-white hover:bg-blue-600"}`}>
                         {following.includes(n.actor.id) ? "Following" : "Follow back"}
                       </button>
                     ) : thumb ? (

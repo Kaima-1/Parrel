@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
 import { createPost, MAX_CAPTION, MAX_POST_FILES } from "@/lib/posts";
+import PostMediaEditor from "@/features/feed/components/PostMediaEditor";
 
 export type CreateMode = "post" | "thread";
 
@@ -22,6 +23,7 @@ export default function CreatePostModal({ mode = "post", onClose, onCreated }: P
   const isThread = mode === "thread";
   const [step, setStep] = useState<"select" | "compose">(isThread ? "compose" : "select");
   const [files, setFiles] = useState<File[]>([]);
+  const [editing, setEditing] = useState<number | null>(null);
   const [caption, setCaption] = useState("");
   const [dragging, setDragging] = useState(false);
   const [index, setIndex] = useState(0);
@@ -92,7 +94,8 @@ export default function CreatePostModal({ mode = "post", onClose, onCreated }: P
   };
 
   const hasMedia = files.length > 0;
-  const input = <input ref={inputRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />;
+  const editor = editing !== null && files[editing] ? <PostMediaEditor file={files[editing]} onCancel={() => setEditing(null)} onDone={(f) => { setFiles((all) => all.map((x, i) => (i === editing ? f : x))); setEditing(null); }} /> : null;
+  const input = <><input ref={inputRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />{editor}</>;
 
   return (
     <div className="fixed inset-0 z-[160] bg-black/70 flex items-center justify-center md:p-6 anim-fade" onMouseDown={(e) => e.target === e.currentTarget && close()}>
@@ -100,7 +103,7 @@ export default function CreatePostModal({ mode = "post", onClose, onCreated }: P
         <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
       </button>
 
-      <div className={`bg-white dark:bg-[#262626] w-full h-full md:h-auto md:rounded-2xl overflow-hidden flex flex-col anim-pop ${step === "compose" && hasMedia ? "md:w-[860px]" : "md:w-[560px]"} ${step === "select" ? "md:h-[600px]" : "md:max-h-[88vh]"}`}>
+      <div className={`bg-white dark:bg-[#191947] w-full h-full md:h-auto md:rounded-2xl overflow-hidden flex flex-col anim-pop ${step === "compose" && hasMedia ? "md:w-[860px]" : "md:w-[560px]"} ${step === "select" ? "md:h-[600px]" : "md:max-h-[88vh]"}`}>
         {/* Header */}
         <div className="h-12 shrink-0 flex items-center justify-between px-4 border-b border-gray-200 dark:border-gray-700">
           {step === "compose" && !isThread ? (
@@ -142,6 +145,7 @@ export default function CreatePostModal({ mode = "post", onClose, onCreated }: P
                 {files.length > 1 && index > 0 && <button onClick={() => setIndex(index - 1)} aria-label="Previous" className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white flex items-center justify-center"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" /></svg></button>}
                 {files.length > 1 && index < files.length - 1 && <button onClick={() => setIndex(index + 1)} aria-label="Next" className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white flex items-center justify-center"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg></button>}
                 <button onClick={removeCurrent} aria-label="Remove this media" className="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                {!previews[index]?.video && files[index] && <button onClick={() => setEditing(index)} aria-label="Edit photo" className="absolute bottom-2 left-2 h-9 px-3.5 rounded-full glass text-white text-xs font-bold flex items-center gap-1.5 press" style={{ background: "rgba(1,0,35,.6)" }}><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6" /></svg>Edit</button>}
                 {files.length < MAX_POST_FILES && <button onClick={() => inputRef.current?.click()} aria-label="Add more media" className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg></button>}
                 {files.length > 1 && <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5 pointer-events-none">{files.map((_, i) => <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === index ? "bg-white" : "bg-white/50"}`} />)}</div>}
                 {input}

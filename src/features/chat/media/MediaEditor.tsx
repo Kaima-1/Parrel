@@ -31,7 +31,7 @@ type Step =
   | { type: "sticker"; id: number }
   | { type: "crop"; base: HTMLCanvasElement; size: { w: number; h: number }; strokes: Stroke[]; stickers: Sticker[] };
 
-const COLORS = ["#ffffff", "#000000", "#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
+const COLORS = ["#ffffff", "#010023", "#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
 const ASPECTS: { label: string; ratio: number | null }[] = [{ label: "Free", ratio: null }, { label: "1:1", ratio: 1 }, { label: "4:5", ratio: 0.8 }, { label: "16:9", ratio: 16 / 9 }];
 const MAX_SIDE = 1600;
 
@@ -417,7 +417,7 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
       {/* Discard warning */}
       {confirmDiscard && (
         <div data-overlay className="absolute inset-0 z-10 bg-black/70 flex items-center justify-center p-6 anim-fade" onClick={() => setConfirmDiscard(false)}>
-          <div className="w-full max-w-sm bg-white dark:bg-[#262626] text-gray-900 dark:text-white rounded-2xl overflow-hidden anim-pop" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-sm bg-white dark:bg-[#191947] text-gray-900 dark:text-white rounded-2xl overflow-hidden anim-pop" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 text-center">
               <h3 className="font-bold text-lg">Discard this {kind === "video" ? "video" : "photo"}?</h3>
               <p className="text-sm text-gray-500 mt-1">If you go back now, you will lose it and any edits you made.</p>

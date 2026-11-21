@@ -174,7 +174,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
       ? <video src={`${e.url}#t=0.1`} muted playsInline className="w-[72vw] max-h-[34dvh] object-cover" />
       : <img src={e.url} alt="" className="w-[72vw] max-h-[34dvh] object-cover" />;
     if (tab === "posts" || tab === "products") return <div className="w-[78vw]"><SharedPreview content={e.message.content} fluid /></div>;
-    return <div className="w-[78vw] px-4 py-3 rounded-2xl bg-white dark:bg-[#1c1c1c] text-sm font-semibold break-all">{tab === "links" ? e.url : e.name}</div>;
+    return <div className="w-[78vw] px-4 py-3 rounded-2xl bg-white dark:bg-[#12123C] text-sm font-semibold break-all">{tab === "links" ? e.url : e.name}</div>;
   };
 
   // One tappable item: tap opens (or ticks it while selecting), press and hold shows quick actions.
@@ -225,7 +225,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
     <div className="pb-24">
       <div role="tablist" className="flex gap-1 mb-3 overflow-x-auto no-scrollbar -mx-1 px-1">
         {tabs.map((t) => (
-          <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => changeTab(t.key)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${tab === t.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-gray-100 dark:bg-[#1c1c1c] text-gray-600 dark:text-gray-300"}`}>
+          <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => changeTab(t.key)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${tab === t.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-gray-100 dark:bg-[#12123C] text-gray-600 dark:text-gray-300"}`}>
             {t.label}{total(t.key) > 0 && <span className="ml-1.5 text-xs opacity-60">{total(t.key)}</span>}
           </button>
         ))}
@@ -236,7 +236,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
           <p className="text-sm text-gray-500">{selecting ? (selected.size ? `${selected.size} selected` : "Tap items to select") : `${list.length} ${list.length === 1 ? "item" : "items"}`}</p>
           {selecting
             ? <button onClick={stopSelect} className="h-10 px-4 rounded-full text-sm font-semibold text-blue-500 active:bg-blue-500/10">Cancel</button>
-            : <button onClick={() => startSelect()} className="h-10 px-4 rounded-full text-sm font-semibold bg-gray-100 dark:bg-[#1c1c1c] active:opacity-70">Select</button>}
+            : <button onClick={() => startSelect()} className="h-10 px-4 rounded-full text-sm font-semibold bg-gray-100 dark:bg-[#12123C] active:opacity-70">Select</button>}
         </div>
       )}
 
@@ -268,7 +268,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
           {g.files.map((e) => {
             const d = fileInfo(e.name, e.mime);
             return renderItem(e, (
-<div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gray-50 dark:bg-[#16181C] border border-gray-100 dark:border-gray-800">
+<div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gray-50 dark:bg-[#0B0B33] border border-gray-100 dark:border-gray-800">
                   <span className={`w-11 h-11 rounded-xl ${e.kind === "audio" ? "bg-pink-500" : d.tint} text-white text-[11px] font-black flex items-center justify-center shrink-0`}>{e.kind === "audio" ? "MIC" : d.label}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold truncate">{e.name}</span>
@@ -286,7 +286,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
             let host = e.url;
             try { host = new URL(e.url).hostname.replace(/^www\./, ""); } catch { /* keep raw */ }
             return renderItem(e, (
-<div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gray-50 dark:bg-[#16181C] border border-gray-100 dark:border-gray-800">
+<div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gray-50 dark:bg-[#0B0B33] border border-gray-100 dark:border-gray-800">
                   <span className="w-11 h-11 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0"><Icon d={P.link} cls="w-5 h-5" /></span>
                   <span className="min-w-0 flex-1"><span className="block text-sm font-semibold truncate">{host}</span><span className="block text-xs text-blue-500 truncate">{e.url}</span></span>
                 </div>
@@ -299,8 +299,8 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
       {selecting && (
         <div className="fixed md:absolute inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-white/95 dark:bg-black/95 backdrop-blur border-t border-gray-200 dark:border-gray-800 anim-sheet">
           <div className="max-w-md mx-auto flex items-center gap-2">
-            {canSave && <button onClick={() => { saveEntries(picked); stopSelect(); }} disabled={!selected.size} className="flex-1 h-12 rounded-full bg-gray-100 dark:bg-[#262626] font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.save} />Save</button>}
-            <button onClick={() => { onForward(pickedMessages[0]); stopSelect(); }} disabled={pickedMessages.length !== 1} className="flex-1 h-12 rounded-full bg-gray-100 dark:bg-[#262626] font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.share} />Share</button>
+            {canSave && <button onClick={() => { saveEntries(picked); stopSelect(); }} disabled={!selected.size} className="flex-1 h-12 rounded-full bg-gray-100 dark:bg-[#191947] font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.save} />Save</button>}
+            <button onClick={() => { onForward(pickedMessages[0]); stopSelect(); }} disabled={pickedMessages.length !== 1} className="flex-1 h-12 rounded-full bg-gray-100 dark:bg-[#191947] font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.share} />Share</button>
             <button onClick={() => { onDelete(pickedMessages); stopSelect(); }} disabled={!selected.size} className="flex-1 h-12 rounded-full bg-red-50 dark:bg-red-900/20 text-red-500 font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.trash} />Delete</button>
           </div>
         </div>

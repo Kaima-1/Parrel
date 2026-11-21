@@ -17,7 +17,7 @@ const CELL = "flex flex-col items-center gap-2 cursor-pointer active:scale-95 tr
 function Tile({ label, icon }: { label: string; icon: string }) {
   return (
     <>
-      <span className="w-14 h-14 rounded-[30%] flex items-center justify-center bg-gray-100 dark:bg-[#2a2d33] text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700/60">
+      <span className="w-14 h-14 rounded-[30%] flex items-center justify-center bg-gray-100 dark:bg-[#1D1D4C] text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700/60">
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={icon} /></svg>
       </span>
       <span className="text-[13px] font-medium text-gray-700 dark:text-gray-200 leading-none">{label}</span>
@@ -35,7 +35,7 @@ export default function MediaTray({ onFiles, onCamera, onClose }: Props) {
   return (
     <BottomSheet
       onClose={onClose}
-      className="bg-white dark:bg-[#1c1c1c] text-gray-900 dark:text-white border-t md:border border-gray-200 dark:border-gray-800"
+      className="bg-white dark:bg-[#12123C] text-gray-900 dark:text-white border-t md:border border-gray-200 dark:border-gray-800"
       desktopClass="md:left-[calc(5.5rem+380px+1rem)] md:bottom-24 md:top-auto md:w-[340px]"
       dim={false}
     >

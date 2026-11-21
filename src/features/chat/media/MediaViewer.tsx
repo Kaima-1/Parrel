@@ -118,7 +118,7 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
             {menu && (
               <>
                 <div className="fixed inset-0" onClick={() => setMenu(false)} />
-                <div className="absolute right-0 top-12 w-56 rounded-2xl bg-[#2a2a2a] shadow-2xl overflow-hidden anim-pop">
+                <div className="absolute right-0 top-12 w-56 rounded-2xl bg-[#1C1C4A] shadow-2xl overflow-hidden anim-pop">
                   <button onClick={() => { setMenu(false); if (onAllMedia) onAllMedia(); else onClose(); }} className="w-full flex items-center justify-between px-5 py-3.5 text-left active:bg-white/10">All media<Ico d={PATH.grid} cls="w-5 h-5" /></button>
                   {meta && onGoToMessage && <button onClick={() => { setMenu(false); onGoToMessage(meta.messageId); }} className="w-full flex items-center justify-between px-5 py-3.5 text-left border-t border-white/10 active:bg-white/10">Go to message<Ico d={PATH.message} cls="w-5 h-5" /></button>}
                 </div>
