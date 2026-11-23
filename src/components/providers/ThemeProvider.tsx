@@ -44,7 +44,7 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
       root.classList.add(mode);
       root.style.colorScheme = mode;
       // The phone's status bar and browser chrome take the page colour
-      const color = mode === "dark" ? "#010023" : "#FBF8F1";
+      const color = mode === "dark" ? "#000011" : "#FBF8F1";
       const metas = document.querySelectorAll('meta[name="theme-color"]');
       if (metas.length === 0) {
         const meta = document.createElement("meta");

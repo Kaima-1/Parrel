@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { isVideoUrl } from "@/lib/social";
+import CachedImage from "@/components/ui/CachedImage";
 import { useStories } from "@/components/providers/StoriesProvider";
 
 interface AvatarProps {
@@ -28,7 +29,7 @@ export default function Avatar({ url, name, size = 32, ring, className = "", use
       className={`rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center font-bold uppercase text-gray-500 dark:text-gray-300 overflow-hidden shrink-0 ${className}`}
     >
       {url ? (
-        isVideoUrl(url) ? <video src={url} muted playsInline className="w-full h-full object-cover" /> : <img src={url} alt="" className="w-full h-full object-cover" />
+        isVideoUrl(url) ? <video src={url} muted playsInline className="w-full h-full object-cover" /> : <CachedImage src={url} alt="" priority className="w-full h-full object-cover" />
       ) : (
         name?.charAt(0) || "U"
       )}
@@ -37,7 +38,7 @@ export default function Avatar({ url, name, size = 32, ring, className = "", use
 
   const body = showRing ? (
     <div className="rounded-full p-[2px] bg-gradient-to-tr from-blue-400 to-blue-600 shrink-0">
-      <div className="rounded-full p-[2px] bg-white dark:bg-black">{inner}</div>
+      <div className="rounded-full p-[2px] bg-[var(--app-bg)]">{inner}</div>
     </div>
   ) : inner;
 

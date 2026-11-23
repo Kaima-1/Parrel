@@ -36,7 +36,8 @@ export default function ShareModal({ path = "", text, title = "Share", onClose, 
   const url = text ?? (typeof window !== "undefined" ? `${window.location.origin}${path}` : path);
   // A note only goes with a link, never with forwarded chat text
   const allowNote = text === undefined;
-  const body = allowNote && note.trim() ? `${note.trim()}\n${url}` : url;
+  // The post goes first and the note comes after it
+  const body = allowNote && note.trim() ? `${url}\n${note.trim()}` : url;
 
   useEffect(() => {
     (async () => {

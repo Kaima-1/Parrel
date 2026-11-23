@@ -8,6 +8,7 @@ import Avatar from "@/components/ui/Avatar";
 import { timeAgo } from "@/lib/time";
 import { notify } from "@/lib/social";
 import { haptics } from "@/lib/haptics";
+import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { useSheetDrag } from "@/components/ui/BottomSheet";
 
 interface Props {
@@ -101,15 +102,15 @@ export default function CommentsSheet({ postId, ownerId, me, onClose, onCount, o
 
   return createPortal(
     <div className="fixed inset-0 z-[400] flex items-end md:items-center md:justify-end md:p-6">
-      <div ref={back} onClick={onClose} className="absolute inset-0 scrim anim-fade" />
-      <div ref={sheet} className="relative w-full md:w-[400px] h-[72dvh] md:h-[min(620px,86dvh)] glass-strong rounded-t-[28px] md:rounded-[28px] border border-[var(--glass-line)] shadow-2xl flex flex-col overflow-hidden anim-sheet text-[var(--app-text)]">
+      <div ref={back} onClick={onClose} className="absolute inset-0 scrim-plain anim-fade" />
+      <div ref={sheet} className="relative w-full md:w-[400px] h-[72dvh] md:h-[min(620px,86dvh)] glass-strong rounded-t-[28px] md:rounded-[28px] border border-[var(--glass-line)] shadow-2xl flex flex-col overflow-hidden anim-tray text-[var(--app-text)]">
         <div data-sheet-handle className="md:hidden shrink-0 h-7 flex items-center justify-center touch-none" aria-hidden><span className="w-10 h-1.5 rounded-full bg-current opacity-25" /></div>
         <div className="shrink-0 px-4 pb-2.5 md:pt-4 flex items-center justify-between border-b border-[var(--glass-line)]">
           <h2 className="font-extrabold text-[15px]">Comments{rows.length ? ` (${rows.length})` : ""}</h2>
           <button onClick={onClose} aria-label="Close comments" className="w-8 h-8 rounded-full flex items-center justify-center text-gray-500 press"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M6 18L18 6M6 6l12 12" /></svg></button>
         </div>
         <div data-sheet-scroll className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-4 pb-4">
-          {loading ? <div className="py-10 text-center text-sm text-gray-500">Loading comments...</div> : top.length === 0 ? <div className="py-14 text-center"><p className="font-bold">No comments yet</p><p className="text-sm text-gray-500 mt-1">Start the conversation.</p></div> : top.map((c) => (
+          {loading ? <div className="py-4"><ListRowsSkeleton rows={5} /></div> : top.length === 0 ? <div className="py-14 text-center"><p className="font-bold">No comments yet</p><p className="text-sm text-gray-500 mt-1">Start the conversation.</p></div> : top.map((c) => (
             <div key={c.id}>
               {row(c)}
               {repliesOf(c.id).length > 0 && <div className="ml-4 pl-3 border-l-2 border-[var(--glass-line)]">{repliesOf(c.id).map((r) => row(r, true))}</div>}

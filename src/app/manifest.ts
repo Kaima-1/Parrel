@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Social commerce platform",
     start_url: "/",
     display: "standalone",
-    background_color: "#010023",
-    theme_color: "#010023",
+    background_color: "#000011",
+    theme_color: "#000011",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

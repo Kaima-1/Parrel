@@ -333,3 +333,59 @@ html.layer-open, html.layer-open body { overflow: hidden; }
 
 /* Text fields inside sheets stay typeable on phones */
 .touch-nosel input, .touch-nosel textarea { -webkit-user-select: text; user-select: text; }
+
+
+/* =====================================================================
+   Patch 24: #000011 dark mode, shop home, viewer, chat and editor polish
+   Dark = #000011 with #010023 kept for small raised elements (cards, chips, inputs).
+   ===================================================================== */
+:root { --surface: #FFFDF8; --surface-2: #F4EFE3; --seek-h: 5px; }
+.dark {
+  --app-bg: #000011;
+  --color-black: #000011;
+  --surface: #010023;
+  --surface-2: #0A0A2E;
+  --glass: rgba(0, 0, 17, 0.7);
+  --color-gray-800: #12123A;
+  --color-gray-900: #010023;
+}
+:root:not(.dark) { --color-black: #000011; }
+.scrim { background: rgba(0, 0, 17, 0.5); }
+/* A plain dim, for trays that open over media: no blur, so the picture stays sharp behind them */
+.scrim-plain { background: rgba(0, 0, 17, 0.42); }
+.dark .skeleton { background-color: #0B0B2E; }
+.dark .skeleton { background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.06) 50%, transparent 100%); }
+
+/* Seek bar shared by every video: the knob is centred on the bar by construction */
+.seek-bar { position: relative; height: 36px; display: flex; align-items: center; touch-action: none; cursor: pointer; flex: 1; min-width: 0; }
+.seek-rail { position: relative; width: 100%; height: var(--seek-h); border-radius: 9999px; background: rgba(255, 255, 255, 0.28); }
+.seek-rail[data-light="1"] { background: rgba(29, 20, 24, 0.2); }
+.seek-fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 9999px; background: currentColor; }
+.seek-knob { position: absolute; top: 50%; left: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 9999px; background: currentColor; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35); transition: transform 0.12s ease-out; }
+.seek-bar[data-drag="1"] .seek-knob { transform: scale(1.5); }
+.seek-bar[data-drag="1"] .seek-rail { --seek-h: 7px; }
+
+/* Pager for the video viewer: layers follow the finger and settle with one smooth glide */
+.vpage { position: absolute; inset: 0; will-change: transform; backface-visibility: hidden; }
+.vpage-glide { transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Bottom trays on phones */
+@keyframes tray-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.anim-tray { animation: tray-up 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Swipe to reply */
+.swipe-lane { touch-action: pan-y; }
+.reply-hint { opacity: 0; transform: scale(0.6); transition: opacity 0.12s, transform 0.12s; }
+.reply-hint[data-on="1"] { opacity: 1; transform: scale(1); }
+
+/* Shop */
+.shop-hero { background: linear-gradient(135deg, #5a001e 0%, #8a1240 55%, #c2305f 100%); }
+.dark .shop-hero { background: linear-gradient(135deg, #3a0a24 0%, #6a1038 55%, #010023 100%); }
+.snap-x-row { scroll-snap-type: x mandatory; }
+.snap-x-row > * { scroll-snap-align: start; }
+
+/* A message that is part of a drag-select grid must not scroll the page while selecting */
+.select-lane[data-selecting="1"] { touch-action: pan-y; }
+
+/* Nav bar: one height on every page, sitting on the real bottom edge */
+.app-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; }

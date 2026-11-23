@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { confirmAsk } from "@/lib/confirm";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
@@ -50,9 +51,9 @@ export default function CreatePage() {
   }, [text]);
 
   const dirty = text.trim().length > 0 || files.length > 0;
-  const cancel = () => {
+  const cancel = async () => {
     if (posting) return;
-    if (dirty && !window.confirm("Discard this post?")) return;
+    if (dirty && !(await confirmAsk({ title: "Discard this post?", body: "Your changes will be lost.", confirmLabel: "Discard", danger: true }))) return;
     router.back();
   };
 

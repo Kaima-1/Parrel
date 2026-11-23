@@ -1,5 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
+import { confirmAsk } from "@/lib/confirm";
 import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
@@ -163,7 +164,7 @@ export default function DashboardOrders() {
                             <div className="flex flex-wrap gap-2 pt-2">
                               <button onClick={() => setSheet({ kind: "respond", order: { ...order, dispute } })} className="h-9 px-4 rounded-full bg-black dark:bg-white text-white dark:text-black text-xs font-bold">{dispute.seller_response ? "Update response" : "Respond"}</button>
                               <button onClick={async () => {
-                                if (!window.confirm("Refund the buyer in full and close this dispute?")) return;
+                                if (!(await confirmAsk({ title: "Refund the buyer?", body: "The buyer is refunded in full and the dispute is closed.", confirmLabel: "Refund", danger: true }))) return;
                                 const { error } = await supabase.rpc("decide_dispute", { p_dispute_id: dispute.id, p_refund: true, p_note: "Refunded by the seller" });
                                 setToast(error ? error.message : "Buyer refunded.");
                                 fetchOrders();

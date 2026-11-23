@@ -21,9 +21,10 @@ import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
 const EmojiTray = dynamic(() => import("@/components/ui/EmojiTray"), { ssr: false });
 import { EMPTY_IDS, getOrCreateConversation, isVideoUrl, notify, setFollow } from "@/lib/social";
 import PostVideo from "@/components/media/PostVideo";
+import CachedImage from "@/components/ui/CachedImage";
 import MediaViewer from "@/components/media/MediaViewer";
 import { formatCount, registerPost, toFeedPost } from "@/lib/mediaFeed";
-import { confirmUnfollow } from "@/lib/confirm";
+import { confirmAsk, confirmUnfollow } from "@/lib/confirm";
 import { haptics } from "@/lib/haptics";
 
 type PanelType = "likes" | "comments" | "share" | "reposts" | "menu" | "repostCaption";
@@ -547,7 +548,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
   const deletePost = async () => {
     if (!me || !isOwn) return;
-    if (!window.confirm("Delete this post? This cannot be undone.")) return;
+    if (!(await confirmAsk({ title: "Delete this post?", body: "This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
     const { error } = await supabase.from("posts").delete().eq("id", post.id).eq("user_id", me);
     if (error) { console.error(error); setToast("Could not delete post."); setPanel(null); return; }
     setHidden(true);
@@ -910,7 +911,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                     <PostVideo src={src} onOpen={() => handleMediaTap(i)} onMeta={(w, h) => i === 0 && fitRatio(w, h)} />
                   ) : (
                     <button type="button" onClick={() => handleMediaTap(i)} aria-label="View photo" className="absolute inset-0 w-full h-full">
-                      <img src={src} alt="Post media" loading="lazy" decoding="async" draggable={false} onLoad={(e) => i === 0 && fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} className="absolute inset-0 w-full h-full object-cover" />
+                      <CachedImage src={src} alt="Post media" priority={i === 0} draggable={false} onLoad={(e) => i === 0 && fitRatio(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} className="absolute inset-0 w-full h-full object-cover" />
                     </button>
                   )}
                 </div>

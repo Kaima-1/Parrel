@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { confirmAsk } from "@/lib/confirm";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
@@ -60,7 +61,7 @@ export default function StoryViewer({ groups, startGroup, currentUserId, onClose
 
   const deleteStory = async () => {
     if (!story || !currentUserId) return;
-    if (!window.confirm("Delete this story?")) return;
+    if (!(await confirmAsk({ title: "Delete this story?", body: "This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
     const { error } = await supabase.from("stories").delete().eq("id", story.id).eq("user_id", currentUserId);
     if (error) { console.error(error); return; }
     onChanged?.();

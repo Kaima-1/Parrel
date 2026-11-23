@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import SharedPreview, { classifyMessage } from "@/features/chat/SharedPreview";
 import ActionOverlay, { OverlayAction } from "@/components/ui/ActionOverlay";
@@ -10,6 +10,7 @@ import { Attachment, formatBytes } from "@/features/chat/media/types";
 import { fileInfo } from "@/features/chat/media/FileViewer";
 import { downloadFile } from "@/lib/download";
 import { haptic } from "@/lib/haptics";
+import CachedImage from "@/components/ui/CachedImage";
 
 export type Tab = "media" | "posts" | "products" | "links" | "files";
 const URL_PATTERN = /https?:\/\/[^\s]+/g;
@@ -49,10 +50,10 @@ const Icon = ({ d, cls = "w-5 h-5" }: { d: string; cls?: string }) => <svg class
 // A photo or video square. Memoized, so ticking items in select mode never reloads the pictures.
 const MediaTile = memo(function MediaTile({ url, kind }: { url: string; kind: string }) {
   return (
-    <div className="relative aspect-square bg-gray-200 dark:bg-gray-800 overflow-hidden">
+    <div className="relative aspect-square bg-gray-200 dark:bg-[#0A0A2E] overflow-hidden">
       {kind === "video"
         ? <><video src={`${url}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /><span className="absolute bottom-1 left-1 w-6 h-6 rounded-full bg-black/60 flex items-center justify-center"><svg className="w-3 h-3 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></>
-        : <img src={url} alt="" loading="lazy" decoding="async" draggable={false} className="w-full h-full object-cover" />}
+        : <CachedImage src={url} alt="" draggable={false} className="w-full h-full object-cover" />}
     </div>
   );
 });
@@ -64,6 +65,8 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
   const [tab, setTab] = useState<Tab>("media");
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
   const [menu, setMenu] = useState<{ title: string; preview: React.ReactNode; actions: OverlayAction[] } | null>(null);
 
   useEffect(() => {
@@ -116,6 +119,57 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
   const startSelect = (key?: string) => { setSelecting(true); setSelected(key ? new Set([key]) : new Set()); };
   const stopSelect = () => { setSelecting(false); setSelected(new Set()); };
   const changeTab = (t: Tab) => { setTab(t); stopSelect(); };
+
+  // ----- Swipe across items to select them, like the Photos app on iPhone -----
+  // Start on an item while selecting, then drag sideways (or down) over more items. Starting the drag on a ticked item un-ticks the ones you cross.
+  const lane = useRef<HTMLDivElement>(null);
+  const sweep = useRef<{ x: number; y: number; mode: "add" | "remove"; locked: boolean; seen: Set<string> } | null>(null);
+  const keyAt = (x: number, y: number) => (document.elementFromPoint(x, y) as HTMLElement | null)?.closest?.("[data-item-key]")?.getAttribute("data-item-key") || null;
+  const apply = (key: string | null) => {
+    const sw = sweep.current;
+    if (!key || !sw || sw.seen.has(key)) return;
+    sw.seen.add(key);
+    setSelected((cur) => { const n = new Set(cur); if (sw.mode === "add") n.add(key); else n.delete(key); return n; });
+    haptic(4);
+  };
+  useEffect(() => {
+    const el = lane.current;
+    if (!el || !selecting) return;
+    const onStart = (e: TouchEvent) => {
+      const k = keyAt(e.touches[0].clientX, e.touches[0].clientY);
+      if (!k) { sweep.current = null; return; }
+      sweep.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: selectedRef.current.has(k) ? "remove" : "add", locked: false, seen: new Set() };
+    };
+    const onMove = (e: TouchEvent) => {
+      const sw = sweep.current;
+      if (!sw) return;
+      const t = e.touches[0];
+      if (!sw.locked) {
+        const dx = Math.abs(t.clientX - sw.x), dy = Math.abs(t.clientY - sw.y);
+        // A mostly sideways drag starts selecting. A mostly vertical one is a normal scroll.
+        if (dx > 12 && dx > dy * 1.1) { sw.locked = true; apply(keyAt(sw.x, sw.y)); } else return;
+      }
+      e.preventDefault();
+      apply(keyAt(t.clientX, t.clientY));
+    };
+    const onEnd = () => { sweep.current = null; };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onEnd);
+    return () => { el.removeEventListener("touchstart", onStart); el.removeEventListener("touchmove", onMove); el.removeEventListener("touchend", onEnd); el.removeEventListener("touchcancel", onEnd); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selecting]);
+  // Mouse: press on an item and drag across others
+  const onMouseDown = (e: React.MouseEvent) => {
+    if (!selecting || e.button !== 0) return;
+    const k = keyAt(e.clientX, e.clientY);
+    if (!k) return;
+    sweep.current = { x: e.clientX, y: e.clientY, mode: selected.has(k) ? "remove" : "add", locked: false, seen: new Set() };
+    const move = (ev: MouseEvent) => { const sw = sweep.current; if (!sw) return; if (!sw.locked && Math.hypot(ev.clientX - sw.x, ev.clientY - sw.y) > 6) { sw.locked = true; apply(keyAt(sw.x, sw.y)); } if (sw.locked) apply(keyAt(ev.clientX, ev.clientY)); };
+    const up = () => { sweep.current = null; window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
+    window.addEventListener("mousemove", move); window.addEventListener("mouseup", up);
+  };
 
   const picked = list.filter((e) => selected.has(e.key));
   const pickedMessages = Array.from(new Map(picked.map((e) => [e.message.id, e.message])).values());
@@ -186,7 +240,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
     const openMenu = () => setMenu({ title: titleOf(e), preview: previewOf(e), actions: actionsFor(e) });
     return (
       <LongPressArea key={e.key} onLongPress={() => (selecting ? toggle(e.key) : openMenu())} className={`group relative ${className}`}>
-        <div role="button" data-no-dim tabIndex={0} aria-label={titleOf(e)} aria-pressed={selecting ? on : undefined}
+        <div role="button" data-no-dim data-item-key={e.key} tabIndex={0} aria-label={titleOf(e)} aria-pressed={selecting ? on : undefined}
           onClick={() => (selecting ? toggle(e.key) : open(e))}
           onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); if (selecting) toggle(e.key); else open(e); } }}
           className="relative cursor-pointer">
@@ -208,7 +262,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
     );
   };
 
-  const empty = (text: string) => <p className="text-center text-sm text-gray-500 py-10 px-6">{text}</p>;
+  const empty = (text: string) => <div className="text-center py-12 px-6"><p className="text-sm text-gray-500">{text}</p></div>;
   const monthOf = (e: Entry) => new Date(e.message.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
   // Photos and videos, grouped by month
@@ -219,27 +273,37 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.media]);
 
+  const allSelected = list.length > 0 && selected.size === list.length;
   const canSave = picked.some((e) => e.kind !== "audio" && e.url && (tab === "media" || tab === "files"));
 
   return (
     <div className="pb-24">
-      <div role="tablist" className="flex gap-1 mb-3 overflow-x-auto no-scrollbar -mx-1 px-1">
-        {tabs.map((t) => (
-          <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => changeTab(t.key)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${tab === t.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-gray-100 dark:bg-[#12123C] text-gray-600 dark:text-gray-300"}`}>
-            {t.label}{total(t.key) > 0 && <span className="ml-1.5 text-xs opacity-60">{total(t.key)}</span>}
-          </button>
-        ))}
+      {/* Sticky tab bar: tiles with counts, so what is in the chat can be seen at a glance */}
+      <div role="tablist" className="sticky top-0 z-20 -mx-4 px-4 py-2 glass-strong flex gap-2 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
+        {tabs.map((t) => {
+          const on = tab === t.key;
+          return (
+            <button key={t.key} role="tab" aria-selected={on} onClick={() => changeTab(t.key)} className={`shrink-0 h-[52px] min-w-[68px] px-3 rounded-2xl flex flex-col items-center justify-center press transition-colors ${on ? "bg-[var(--accent)] text-white shadow-lg shadow-[color:var(--accent)]/25" : "bg-black/[0.05] dark:bg-white/[0.07] text-gray-700 dark:text-gray-300"}`}>
+              <span className="text-[15px] font-black leading-none tabular-nums">{total(t.key)}</span>
+              <span className="text-[11px] font-semibold leading-none mt-1">{t.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {list.length > 0 && (
-        <div className="flex items-center justify-between mb-2 min-h-[40px]">
-          <p className="text-sm text-gray-500">{selecting ? (selected.size ? `${selected.size} selected` : "Tap items to select") : `${list.length} ${list.length === 1 ? "item" : "items"}`}</p>
-          {selecting
-            ? <button onClick={stopSelect} className="h-10 px-4 rounded-full text-sm font-semibold text-blue-500 active:bg-blue-500/10">Cancel</button>
-            : <button onClick={() => startSelect()} className="h-10 px-4 rounded-full text-sm font-semibold bg-gray-100 dark:bg-[#12123C] active:opacity-70">Select</button>}
+        <div className="flex items-center justify-between my-2 min-h-[44px]">
+          <p className="text-sm text-gray-500">{selecting ? (selected.size ? `${selected.size} selected` : "Tap or swipe across items") : `${list.length} ${list.length === 1 ? "item" : "items"}`}</p>
+          {selecting ? (
+            <div className="flex items-center gap-1">
+              <button onClick={() => { haptic(6); setSelected(allSelected ? new Set() : new Set(list.map((e) => e.key))); }} className="h-10 px-4 rounded-full text-sm font-bold text-[var(--accent)] active:bg-[var(--accent)]/10">{allSelected ? "Select none" : "Select all"}</button>
+              <button onClick={stopSelect} className="h-10 px-4 rounded-full text-sm font-semibold active:bg-black/5 dark:active:bg-white/10">Done</button>
+            </div>
+          ) : <button onClick={() => startSelect()} className="h-10 px-4 rounded-full text-sm font-bold bg-black/[0.05] dark:bg-white/10 press">Select</button>}
         </div>
       )}
 
+      <div ref={lane} onMouseDown={onMouseDown} className="select-lane" data-selecting={selecting ? 1 : 0}>
       {tab === "media" && (g.media.length === 0 ? empty("No photos or videos yet. Anything you share will show up here.") : (
         <div className="space-y-4">
           {mediaGroups.map((grp) => (
@@ -268,7 +332,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
           {g.files.map((e) => {
             const d = fileInfo(e.name, e.mime);
             return renderItem(e, (
-<div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gray-50 dark:bg-[#0B0B33] border border-gray-100 dark:border-gray-800">
+<div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gray-50 dark:bg-[#010023] border border-gray-100 dark:border-gray-800">
                   <span className={`w-11 h-11 rounded-xl ${e.kind === "audio" ? "bg-pink-500" : d.tint} text-white text-[11px] font-black flex items-center justify-center shrink-0`}>{e.kind === "audio" ? "MIC" : d.label}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold truncate">{e.name}</span>
@@ -286,7 +350,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
             let host = e.url;
             try { host = new URL(e.url).hostname.replace(/^www\./, ""); } catch { /* keep raw */ }
             return renderItem(e, (
-<div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gray-50 dark:bg-[#0B0B33] border border-gray-100 dark:border-gray-800">
+<div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gray-50 dark:bg-[#010023] border border-gray-100 dark:border-gray-800">
                   <span className="w-11 h-11 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0"><Icon d={P.link} cls="w-5 h-5" /></span>
                   <span className="min-w-0 flex-1"><span className="block text-sm font-semibold truncate">{host}</span><span className="block text-xs text-blue-500 truncate">{e.url}</span></span>
                 </div>
@@ -295,12 +359,14 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
         </div>
       ))}
 
+      </div>
+
       {/* Actions for the selected items. They stay at the bottom, where a thumb reaches. */}
       {selecting && (
-        <div className="fixed md:absolute inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-white/95 dark:bg-black/95 backdrop-blur border-t border-gray-200 dark:border-gray-800 anim-sheet">
+        <div className="fixed md:absolute inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] glass-strong border-t border-[var(--glass-line)] anim-sheet">
           <div className="max-w-md mx-auto flex items-center gap-2">
-            {canSave && <button onClick={() => { saveEntries(picked); stopSelect(); }} disabled={!selected.size} className="flex-1 h-12 rounded-full bg-gray-100 dark:bg-[#191947] font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.save} />Save</button>}
-            <button onClick={() => { onForward(pickedMessages[0]); stopSelect(); }} disabled={pickedMessages.length !== 1} className="flex-1 h-12 rounded-full bg-gray-100 dark:bg-[#191947] font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.share} />Share</button>
+            {canSave && <button onClick={() => { saveEntries(picked); stopSelect(); }} disabled={!selected.size} className="flex-1 h-12 rounded-full bg-black/[0.06] dark:bg-white/10 font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.save} />Save</button>}
+            <button onClick={() => { onForward(pickedMessages[0]); stopSelect(); }} disabled={pickedMessages.length !== 1} className="flex-1 h-12 rounded-full bg-black/[0.06] dark:bg-white/10 font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.share} />Share</button>
             <button onClick={() => { onDelete(pickedMessages); stopSelect(); }} disabled={!selected.size} className="flex-1 h-12 rounded-full bg-red-50 dark:bg-red-900/20 text-red-500 font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.trash} />Delete</button>
           </div>
         </div>

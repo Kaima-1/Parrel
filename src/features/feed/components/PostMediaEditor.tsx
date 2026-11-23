@@ -180,7 +180,7 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-[600] bg-[#010023] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit photo">
+    <div className="fixed inset-0 z-[600] bg-[#000011] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit photo">
       <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between">
         <button onClick={() => { haptics.tap(); onCancel(); }} className="h-10 px-3 text-[16px] font-semibold press">Cancel</button>
         <div className="flex items-center gap-1">
@@ -193,7 +193,7 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
         {source ? <canvas ref={canvasRef} className="max-w-full max-h-full rounded-xl shadow-2xl" /> : <p className="text-white/60 text-sm">{error || "Opening photo..."}</p>}
       </div>
 
-      <div className="shrink-0 glass border-t border-white/10 pb-[max(0.75rem,env(safe-area-inset-bottom))]" style={{ background: "rgba(1,0,35,.75)" }}>
+      <div className="shrink-0 glass border-t border-white/10 pb-[max(0.75rem,env(safe-area-inset-bottom))]" style={{ background: "rgba(0,0,17,.78)" }}>
         <div className="px-3 pt-3 min-h-[132px]">
           {tab === "filters" && (
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">

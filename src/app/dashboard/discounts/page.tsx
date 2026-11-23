@@ -1,5 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
+import { confirmAsk } from "@/lib/confirm";
 import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
@@ -86,7 +87,7 @@ export default function DashboardDiscounts() {
   };
 
   const remove = async (id: string) => {
-    if (!window.confirm("Delete this discount code?")) return;
+    if (!(await confirmAsk({ title: "Delete this discount code?", body: "This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
     await supabase.from("discounts").delete().eq("id", id);
     setMessage("Code deleted");
     load();

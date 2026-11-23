@@ -14,6 +14,8 @@ import AccountSheet, { AccountSync } from "@/components/layout/AccountSheet";
 import { haptics } from "@/lib/haptics";
 
 const ICONS = {
+  shop: "M3 9l1.6-5h14.8L21 9M3 9v11h18V9M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M9.5 20v-5h5v5",
+  feed: "M5 3h14a1 1 0 011 1v7H4V4a1 1 0 011-1zM4 13h16v7a1 1 0 01-1 1H5a1 1 0 01-1-1v-7zM8 7h5m-5 10h8",
   home: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
   search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z",
   plus: "M12 4v16m8-8H4",
@@ -42,7 +44,8 @@ const adminCache: { value: boolean | null } = { value: null };
 const navCache: { unread: number; meId: string | null; guest: boolean; hasStore: boolean | null; at: number } = { unread: 0, meId: null, guest: false, hasStore: null, at: 0 };
 
 const NAV = {
-  home: { href: "/", label: "Home", icon: "home" as const },
+  shop: { href: "/", label: "Shop", icon: "shop" as const },
+  feed: { href: "/feed", label: "Feed", icon: "feed" as const },
   explore: { href: "/explore", label: "Explore", icon: "search" as const },
   messages: { href: "/chat", label: "Messages", icon: "chat" as const },
   cart: { href: "/cart", label: "Cart", icon: "cart" as const },
@@ -78,7 +81,7 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
   const press = (href: string) => { haptics.tap(); setPendingTab(href); };
   // Every tab page is fetched ahead of time, so tapping one does not wait on the network
   useEffect(() => {
-    const t = setTimeout(() => ["/", "/explore", "/chat", "/profile", "/cart"].forEach((r) => { try { router.prefetch(r); } catch { /* ignore */ } }), 400);
+    const t = setTimeout(() => ["/", "/feed", "/chat", "/profile", "/cart"].forEach((r) => { try { router.prefetch(r); } catch { /* ignore */ } }), 400);
     return () => clearTimeout(t);
   }, [router]);
 
@@ -190,8 +193,9 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
     { label: "Product", hint: hasStore === false ? "Create your store first" : "List something to sell", onClick: () => router.push(hasStore === false ? "/store/create" : "/dashboard/products/new"), icon: "M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" },
   ];
 
-  // Home only matches the exact address, every other tab stays highlighted on its sub pages too
-  const isActive = (href: string) => (pendingTab ? pendingTab === href : href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"));
+  // Shop lights up on the shop, search, product, store and cart pages. Every other tab stays highlighted on its sub pages too.
+  const SHOPPING = ["/explore", "/product", "/store", "/cart"];
+  const isActive = (href: string) => (pendingTab ? pendingTab === href : href === "/" ? pathname === "/" || SHOPPING.some((x) => pathname === x || pathname.startsWith(x + "/")) : pathname === href || pathname.startsWith(href + "/"));
 
   const CreateMenu = ({ className }: { className: string }) => (
     <div className={`absolute w-64 bg-white dark:bg-[#191947] border border-gray-200 dark:border-gray-800 rounded-2xl shadow-xl py-2 z-[80] anim-pop ${className}`}>
@@ -219,7 +223,7 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
       {accountSheet && <AccountSheet mode={accountSheet} onClose={() => setAccountSheet(null)} />}
 
       {/* Phone status bar and notch area: always covered, so scrolling content and sticky headers never show through it */}
-      <div aria-hidden className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-white dark:bg-black z-[55] pointer-events-none" />
+      <div aria-hidden className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-[var(--app-bg)] z-[55] pointer-events-none" />
 
       {!hideTopBar && (
       <>
@@ -287,20 +291,17 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
       </>
       )}
 
-      {/* Mobile bottom bar */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 glass border-t z-50 flex justify-around items-center pb-[env(safe-area-inset-bottom)]">
-        {[NAV.home, NAV.explore].map((l) => (
-          <Link key={l.href} href={l.href} prefetch onPointerDown={() => press(l.href)} aria-label={l.label} aria-current={isActive(l.href) ? "page" : undefined} className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${isActive(l.href) ? "text-[var(--accent)]" : "text-gray-400"} press`}>
-            <Icon name={l.icon} filled={isActive(l.href)} />
-            <span className={`text-[10px] leading-none ${isActive(l.href) ? "font-bold" : "font-medium"}`}>{l.label === "Messages" ? "Chats" : l.label}</span>
-          </Link>
-        ))}
-        {[NAV.messages, NAV.profile].map((l) => (
-          <Link key={l.href} href={l.href} prefetch onPointerDown={() => press(l.href)} aria-label={l.label} aria-current={isActive(l.href) ? "page" : undefined} className={`flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${isActive(l.href) ? "text-[var(--accent)]" : "text-gray-400"} press`}>
-            <Icon name={l.icon} filled={isActive(l.href)} />
-            <span className={`text-[10px] leading-none ${isActive(l.href) ? "font-bold" : "font-medium"}`}>{l.label === "Messages" ? "Chats" : l.label}</span>
-          </Link>
-        ))}
+      {/* Mobile bottom bar: Shop, Feed, Chats, Profile. Same height and position on every page. */}
+      <div data-bottom-nav className="app-bottom-nav md:hidden glass border-t z-50 flex justify-around items-stretch pb-[env(safe-area-inset-bottom)]">
+        {[NAV.shop, NAV.feed, NAV.messages, NAV.profile].map((l) => {
+          const on = isActive(l.href);
+          return (
+            <Link key={l.href} href={l.href} prefetch onPointerDown={() => press(l.href)} aria-label={l.label} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${on ? "text-[var(--accent)]" : "text-gray-400"} press`}>
+              <Icon name={l.icon} filled={on} />
+              <span className={`text-[10px] leading-none ${on ? "font-bold" : "font-medium"}`}>{l.label === "Messages" ? "Chats" : l.label}</span>
+            </Link>
+          );
+        })}
       </div>
 
       {/* Desktop sidebar: fixed so it stays put while the feed scrolls */}
@@ -308,16 +309,16 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
       <aside
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        className={`hidden md:flex flex-col fixed left-0 top-0 h-screen border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-black p-4 transition-all duration-300 z-[70] ${expanded ? "w-64 shadow-xl" : "w-20"}`}
+        className={`hidden md:flex flex-col fixed left-0 top-0 h-screen border-r border-gray-200 dark:border-gray-800 bg-[var(--app-bg)] p-4 transition-all duration-300 z-[70] ${expanded ? "w-64 shadow-xl" : "w-20"}`}
       >
         <div className="flex items-center mb-8 h-10 overflow-hidden whitespace-nowrap">
           {expanded ? <h1 className="text-2xl font-black tracking-tighter truncate text-gray-900 dark:text-white">Parrel</h1> : <div className="w-10 h-10 rounded-xl bg-[#5a001e] text-white flex items-center justify-center font-black text-xl mx-auto shadow-lg shadow-[#5a001e]/30">P</div>}
         </div>
 
         <nav className="flex flex-col gap-2 flex-1">
-          {[NAV.home, NAV.explore].map((l) => (
-            <Link key={l.href} href={l.href} prefetch className={linkClass(pathname === l.href)}>
-              <Icon name={l.icon} className="w-6 h-6 shrink-0" filled={pathname === l.href} />
+          {[NAV.shop, NAV.feed, { href: "/explore", label: "Search", icon: "search" as const }].map((l) => (
+            <Link key={l.href} href={l.href} prefetch className={linkClass(l.href === "/" ? pathname === "/" : pathname === l.href)}>
+              <Icon name={l.icon} className="w-6 h-6 shrink-0" filled={l.href === "/" ? pathname === "/" : pathname === l.href} />
               {expanded && <span className="truncate">{l.label}</span>}
             </Link>
           ))}
@@ -414,7 +415,7 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
         <CreatePostModal
           mode={createMode}
           onClose={() => setCreateMode(null)}
-          onCreated={() => { setCreateMode(null); window.dispatchEvent(new Event("parrel:post-created")); if (pathname !== "/") router.push("/"); }}
+          onCreated={() => { setCreateMode(null); window.dispatchEvent(new Event("parrel:post-created")); if (pathname !== "/feed") router.push("/feed"); }}
         />
       )}
 

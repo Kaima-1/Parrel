@@ -18,16 +18,20 @@ export type SharedKind = "image" | "video" | "post" | "product" | "store" | null
 
 /**
  * Tells what a message is: an uploaded photo or video, or a link to a post, product or store.
- * A link to a post, product or store may carry a short note written above it (the note, a new line, then the link).
+ * A link to a post, product or store may carry a short note under it (the link, a new line, then the note).
  */
 export function classifyMessage(content: string): { kind: SharedKind; id?: string; url?: string; note?: string } {
   const raw = (content || "").trim();
   let text = raw;
   let note: string | undefined;
-  const nl = raw.lastIndexOf("\n");
+  const nl = raw.indexOf("\n");
   if (nl > 0) {
-    const last = raw.slice(nl + 1).trim();
-    if (/^https?:\/\//i.test(last) && !/\s/.test(last)) { note = raw.slice(0, nl).trim(); text = last; }
+    // New format: the link first, then the note under it. Older messages have the note first and the link on the last line.
+    const head = raw.slice(0, nl).trim();
+    const tail = raw.slice(nl + 1).trim();
+    const last = raw.slice(raw.lastIndexOf("\n") + 1).trim();
+    if (/^https?:\/\//i.test(head) && !/\s/.test(head)) { text = head; note = tail || undefined; }
+    else if (/^https?:\/\//i.test(last) && !/\s/.test(last)) { note = raw.slice(0, raw.lastIndexOf("\n")).trim(); text = last; }
   }
   if (!/^https?:\/\//i.test(text) || /\s/.test(text)) return { kind: null };
   if (isVideoUrl(text)) return note ? { kind: null } : { kind: "video", url: text };
@@ -76,7 +80,7 @@ export function previewText(content: string): string {
 // Remember what we already looked up so scrolling a long chat stays cheap
 const cache = new Map<string, any>();
 
-function useLookup(kind: SharedKind, id?: string) {
+export function useLookup(kind: SharedKind, id?: string) {
   const supabase = createClient();
   const key = `${kind}:${id}`;
   const [data, setData] = useState<any>(cache.get(key) ?? null);

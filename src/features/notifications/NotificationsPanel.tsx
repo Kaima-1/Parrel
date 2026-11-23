@@ -1,4 +1,5 @@
 "use client";
+import { confirmAsk } from "@/lib/confirm";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
@@ -112,7 +113,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
   };
 
   const clearAll = async () => {
-    if (!userId || !window.confirm("Clear all notifications?")) return;
+    if (!userId || !(await confirmAsk({ title: "Clear all notifications?", confirmLabel: "Clear all", danger: true }))) return;
     const { error } = await supabase.from("notifications").delete().eq("user_id", userId);
     if (error) return console.error(error);
     setItems([]);

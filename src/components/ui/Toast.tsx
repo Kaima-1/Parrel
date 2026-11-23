@@ -1,17 +1,31 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 // Quiet confirmation after an action, with an Undo when the action can be taken back.
-export default function Toast({ text, actionLabel = "Undo", onAction, onDismiss, ms = 5000 }: { text: string; actionLabel?: string; onAction?: () => void; onDismiss: () => void; ms?: number }) {
+// It always sits at the bottom, above the home bar, and never covers the middle of the screen.
+// `lift` raises it (in pixels) when a panel sits at the bottom, for example the controls on a full screen photo.
+export default function Toast({ text, actionLabel = "Undo", onAction, onDismiss, ms = 3200, lift = 0, z = 310 }: { text: string; actionLabel?: string; onAction?: () => void; onDismiss: () => void; ms?: number; lift?: number; z?: number }) {
+  // On pages with the bottom bar the toast sits just above it, on full screen pages it sits on the bottom edge
+  const [nav, setNav] = useState(0);
   useEffect(() => {
-    const t = setTimeout(onDismiss, ms);
+    const bar = document.querySelector<HTMLElement>("[data-bottom-nav]");
+    setNav(bar && bar.offsetParent !== null && getComputedStyle(bar).display !== "none" ? bar.offsetHeight : 0);
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(onDismiss, onAction ? Math.max(ms, 5000) : ms);
     return () => clearTimeout(t);
-  }, [text, ms, onDismiss]);
+  }, [text, ms, onDismiss, onAction]);
   return (
-    <div role="status" aria-live="polite" className="fixed z-[310] left-1/2 -translate-x-1/2 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-8 flex items-center gap-4 pl-5 pr-2 h-12 rounded-full bg-gray-900 dark:bg-white text-white dark:text-black shadow-2xl anim-pop max-w-[92vw]">
-      <span className="text-sm font-medium truncate">{text}</span>
-      {onAction && <button onClick={() => { onAction(); }} className="h-9 px-4 rounded-full text-sm font-bold text-blue-300 dark:text-blue-600 active:bg-white/10">{actionLabel}</button>}
+    <div
+      role="status"
+      aria-live="polite"
+      style={{ zIndex: z, bottom: nav ? `${nav + lift + 10}px` : `calc(${lift}px + env(safe-area-inset-bottom, 0px) + 12px)` }}
+      className="fixed left-1/2 -translate-x-1/2 flex items-center gap-3 pl-4 pr-1.5 min-h-[44px] rounded-full glass-strong border border-[var(--glass-line)] text-[var(--app-text)] shadow-2xl anim-pop max-w-[92vw] pointer-events-auto"
+    >
+      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0" />
+      <span className="text-[13.5px] font-semibold truncate">{text}</span>
+      {onAction && <button onClick={() => onAction()} className="h-8 px-3.5 rounded-full text-[13px] font-extrabold text-[var(--accent)] bg-[var(--accent)]/10 press">{actionLabel}</button>}
     </div>
   );
 }

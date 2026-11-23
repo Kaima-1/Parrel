@@ -1,5 +1,6 @@
 "use client";
 import { getAuthUser } from "@/lib/auth";
+import { confirmAsk } from "@/lib/confirm";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -88,7 +89,7 @@ export default function DeliverySettingsPage() {
   };
 
   const remove = async (table: "saved_addresses" | "saved_cards", row: any) => {
-    if (!window.confirm("Remove this? You can add it again later.")) return;
+    if (!(await confirmAsk({ title: "Remove this?", body: "You can add it again later.", confirmLabel: "Remove", danger: true }))) return;
     await supabase.from(table).delete().eq("id", row.id);
     // Keep one default when the default is removed
     const rest = (table === "saved_addresses" ? addresses : cards).filter((x) => x.id !== row.id);

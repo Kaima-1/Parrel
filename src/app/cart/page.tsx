@@ -1,5 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
+import { confirmAsk } from "@/lib/confirm";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -83,7 +84,7 @@ export default function CartPage() {
             {items.length > 0 && (
               <div className="flex gap-2 text-sm font-semibold">
                 <button onClick={() => setSelected(selected.length === items.length ? [] : items.map((i) => i.cartItemId))} className="h-10 px-4 rounded-full whitespace-nowrap border border-blue-500/40 text-blue-600 dark:text-blue-400 active:bg-blue-500/10">{selected.length === items.length ? "Deselect all" : "Select all"}</button>
-                <button onClick={() => { if (window.confirm("Remove everything from your cart?")) { persist([]); setSelected([]); } }} className="h-10 px-4 rounded-full whitespace-nowrap border border-red-500/40 text-red-500 active:bg-red-50 dark:active:bg-red-900/20">Clear cart</button>
+                <button onClick={async () => { if (await confirmAsk({ title: "Clear your cart?", body: "Everything will be removed.", confirmLabel: "Clear cart", danger: true })) { persist([]); setSelected([]); } }} className="h-10 px-4 rounded-full whitespace-nowrap border border-red-500/40 text-red-500 active:bg-red-50 dark:active:bg-red-900/20">Clear cart</button>
               </div>
             )}
           </div>

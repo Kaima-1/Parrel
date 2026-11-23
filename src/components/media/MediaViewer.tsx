@@ -13,13 +13,16 @@ import { createClient } from "@/lib/supabase/client";
 import { getAuthUser, loginUrl } from "@/lib/auth";
 import { feedOrder, formatCount, FeedPost, getFeedPost, loadMoreVideoPosts, recordView } from "@/lib/mediaFeed";
 import { isVideoUrl, notify, setFollow } from "@/lib/social";
-import { applyMute, isMuted, setViewerOpen, useMuted } from "@/lib/videoPrefs";
+import { applyMute, setViewerOpen, useMuted } from "@/lib/videoPrefs";
+import SeekBar from "@/components/media/SeekBar";
+import CachedImage from "@/components/ui/CachedImage";
+import { useIsDark } from "@/hooks/useIsDark";
+import { useLocalSrc, warmMedia } from "@/lib/mediaCache";
 import { haptics } from "@/lib/haptics";
 import { confirmAsk, confirmUnfollow } from "@/lib/confirm";
 
 interface Props { startPostId: string; startIndex: number; onClose: () => void }
 
-const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const SPEEDS = [1, 1.5, 2, 0.5];
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 
@@ -68,7 +71,6 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   });
   const [pos, setPos] = useState(0);
   const [index, setIndex] = useState(startIndex);
-  const [slide, setSlide] = useState<0 | 1 | -1>(0);
   const postId = seq[pos];
   const post = getFeedPost(postId);
   const urls = post?.urls || [];
@@ -80,6 +82,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const [following, setFollowing] = useState<string[]>([]);
   const [flagsById, setFlagsById] = useState<Record<string, Flags>>({});
   const [capOpen, setCapOpen] = useState(false);
+  const [seeking, setSeeking] = useState(false);
   const [panel, setPanel] = useState<null | "comments" | "menu" | "share">(null);
   const [toast, setToast] = useState("");
   const [popKey, setPopKey] = useState(0);
@@ -94,7 +97,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     })();
   }, [supabase]);
 
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 2200); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 2400); return () => clearTimeout(t); }, [toast]);
 
   // The page behind stays still, and its videos stay quiet
   useEffect(() => {
@@ -152,16 +155,6 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   useEffect(() => { if (video && pos >= seq.length - 3) more(); }, [video, pos, seq.length, more]);
 
   const firstVideoIndex = (id: string) => Math.max(0, (getFeedPost(id)?.urls || []).findIndex(isVideoUrl));
-  const goPost = useCallback((dir: 1 | -1) => {
-    const next = pos + dir;
-    if (next < 0) return onClose();
-    if (next >= seq.length) { more(); return; }
-    haptics.select();
-    setSlide(dir);
-    setPos(next);
-    setIndex(firstVideoIndex(seq[next]));
-  }, [pos, seq, more, onClose]);
-
   const goMedia = useCallback((dir: 1 | -1) => {
     const next = index + dir;
     if (next < 0 || next >= urls.length) return onClose();
@@ -169,94 +162,61 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   }, [index, urls.length, onClose]);
 
   // ----- The video -----
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const fillRef = useRef<HTMLDivElement>(null);
-  const thumbRef = useRef<HTMLSpanElement>(null);
-  const nowRef = useRef<HTMLSpanElement>(null);
-  const dragging = useRef(false);
-  const resume = useRef(false);
+  const [vEl, setVEl] = useState<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(true);
-  const [duration, setDuration] = useState(0);
-  const [seeking, setSeeking] = useState(false);
   const [rate, setRate] = useState(1);
-  const [chrome, setChrome] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [panelH, setPanelH] = useState(230);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const dark = useIsDark();
 
-  useEffect(() => { if (videoRef.current) videoRef.current.muted = muted; }, [muted, current]);
-  useEffect(() => { if (videoRef.current) videoRef.current.playbackRate = rate; }, [rate, current]);
-
-  // The timeline is drawn straight into the page every frame, so it moves smoothly without redrawing the whole viewer
+  useEffect(() => { setPlaying(true); }, [postId, index]);
+  useEffect(() => { if (vEl) vEl.playbackRate = rate; }, [rate, vEl]);
+  useEffect(() => { if (vEl) vEl.muted = muted; }, [muted, vEl]);
+  // The panel's real height, so the picture is always laid out in the space above it and never hides behind it
   useEffect(() => {
-    if (!video) return;
-    let raf = 0;
-    const tick = () => {
-      const v = videoRef.current;
-      if (v && !dragging.current && v.duration) {
-        const pct = (v.currentTime / v.duration) * 100;
-        if (fillRef.current) fillRef.current.style.width = `${pct}%`;
-        if (thumbRef.current) thumbRef.current.style.left = `${pct}%`;
-        if (nowRef.current) nowRef.current.textContent = fmtTime(v.currentTime);
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [video, current, postId]);
+    const el = panelRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setPanelH(el.offsetHeight));
+    ro.observe(el);
+    setPanelH(el.offsetHeight);
+    return () => ro.disconnect();
+  }, [video, !!post]);
 
-  const startPlayback = (v: HTMLVideoElement) => {
-    v.muted = isMuted();
-    v.playbackRate = rate;
-    v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
-  };
+  // The next and previous videos are fetched ahead, so a swipe lands on a video that is ready
+  useEffect(() => {
+    const ahead = [seq[pos + 1], seq[pos + 2], seq[pos - 1]].map((id) => (id ? getFeedPost(id)?.urls : undefined)).flat();
+    warmMedia(ahead as string[], isVideoUrl);
+  }, [pos, seq]);
 
   const togglePlay = () => {
-    const v = videoRef.current;
-    if (!v) return;
+    if (!vEl) return;
     haptics.tap();
-    if (v.paused) { v.play().catch(() => {}); } else { v.pause(); }
+    if (vEl.paused) vEl.play().catch(() => {}); else vEl.pause();
   };
+  const toggleMute = () => { haptics.tap(); applyMute(vEl, !muted); };
 
-  const toggleMute = () => { haptics.tap(); applyMute(videoRef.current, !muted); };
-
-  const seekTo = (clientX: number) => {
-    const v = videoRef.current;
-    const track = trackRef.current;
-    if (!v || !track || !v.duration) return;
-    const r = track.getBoundingClientRect();
-    const ratio = clamp((clientX - r.left) / r.width, 0, 1);
-    const t = ratio * v.duration;
-    if ("fastSeek" in v && typeof (v as any).fastSeek === "function") (v as any).fastSeek(t); else v.currentTime = t;
-    if (fillRef.current) fillRef.current.style.width = `${ratio * 100}%`;
-    if (thumbRef.current) thumbRef.current.style.left = `${ratio * 100}%`;
-    if (nowRef.current) nowRef.current.textContent = fmtTime(t);
-  };
-  const seekDown = (e: React.PointerEvent) => {
-    e.stopPropagation();
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    const v = videoRef.current;
-    dragging.current = true;
-    resume.current = !!v && !v.paused;
-    if (v) v.pause();
-    setSeeking(true);
-    haptics.tap();
-    seekTo(e.clientX);
-  };
-  const seekMove = (e: React.PointerEvent) => { if (dragging.current) seekTo(e.clientX); };
-  const seekUp = () => {
-    if (!dragging.current) return;
-    dragging.current = false;
-    setSeeking(false);
-    const v = videoRef.current;
-    if (v && resume.current) v.play().catch(() => {});
-  };
-
-  // ----- Gestures on the stage -----
+  // ----- Gestures on the stage: a vertical swipe pages between videos and the layers follow the finger -----
   const [drag, setDrag] = useState({ x: 0, y: 0 });
+  const [settle, setSettle] = useState<0 | 1 | -1>(0);
   const start = useRef<{ x: number; y: number } | null>(null);
   const axis = useRef<"x" | "y" | null>(null);
   const wheelAt = useRef(0);
 
+  const goPost = useCallback((dir: 1 | -1) => {
+    if (settle) return;
+    const next = pos + dir;
+    if (next < 0) return onClose();
+    if (next >= seq.length) { more(); return; }
+    haptics.select();
+    setDrag({ x: 0, y: 0 });
+    setSettle(dir);
+    window.setTimeout(() => { setSettle(0); setPos(next); setIndex(firstVideoIndex(seq[next])); }, 330);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pos, seq, more, onClose, settle]);
+
   const down = (e: React.PointerEvent) => {
+    if (settle) return;
     start.current = { x: e.clientX, y: e.clientY };
     axis.current = null;
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -266,18 +226,27 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     const dx = e.clientX - start.current.x;
     const dy = e.clientY - start.current.y;
     if (!axis.current && Math.max(Math.abs(dx), Math.abs(dy)) > 8) axis.current = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-    if (axis.current === "x") setDrag({ x: dx, y: 0 });
-    else if (axis.current === "y") setDrag({ x: 0, y: dy });
+    if (axis.current === "x") setDrag({ x: urls.length > 1 ? dx : dx * 0.25, y: 0 });
+    else if (axis.current === "y") setDrag({ x: 0, y: video && !(pos === 0 && dy > 0) ? dy : dy * 0.5 });
   };
-  const up = () => {
+  const up = (e: React.PointerEvent) => {
     const a = axis.current;
     const { x, y } = drag;
     start.current = null;
     axis.current = null;
+    if (!a) {
+      setDrag({ x: 0, y: 0 });
+      // A tap never pauses. It hides the panel so the whole picture shows, and brings it back on the next tap.
+      if (!(e.target as HTMLElement).closest?.("[data-no-tap]")) { haptics.tap(); setPanelOpen((o) => !o); }
+      return;
+    }
+    if (a === "x") { setDrag({ x: 0, y: 0 }); if (Math.abs(x) > 70) goMedia(x < 0 ? 1 : -1); return; }
+    if (Math.abs(y) > 90) {
+      if (video && !(pos === 0 && y > 0)) { goPost(y < 0 ? 1 : -1); return; }
+      onClose();
+      return;
+    }
     setDrag({ x: 0, y: 0 });
-    if (!a) { if (video) togglePlay(); else setChrome((c) => !c); return; }
-    if (a === "x" && Math.abs(x) > 70) goMedia(x < 0 ? 1 : -1);
-    else if (a === "y" && Math.abs(y) > 90) { if (video && !(pos === 0 && y > 0)) goPost(y < 0 ? 1 : -1); else onClose(); }
   };
   const wheel = (e: React.WheelEvent) => {
     if (!video || Math.abs(e.deltaY) < 24) return;
@@ -304,7 +273,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [goMedia, goPost, video, onClose, panel, pos, muted]);
+  }, [goMedia, goPost, video, onClose, panel, pos, muted, vEl]);
 
   // ----- Engagement -----
   const busy = useRef(false);
@@ -396,103 +365,111 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
 
   if (!post || !current) return null;
 
-  const dragFade = Math.max(0.35, 1 - Math.abs(drag.y) / 420);
-  const showChrome = chrome || video;
+  // Light and dark looks. Photos and videos sit on the page colour of the current theme.
+  const T = dark
+    ? { bg: "#000011", fg: "#fff", dim: "rgba(255,255,255,.55)", soft: "rgba(255,255,255,.12)", line: "rgba(255,255,255,.12)", panel: "rgba(1,0,35,.66)", fade: "rgba(0,0,17,.7)", primary: "#fff", onPrimary: "#000011" }
+    : { bg: "#FBF8F1", fg: "#1D1418", dim: "rgba(29,20,24,.55)", soft: "rgba(29,20,24,.08)", line: "rgba(29,20,24,.12)", panel: "rgba(255,253,248,.86)", fade: "rgba(251,248,241,.8)", primary: "#5a001e", onPrimary: "#fff" };
+  const dragFade = pos === 0 && drag.y > 0 ? Math.max(0.35, 1 - drag.y / 420) : 1;
   const count = "text-[14px] font-bold tabular-nums leading-none";
   const btn = "flex items-center gap-1.5 press h-11 min-w-[40px]";
   const canUp = video && pos > 0;
   const iconStroke = (on?: boolean, color = "") => ({ className: `w-[26px] h-[26px] ${color}`, fill: on ? "currentColor" : "none", stroke: "currentColor", viewBox: "0 0 24 24", strokeWidth: 2 });
+  const round = { background: T.soft, border: `1px solid ${T.line}` } as React.CSSProperties;
+  const glide = start.current ? "none" : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)";
+  const padTop = panelOpen ? "calc(max(0.9rem, env(safe-area-inset-top)) + 52px)" : "0px";
+  const padBottom = panelOpen ? `${panelH}px` : "0px";
+  const slots = [pos - 1, pos, pos + 1].filter((i) => i >= 0 && i < seq.length);
 
   return createPortal(
-    <div className="fixed inset-0 z-[300] text-white select-none anim-fade" style={{ opacity: dragFade, background: "#010023" }} onWheel={wheel}>
-      {/* Stage */}
+    <div className="fixed inset-0 z-[300] select-none anim-fade" style={{ opacity: dragFade, background: T.bg, color: T.fg }} onWheel={wheel}>
+      {/* Stage: the current video with the previous and next one waiting just above and below it */}
       <div className="absolute inset-0 overflow-hidden" style={{ touchAction: "none" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-        <div key={`${pos}-${postId}`} className={`absolute inset-0 ${slide === 1 ? "anim-vslide-up" : slide === -1 ? "anim-vslide-down" : ""}`}>
-          <div className="absolute inset-0 flex" style={{ transform: `translate3d(calc(${-index * 100}% + ${drag.x}px), ${drag.y}px, 0)`, transition: start.current ? "none" : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
-            {urls.map((src, i) => (
-              <div key={`${postId}-${i}`} className="relative w-full h-full shrink-0 flex items-center justify-center">
-                {isVideoUrl(src) ? (
-                  i === index ? (
-                    <video
-                      key={`${pos}-${src}`}
-                      ref={(v) => { videoRef.current = v; if (v) v.muted = isMuted(); }}
-                      src={src}
-                      autoPlay
-                      loop
-                      playsInline
-                      onLoadedData={(e) => startPlayback(e.currentTarget)}
-                      onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
-                      onPlay={() => setPlaying(true)}
-                      onPause={() => { if (!dragging.current) setPlaying(false); }}
-                      className="max-w-full max-h-full w-full h-full object-contain"
-                    />
-                  ) : <video src={src} muted playsInline preload="metadata" className="max-w-full max-h-full w-full h-full object-contain" />
-                ) : (
-                  <img src={src} alt="" draggable={false} className="max-w-full max-h-full w-full h-full object-contain" />
-                )}
+        {slots.map((i) => {
+          const id = seq[i];
+          const p = getFeedPost(id);
+          if (!p) return null;
+          const rel = i - pos;
+          const cur = rel === 0;
+          const mi = cur ? index : firstVideoIndex(id);
+          const ty = `calc(${(rel - settle) * 100}% + ${settle ? 0 : drag.y}px)`;
+          return (
+            <div key={i} className="vpage" style={{ transform: `translate3d(0, ${ty}, 0)`, transition: glide }} aria-hidden={!cur}>
+              <div className="absolute inset-x-0" style={{ top: padTop, bottom: padBottom, transition: "top 260ms ease, bottom 260ms ease" }}>
+                <div className="absolute inset-0 flex" style={{ transform: `translate3d(calc(${-mi * 100}% + ${cur ? drag.x : 0}px), 0, 0)`, transition: glide }}>
+                  {p.urls.map((src, k) => (
+                    <div key={k} className="relative w-full h-full shrink-0 flex items-center justify-center">
+                      {isVideoUrl(src)
+                        ? <LayerVideo src={src} active={cur && k === mi} near={k === mi} muted={muted} rate={rate} onEl={setVEl} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+                        : <CachedImage src={src} alt="" draggable={false} priority={cur && k === mi} className="max-w-full max-h-full w-full h-full object-contain" />}
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Paused marker */}
       {video && !playing && !seeking && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="w-[76px] h-[76px] rounded-full glass flex items-center justify-center anim-pop" style={{ background: "rgba(1,0,35,.45)" }}>
+        <div className="pointer-events-none absolute inset-x-0 flex items-center justify-center" style={{ top: padTop, bottom: padBottom }}>
+          <div className="w-[76px] h-[76px] rounded-full flex items-center justify-center anim-pop" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
             <svg className="w-9 h-9 ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
           </div>
         </div>
       )}
 
-      {/* Top: close, position, mute */}
-      <div className={`absolute top-0 inset-x-0 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-6 flex items-center justify-between transition-opacity duration-200 ${showChrome ? "opacity-100" : "opacity-0 pointer-events-none"}`} style={{ background: "linear-gradient(to bottom, rgba(1,0,35,.65), transparent)" }}>
-        <button onClick={() => { haptics.tap(); onClose(); }} aria-label="Close" className="w-11 h-11 rounded-full glass border border-white/15 flex items-center justify-center press" style={{ background: "rgba(255,255,255,.12)" }}>
+      {/* Top: close, position, mute. Stays when the panel is hidden, so there is always a way out. */}
+      <div data-no-tap className="absolute top-0 inset-x-0 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-5 flex items-center justify-between pointer-events-none" style={{ background: panelOpen ? `linear-gradient(to bottom, ${T.fade}, transparent)` : "transparent" }}>
+        <button onClick={() => { haptics.tap(); onClose(); }} aria-label="Close" className="pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center press" style={round}>
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
         {urls.length > 1 ? (
-          <div className="flex items-center gap-1.5 px-3 h-8 rounded-full glass border border-white/10" style={{ background: "rgba(255,255,255,.12)" }}>
-            {urls.map((_, i) => <span key={i} className={`h-1.5 rounded-full transition-all ${i === index ? "w-5 bg-white" : "w-1.5 bg-white/45"}`} />)}
+          <div className="flex items-center gap-1.5 px-3 h-8 rounded-full" style={round}>
+            {urls.map((_, i) => <span key={i} className={`h-1.5 rounded-full transition-all ${i === index ? "w-5" : "w-1.5 opacity-40"}`} style={{ background: T.fg }} />)}
           </div>
         ) : <span />}
         {video ? (
-          <button onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"} className="w-11 h-11 rounded-full glass border border-white/15 flex items-center justify-center press" style={{ background: "rgba(255,255,255,.12)" }}><SpeakerIcon muted={muted} className="w-5 h-5" /></button>
+          <button onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"} className="pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center press" style={round}><SpeakerIcon muted={muted} className="w-5 h-5" /></button>
         ) : <span className="w-11" />}
       </div>
 
       {/* Desktop arrows between the pictures of a post */}
-      {index > 0 && <button onClick={() => goMedia(-1)} aria-label="Previous" className="hidden md:flex absolute left-5 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full glass border border-white/15 items-center justify-center press" style={{ background: "rgba(255,255,255,.12)" }}><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M15 19l-7-7 7-7" /></svg></button>}
-      {index < urls.length - 1 && <button onClick={() => goMedia(1)} aria-label="Next" className="hidden md:flex absolute right-5 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full glass border border-white/15 items-center justify-center press" style={{ background: "rgba(255,255,255,.12)" }}><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M9 5l7 7-7 7" /></svg></button>}
+      {index > 0 && <button data-no-tap onClick={() => goMedia(-1)} aria-label="Previous" className="hidden md:flex absolute left-5 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full items-center justify-center press" style={round}><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M15 19l-7-7 7-7" /></svg></button>}
+      {index < urls.length - 1 && <button data-no-tap onClick={() => goMedia(1)} aria-label="Next" className="hidden md:flex absolute right-5 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full items-center justify-center press" style={round}><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M9 5l7 7-7 7" /></svg></button>}
 
-      {/* Desktop: up and down between videos. There is no up button on the video you came in on. */}
+      {/* Desktop: up and down between videos */}
       {video && (
-        <div className="hidden md:flex absolute right-5 bottom-[240px] flex-col gap-2">
-          {canUp && <button onClick={() => goPost(-1)} aria-label="Previous video" className="w-11 h-11 rounded-full glass border border-white/15 flex items-center justify-center press" style={{ background: "rgba(255,255,255,.12)" }}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M5 15l7-7 7 7" /></svg></button>}
-          <button onClick={() => goPost(1)} aria-label="Next video" className="w-11 h-11 rounded-full glass border border-white/15 flex items-center justify-center press" style={{ background: "rgba(255,255,255,.12)" }}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M19 9l-7 7-7-7" /></svg></button>
+        <div data-no-tap className="hidden md:flex absolute right-5 bottom-[260px] flex-col gap-2">
+          {canUp && <button onClick={() => goPost(-1)} aria-label="Previous video" className="w-11 h-11 rounded-full flex items-center justify-center press" style={round}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M5 15l7-7 7 7" /></svg></button>}
+          <button onClick={() => goPost(1)} aria-label="Next video" className="w-11 h-11 rounded-full flex items-center justify-center press" style={round}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M19 9l-7 7-7-7" /></svg></button>
         </div>
       )}
 
-      {/* Bottom: the post. Author and follow, caption, engagement buttons, the view count under them, and the video controls. */}
-      <div className={`absolute bottom-0 inset-x-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-10 transition-opacity duration-200 ${showChrome ? "opacity-100" : "opacity-0 pointer-events-none"}`} style={{ background: "linear-gradient(to top, rgba(1,0,35,.78), transparent)" }}>
-        <div className="mx-auto max-w-[640px] rounded-[26px] border border-white/10 glass p-3.5" style={{ background: "rgba(1,0,35,.58)" }}>
+      {/* The engagement panel. A tap on the picture hides it and shows the whole video or photo; another tap brings it back. */}
+      <div
+        data-no-tap
+        className="absolute bottom-0 inset-x-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-6 transition-all duration-300 pointer-events-none"
+        style={{ opacity: panelOpen ? 1 : 0, transform: panelOpen ? "translateY(0)" : "translateY(24px)", background: `linear-gradient(to top, ${T.fade}, transparent)` }}
+      >
+        <div ref={panelRef} className={`mx-auto max-w-[640px] rounded-[26px] glass p-3.5 ${panelOpen ? "pointer-events-auto" : "pointer-events-none"}`} style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <div className="flex items-center gap-2.5">
             <Link href={`/user/${post.author.username}`} onClick={onClose} className="shrink-0"><Avatar url={post.author.avatar_url} name={post.author.username} size={38} ring={false} /></Link>
             <Link href={`/user/${post.author.username}`} onClick={onClose} className="min-w-0 flex-1 font-extrabold text-[15px] truncate">@{post.author.username || "user"}</Link>
             {!isOwn && post.userId && (
-              <button onClick={toggleFollow} className={`shrink-0 h-9 px-4 rounded-full text-[13px] font-bold press transition-colors ${followed ? "bg-white/15 text-white border border-white/20" : "bg-white text-black"}`}>{followed ? "Following" : "Follow"}</button>
+              <button onClick={toggleFollow} className="shrink-0 h-9 px-4 rounded-full text-[13px] font-bold press transition-colors" style={followed ? round : { background: T.primary, color: T.onPrimary }}>{followed ? "Following" : "Follow"}</button>
             )}
-            <button onClick={() => { haptics.tap(); setPanel("menu"); }} aria-label="Post actions" className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center press bg-white/10">
+            <button onClick={() => { haptics.tap(); setPanel("menu"); }} aria-label="Post actions" className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center press" style={{ background: T.soft }}>
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d={Ico.more} /></svg>
             </button>
           </div>
 
           {post.content && (
             <button onClick={() => setCapOpen((o) => !o)} className="mt-2.5 block w-full text-left">
-              <p className={`text-[14px] leading-snug text-white/85 break-words whitespace-pre-wrap ${capOpen ? "" : "line-clamp-2"}`}>{post.content}</p>
+              <p className={`text-[14px] leading-snug break-words whitespace-pre-wrap ${capOpen ? "" : "line-clamp-2"}`} style={{ opacity: 0.85 }}>{post.content}</p>
             </button>
           )}
 
-          {/* Buttons sit together on the left, counts only appear when there is something to count, bookmark on the right */}
           <div className="mt-2 flex items-center justify-between">
             <div className="flex items-center gap-4">
               <button onClick={like} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className={btn}>
@@ -507,7 +484,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
                 {flags.comments > 0 && <span className={count}>{formatCount(flags.comments)}</span>}
               </button>
               <button onClick={repost} aria-label={flags.reposted ? "Undo repost" : "Repost"} aria-pressed={flags.reposted} className={btn}>
-                <svg {...iconStroke(false, flags.reposted ? "text-green-400" : "")}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.repost} /></svg>
+                <svg {...iconStroke(false, flags.reposted ? "text-green-500" : "")}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.repost} /></svg>
                 {flags.reposts > 0 && <span className={count}>{formatCount(flags.reposts)}</span>}
               </button>
               <button onClick={() => { haptics.tap(); setPanel("share"); }} aria-label="Share" className={btn}>
@@ -518,45 +495,71 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
               <svg {...iconStroke(flags.saved)}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.save} /></svg>
             </button>
           </div>
-          <p className="text-[12px] font-medium text-white/50 -mt-0.5 mb-0.5">{formatCount(post.views)} {post.views === 1 ? "view" : "views"}</p>
+          <p className="text-[12px] font-medium -mt-0.5 mb-0.5" style={{ color: T.dim }}>{formatCount(post.views)} {post.views === 1 ? "view" : "views"}</p>
 
           {video && (
-            <div className="mt-2 flex items-center gap-3">
-              <button onClick={togglePlay} aria-label={playing ? "Pause" : "Play"} className="w-10 h-10 rounded-full bg-white/12 flex items-center justify-center press shrink-0" style={{ background: "rgba(255,255,255,.12)" }}>
+            <div className="mt-1.5 flex items-center gap-2.5" style={{ color: T.fg }}>
+              <button onClick={togglePlay} aria-label={playing ? "Pause" : "Play"} className="w-10 h-10 rounded-full flex items-center justify-center press shrink-0" style={{ background: T.soft }}>
                 {playing ? <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg> : <svg className="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>}
               </button>
-              <span ref={nowRef} className="text-[12px] tabular-nums w-9 text-white/80">0:00</span>
-              <div
-                ref={trackRef}
-                data-drag={seeking ? 1 : 0}
-                role="slider"
-                aria-label="Seek"
-                aria-valuemin={0}
-                aria-valuemax={Math.round(duration)}
-                tabIndex={0}
-                onPointerDown={seekDown}
-                onPointerMove={seekMove}
-                onPointerUp={seekUp}
-                onPointerCancel={seekUp}
-                onKeyDown={(e) => { const v = videoRef.current; if (!v) return; if (e.key === "ArrowRight") v.currentTime += 5; if (e.key === "ArrowLeft") v.currentTime -= 5; }}
-                className="seek-track relative flex-1 h-9 flex items-center cursor-pointer"
-              >
-                <div className="w-full h-[5px] rounded-full bg-white/25 overflow-hidden"><div ref={fillRef} className="h-full rounded-full bg-white" style={{ width: "0%" }} /></div>
-                <span ref={thumbRef} className="seek-thumb absolute top-1/2 w-3.5 h-3.5 rounded-full bg-white shadow-lg -translate-x-1/2 -translate-y-1/2" style={{ left: "0%" }} />
-              </div>
-              <span className="text-[12px] tabular-nums w-9 text-right text-white/80">{fmtTime(duration)}</span>
-              <button onClick={() => { haptics.tap(); setRate((r) => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length]); }} aria-label="Playback speed" className="h-8 min-w-[44px] px-2 rounded-full text-[12px] font-bold press shrink-0" style={{ background: "rgba(255,255,255,.12)" }}>{rate}x</button>
+              <SeekBar video={vEl} light={!dark} onDrag={setSeeking} />
+              <button onClick={() => { haptics.tap(); setRate((r) => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length]); }} aria-label="Playback speed" className="h-8 min-w-[44px] px-2 rounded-full text-[12px] font-bold press shrink-0" style={{ background: T.soft }}>{rate}x</button>
             </div>
           )}
         </div>
       </div>
 
-      {toast && <div className="absolute left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+14rem)] px-4 py-2 rounded-full bg-white text-black text-sm font-semibold anim-pop shadow-xl z-[5]">{toast}</div>}
+      {/* Toasts sit at the bottom, just above the panel (or on the bottom edge when the panel is hidden), never over the picture */}
+      {toast && (
+        <div className="absolute left-1/2 -translate-x-1/2 px-4 min-h-[40px] flex items-center rounded-full text-[13.5px] font-semibold anim-pop shadow-xl z-[5] max-w-[90vw]" style={{ bottom: panelOpen ? panelH + 22 : "calc(env(safe-area-inset-bottom, 0px) + 16px)", background: T.primary, color: T.onPrimary }}>{toast}</div>
+      )}
 
       {panel === "comments" && <CommentsSheet postId={post.id} ownerId={post.userId} me={me} onClose={() => setPanel(null)} onCount={(n) => patch(post.id, { comments: n })} onNeedLogin={needLogin} />}
-      {panel === "menu" && <ActionSheet title={`@${post.author.username || "user"}'s post`} actions={menuActions} onClose={() => setPanel(null)} />}
+      {panel === "menu" && <ActionSheet plain title={`@${post.author.username || "user"}'s post`} actions={menuActions} onClose={() => setPanel(null)} />}
       {panel === "share" && <ShareModal z={450} path={`/post/${post.id}`} title="Share post" preview={{ image: urls[0], subtitle: `@${post.author.username || "user"}`, title: post.content || undefined }} onClose={() => setPanel(null)} />}
     </div>,
     document.body
+  );
+}
+
+// One video in the pager. The current one plays, the next and previous ones are loaded and show their first frame,
+// so moving to them never starts from a blank screen. The same element carries on playing when it becomes the current one.
+function LayerVideo({ src, active, near, muted, rate, onEl, onPlay, onPause }: { src: string; active: boolean; near: boolean; muted: boolean; rate: number; onEl: (v: HTMLVideoElement | null) => void; onPlay: () => void; onPause: () => void }) {
+  const { src: local, onLoaded } = useLocalSrc(src, { video: true });
+  const ref = useRef<HTMLVideoElement>(null);
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
+  const rateRef = useRef(rate);
+  rateRef.current = rate;
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (active) {
+      onEl(v);
+      v.muted = mutedRef.current;
+      v.playbackRate = rateRef.current;
+      v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+    } else {
+      v.pause();
+      try { v.currentTime = 0.001; } catch { /* not ready yet */ }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, local]);
+
+  if (!local) return null;
+  return (
+    <video
+      ref={ref}
+      src={local}
+      loop
+      playsInline
+      muted
+      preload={near ? "auto" : "metadata"}
+      onLoadedData={(e) => { onLoaded(); if (active) { const v = e.currentTarget; v.muted = mutedRef.current; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } }}
+      onPlay={() => { if (active) onPlay(); }}
+      onPause={() => { if (active) onPause(); }}
+      className="max-w-full max-h-full w-full h-full object-contain"
+    />
   );
 }

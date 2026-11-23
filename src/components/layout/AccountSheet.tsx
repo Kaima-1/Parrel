@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
+import { clearCache } from "@/lib/cache";
 import { clearLocalSession, listAccounts, removeAccount, saveAccount, SavedAccount } from "@/lib/accounts";
 
 /** Keeps this device's list of signed in accounts fresh (tokens change when they refresh). Mount once. */
@@ -32,11 +33,11 @@ interface Props {
 
 export default function AccountSheet({ mode = "menu", onClose }: Props) {
   const supabase = useMemo(() => createClient(), []);
-  const router = useRouter();
   const [accounts, setAccounts] = useState<SavedAccount[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(mode === "logout");
   const [busy, setBusy] = useState("");
+  const [switching, setSwitching] = useState<SavedAccount | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -50,15 +51,19 @@ export default function AccountSheet({ mode = "menu", onClose }: Props) {
   const switchTo = async (acc: SavedAccount) => {
     setBusy(acc.id);
     setError("");
+    // A full screen cover goes up first, so the page behind never flashes half switched
+    setSwitching(acc);
     const { error: err } = await supabase.auth.setSession({ access_token: acc.access_token, refresh_token: acc.refresh_token });
     if (err) {
       removeAccount(acc.id);
       setAccounts(listAccounts());
       setBusy("");
+      setSwitching(null);
       setError(`@${acc.username}'s login expired. Add the account again to switch to it.`);
       return;
     }
-    window.location.href = "/";
+    clearCache();
+    window.location.replace("/");
   };
 
   const addAccount = () => {
@@ -74,7 +79,16 @@ export default function AccountSheet({ mode = "menu", onClose }: Props) {
     window.location.href = "/login";
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <>
+    {switching && (
+      <div className="fixed inset-0 z-[700] bg-[var(--app-bg)] flex flex-col items-center justify-center gap-4 anim-fade" role="status" aria-live="polite">
+        <Avatar url={switching.avatar_url} name={switching.username} size={84} ring={false} />
+        <p className="text-[17px] font-extrabold">Switching to @{switching.username}</p>
+        <span className="w-6 h-6 rounded-full border-[3px] border-[var(--accent)] border-t-transparent animate-spin" />
+      </div>
+    )}
     <div className="fixed inset-0 z-[200] flex items-end md:items-center justify-center">
       <div onClick={onClose} className="absolute inset-0 scrim anim-fade" />
       <div className="relative w-full md:w-[380px] max-h-[56dvh] md:max-h-[520px] overflow-y-auto glass-strong border border-[var(--glass-line)] rounded-t-[28px] md:rounded-3xl pb-[max(0.5rem,env(safe-area-inset-bottom))] anim-sheet md:anim-pop">
@@ -96,7 +110,7 @@ export default function AccountSheet({ mode = "menu", onClose }: Props) {
           <div className="px-4 pt-2 pb-2">
             {/* Current account */}
             <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/5">
-              <div className="rounded-full ring-2 ring-blue-500 ring-offset-2 ring-offset-gray-50 dark:ring-offset-[#10103A]"><Avatar url={current?.avatar_url} name={current?.username} size={40} ring={false} /></div>
+              <div className="rounded-full ring-2 ring-blue-500 ring-offset-2 ring-offset-transparent"><Avatar url={current?.avatar_url} name={current?.username} size={40} ring={false} /></div>
               <div className="min-w-0 flex-1">
                 <p className="font-extrabold text-[15px] truncate">{current?.display_name || current?.username || "You"}</p>
                 <p className="text-xs text-gray-500 truncate">{current ? `@${current.username}` : ""}</p>
@@ -136,5 +150,7 @@ export default function AccountSheet({ mode = "menu", onClose }: Props) {
         )}
       </div>
     </div>
+    </>,
+    document.body
   );
 }

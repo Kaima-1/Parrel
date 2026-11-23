@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import SeekBar from "@/components/media/SeekBar";
+import { useLocalSrc } from "@/lib/mediaCache";
 import { formatDuration } from "@/features/chat/media/types";
 
 interface Props {
@@ -14,7 +16,10 @@ interface Props {
 
 // Our own video controls, so there is no browser default player
 export default function VideoPlayer({ src, autoPlay = false, className = "", onEnded, minimal = false }: Props) {
-  const ref = useRef<HTMLVideoElement>(null);
+  const ref = useRef<HTMLVideoElement | null>(null);
+  const [el, setEl] = useState<HTMLVideoElement | null>(null);
+  const setRef = useCallback((v: HTMLVideoElement | null) => { ref.current = v; setEl(v); }, []);
+  const { src: local, onLoaded } = useLocalSrc(src, { video: true });
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [time, setTime] = useState(0);
@@ -38,25 +43,17 @@ export default function VideoPlayer({ src, autoPlay = false, className = "", onE
     poke();
   };
 
-  const seek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = ref.current;
-    if (!v) return;
-    v.currentTime = (Number(e.target.value) / 100) * (duration || 0);
-  };
-
   const fullscreen = () => {
     const v = ref.current as any;
     if (!v) return;
     (v.requestFullscreen || v.webkitEnterFullscreen || v.webkitRequestFullscreen)?.call(v);
   };
 
-  const pct = duration ? (time / duration) * 100 : 0;
-
   return (
     <div className={`relative bg-black overflow-hidden select-none ${className}`} onMouseMove={poke} onClick={toggle}>
       <video
-        ref={ref}
-        src={src}
+        ref={setRef}
+        src={local}
         playsInline
         muted={muted}
         className="w-full h-full object-contain"
@@ -64,6 +61,7 @@ export default function VideoPlayer({ src, autoPlay = false, className = "", onE
         onPause={() => { setPlaying(false); setShowUi(true); }}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onLoadedData={onLoaded}
         onEnded={() => { setPlaying(false); setShowUi(true); onEnded?.(); }}
       />
 
@@ -80,9 +78,9 @@ export default function VideoPlayer({ src, autoPlay = false, className = "", onE
           {playing ? <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg> : <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>}
         </button>
         {!minimal && (
-          <input type="range" min={0} max={100} step={0.1} value={pct} onChange={seek} aria-label="Seek" className="flex-1 h-1 accent-white cursor-pointer" />
+          <SeekBar video={el} showTimes={false} className="text-white" />
         )}
-        <span className="text-white text-xs tabular-nums shrink-0">{formatDuration(time)} / {formatDuration(duration)}</span>
+        <span className="text-white text-xs tabular-nums shrink-0 w-[72px] text-center">{formatDuration(time)} / {formatDuration(duration)}</span>
         <button onClick={() => setMuted((m) => !m)} aria-label={muted ? "Unmute" : "Mute"} className="text-white p-1">
           {muted ? <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l4-4m0 4l-4-4" /></svg> : <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>}
         </button>

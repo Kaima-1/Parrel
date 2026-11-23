@@ -4,7 +4,7 @@ import { Skeleton, SkeletonCircle, SkeletonLines, SkeletonRoot } from "@/compone
 // It is drawn here too because the app bar is part of each page, so it is not on screen while a page loads.
 export function AppShellSkeleton({ children, topBar = true }: { children: React.ReactNode; topBar?: boolean }) {
   return (
-    <div className="flex flex-col md:flex-row h-[100dvh] bg-white dark:bg-black overflow-hidden">
+    <div className="flex flex-col md:flex-row h-[100dvh] bg-[var(--app-bg)] overflow-hidden">
       <aside className="hidden md:flex w-20 shrink-0 flex-col items-center gap-6 py-6 border-r border-gray-200 dark:border-gray-800">
         <Skeleton className="h-9 w-9 rounded-xl" />
         {Array.from({ length: 6 }).map((_, i) => <SkeletonCircle key={i} size={28} />)}
@@ -18,8 +18,8 @@ export function AppShellSkeleton({ children, topBar = true }: { children: React.
         )}
         <div className="flex-1 min-h-0 min-w-0 w-full overflow-hidden">{children}</div>
       </div>
-      <nav className="md:hidden shrink-0 h-14 border-t border-gray-200 dark:border-gray-800 flex items-center justify-around px-4 pb-[env(safe-area-inset-bottom)]">
-        {Array.from({ length: 4 }).map((_, i) => <SkeletonCircle key={i} size={26} />)}
+      <nav className="md:hidden shrink-0 min-h-[56px] border-t border-gray-200 dark:border-gray-800 flex items-center justify-around px-4 pb-[env(safe-area-inset-bottom)]">
+        {Array.from({ length: 4 }).map((_, i) => <div key={i} className="flex flex-col items-center gap-1.5"><SkeletonCircle size={24} /><Skeleton className="h-2 w-8" /></div>)}
       </nav>
     </div>
   );
@@ -27,7 +27,7 @@ export function AppShellSkeleton({ children, topBar = true }: { children: React.
 
 export function PostCardSkeleton() {
   return (
-    <div className="bg-white dark:bg-[#0B0B33] border-b-[8px] border-gray-100 dark:border-black md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 overflow-hidden">
+    <div className="bg-white dark:bg-[#010023] border-b-[8px] border-gray-100 dark:border-[#000011] md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 overflow-hidden">
       <div className="flex items-center gap-3 px-4 pt-3 pb-2">
         <SkeletonCircle size={44} />
         <div className="flex-1 space-y-2"><Skeleton className="h-4 w-36" /><Skeleton className="h-3 w-16" /></div>
@@ -164,4 +164,44 @@ export function ListRowsSkeleton({ rows = 5 }: { rows?: number }) {
 // Generic fallback for any page
 export function PageSkeleton() {
   return <AppShellSkeleton><div className="h-full overflow-hidden"><FeedSkeleton /></div></AppShellSkeleton>;
+}
+
+
+// ---- Patch 24: skeletons that match the redesigned pages ----
+
+export function ProductGridSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-4">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="rounded-3xl overflow-hidden border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#010023]">
+          <Skeleton className="aspect-[4/5] w-full rounded-none" />
+          <div className="p-3 space-y-2"><Skeleton className="h-3.5 w-[85%]" /><Skeleton className="h-3 w-[40%]" /><Skeleton className="h-4 w-[30%]" /></div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ShopSkeleton() {
+  return (
+    <SkeletonRoot label="Loading shop">
+      <div className="space-y-4 px-3 md:px-0 pt-2">
+        <Skeleton className="h-11 w-full rounded-full" />
+        <div className="flex gap-2 overflow-hidden">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-8 w-20 rounded-full shrink-0" />)}</div>
+        <Skeleton className="h-[150px] md:h-[210px] w-full rounded-3xl" />
+        <div className="flex gap-3 overflow-hidden">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="flex flex-col items-center gap-1.5 shrink-0"><SkeletonCircle size={58} /><Skeleton className="h-2.5 w-12" /></div>)}</div>
+        <ProductGridSkeleton count={6} />
+      </div>
+    </SkeletonRoot>
+  );
+}
+
+export function DetailsSkeleton() {
+  return (
+    <SkeletonRoot label="Loading details">
+      <div className="flex flex-col items-center pt-8 gap-3"><SkeletonCircle size={92} /><Skeleton className="h-5 w-40" /><Skeleton className="h-3 w-24" /></div>
+      <div className="grid grid-cols-4 gap-2 px-4 mt-6">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div>
+      <div className="mt-6 grid grid-cols-3 gap-0.5 px-4">{Array.from({ length: 9 }).map((_, i) => <Skeleton key={i} className="aspect-square rounded-none" />)}</div>
+    </SkeletonRoot>
+  );
 }

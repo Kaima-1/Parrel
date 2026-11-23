@@ -17,10 +17,12 @@ interface Props {
   actions: SheetAction[];
   onClose: () => void;
   z?: number;
+  /** No blur behind it, used over photos and videos */
+  plain?: boolean;
 }
 
 /** The iOS style action sheet: a glass group of actions and a separate Cancel. A centered card on desktop. */
-export default function ActionSheet({ title, actions, onClose, z = 400 }: Props) {
+export default function ActionSheet({ title, actions, onClose, z = 400, plain = false }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -29,8 +31,8 @@ export default function ActionSheet({ title, actions, onClose, z = 400 }: Props)
 
   return createPortal(
     <div className="fixed inset-0 flex items-end md:items-center justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" style={{ zIndex: z }} role="dialog" aria-modal="true" aria-label={title || "Actions"}>
-      <div onClick={onClose} className="absolute inset-0 scrim anim-fade" />
-      <div className="relative w-full max-w-[420px] anim-sheet md:anim-pop">
+      <div onClick={onClose} className={`absolute inset-0 anim-fade ${plain ? "scrim-plain" : "scrim"}`} />
+      <div className="relative w-full max-w-[420px] anim-tray md:anim-pop">
         <div className="glass-strong rounded-[26px] border border-[var(--glass-line)] overflow-hidden shadow-2xl">
           {title && <p className="px-5 py-3 text-center text-[13px] font-semibold text-gray-500 border-b border-[var(--glass-line)]">{title}</p>}
           {actions.map((a, i) => (

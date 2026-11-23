@@ -98,7 +98,7 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
   );
 
   return (
-    <div data-viewer className="fixed inset-0 z-[220] bg-black flex flex-col anim-fade select-none touch-nosel" onContextMenu={secret ? (e) => e.preventDefault() : undefined}>
+    <div data-viewer className="fixed inset-0 z-[220] bg-[#000011] flex flex-col anim-fade select-none touch-nosel" onContextMenu={secret ? (e) => e.preventDefault() : undefined}>
       {/* Top bar */}
       <div className={`absolute top-0 inset-x-0 z-20 flex items-center gap-1 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-6 bg-gradient-to-b from-black/80 to-transparent text-white transition-opacity duration-200 ${chrome ? "opacity-100" : "opacity-0 pointer-events-none"}`}>
         <button onClick={onClose} aria-label="Back" className="w-11 h-11 rounded-full flex items-center justify-center active:bg-white/15"><Ico d={PATH.back} cls="w-7 h-7" /></button>
@@ -118,9 +118,17 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
             {menu && (
               <>
                 <div className="fixed inset-0" onClick={() => setMenu(false)} />
-                <div className="absolute right-0 top-12 w-56 rounded-2xl bg-[#1C1C4A] shadow-2xl overflow-hidden anim-pop">
-                  <button onClick={() => { setMenu(false); if (onAllMedia) onAllMedia(); else onClose(); }} className="w-full flex items-center justify-between px-5 py-3.5 text-left active:bg-white/10">All media<Ico d={PATH.grid} cls="w-5 h-5" /></button>
-                  {meta && onGoToMessage && <button onClick={() => { setMenu(false); onGoToMessage(meta.messageId); }} className="w-full flex items-center justify-between px-5 py-3.5 text-left border-t border-white/10 active:bg-white/10">Go to message<Ico d={PATH.message} cls="w-5 h-5" /></button>}
+                <div className="absolute right-0 top-12 w-[286px] rounded-[26px] glass-strong border border-white/10 p-2 shadow-2xl anim-pop text-white" style={{ background: "rgba(10,10,46,.92)" }}>
+                  <button onClick={() => { setMenu(false); if (onAllMedia) onAllMedia(); else onClose(); }} className="w-full flex items-center gap-3 p-2.5 rounded-2xl text-left active:bg-white/10">
+                    <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-gradient-to-br from-[#c2305f] to-[#5a001e]"><Ico d={PATH.grid} cls="w-5 h-5" /></span>
+                    <span className="min-w-0"><span className="block text-[15px] font-bold leading-tight">Browse everything</span><span className="block text-xs text-white/60 leading-tight mt-0.5">All photos and videos here</span></span>
+                  </button>
+                  {meta && onGoToMessage && (
+                    <button onClick={() => { setMenu(false); onGoToMessage(meta.messageId); }} className="w-full flex items-center gap-3 p-2.5 rounded-2xl text-left active:bg-white/10">
+                      <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-white/12"><Ico d={PATH.message} cls="w-5 h-5" /></span>
+                      <span className="min-w-0"><span className="block text-[15px] font-bold leading-tight">Show in chat</span><span className="block text-xs text-white/60 leading-tight mt-0.5">Jump to where it was sent</span></span>
+                    </button>
+                  )}
                 </div>
               </>
             )}
@@ -129,7 +137,7 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
       </div>
 
       {mode === "timer" && <div className="absolute top-0 inset-x-0 z-30 h-1 bg-white/20"><div className="h-full bg-white transition-all duration-1000 ease-linear" style={{ width: `${timerSeconds ? (left / timerSeconds) * 100 : 0}%` }} /></div>}
-      {note && <div className="absolute top-24 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-white text-black text-sm font-semibold z-30 anim-pop">{note}</div>}
+      {note && <div className="absolute left-1/2 -translate-x-1/2 px-4 min-h-[40px] flex items-center rounded-full bg-white text-black text-[13.5px] font-semibold z-30 anim-pop shadow-xl" style={{ bottom: !secret && chrome ? (items.length > 1 ? 176 : 112) : 24 }}>{note}</div>}
 
       {/* The media */}
       <div

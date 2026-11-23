@@ -2,6 +2,9 @@
 
 import { memo, useEffect, useState } from "react";
 import SharedPreview, { classifyMessage, previewMessage } from "@/features/chat/SharedPreview";
+import { ReplyQuote } from "@/features/chat/ReplyChip";
+import { useSwipeReply } from "@/hooks/useSwipeReply";
+import CachedImage from "@/components/ui/CachedImage";
 import ActionOverlay from "@/components/ui/ActionOverlay";
 import AudioPlayer from "@/features/chat/media/AudioPlayer";
 import { Attachment, QUICK_REACTIONS, formatBytes } from "@/features/chat/media/types";
@@ -62,37 +65,6 @@ function LongText({ text, className = "" }: { text: string; className?: string }
   );
 }
 
-// What a reply answers: a thumbnail for media, a short quote for text, never the whole message
-function ReplyPreview({ replyTo, isMe }: { replyTo: any; isMe: boolean }) {
-  const atts: any[] = replyTo.attachments || [];
-  const thumb = atts.find((a) => a.kind === "image" || a.kind === "video");
-  const sharedKind = atts.length === 0 ? classifyMessage(replyTo.content || "").kind : null;
-  const directMedia = sharedKind === "image" || sharedKind === "video" ? (replyTo.content || "").trim() : null;
-  const mediaUrl: string | null = thumb?.url || directMedia;
-  const mediaIsVideo = thumb ? thumb.kind === "video" : sharedKind === "video";
-  const secret = atts.length > 0 && (replyTo.view_mode || "keep") !== "keep";
-  const label = clip(previewMessage(replyTo));
-  const jump = () => {
-    const el = document.getElementById(`msg-${replyTo.id}`);
-    if (!el) return;
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
-    el.classList.remove("msg-flash");
-    void el.offsetWidth;
-    el.classList.add("msg-flash");
-  };
-  return (
-    <button onClick={jump} className={`max-w-[75%] md:max-w-[55%] mb-[-10px] pl-2 pr-3.5 pt-2 pb-4 rounded-[18px] text-xs text-left flex items-center gap-2 bg-black/[0.06] dark:bg-white/10 text-gray-600 dark:text-gray-300 press ${isMe ? "self-end" : "self-start"}`}>
-      <span className={`w-[3px] self-stretch rounded-full shrink-0 ${isMe ? "bg-[var(--bubble-me)]" : "bg-gray-400"}`} />
-      {mediaUrl && !secret && (
-        <span className="relative w-9 h-9 rounded-lg overflow-hidden bg-black/20 shrink-0">
-          {mediaIsVideo ? <video src={`${mediaUrl}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /> : <img src={mediaUrl} alt="" className="w-full h-full object-cover" />}
-        </span>
-      )}
-      <span className="min-w-0 line-clamp-2 break-words">{label}</span>
-    </button>
-  );
-}
-
 // Media thumbnails use fixed shapes so nothing resizes while the chat scrolls: one photo is 4:5, several are squares
 function MediaGrid({ items, onOpen }: { items: Attachment[]; onOpen: (index: number) => void }) {
   const shown = items.slice(0, 4);
@@ -108,7 +80,7 @@ function MediaGrid({ items, onOpen }: { items: Attachment[]; onOpen: (index: num
               <span className="absolute inset-0 flex items-center justify-center"><span className="w-12 h-12 rounded-full bg-black/55 backdrop-blur-sm flex items-center justify-center"><svg className="w-6 h-6 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></span>
             </>
           ) : (
-            <img src={a.url} alt="" loading="lazy" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
+            <CachedImage src={a.url} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
           )}
           {extra > 0 && i === 3 && <span className="absolute inset-0 bg-black/55 flex items-center justify-center text-white text-2xl font-bold">+{extra}</span>}
         </button>
@@ -125,6 +97,8 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
   const { suggested } = useEmojiSuggestions(6);
   const react = (emoji: string) => { recordEmoji(emoji); onReact(emoji); setPopup(null); };
   const { pressing, bind } = useLongPress({ onLongPress: () => setSheet(true), ms: LONG_PRESS_MS });
+  // Swipe your own bubble to the left, or the other person's to the right, to reply
+  const swipe = useSwipeReply({ dir: isMe ? -1 : 1, onReply: () => { haptic(10); onReply(); } });
 
   const atts: Attachment[] = message.attachments || [];
   const mode: string = message.view_mode || "keep";
@@ -170,7 +144,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
     return acc;
   }, {});
 
-  const bubble = isMe ? "bg-[var(--bubble-me)] text-white" : "bg-[#EFE9DB] dark:bg-[#191947] text-black dark:text-white";
+  const bubble = isMe ? "bg-[var(--bubble-me)] text-white" : "bg-[#EFE9DB] dark:bg-[#12123C] text-black dark:text-white";
   const time = new Date(message.created_at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
   // Exactly three quick actions on hover: emoji, forward, more
@@ -232,10 +206,11 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
     );
   } else if (shared) {
     const note = classifyMessage(message.content).note;
+    // The post, product or store comes first and the note written with it comes after
     body = note ? (
       <div className={`flex flex-col gap-1.5 ${isMe ? "items-end" : "items-start"}`}>
-        <div className={`px-4 py-2.5 rounded-[22px] break-words [overflow-wrap:anywhere] text-[15px] ${bubble}`}><LongText text={note} /></div>
         <SharedPreview content={message.content} onOpenMedia={(url) => onOpenMedia([{ url, kind: "image" }], 0)} />
+        <div className={`px-4 py-2.5 rounded-[22px] break-words [overflow-wrap:anywhere] text-[15px] ${bubble}`}><LongText text={note} /></div>
       </div>
     ) : <SharedPreview content={message.content} onOpenMedia={(url) => onOpenMedia([{ url, kind: "image" }], 0)} />;
   } else {
@@ -244,13 +219,17 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
 
   return (
     <div id={`msg-${message.id}`} className={`flex flex-col rounded-2xl ${isMe ? "items-end" : "items-start"}`}>
-      {replyTo && <ReplyPreview replyTo={replyTo} isMe={isMe} />}
+      {replyTo && <ReplyQuote replyTo={replyTo} isMe={isMe} />}
 
-      <div className={`group/msg relative max-w-[84%] md:max-w-[62%] ${isMe ? "items-end" : "items-start"}`}>
+      <div className={`group/msg relative max-w-[84%] md:max-w-[62%] swipe-lane ${isMe ? "items-end" : "items-start"}`} {...swipe.bind}>
+        {/* The reply arrow waits behind the bubble and lights up once the swipe is far enough */}
+        <span aria-hidden data-on={swipe.armed ? 1 : 0} className={`reply-hint md:hidden absolute top-1/2 -mt-4 w-8 h-8 rounded-full bg-black/10 dark:bg-white/15 flex items-center justify-center ${isMe ? "left-full ml-2" : "right-full mr-2"}`} style={{ transform: `scale(${swipe.armed ? 1 : 0.7})`, opacity: Math.min(1, Math.abs(swipe.dx) / 40) }}>
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></svg>
+        </span>
         <div
           {...bind}
-          style={{ WebkitTouchCallout: "none" } as React.CSSProperties}
-          className={`touch-nosel transition-transform duration-200 ease-out ${pressing ? "scale-[0.96] brightness-90" : "scale-100"} ${bubbleClass}`}
+          style={{ WebkitTouchCallout: "none", transform: swipe.dx ? `translateX(${swipe.dx}px)` : undefined, transition: swipe.dragging ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)" } as React.CSSProperties}
+          className={`touch-nosel ${pressing && !swipe.dragging ? "scale-[0.96] brightness-90" : "scale-100"} ${bubbleClass}`}
         >
           {body}
         </div>
