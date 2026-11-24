@@ -399,3 +399,6 @@ html.layer-open, html.layer-open body { overflow: hidden; }
 /* A calm bottom sheet: slides up and stops, no overshoot (the spring one made sheets with live content look like they glitch) */
 @keyframes sheet-calm { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
 .anim-sheet-calm { animation: sheet-calm 0.26s cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; }
+
+/* Cards far below the screen are not drawn until they get close: lighter scrolling on long shop and explore grids */
+.cv-auto { content-visibility: auto; contain-intrinsic-size: auto 300px; }

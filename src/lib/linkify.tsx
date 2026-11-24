@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-const URL_RE = /((?:https?:\/\/|www\.)[^\s<]+[^\s<.,;:!?)"'\]])/gi;
+const TLDS = "com|net|org|io|co|ng|app|dev|me|store|shop|xyz|info|ly|tv|gg|edu|gov|uk|us|ai";
+const URL_RE = new RegExp(`((?:https?:\\/\\/|www\\.)[^\\s<]+[^\\s<.,;:!?)"'\\]]|\\b[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:${TLDS})\\b(?:\\/[^\\s<]*[^\\s<.,;:!?)"'\\]])?)`, "gi");
 
 /** Turns links in a message into tappable links that open in the browser. Everything else stays plain text. */
 export function linkify(text: string, linkClass: string): ReactNode[] {

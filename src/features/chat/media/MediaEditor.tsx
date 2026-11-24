@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import FilterThumb from "@/components/media/FilterThumb";
+import { applyAdjust, FILTERS, SLIDERS, ZERO, type Adjust } from "@/lib/photoLook";
 import ViewModePicker from "@/features/chat/media/ViewModePicker";
 import VideoPlayer from "@/features/chat/media/VideoPlayer";
 import { ViewMode } from "@/features/chat/media/types";
@@ -21,7 +23,7 @@ interface Props {
   doneLabel?: string;
 }
 
-type Tool = "none" | "crop" | "draw" | "emoji";
+type Tool = "none" | "crop" | "draw" | "emoji" | "filters" | "adjust";
 interface Stroke { color: string; size: number; points: { x: number; y: number }[] }
 interface Sticker { id: number; emoji: string; x: number; y: number; size: number }
 interface Rect { x: number; y: number; w: number; h: number }
@@ -60,6 +62,10 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [busy, setBusy] = useState(false);
   const [library, setLibrary] = useState(false);
+  const [look, setLook] = useState<{ name: string; adjust: Adjust }>({ name: "Original", adjust: ZERO });
+  const [adjTool, setAdjTool] = useState<keyof Adjust>("brightness");
+  const [thumbSrc, setThumbSrc] = useState<ImageBitmap | null>(null);
+  const litRef = useRef<{ src: HTMLCanvasElement | null; key: string; canvas: HTMLCanvasElement | null }>({ src: null, key: "", canvas: null });
   const { suggested } = useEmojiSuggestions(6);
   const [notice, setNotice] = useState("");
   const [log, setLog] = useState<Step[]>([]);
@@ -112,7 +118,22 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
     const base = baseRef.current;
     if (!base) return;
     ctx.clearRect(0, 0, base.width, base.height);
-    ctx.drawImage(base, 0, 0);
+    // The filter is applied once to a copy of the photo and reused, so drawing stays smooth
+    let src: HTMLCanvasElement = base;
+    const key = JSON.stringify(look.adjust);
+    if (key !== JSON.stringify(ZERO)) {
+      const c = litRef.current;
+      if (c.src !== base || c.key !== key || !c.canvas) {
+        const lit = document.createElement("canvas");
+        lit.width = base.width; lit.height = base.height;
+        const lctx = lit.getContext("2d")!;
+        lctx.drawImage(base, 0, 0);
+        applyAdjust(lctx, lit.width, lit.height, look.adjust);
+        litRef.current = { src: base, key, canvas: lit };
+      }
+      src = litRef.current.canvas!;
+    }
+    ctx.drawImage(src, 0, 0);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     for (const s of strokes) {
@@ -138,7 +159,7 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
         ctx.setLineDash([]);
       }
     }
-  }, [strokes, stickers, selected, tool]);
+  }, [strokes, stickers, selected, tool, look]);
 
   useEffect(() => {
     const c = canvasRef.current;
@@ -257,6 +278,25 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
     }
     setCrop(r);
   };
+  // Turn the photo a quarter turn. Undo brings the old orientation back (drawings and emoji are cleared by a turn, like a crop would shift them).
+  const rotate = () => {
+    const base = baseRef.current;
+    if (!base) return;
+    setLog((l) => [...l, { type: "crop", base, size, strokes, stickers }]);
+    const c = document.createElement("canvas");
+    c.width = base.height; c.height = base.width;
+    const cx = c.getContext("2d")!;
+    cx.translate(c.width, 0);
+    cx.rotate(Math.PI / 2);
+    cx.drawImage(base, 0, 0);
+    baseRef.current = c;
+    setStrokes([]);
+    setStickers([]);
+    setSelected(null);
+    setSize({ w: c.width, h: c.height });
+    setCrop(null);
+    haptic(10);
+  };
   const applyCrop = () => {
     if (!crop || !baseRef.current) return;
     const base = baseRef.current;
@@ -321,7 +361,9 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
       {/* Top: close on the left, save on the right */}
       <header className="flex items-center justify-between gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 shrink-0">
         <button onClick={() => setConfirmDiscard(true)} aria-label="Close" className="w-11 h-11 rounded-full bg-white/10 text-white flex items-center justify-center active:bg-white/20">{icon("M6 18L18 6M6 6l12 12")}</button>
-        <p className="text-white/60 text-sm font-semibold">{kind === "video" ? "Preview" : "Edit photo"}</p>
+        <div className="flex items-center gap-1.5">
+          {kind === "image" && <button onClick={undo} disabled={!canUndo} aria-label="Undo" className="h-11 w-11 rounded-full bg-white/10 text-white flex items-center justify-center disabled:opacity-30 active:bg-white/20">{icon("M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6")}</button>}
+        </div>
         <button onClick={save} aria-label="Save to device" className="h-11 w-11 md:w-auto md:px-4 rounded-full bg-white/10 text-white text-sm font-semibold flex items-center justify-center gap-1.5 active:bg-white/20">
           {icon("M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4")}<span className="hidden md:inline">Save</span>
         </button>
@@ -351,18 +393,29 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
           {!ready && kind === "image" && <div className="skeleton absolute inset-x-6 inset-y-2 rounded-2xl" aria-label="Loading photo" />}
         </div>
 
-        {kind === "image" && ready && (
-          <div className="absolute right-3 top-3 flex flex-col gap-1 p-1 rounded-full bg-black/55 backdrop-blur-md border border-white/10">
-            <ToolButton label="Crop" active={tool === "crop"} onClick={() => (tool === "crop" ? setTool("none") : startCrop())}>{icon("M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14")}</ToolButton>
-            <ToolButton label="Draw" active={tool === "draw"} onClick={() => { setCrop(null); setTool(tool === "draw" ? "none" : "draw"); }}>{icon("M15.232 5.232l3.536 3.536M9 13l6.768-6.768a2.5 2.5 0 113.536 3.536L12.536 16.536 8 18l1-5z")}</ToolButton>
-            <ToolButton label="Add emoji" active={tool === "emoji"} onClick={() => { setCrop(null); setTool(tool === "emoji" ? "none" : "emoji"); }}>{icon("M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z")}</ToolButton>
-            <ToolButton label="Undo" disabled={!canUndo} onClick={undo}>{icon("M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6")}</ToolButton>
-          </div>
-        )}
       </div>
 
       {/* Options for the chosen tool. This strip is always the same height, so the photo never jumps when a tool opens. */}
-      <div className="shrink-0 h-[60px] flex items-center justify-center px-3 overflow-hidden">
+      <div className={`shrink-0 ${kind === "image" ? "h-[104px]" : "h-[16px]"} flex items-center justify-center px-3 overflow-hidden`}>
+        {tool === "filters" && ready && baseRef.current && (
+          <div className="flex gap-2.5 overflow-x-auto no-scrollbar max-w-full anim-fade pt-1">
+            {FILTERS.map((f) => <FilterThumb key={f.name} source={baseRef.current!} adjust={f.adjust} label={f.name} on={look.name === f.name} onPick={() => { haptic(6); setLook({ name: f.name, adjust: f.adjust }); }} />)}
+          </div>
+        )}
+        {tool === "adjust" && (() => {
+          const cur = SLIDERS.find((x) => x.key === adjTool)!;
+          return (
+            <div className="w-full max-w-md anim-fade">
+              <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2">
+                {SLIDERS.map((x) => <button key={x.key} onClick={() => setAdjTool(x.key)} className={`h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 ${adjTool === x.key ? "bg-white text-black" : "bg-white/12 text-white"}`}>{x.label}</button>)}
+              </div>
+              <div className="flex items-center gap-3 text-white">
+                <input type="range" min={cur.min} max={cur.max} step={1} value={look.adjust[cur.key]} onChange={(e) => setLook((l) => ({ name: "Custom", adjust: { ...l.adjust, [cur.key]: Number(e.target.value) } }))} className="flex-1 accent-white h-8" />
+                <span className="w-9 text-right text-[13px] tabular-nums text-white/70">{look.adjust[cur.key]}</span>
+              </div>
+            </div>
+          );
+        })()}
         {tool === "draw" && (
           <div className="flex items-center gap-3 anim-fade">
             {COLORS.map((c) => <button key={c} onClick={() => setColor(c)} aria-label={`Color ${c}`} className={`w-7 h-7 rounded-full border-2 shrink-0 transition-transform ${color === c ? "border-white scale-125" : "border-white/30"}`} style={{ background: c }} />)}
@@ -389,10 +442,28 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
             <div className="flex-1 min-w-0 grid grid-cols-4 gap-1.5">
               {ASPECTS.map((a) => <button key={a.label} onClick={() => applyAspect(a.ratio)} className={`h-9 rounded-full text-xs font-bold transition-colors ${aspect === a.ratio ? "bg-white text-black" : "bg-white/10 text-white"}`}>{a.label}</button>)}
             </div>
-            <button onClick={applyCrop} aria-label="Apply crop" className="w-10 h-10 shrink-0 rounded-full bg-blue-500 text-white flex items-center justify-center active:scale-95">{icon("M5 13l4 4L19 7")}</button>
+            <button onClick={applyCrop} aria-label="Apply crop" className="w-10 h-10 shrink-0 rounded-full bg-[var(--accent)] text-white flex items-center justify-center active:scale-95">{icon("M5 13l4 4L19 7")}</button>
           </div>
         )}
       </div>
+
+      {kind === "image" && ready && (
+        <nav className="shrink-0 grid grid-cols-6 px-1 pb-1 border-t border-white/10 text-white" aria-label="Edit tools">
+          {([
+            ["crop", "Crop", "M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14", () => (tool === "crop" ? setTool("none") : startCrop())],
+            ["rotate", "Rotate", "M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15", rotate],
+            ["filters", "Filters", "M12 3v3m0 12v3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1M3 12h3m12 0h3M5.6 18.4l2.1-2.1m8.6-8.6l2.1-2.1", () => { setCrop(null); setTool(tool === "filters" ? "none" : "filters"); }],
+            ["adjust", "Adjust", "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M10 10v4M16 16v4", () => { setCrop(null); setTool(tool === "adjust" ? "none" : "adjust"); }],
+            ["draw", "Draw", "M15.232 5.232l3.536 3.536M9 13l6.768-6.768a2.5 2.5 0 113.536 3.536L12.536 16.536 8 18l1-5z", () => { setCrop(null); setTool(tool === "draw" ? "none" : "draw"); }],
+            ["emoji", "Emoji", "M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z", () => { setCrop(null); setTool(tool === "emoji" ? "none" : "emoji"); }],
+          ] as [string, string, string, () => void][]).map(([k, label, d, fn]) => (
+            <button key={k} onClick={fn} className={`flex flex-col items-center gap-1 py-2 active:opacity-60 ${tool === k ? "text-white" : "text-white/55"}`}>
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={tool === k ? 2.2 : 1.8} d={d} /></svg>
+              <span className="text-[11px] font-semibold">{label}</span>
+            </button>
+          ))}
+        </nav>
+      )}
 
       {/* Bottom: retake and the view option on the left, send on the right */}
       <footer className="shrink-0 px-3 md:px-6 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -404,7 +475,7 @@ export default function MediaEditor({ kind, blob, onSend, onRetake, onCancel, hi
           )}
           {!hideViewMode && <ViewModePicker mode={mode} seconds={seconds} allowTimer={kind === "image"} onChange={(m, s) => { setMode(m); setSeconds(s); }} dark floating />}
           <div className="flex-1" />
-          <button onClick={send} disabled={busy || (kind === "image" && !ready)} className="h-12 px-6 rounded-full bg-blue-500 text-white font-bold flex items-center gap-2 active:scale-95 transition disabled:opacity-50 shrink-0">
+          <button onClick={send} disabled={busy || (kind === "image" && !ready)} className="h-12 px-6 rounded-full bg-[var(--accent)] text-white font-bold flex items-center gap-2 active:scale-95 transition disabled:opacity-50 shrink-0">
             {busy ? "..." : doneLabel}
             {doneLabel === "Send" && sendIcon}
           </button>

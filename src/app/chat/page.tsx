@@ -465,6 +465,12 @@ function ChatContent() {
     };
   }, [messagesLoading, selectedUser?.id, pin]);
 
+  const lastMsgId = messages[messages.length - 1]?.id;
+  useLayoutEffect(() => {
+    if (!selectedUser || messagesLoading) return;
+    if (!touched.current || stick.current) pin();
+  }, [lastMsgId, messages.length, selectedUser?.id, messagesLoading, pin]);
+
   // After older messages are added above, put the screen back exactly where it was
   useLayoutEffect(() => {
     const el = scrollerRef.current;
@@ -864,10 +870,10 @@ function ChatContent() {
   const sharedPhotos = messages.filter((m) => classifyMessage(m.content).kind === "image").slice(-9).reverse();
 
   return (
-    <div className="vv-fixed flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-hidden">
+    <div className={`${selectedUser ? "vv-fixed" : "max-md:fixed max-md:inset-0 md:vv-fixed"} flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-hidden`}>
       <div className={selectedUser ? "max-md:hidden md:contents" : "contents"}><Navbar /></div>
 
-      <div className={`flex-1 min-h-0 min-w-0 flex overflow-hidden ${selectedUser ? "" : "pb-14 md:pb-0"}`}>
+      <div className={`flex-1 min-h-0 min-w-0 flex overflow-hidden ${selectedUser ? "" : "pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0"}`}>
         {/* ===== Conversation list ===== */}
         <div className={`w-full md:w-[380px] shrink-0 min-h-0 bg-[var(--app-bg)] border-r border-gray-200 dark:border-gray-800 flex-col ${selectedUser ? "hidden md:flex" : "flex"}`}>
           <div className="p-4 flex items-center justify-between">

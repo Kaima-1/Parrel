@@ -84,6 +84,8 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
   // A tap goes straight to router.push, so it can never be lost if the bar re-renders under the finger.
   // The highlight clears by itself if the page does not change (for example a tap on the page you are already on).
   const pendingTimer = useRef<any>(null);
+  const hangTimer = useRef<any>(null);
+  useEffect(() => { clearTimeout(hangTimer.current); }, [pathname]);
   const goTab = (e: React.MouseEvent, href: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
     e.preventDefault();
@@ -93,6 +95,9 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
     clearTimeout(pendingTimer.current);
     pendingTimer.current = setTimeout(() => setPendingTab(null), 1500);
     router.push(href);
+    // If the client side move never completes (a hung route), fall back to a normal page load so a tap always goes somewhere
+    clearTimeout(hangTimer.current);
+    hangTimer.current = setTimeout(() => { if (window.location.pathname !== href && !(href === "/" && window.location.pathname === "/")) window.location.assign(href); }, 3500);
   };
   // Every tab page is fetched ahead of time, so tapping one does not wait on the network
   useEffect(() => {
