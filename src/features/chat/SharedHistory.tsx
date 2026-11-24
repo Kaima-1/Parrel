@@ -139,24 +139,45 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
       if (!k) { sweep.current = null; return; }
       sweep.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: selectedRef.current.has(k) ? "remove" : "add", locked: false, seen: new Set() };
     };
+    // While a drag selection is going, the list scrolls by itself when the finger nears the top or bottom edge,
+    // so the selection never stalls at the edge of the screen.
+    let scroller: HTMLElement | null = el.parentElement;
+    while (scroller && scroller !== document.body && !(scroller.scrollHeight > scroller.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    let fy = 0, fx = 0, raf = 0;
+    const EDGE = 90;
+    const auto = () => {
+      raf = 0;
+      if (!sweep.current?.locked || !scroller || scroller === document.body) return;
+      const r = scroller.getBoundingClientRect();
+      let speed = 0;
+      if (fy > r.bottom - EDGE) speed = Math.min(1, (fy - (r.bottom - EDGE)) / EDGE) * 16;
+      else if (fy < r.top + EDGE) speed = -Math.min(1, ((r.top + EDGE) - fy) / EDGE) * 16;
+      if (speed) {
+        scroller.scrollTop += speed;
+        apply(keyAt(fx, fy));
+        raf = requestAnimationFrame(auto);
+      } else raf = requestAnimationFrame(auto);
+    };
     const onMove = (e: TouchEvent) => {
       const sw = sweep.current;
       if (!sw) return;
       const t = e.touches[0];
+      fx = t.clientX; fy = t.clientY;
+      if (sw.locked && !raf) raf = requestAnimationFrame(auto);
       if (!sw.locked) {
         const dx = Math.abs(t.clientX - sw.x), dy = Math.abs(t.clientY - sw.y);
         // A mostly sideways drag starts selecting. A mostly vertical one is a normal scroll.
-        if (dx > 12 && dx > dy * 1.1) { sw.locked = true; apply(keyAt(sw.x, sw.y)); } else return;
+        if (dx > 12 && dx > dy * 1.1) { sw.locked = true; apply(keyAt(sw.x, sw.y)); if (!raf) raf = requestAnimationFrame(auto); } else return;
       }
       e.preventDefault();
       apply(keyAt(t.clientX, t.clientY));
     };
-    const onEnd = () => { sweep.current = null; };
+    const onEnd = () => { sweep.current = null; if (raf) cancelAnimationFrame(raf); raf = 0; };
     el.addEventListener("touchstart", onStart, { passive: true });
     el.addEventListener("touchmove", onMove, { passive: false });
     el.addEventListener("touchend", onEnd);
     el.addEventListener("touchcancel", onEnd);
-    return () => { el.removeEventListener("touchstart", onStart); el.removeEventListener("touchmove", onMove); el.removeEventListener("touchend", onEnd); el.removeEventListener("touchcancel", onEnd); };
+    return () => { el.removeEventListener("touchstart", onStart); el.removeEventListener("touchmove", onMove); el.removeEventListener("touchend", onEnd); el.removeEventListener("touchcancel", onEnd); if (raf) cancelAnimationFrame(raf); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selecting]);
   // Mouse: press on an item and drag across others

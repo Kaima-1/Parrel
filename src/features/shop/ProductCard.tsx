@@ -11,7 +11,7 @@ interface ProductCardProps {
   showStore?: boolean;
 }
 
-// One product tile. Rounded card, pill chips, same proportions on every screen: the photo is always 4:5 and the text block
+// One product tile. Rounded card, pill chips, same proportions on every screen: the photo is always 6:7 and the text block
 // always reserves the same height, so a grid never ends up with cards of different sizes.
 export default function ProductCard({ product, showStore = true }: ProductCardProps) {
   const onSale = product.compare_at_price && product.compare_at_price > product.price;
@@ -21,12 +21,12 @@ export default function ProductCard({ product, showStore = true }: ProductCardPr
   return (
     <div className="group relative flex flex-col h-full bg-white dark:bg-[#0B0B33] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden md:hover:shadow-lg transition-shadow">
       <Link href={`/product/${product.id}`} className="flex flex-col flex-1 min-w-0">
-        <div className="relative aspect-[4/5] bg-gray-100 dark:bg-gray-800 overflow-hidden">
+        <div className="relative aspect-[6/7] bg-gray-100 dark:bg-gray-800 overflow-hidden">
           <ProductImage product={product} className="md:group-hover:scale-105 transition-transform duration-500" />
           {onSale && <span className="absolute top-2.5 left-2.5 h-6 px-2.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center">-{discount}%</span>}
           {soldOut && <span className="absolute inset-x-2.5 bottom-2.5 h-7 rounded-full bg-black/70 text-white text-xs font-semibold flex items-center justify-center">Sold out</span>}
         </div>
-        <div className="px-3 pt-2.5 pb-3 flex flex-col gap-0.5 flex-1 min-w-0">
+        <div className="px-2.5 pt-2 pb-2.5 flex flex-col gap-0.5 flex-1 min-w-0">
           <h3 className="font-semibold text-sm leading-snug line-clamp-2">{product.title}</h3>
           {(product.rating_count > 0 || (showStore && product.stores?.name)) && (
             <div className="flex items-center gap-1 min-w-0">

@@ -10,9 +10,10 @@ import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import Toast from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/format";
+import { uploadMedia } from "@/lib/social";
 import { DISPUTE_LABEL, STATUS_BADGE, STATUS_LABEL, orderNumber } from "@/lib/orders";
 
-const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Reports", "Users", "Orders", "Payouts", "Settings", "Audit"] as const;
+const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Reports", "Users", "Orders", "Payouts", "Adverts", "Settings", "Audit"] as const;
 type Tab = (typeof TABS)[number];
 
 const card = "bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-3xl p-4";
@@ -60,6 +61,7 @@ export default function AdminPage() {
           {tab === "Users" && <Users supabase={supabase} say={say} />}
           {tab === "Orders" && <Orders supabase={supabase} />}
           {tab === "Payouts" && <Payouts supabase={supabase} />}
+          {tab === "Adverts" && <Adverts supabase={supabase} say={say} />}
           {tab === "Settings" && <Settings supabase={supabase} say={say} />}
           {tab === "Audit" && <Audit supabase={supabase} />}
         </div>
@@ -242,6 +244,80 @@ function Payouts({ supabase }: { supabase: any }) {
     const store = Array.isArray(p.stores) ? p.stores[0] : p.stores;
     return <div key={p.id} className={`${card} flex items-center justify-between gap-3`}><div className="min-w-0"><p className="font-bold truncate">{store?.name}</p><p className="text-xs text-gray-500">{p.reference} · {new Date(p.created_at).toLocaleString()}</p>{p.failure_reason && <p className="text-xs text-red-500">{p.failure_reason}</p>}</div><div className="text-right shrink-0"><p className="font-bold">{formatPrice(p.amount)}</p><span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{p.status}</span></div></div>;
   })}</div>;
+}
+
+// Shop banner adverts: image, text, button label and link. Saved changes show on the shop page straight away.
+function Adverts({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
+  const [rows, reload] = useRows(async () => (await supabase.from("adverts").select("*").order("sort_order").order("created_at")).data || []);
+  const [busy, setBusy] = useState("");
+  const blank = { title: "", subtitle: "", cta_label: "", link_url: "", image_url: null as string | null, active: true };
+  const add = async () => {
+    const { error } = await supabase.from("adverts").insert({ ...blank, title: "New advert", sort_order: (rows?.length || 0) });
+    say(error, "Advert added."); reload();
+  };
+  const save = async (a: any, patch: any) => {
+    const { error } = await supabase.from("adverts").update(patch).eq("id", a.id);
+    say(error, "Saved."); reload();
+  };
+  const del = async (a: any) => {
+    const { error } = await supabase.from("adverts").delete().eq("id", a.id);
+    say(error, "Advert deleted."); reload();
+  };
+  const move = async (a: any, dir: -1 | 1) => {
+    const list = (rows || []) as any[];
+    const i = list.findIndex((x) => x.id === a.id);
+    const other = list[i + dir];
+    if (!other) return;
+    await Promise.all([
+      supabase.from("adverts").update({ sort_order: other.sort_order }).eq("id", a.id),
+      supabase.from("adverts").update({ sort_order: a.sort_order }).eq("id", other.id),
+    ]);
+    reload();
+  };
+  const pick = async (a: any, file?: File | null) => {
+    if (!file) return;
+    setBusy(a.id);
+    try {
+      const { data: { user } } = await getAuthUser(supabase);
+      const url = await uploadMedia(supabase, user?.id || "admin", file, "advert");
+      await save(a, { image_url: url });
+    } catch (e: any) { say({ message: e?.message || "Upload failed." }, ""); }
+    setBusy("");
+  };
+  const field = "w-full h-10 px-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-transparent text-sm";
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-gray-500">These slides rotate at the top of the Shop page. Use a wide photo (about 2:1).</p>
+        <button onClick={add} className={dark}>Add advert</button>
+      </div>
+      {rows === null ? <ListRowsSkeleton rows={3} /> : rows.length === 0 ? <div className={card}>No adverts yet.</div> : rows.map((a: any, i: number) => (
+        <div key={a.id} className={card}>
+          <div className="flex gap-3">
+            <label className="relative w-32 h-20 shrink-0 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-xs font-semibold text-gray-500 cursor-pointer">
+              {a.image_url ? <img src={a.image_url} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span>{busy === a.id ? "Uploading..." : "Add image"}</span>}
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => { pick(a, e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
+            <div className="flex-1 min-w-0 space-y-2">
+              <input defaultValue={a.title} placeholder="Title" onBlur={(e) => e.target.value !== a.title && save(a, { title: e.target.value })} className={field} />
+              <input defaultValue={a.subtitle} placeholder="Text under the title" onBlur={(e) => e.target.value !== a.subtitle && save(a, { subtitle: e.target.value })} className={field} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            <input defaultValue={a.cta_label} placeholder="Button label (optional)" onBlur={(e) => e.target.value !== a.cta_label && save(a, { cta_label: e.target.value })} className={field} />
+            <input defaultValue={a.link_url} placeholder="Link, for example /explore" onBlur={(e) => e.target.value !== a.link_url && save(a, { link_url: e.target.value })} className={field} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 mt-3">
+            <button onClick={() => save(a, { active: !a.active })} className={a.active ? dark : line}>{a.active ? "Showing" : "Hidden"}</button>
+            <button disabled={i === 0} onClick={() => move(a, -1)} className={`${line} disabled:opacity-30`}>Up</button>
+            <button disabled={i === rows.length - 1} onClick={() => move(a, 1)} className={`${line} disabled:opacity-30`}>Down</button>
+            {a.image_url && <button onClick={() => save(a, { image_url: null })} className={line}>Remove image</button>}
+            <button onClick={() => del(a)} className={`${danger} ml-auto`}>Delete</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function Settings({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {

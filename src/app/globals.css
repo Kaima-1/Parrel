@@ -389,3 +389,13 @@ html.layer-open, html.layer-open body { overflow: hidden; }
 
 /* Nav bar: one height on every page, sitting on the real bottom edge */
 .app-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; }
+
+/* Keyboard open on a phone: the bars hide instead of floating over the page */
+@media (max-width: 767px) {
+  html[data-kb="1"] .app-bottom-nav { transform: translateY(110%); transition: transform 0.15s ease; }
+  html[data-kb="1"] .app-topbar { transform: translateY(-110%) !important; }
+}
+
+/* A calm bottom sheet: slides up and stops, no overshoot (the spring one made sheets with live content look like they glitch) */
+@keyframes sheet-calm { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
+.anim-sheet-calm { animation: sheet-calm 0.26s cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; }

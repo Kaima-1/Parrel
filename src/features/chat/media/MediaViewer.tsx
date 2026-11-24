@@ -118,15 +118,13 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
             {menu && (
               <>
                 <div className="fixed inset-0" onClick={() => setMenu(false)} />
-                <div className="absolute right-0 top-12 w-[286px] rounded-[26px] glass-strong border border-white/10 p-2 shadow-2xl anim-pop text-white" style={{ background: "rgba(10,10,46,.92)" }}>
-                  <button onClick={() => { setMenu(false); if (onAllMedia) onAllMedia(); else onClose(); }} className="w-full flex items-center gap-3 p-2.5 rounded-2xl text-left active:bg-white/10">
-                    <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-gradient-to-br from-[#c2305f] to-[#5a001e]"><Ico d={PATH.grid} cls="w-5 h-5" /></span>
-                    <span className="min-w-0"><span className="block text-[15px] font-bold leading-tight">Browse everything</span><span className="block text-xs text-white/60 leading-tight mt-0.5">All photos and videos here</span></span>
+                <div className="absolute right-0 top-12 w-[220px] rounded-2xl border border-white/10 shadow-2xl anim-pop text-white overflow-hidden" style={{ background: "rgba(28,28,48,.96)" }}>
+                  <button onClick={() => { setMenu(false); if (onAllMedia) onAllMedia(); else onClose(); }} className="w-full h-12 px-4 flex items-center justify-between text-[16px] text-left active:bg-white/10">
+                    <span>All media</span><Ico d={PATH.grid} cls="w-5 h-5 opacity-80" />
                   </button>
                   {meta && onGoToMessage && (
-                    <button onClick={() => { setMenu(false); onGoToMessage(meta.messageId); }} className="w-full flex items-center gap-3 p-2.5 rounded-2xl text-left active:bg-white/10">
-                      <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-white/12"><Ico d={PATH.message} cls="w-5 h-5" /></span>
-                      <span className="min-w-0"><span className="block text-[15px] font-bold leading-tight">Show in chat</span><span className="block text-xs text-white/60 leading-tight mt-0.5">Jump to where it was sent</span></span>
+                    <button onClick={() => { setMenu(false); onGoToMessage(meta.messageId); }} className="w-full h-12 px-4 flex items-center justify-between text-[16px] text-left border-t border-white/10 active:bg-white/10">
+                      <span>Show in chat</span><Ico d={PATH.message} cls="w-5 h-5 opacity-80" />
                     </button>
                   )}
                 </div>

@@ -76,12 +76,36 @@ function applyAdjust(ctx: CanvasRenderingContext2D, w: number, h: number, a: Adj
 
 type Tab = "filters" | "adjust" | "crop";
 
+// A small preview of each filter on the real photo, so a look can be chosen by eye
+function FilterThumb({ source, adjust, label, on, onPick }: { source: ImageBitmap; adjust: Adjust; label: string; on: boolean; onPick: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const S = 96;
+    c.width = S; c.height = S;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    const k = Math.max(S / source.width, S / source.height);
+    ctx.drawImage(source, (S - source.width * k) / 2, (S - source.height * k) / 2, source.width * k, source.height * k);
+    applyAdjust(ctx, S, S, adjust);
+  }, [source, adjust]);
+  return (
+    <button onClick={onPick} className="shrink-0 w-[68px] flex flex-col items-center gap-1.5 press">
+      <canvas ref={ref} className={`w-[68px] h-[68px] rounded-xl ${on ? "ring-2 ring-white" : "opacity-90"}`} />
+      <span className={`text-[11px] font-semibold ${on ? "text-white" : "text-white/60"}`}>{label}</span>
+    </button>
+  );
+}
+
 /** A proper photo editor for posts: filters, light and colour, crop with zoom and straighten, rotate and flip, plus draw and emoji. */
 export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [source, setSource] = useState<ImageBitmap | null>(null);
   const [name, setName] = useState(file.name);
   const [tab, setTab] = useState<Tab>("filters");
+  const [tool, setTool] = useState<keyof Adjust>("brightness");
+  const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
   const [filter, setFilter] = useState("Original");
   const [adjust, setAdjust] = useState<Adjust>(ZERO);
   const [quarter, setQuarter] = useState(0);
@@ -181,56 +205,72 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
 
   return createPortal(
     <div className="fixed inset-0 z-[600] bg-[#000011] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit photo">
-      <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between">
-        <button onClick={() => { haptics.tap(); onCancel(); }} className="h-10 px-3 text-[16px] font-semibold press">Cancel</button>
+      <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center">
+        <button onClick={() => { haptics.tap(); onCancel(); }} aria-label="Cancel" className="w-10 h-10 rounded-full flex items-center justify-center press">
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
         <div className="flex items-center gap-1">
-          <button onClick={reset} disabled={!dirty} className="h-10 px-3 text-[15px] font-semibold disabled:opacity-30 press">Reset</button>
-          <button onClick={done} disabled={saving || !source} className="h-10 px-5 rounded-full bg-white text-black text-[15px] font-bold disabled:opacity-50 press">{saving ? "Saving..." : "Done"}</button>
+          <button onClick={reset} disabled={!dirty} className="h-9 px-3 rounded-full text-[14px] font-semibold disabled:opacity-30 press">Reset</button>
+        </div>
+        <div className="flex justify-end">
+          <button onClick={done} disabled={saving || !source} className="h-9 px-5 rounded-full bg-white text-black text-[15px] font-bold disabled:opacity-50 press">{saving ? "Saving..." : "Done"}</button>
         </div>
       </div>
 
       <div className="flex-1 min-h-0 flex items-center justify-center px-3">
-        {source ? <canvas ref={canvasRef} className="max-w-full max-h-full rounded-xl shadow-2xl" /> : <p className="text-white/60 text-sm">{error || "Opening photo..."}</p>}
+        {source ? <canvas ref={canvasRef} className="max-w-full max-h-full rounded-xl shadow-2xl touch-none" onPointerDown={(e) => { if (tab !== "crop" || zoom <= 1) return; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, px: panX, py: panY }; }} onPointerMove={(e) => { const d = drag.current; if (!d) return; const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPanX(Math.max(-1, Math.min(1, d.px + ((e.clientX - d.x) / r.width) * 2))); setPanY(Math.max(-1, Math.min(1, d.py + ((e.clientY - d.y) / r.height) * 2))); }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} /> : <p className="text-white/60 text-sm">{error || "Opening photo..."}</p>}
       </div>
 
-      <div className="shrink-0 glass border-t border-white/10 pb-[max(0.75rem,env(safe-area-inset-bottom))]" style={{ background: "rgba(0,0,17,.78)" }}>
-        <div className="px-3 pt-3 min-h-[132px]">
-          {tab === "filters" && (
-            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-              {FILTERS.map((f) => <button key={f.name} onClick={() => { haptics.select(); setFilter(f.name); setAdjust(f.adjust); }} className={chip(filter === f.name)}>{f.name}</button>)}
+      <div className="shrink-0 border-t border-white/10 pb-[max(0.5rem,env(safe-area-inset-bottom))]" style={{ background: "rgba(0,0,17,.9)" }}>
+        <div className="px-3 pt-3 h-[150px] overflow-hidden">
+          {tab === "filters" && source && (
+            <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 pt-1">
+              {FILTERS.map((f) => <FilterThumb key={f.name} source={source} adjust={f.adjust} label={f.name} on={filter === f.name} onPick={() => { haptics.select(); setFilter(f.name); setAdjust(f.adjust); }} />)}
             </div>
           )}
           {tab === "adjust" && (
-            <div className="space-y-1 max-h-[170px] overflow-y-auto no-scrollbar">
-              {SLIDERS.map((s) => slider(s.label, adjust[s.key], s.min, s.max, (n) => { setFilter("Custom"); setAdjust((a) => ({ ...a, [s.key]: n })); }))}
+            <div>
+              <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3">
+                {SLIDERS.map((s) => <button key={s.key} onClick={() => { haptics.select(); setTool(s.key); }} className={chip(tool === s.key)}>{s.label}{adjust[s.key] !== 0 ? <span className="ml-1.5 opacity-60">{adjust[s.key]}</span> : null}</button>)}
+              </div>
+              {(() => {
+                const cur = SLIDERS.find((x) => x.key === tool)!;
+                return (
+                  <div className="px-1">
+                    <div className="flex justify-between text-[12px] text-white/60 font-semibold mb-1"><span>{cur.label}</span><span className="tabular-nums text-white">{adjust[cur.key]}</span></div>
+                    <input type="range" min={cur.min} max={cur.max} step={1} value={adjust[cur.key]} onChange={(e) => { setFilter("Custom"); setAdjust((a) => ({ ...a, [cur.key]: Number(e.target.value) })); }} onDoubleClick={() => setAdjust((a) => ({ ...a, [cur.key]: 0 }))} className="w-full accent-white h-8" />
+                  </div>
+                );
+              })()}
             </div>
           )}
           {tab === "crop" && (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="flex gap-2 overflow-x-auto no-scrollbar items-center">
                 {ASPECTS.map((a) => <button key={a.label} onClick={() => { haptics.select(); setAspect(a.ratio); setPanX(0); setPanY(0); }} className={chip(aspect === a.ratio)}>{a.label}</button>)}
                 <span className="w-px h-6 bg-white/20 shrink-0" />
-                <button onClick={() => { haptics.tap(); setQuarter((q) => (q + 3) % 4); }} aria-label="Rotate left" className="w-9 h-9 rounded-full bg-white/12 flex items-center justify-center press shrink-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a6 6 0 010 12H8M3 10l4-4M3 10l4 4" transform="rotate(0)" /></svg></button>
-                <button onClick={() => { haptics.tap(); setQuarter((q) => (q + 1) % 4); }} aria-label="Rotate right" className="w-9 h-9 rounded-full bg-white/12 flex items-center justify-center press shrink-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ transform: "scaleX(-1)" }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a6 6 0 010 12H8M3 10l4-4M3 10l4 4" /></svg></button>
-                <button onClick={() => { haptics.tap(); setFlip((f) => !f); }} aria-label="Flip" className={`w-9 h-9 rounded-full flex items-center justify-center press shrink-0 ${flip ? "bg-white text-black" : "bg-white/12"}`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v18M8 7L3 12l5 5V7zm8 0l5 5-5 5V7z" /></svg></button>
+                <button onClick={() => { haptics.tap(); setQuarter((q) => (q + 3) % 4); }} aria-label="Rotate left" className="w-9 h-9 rounded-full bg-white/12 flex items-center justify-center press shrink-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a6 6 0 010 12M3 10l4-4M3 10l4 4" /></svg></button>
+                <button onClick={() => { haptics.tap(); setQuarter((q) => (q + 1) % 4); }} aria-label="Rotate right" className="w-9 h-9 rounded-full bg-white/12 flex items-center justify-center press shrink-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ transform: "scaleX(-1)" }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a6 6 0 010 12M3 10l4-4M3 10l4 4" /></svg></button>
+                <button onClick={() => { haptics.tap(); setFlip((f) => !f); }} aria-label="Flip" className={`h-9 px-3 rounded-full text-[13px] font-semibold flex items-center justify-center press shrink-0 ${flip ? "bg-white text-black" : "bg-white/12"}`}>Flip</button>
               </div>
-              <div className="space-y-0.5">
-                {slider("Straighten", angle, -20, 20, setAngle, 0.5)}
-                {slider("Zoom", zoom, 1, 3, setZoom, 0.05)}
-                {slider("Move left/right", panX, -1, 1, setPanX, 0.02)}
-                {slider("Move up/down", panY, -1, 1, setPanY, 0.02)}
-              </div>
+              {slider("Straighten", angle, -20, 20, setAngle, 0.5)}
+              {slider("Zoom", zoom, 1, 3, setZoom, 0.05)}
+              <p className="text-[11px] text-white/50">{zoom > 1 ? "Drag the photo to move it." : "Zoom in to move the photo."}</p>
             </div>
           )}
         </div>
 
-        <div className="mt-2 px-3 flex items-center justify-between">
-          <div className="flex gap-1 p-1 rounded-full bg-white/10">
-            {([["filters", "Filters"], ["adjust", "Adjust"], ["crop", "Crop"]] as [Tab, string][]).map(([k, label]) => (
-              <button key={k} onClick={() => { haptics.select(); setTab(k); }} className={`h-9 px-4 rounded-full text-[13px] font-bold transition-colors ${tab === k ? "bg-white text-black" : "text-white/80"}`}>{label}</button>
-            ))}
-          </div>
-          <button onClick={openMarkup} disabled={!source} className="h-9 px-4 rounded-full bg-white/12 text-[13px] font-bold press disabled:opacity-40">Draw and emoji</button>
+        <div className="grid grid-cols-4 px-2 pt-1">
+          {([["filters", "Filters", "M12 3v3m0 12v3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1M3 12h3m12 0h3M5.6 18.4l2.1-2.1m8.6-8.6l2.1-2.1"], ["adjust", "Adjust", "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M10 10v4M16 16v4"], ["crop", "Crop", "M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14"]] as [Tab, string, string][]).map(([k, label, d]) => (
+            <button key={k} onClick={() => { haptics.select(); setTab(k); }} className={`flex flex-col items-center gap-1 py-1.5 press ${tab === k ? "text-white" : "text-white/50"}`}>
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={tab === k ? 2.2 : 1.8} d={d} /></svg>
+              <span className="text-[11px] font-semibold">{label}</span>
+            </button>
+          ))}
+          <button onClick={openMarkup} disabled={!source} className="flex flex-col items-center gap-1 py-1.5 press text-white/50 disabled:opacity-40">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15.2 5.8l3 3M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z" /></svg>
+            <span className="text-[11px] font-semibold">Draw</span>
+          </button>
         </div>
       </div>
 

@@ -88,7 +88,7 @@ export default function ProductPage() {
 
   const addToCart = () => { addToLocalCart({ product, variant, quantity: qty }); setAdded(true); setTimeout(() => setAdded(false), 2000); };
   const buyNow = () => {
-    const cartItemId = addToLocalCart({ product, variant, quantity: qty });
+    const cartItemId = addToLocalCart({ product, variant, quantity: qty, silent: true });
     const line = readCart().find((c) => c.cartItemId === cartItemId);
     if (line) localStorage.setItem("checkout_items", JSON.stringify([line]));
     router.push("/checkout");

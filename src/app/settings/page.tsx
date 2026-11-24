@@ -1,14 +1,35 @@
 "use client";
 import { getAuthUser } from "@/lib/auth";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import AccountSheet from "@/components/layout/AccountSheet";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+const INDEX: { label: string; hint: string; href: string }[] = [
+  { label: "Account", hint: "email password username", href: "/settings/account" },
+  { label: "Privacy & Security", hint: "private blocked two factor password", href: "/settings/privacy" },
+  { label: "Delivery and payment", hint: "address phone card checkout", href: "/settings/delivery" },
+  { label: "My orders", hint: "purchases tracking refund", href: "/orders" },
+  { label: "Notifications", hint: "push alerts email sound", href: "/settings/notifications" },
+  { label: "Data and privacy", hint: "export download delete account", href: "/settings/data" },
+  { label: "Billing & Plans", hint: "subscription pricing", href: "/pricing" },
+  { label: "Appearance", hint: "theme dark light system colour", href: "/settings/appearance" },
+  { label: "Terms of service", hint: "legal policy", href: "/terms" },
+  { label: "Privacy policy", hint: "legal data", href: "/privacy" },
+  { label: "Community guidelines", hint: "rules conduct", href: "/guidelines" },
+  { label: "Refund policy", hint: "returns money back", href: "/refund-policy" },
+  { label: "Seller policy", hint: "store selling rules", href: "/seller-policy" },
+];
+
 export default function SettingsPage() {
+  const [q, setQ] = useState("");
+  const found = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return t ? INDEX.filter((r) => `${r.label} ${r.hint}`.toLowerCase().includes(t)) : [];
+  }, [q]);
   const [user, setUser] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -40,16 +61,25 @@ export default function SettingsPage() {
       <main className="flex-1 pb-24 md:pb-8">
         
         {/* Glued under the status bar: it does not move with the app's top bar, so it never jumps while scrolling */}
-        <div className="bg-white dark:bg-[#0B0B33] border-b border-gray-200 dark:border-gray-800 px-4 py-2.5 md:p-6 sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40 glass">
+        <div className="border-b border-gray-200 dark:border-gray-800 px-4 pt-2.5 pb-2.5 md:p-6 sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40 glass-strong">
           <h1 className="text-lg md:text-xl font-bold text-center md:text-left leading-tight">Settings</h1>
+          <div className="relative mt-2 max-w-2xl md:mx-0 mx-auto">
+            <svg className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search settings" aria-label="Search settings" className="w-full h-9 bg-black/5 dark:bg-white/10 border border-transparent rounded-full pl-10 pr-4 text-[16px] outline-none focus:bg-white dark:focus:bg-black transition-colors" />
+          </div>
         </div>
 
-        <div className="max-w-2xl mx-auto px-4 pt-3 pb-4 space-y-5">
-          
-          <div className="relative">
-            <svg className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-            <input type="text" placeholder="Search" className="w-full h-9 bg-black/5 dark:bg-white/10 border border-transparent rounded-full pl-9 pr-4 text-[16px] focus:bg-white dark:focus:bg-black outline-none transition-colors" />
-          </div>
+        <div className={`max-w-2xl mx-auto px-4 pt-3 pb-4 space-y-5 ${q.trim() ? "[&>div:not([data-results])]:hidden" : ""}`}>
+          {q.trim() && (
+            <div data-results className="bg-white dark:bg-[#0B0B33] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+              {found.length === 0 ? <p className="p-4 text-sm text-gray-500">No settings match &ldquo;{q.trim()}&rdquo;.</p> : found.map((r, i) => (
+                <Link key={r.href} href={r.href} className={`flex items-center justify-between p-4 active:bg-gray-50 dark:active:bg-gray-800 ${i < found.length - 1 ? "border-b border-gray-100 dark:border-gray-800" : ""}`}>
+                  <p className="font-semibold">{r.label}</p>
+                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                </Link>
+              ))}
+            </div>
+          )}
 
           <div>
             <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 px-1">Your account</h2>

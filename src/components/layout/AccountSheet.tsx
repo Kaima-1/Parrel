@@ -7,6 +7,9 @@ import Avatar from "@/components/ui/Avatar";
 import { clearCache } from "@/lib/cache";
 import { clearLocalSession, listAccounts, removeAccount, saveAccount, SavedAccount } from "@/lib/accounts";
 
+// The signed in account id is remembered here so the sheet can draw its final layout on the very first frame
+let knownMeId: string | null = null;
+
 /** Keeps this device's list of signed in accounts fresh (tokens change when they refresh). Mount once. */
 export function AccountSync() {
   const supabase = useMemo(() => createClient(), []);
@@ -14,6 +17,7 @@ export function AccountSync() {
     let alive = true;
     const keep = async (session: any) => {
       if (!session?.user || !alive) return;
+      knownMeId = session.user.id;
       const { data } = await supabase.from("profiles").select("username, display_name, avatar_url").eq("id", session.user.id).maybeSingle();
       if (!alive || !data?.username) return;
       saveAccount({ id: session.user.id, username: data.username, display_name: data.display_name, avatar_url: data.avatar_url, email: session.user.email, access_token: session.access_token, refresh_token: session.refresh_token });
@@ -33,16 +37,16 @@ interface Props {
 
 export default function AccountSheet({ mode = "menu", onClose }: Props) {
   const supabase = useMemo(() => createClient(), []);
-  const [accounts, setAccounts] = useState<SavedAccount[]>([]);
-  const [meId, setMeId] = useState<string | null>(null);
+  const [accounts, setAccounts] = useState<SavedAccount[]>(() => listAccounts());
+  const [meId, setMeId] = useState<string | null>(knownMeId);
   const [confirming, setConfirming] = useState(mode === "logout");
   const [busy, setBusy] = useState("");
   const [switching, setSwitching] = useState<SavedAccount | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setAccounts(listAccounts());
-    supabase.auth.getUser().then(({ data }) => setMeId(data.user?.id || null));
+    if (knownMeId) return;
+    supabase.auth.getSession().then(({ data }) => { knownMeId = data.session?.user?.id || null; setMeId(knownMeId); });
   }, [supabase]);
 
   const current = accounts.find((a) => a.id === meId);
@@ -91,20 +95,19 @@ export default function AccountSheet({ mode = "menu", onClose }: Props) {
     )}
     <div className="fixed inset-0 z-[200] flex items-end md:items-center justify-center">
       <div onClick={onClose} className="absolute inset-0 scrim anim-fade" />
-      <div className="relative w-full md:w-[380px] max-h-[56dvh] md:max-h-[520px] overflow-y-auto glass-strong border border-[var(--glass-line)] rounded-t-[28px] md:rounded-3xl pb-[max(0.5rem,env(safe-area-inset-bottom))] anim-sheet md:anim-pop">
+      <div className="relative w-full md:w-[380px] max-h-[56dvh] md:max-h-[520px] overflow-y-auto overscroll-contain bg-[var(--app-bg)] border border-[var(--glass-line)] rounded-t-[24px] md:rounded-3xl pb-[max(0.75rem,env(safe-area-inset-bottom))] anim-sheet-calm md:anim-pop">
         <div className="md:hidden mx-auto mt-2 mb-0.5 h-1 w-9 rounded-full bg-gray-300 dark:bg-gray-700" />
 
         {confirming ? (
-          <div className="p-6 text-center">
-            <div className="mx-auto mb-4 w-14 h-14 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center">
-              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+          <div className="px-4 pt-4 pb-2">
+            <div className="rounded-2xl overflow-hidden bg-black/[0.04] dark:bg-white/[0.07]">
+              <div className="px-5 py-4 text-center">
+                <p className="text-[15px] font-bold">Log out{current ? ` of @${current.username}` : ""}?</p>
+                <p className="text-[13px] text-gray-500 mt-0.5">{others.length > 0 ? "You can switch to your other account any time." : "You will need to log in again."}</p>
+              </div>
+              <button onClick={logout} disabled={busy === "logout"} className="w-full h-12 border-t border-[var(--glass-line)] text-[17px] font-semibold text-red-500 active:bg-black/5 dark:active:bg-white/10 disabled:opacity-60">{busy === "logout" ? "Logging out..." : "Log out"}</button>
             </div>
-            <h2 className="text-xl font-extrabold">Log out{current ? ` of @${current.username}` : ""}?</h2>
-            <p className="text-sm text-gray-500 mt-2">{others.length > 0 ? "You can switch to your other account any time." : "You will need to log in again to use Parrel."}</p>
-            <div className="mt-6 flex flex-col gap-2">
-              <button onClick={logout} disabled={busy === "logout"} className="h-12 rounded-full bg-red-500 text-white font-bold active:scale-[0.98] disabled:opacity-60">{busy === "logout" ? "Logging out..." : "Log out"}</button>
-              <button onClick={mode === "logout" ? onClose : () => setConfirming(false)} className="h-12 rounded-full bg-gray-100 dark:bg-white/10 font-semibold">Stay logged in</button>
-            </div>
+            <button onClick={mode === "logout" ? onClose : () => setConfirming(false)} className="mt-2 w-full h-12 rounded-2xl bg-black/[0.04] dark:bg-white/[0.07] text-[17px] font-semibold active:bg-black/10 dark:active:bg-white/15">Cancel</button>
           </div>
         ) : (
           <div className="px-4 pt-2 pb-2">

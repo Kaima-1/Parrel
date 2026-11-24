@@ -10,6 +10,7 @@ import Navbar from "@/components/layout/Navbar";
 import ProductImage from "@/components/ui/ProductImage";
 import { CartLine, enrichCart, groupByStore, readCart, writeCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
+import YouMightAlsoLike from "@/features/shop/YouMightAlsoLike";
 
 export default function CartPage() {
   const router = useRouter();
@@ -52,6 +53,15 @@ export default function CartPage() {
   const subtotal = chosen.reduce((n, i) => n + i.price * i.quantity, 0);
   const count = chosen.reduce((n, i) => n + i.quantity, 0);
   const groups = useMemo(() => groupByStore(items), [items]);
+  const [cartCats, setCartCats] = useState<string[]>([]);
+  const idsKey = items.map((i) => i.id).join(",");
+  useEffect(() => {
+    const ids = Array.from(new Set(items.map((i) => i.id)));
+    if (ids.length === 0) { setCartCats([]); return; }
+    supabase.from("products").select("category").in("id", ids).then(({ data }: any) => setCartCats(Array.from(new Set((data || []).map((r: any) => r.category).filter(Boolean))) as string[]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idsKey, supabase]);
+  const alsoLike = !loading ? <YouMightAlsoLike excludeIds={items.map((i) => i.id)} categories={cartCats} /> : null;
 
   const checkout = () => {
     if (chosen.length === 0) return;
@@ -138,6 +148,7 @@ export default function CartPage() {
               <div className="hidden lg:block sticky top-6">{summary}</div>
             </div>
           )}
+          {alsoLike}
         </div>
       </main>
 

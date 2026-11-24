@@ -151,15 +151,9 @@ export default function ProfileView({ profileId }: { profileId: string }) {
         if (qErr) throw qErr;
         items = (data || []).filter(pick).map((r: any) => ({ kind: "post", post: pick(r), at: r.created_at }));
       } else {
-        const [postSaves, productSaves] = await Promise.all([
-          supabase.from("saves").select(`created_at, ${embed}`).eq("user_id", me.id).order("created_at", { ascending: false }),
-          supabase.from("product_saves").select("created_at, product:products ( *, stores ( name, handle ) )").eq("user_id", me.id).order("created_at", { ascending: false }),
-        ]);
+        const postSaves = await supabase.from("saves").select(`created_at, ${embed}`).eq("user_id", me.id).order("created_at", { ascending: false });
         if (postSaves.error) throw postSaves.error;
-        items = [
-          ...(postSaves.data || []).filter(pick).map((r: any) => ({ kind: "post", post: pick(r), at: r.created_at })),
-          ...((productSaves.data || []) as any[]).filter((r) => r.product).map((r) => ({ kind: "product", product: Array.isArray(r.product) ? r.product[0] : r.product, at: r.created_at })),
-        ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+        items = (postSaves.data || []).filter(pick).map((r: any) => ({ kind: "post", post: pick(r), at: r.created_at }));
       }
       setTabPosts((prev) => ({ ...prev, [key]: items }));
     } catch (err) {
@@ -235,7 +229,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const emptyText: Record<TabKey, string> = {
     posts: "No posts yet.",
     reposts: "No reposts yet.",
-    saved: "Nothing saved yet. Tap the bookmark on a post or the menu on a product.",
+    saved: "Nothing saved yet. Tap the bookmark on a post to keep it here.",
     tagged: "No tagged posts yet.",
   };
 

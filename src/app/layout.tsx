@@ -5,6 +5,7 @@ import NavigationState from "@/components/providers/NavigationState";
 import PwaRegister from "@/components/providers/PwaRegister";
 import ScrollLock from "@/components/providers/ScrollLock";
 import ConfirmHost from "@/components/ui/ConfirmHost";
+import CartToastHost from "@/components/ui/CartToastHost";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   description: "Social Commerce Platform",
   applicationName: "Parrel",
   appleWebApp: { capable: true, title: "Parrel", statusBarStyle: "black-translucent" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+  icons: { icon: [{ url: "/favicon.ico" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] },
 };
 
 // Locks pinch zoom like a native app. Desktop browsers ignore these, so only phones and tablets are affected.
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PwaRegister />
           <ScrollLock />
           <ConfirmHost />
+          <CartToastHost />
         </ThemeProvider>
       </body>
     </html>

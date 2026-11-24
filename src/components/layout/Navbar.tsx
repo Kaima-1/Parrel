@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useStories } from "@/components/providers/StoriesProvider";
+import { useHistoryLayer } from "@/hooks/useHistoryLayer";
 import NotificationsPanel from "@/features/notifications/NotificationsPanel";
 import { uploadMedia } from "@/lib/social";
 import { loginUrl, getAuthUser } from "@/lib/auth";
@@ -31,9 +32,10 @@ const ICONS = {
 type IconName = keyof typeof ICONS;
 
 function Icon({ name, className = "w-6 h-6", filled = false }: { name: IconName; className?: string; filled?: boolean }) {
+  // Selected icons keep every line of the outline (a solid fill hid the detail) and get a soft tint plus a heavier stroke
   return (
-    <svg className={`${className} ${filled ? "fill-current" : "fill-none"}`} stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={ICONS[name]} />
+    <svg className={className} fill={filled ? "currentColor" : "none"} fillOpacity={filled ? 0.16 : undefined} stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={filled ? 2.2 : 1.9} d={ICONS[name]} />
     </svg>
   );
 }
@@ -66,6 +68,7 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
   const lpFired = useRef(false);
   const [accountSheet, setAccountSheet] = useState<null | "menu" | "logout">(null);
   const [showNotifs, setShowNotifs] = useState(false);
+  useHistoryLayer(showNotifs, () => setShowNotifs(false));
   const [createMode, setCreateMode] = useState<CreateMode | null>(null);
   const [unreadCount, setUnreadCount] = useState(navCache.unread);
   const [hasStore, setHasStore] = useState<boolean | null>(navCache.hasStore);
@@ -78,7 +81,19 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
   // The tapped tab lights up the instant a finger touches it, before the next page has loaded
   const [pendingTab, setPendingTab] = useState<string | null>(null);
   useEffect(() => { setPendingTab(null); }, [pathname]);
-  const press = (href: string) => { haptics.tap(); setPendingTab(href); };
+  // A tap goes straight to router.push, so it can never be lost if the bar re-renders under the finger.
+  // The highlight clears by itself if the page does not change (for example a tap on the page you are already on).
+  const pendingTimer = useRef<any>(null);
+  const goTab = (e: React.MouseEvent, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+    e.preventDefault();
+    haptics.tap();
+    if (isCurrent(href)) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    setPendingTab(href);
+    clearTimeout(pendingTimer.current);
+    pendingTimer.current = setTimeout(() => setPendingTab(null), 1500);
+    router.push(href);
+  };
   // Every tab page is fetched ahead of time, so tapping one does not wait on the network
   useEffect(() => {
     const t = setTimeout(() => ["/", "/feed", "/chat", "/profile", "/cart"].forEach((r) => { try { router.prefetch(r); } catch { /* ignore */ } }), 400);
@@ -105,6 +120,17 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
     document.documentElement.style.setProperty("--topbar-h", barHidden ? inset : `calc(53px + ${inset})`);
     return () => { document.documentElement.style.setProperty("--topbar-h", "calc(53px + env(safe-area-inset-top, 0px))"); };
   }, [barHidden]);
+
+  // While the keyboard is open the bars would float over the page, so they step out of the way (see globals.css, html[data-kb])
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    const check = () => { const open = window.innerHeight - vv.height > 140; if (open) root.setAttribute("data-kb", "1"); else root.removeAttribute("data-kb"); };
+    check();
+    vv.addEventListener("resize", check);
+    return () => { vv.removeEventListener("resize", check); root.removeAttribute("data-kb"); };
+  }, []);
 
   // Unread badge: refresh on navigation
   useEffect(() => {
@@ -195,6 +221,7 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
 
   // Shop lights up on the shop, search, product, store and cart pages. Every other tab stays highlighted on its sub pages too.
   const SHOPPING = ["/explore", "/product", "/store", "/cart"];
+  const isCurrent = (href: string) => (href === "/" ? pathname === "/" : pathname === href);
   const isActive = (href: string) => (pendingTab ? pendingTab === href : href === "/" ? pathname === "/" || SHOPPING.some((x) => pathname === x || pathname.startsWith(x + "/")) : pathname === href || pathname.startsWith(href + "/"));
 
   const CreateMenu = ({ className }: { className: string }) => (
@@ -229,8 +256,8 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
       <>
       {/* Mobile top bar (fixed, with a spacer so content never hides under it) */}
       <div className="md:hidden h-[calc(53px+env(safe-area-inset-top,0px))] shrink-0" />
-      <div className={`md:hidden fixed top-0 inset-x-0 h-[calc(53px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] flex items-center justify-between glass px-4 border-b z-50 transition-transform duration-300 ${barHidden ? "-translate-y-full" : "translate-y-0"}`}>
-        <h1 className="text-xl font-black tracking-tighter text-[#5a001e] dark:text-white">Parrel</h1>
+      <div className={`md:hidden fixed top-0 inset-x-0 h-[calc(53px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] app-topbar flex items-center justify-between glass px-4 border-b z-50 transition-transform duration-300 ${barHidden ? "-translate-y-full" : "translate-y-0"}`}>
+        <h1 className="h-7 flex items-center"><img src="/brand/parrel-wordmark-burgundy.png" alt="Parrel" className="h-7 w-auto dark:hidden" /><img src="/brand/parrel-wordmark-white.png" alt="Parrel" className="h-7 w-auto hidden dark:block" /></h1>
         <div className="flex items-center gap-3 text-gray-700 dark:text-gray-200">
           <Link href="/cart" aria-label="Cart" className="relative p-1"><Icon name="cart" /></Link>
           {guest ? (
@@ -296,8 +323,8 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
         {[NAV.shop, NAV.feed, NAV.messages, NAV.profile].map((l) => {
           const on = isActive(l.href);
           return (
-            <Link key={l.href} href={l.href} prefetch onPointerDown={() => press(l.href)} aria-label={l.label} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full ${on ? "text-[var(--accent)]" : "text-gray-400"} press`}>
-              <Icon name={l.icon} filled={on} />
+            <Link key={l.href} href={l.href} prefetch onClick={(e) => goTab(e, l.href)} aria-label={l.label} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full select-none ${on ? "text-[var(--accent)]" : "text-gray-400"}`}>
+              <span className="w-7 h-7 flex items-center justify-center"><Icon name={l.icon} filled={on} /></span>
               <span className={`text-[10px] leading-none ${on ? "font-bold" : "font-medium"}`}>{l.label === "Messages" ? "Chats" : l.label}</span>
             </Link>
           );
@@ -312,7 +339,7 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
         className={`hidden md:flex flex-col fixed left-0 top-0 h-screen border-r border-gray-200 dark:border-gray-800 bg-[var(--app-bg)] p-4 transition-all duration-300 z-[70] ${expanded ? "w-64 shadow-xl" : "w-20"}`}
       >
         <div className="flex items-center mb-8 h-10 overflow-hidden whitespace-nowrap">
-          {expanded ? <h1 className="text-2xl font-black tracking-tighter truncate text-gray-900 dark:text-white">Parrel</h1> : <div className="w-10 h-10 rounded-xl bg-[#5a001e] text-white flex items-center justify-center font-black text-xl mx-auto shadow-lg shadow-[#5a001e]/30">P</div>}
+          {expanded ? <h1 className="h-9 flex items-center"><img src="/brand/parrel-wordmark-burgundy.png" alt="Parrel" className="h-9 w-auto dark:hidden" /><img src="/brand/parrel-wordmark-white.png" alt="Parrel" className="h-9 w-auto hidden dark:block" /></h1> : <div className="w-10 h-10 rounded-xl bg-[#5a001e] flex items-center justify-center mx-auto shadow-lg shadow-[#5a001e]/30"><img src="/brand/parrel-mark-white.png" alt="Parrel" className="w-7 h-7 object-contain" /></div>}
         </div>
 
         <nav className="flex flex-col gap-2 flex-1">

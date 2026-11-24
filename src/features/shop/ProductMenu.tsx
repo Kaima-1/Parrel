@@ -32,7 +32,6 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
   const anchorRect = useRef<DOMRect | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number; maxH?: number }>({ top: 0, left: 0 });
   const [me, setMe] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [toast, setToast] = useState("");
 
@@ -75,8 +74,6 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     const { data: { user } } = await getAuthUser(supabase);
     if (!user) return;
     setMe(user.id);
-    const { data } = await supabase.from("product_saves").select("id").eq("user_id", user.id).eq("product_id", product.id).maybeSingle();
-    setSaved(!!data);
   };
 
   // The menu is drawn on the page itself (a portal), so no card, scroll area or transform can move or clip it.
@@ -105,24 +102,11 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
 
   const needLogin = () => { setOpen(false); router.push(loginUrl()); };
 
-  const toggleSave = async () => {
-    if (!me) return needLogin();
-    const was = saved;
-    setSaved(!was);
-    setOpen(false);
-    const { error } = was
-      ? await supabase.from("product_saves").delete().eq("user_id", me).eq("product_id", product.id)
-      : await supabase.from("product_saves").insert({ user_id: me, product_id: product.id });
-    if (error) { console.error(error); setSaved(was); setToast("Could not update saved items."); return; }
-    setToast(was ? "Removed from saved" : "Saved to your profile");
-  };
-
   const addToCart = () => {
     setOpen(false);
     if (onAddToCart) return onAddToCart();
     if (hasVariants) return router.push(path);
     addToLocalCart({ product, variant });
-    setToast("Added to cart");
   };
 
   const report = async () => {
@@ -156,7 +140,6 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
           <button onClick={() => { setOpen(false); setSharing(true); }} className={item}>Share</button>
           {!soldOut && context === "card" && <button onClick={addToCart} className={item}>{hasVariants ? "Choose options" : "Add to cart"}</button>}
           {!soldOut && context === "page" && <button onClick={addToCart} className={item}>Add to cart</button>}
-          <button onClick={toggleSave} className={item}>{saved ? "Remove from saved" : "Save for later"}</button>
           {ownerId && !isOwn && <button onClick={() => router.push(`/chat?sellerId=${ownerId}`)} className={item}>Message seller</button>}
           {product.stores?.handle && <button onClick={() => router.push(`/store/${product.stores.handle}`)} className={item}>Visit store</button>}
           <button onClick={copyLink} className={item}>Copy link</button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { linkify } from "@/lib/linkify";
 import { memo, useEffect, useState } from "react";
 import SharedPreview, { classifyMessage, previewMessage } from "@/features/chat/SharedPreview";
 import { ReplyQuote } from "@/features/chat/ReplyChip";
@@ -49,7 +50,7 @@ const CHUNK = 480;
 const REPLY_MAX = 90;
 const clip = (t: string, n = REPLY_MAX) => { const x = (t || "").replace(/\s+/g, " ").trim(); return x.length > n ? `${x.slice(0, n).trimEnd()}...` : x; };
 
-function LongText({ text, className = "" }: { text: string; className?: string }) {
+function LongText({ text, className = "", linkClass = "text-sky-500 dark:text-sky-300" }: { text: string; className?: string; linkClass?: string }) {
   const [shown, setShown] = useState(CHUNK);
   const over = text.length > shown;
   let visible = text;
@@ -59,7 +60,7 @@ function LongText({ text, className = "" }: { text: string; className?: string }
   }
   return (
     <p className={`whitespace-pre-wrap ${className}`}>
-      {visible}
+      {linkify(visible, linkClass)}
       {over && <>{"... "}<button onClick={(e) => { e.stopPropagation(); setShown((n) => n + CHUNK); }} className="font-bold underline underline-offset-2 opacity-90 press">Show more</button></>}
     </p>
   );
@@ -90,6 +91,8 @@ function MediaGrid({ items, onOpen }: { items: Attachment[]; onOpen: (index: num
 }
 
 function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, onReact, onReply, onForward, onDelete, onOpenMedia, onOpenFile, onOpenSecret }: Props) {
+  // Links are a different colour from the bubble text so they read as links: light blue on your bubble, blue on theirs
+  const linkCls = isMe ? "text-sky-200" : "text-blue-600 dark:text-sky-300";
   const [popup, setPopup] = useState<Popup>(null);
   const [copied, setCopied] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -201,7 +204,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
             <span className="min-w-0"><span className="block text-sm font-semibold truncate">{f.name || "File"}</span><span className="block text-xs opacity-75">{formatBytes(f.size)} · Tap to open</span></span>
           </button>
         ))}
-        {hasCaption && <div className={`px-4 py-2.5 rounded-[22px] text-[15px] break-words ${bubble}`}><LongText text={message.content} /></div>}
+        {hasCaption && <div className={`px-4 py-2.5 rounded-[22px] text-[15px] break-words ${bubble}`}><LongText text={message.content} linkClass={linkCls} /></div>}
       </div>
     );
   } else if (shared) {
@@ -210,11 +213,11 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
     body = note ? (
       <div className={`flex flex-col gap-1.5 ${isMe ? "items-end" : "items-start"}`}>
         <SharedPreview content={message.content} onOpenMedia={(url) => onOpenMedia([{ url, kind: "image" }], 0)} />
-        <div className={`px-4 py-2.5 rounded-[22px] break-words [overflow-wrap:anywhere] text-[15px] ${bubble}`}><LongText text={note} /></div>
+        <div className={`px-4 py-2.5 rounded-[22px] break-words [overflow-wrap:anywhere] text-[15px] ${bubble}`}><LongText text={note} linkClass={linkCls} /></div>
       </div>
     ) : <SharedPreview content={message.content} onOpenMedia={(url) => onOpenMedia([{ url, kind: "image" }], 0)} />;
   } else {
-    body = <LongText text={message.content} className="text-[15px] leading-snug" />;
+    body = <LongText text={message.content} className="text-[15px] leading-snug" linkClass={linkCls} />;
   }
 
   return (

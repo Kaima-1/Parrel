@@ -1,11 +1,41 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { getAuthUser } from "@/lib/auth";
+import { confirmAsk } from "@/lib/confirm";
 import Navbar from "@/components/layout/Navbar";
 import Link from "next/link";
 
 export default function AccountSettings() {
   const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
+  const [type, setType] = useState<"personal" | "business" | null>(null);
+  const [hasStore, setHasStore] = useState(false);
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await getAuthUser(supabase);
+      if (!user) return;
+      const [{ data: p }, { data: st }] = await Promise.all([
+        supabase.from("profiles").select("account_type").eq("id", user.id).maybeSingle(),
+        supabase.from("stores").select("id").eq("owner_id", user.id).maybeSingle(),
+      ]);
+      setType(p?.account_type === "business" ? "business" : "personal");
+      setHasStore(!!st);
+    })();
+  }, [supabase]);
+  const switchType = async () => {
+    if (type === "personal") {
+      // A business account owns a store: new accounts open one, accounts that already have one switch straight over
+      if (!hasStore) return router.push("/store/create");
+    } else if (!(await confirmAsk({ title: "Switch to a personal account?", body: "Your store stays, but you cannot attach products to posts until you switch back.", confirmLabel: "Switch" }))) return;
+    const { data: { user } } = await getAuthUser(supabase);
+    if (!user) return;
+    const next = type === "personal" ? "business" : "personal";
+    const { error } = await supabase.from("profiles").update({ account_type: next }).eq("id", user.id);
+    if (!error) setType(next);
+  };
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-100 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
@@ -19,6 +49,13 @@ export default function AccountSettings() {
         </div>
 
         <div className="max-w-2xl mx-auto p-4 space-y-4 mt-4">
+          <div className="bg-white dark:bg-[#0B0B33] rounded-xl border border-gray-200 dark:border-gray-800 p-4 flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold">{type === "business" ? "Business account" : "Personal account"}</p>
+              <p className="text-xs text-gray-500">{type === "business" ? "You own a store and can attach products to posts." : "No store needed. Switch to a business account any time to sell."}</p>
+            </div>
+            {type && <button onClick={switchType} className="h-9 px-4 rounded-full bg-[var(--accent)] text-white text-sm font-bold shrink-0 press">{type === "business" ? "Switch to personal" : "Switch to business"}</button>}
+          </div>
           <div className="bg-white dark:bg-[#0B0B33] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
             <Link href="/profile/edit" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
               <p className="font-semibold">Edit Profile</p>

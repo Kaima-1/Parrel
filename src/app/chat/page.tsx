@@ -29,6 +29,7 @@ import ViewModePicker from "@/features/chat/media/ViewModePicker";
 import { Attachment, ViewMode, blobToFile, formatBytes, kindFromFile } from "@/features/chat/media/types";
 import { haptic } from "@/lib/haptics";
 import { useVisualViewport } from "@/hooks/useVisualViewport";
+import { useHistoryLayer } from "@/hooks/useHistoryLayer";
 import LongPressArea from "@/components/ui/LongPressArea";
 import ActionOverlay from "@/components/ui/ActionOverlay";
 import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
@@ -138,6 +139,7 @@ function ChatContent() {
   const [chatSheet, setChatSheet] = useState<any | null>(null);
   // Only an open room follows the keyboard. The list keeps the normal page height, so the bottom bar sits where it does on every other page.
   useVisualViewport(!!selectedUser);
+  useHistoryLayer(!!selectedUser && showDetails, () => setShowDetails(false));
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const roomChannel = useRef<any>(null);
@@ -395,14 +397,24 @@ function ChatContent() {
         clearTimeout(typingTimer.current);
         typingTimer.current = setTimeout(() => setOtherTyping(false), 3000);
       })
-      // The sender announces each message the moment it is saved. The row is read straight from the database (so only real,
-      // allowed messages are ever shown) and appears here without waiting for the slower change feed.
+      // The sender announces each message the moment it is saved, and sends the message itself along with the announcement.
+      // It shows up here at once (only from the person you are chatting with, in this room). The saved row is still read back
+      // from the database right after, so the real, allowed copy always replaces the announced one.
       .on("broadcast", { event: "msg" }, async ({ payload }: any) => {
         const id = payload?.id;
         if (!id || messagesRef.current.some((x) => x.id === id)) return;
+        const early = payload?.row;
+        if (early && early.id === id && early.conversation_id === convRef.current && early.sender_id === selectedUser.id) {
+          setMessages((prev) => (prev.some((x) => x.id === id) ? prev : [...prev, early]));
+          markRead(early.conversation_id, user.id);
+        }
         const { data: row } = await supabase.from("messages").select("*").eq("id", id).maybeSingle();
-        if (!row || row.conversation_id !== convRef.current) return;
-        setMessages((prev) => (prev.some((x) => x.id === row.id) ? prev : [...prev, row]));
+        if (!row || row.conversation_id !== convRef.current) {
+          // The announced copy was not real: take it back out
+          if (early) setMessages((prev) => prev.filter((x) => x.id !== id));
+          return;
+        }
+        setMessages((prev) => (prev.some((x) => x.id === row.id) ? prev.map((x) => (x.id === row.id ? row : x)) : [...prev, row]));
         if (row.sender_id !== user.id) markRead(row.conversation_id, user.id);
       })
       .on("presence", { event: "sync" }, () => setOtherOnline(Object.keys(channel.presenceState()).includes(selectedUser.id)))
@@ -420,20 +432,38 @@ function ChatContent() {
   // so photos, previews and fonts that finish loading afterwards can never push the latest message out of view.
   const contentRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
+  const touched = useRef(false);
+  const pin = useCallback(() => {
+    const e = scrollerRef.current;
+    if (!e) return;
+    // Programmatic jumps must be instant: a smooth scroll in flight made the "am I at the bottom" check fail halfway
+    e.style.scrollBehavior = "auto";
+    e.scrollTop = e.scrollHeight;
+  }, []);
   useLayoutEffect(() => {
     if (messagesLoading || !selectedUser) return;
     const el = scrollerRef.current;
     if (!el) return;
     stick.current = true;
-    el.scrollTop = el.scrollHeight;
+    touched.current = false;
+    pin();
     initialDone.current = true;
     nearBottom.current = true;
-    const keep = () => { const e = scrollerRef.current; if (e && stick.current) e.scrollTop = e.scrollHeight; };
+    // Until the person drags the list themselves, the newest message stays pinned in view while photos and previews load
+    const mark = () => { touched.current = true; };
+    el.addEventListener("touchstart", mark, { passive: true });
+    el.addEventListener("wheel", mark, { passive: true });
+    el.addEventListener("pointerdown", mark, { passive: true });
+    const keep = () => { if (!touched.current || stick.current) pin(); };
     const ro = typeof ResizeObserver !== "undefined" && contentRef.current ? new ResizeObserver(keep) : null;
     if (ro && contentRef.current) ro.observe(contentRef.current);
-    const timers = [60, 200, 500, 1000].map((ms) => setTimeout(keep, ms));
-    return () => { ro?.disconnect(); timers.forEach(clearTimeout); };
-  }, [messagesLoading, selectedUser?.id]);
+    const raf = requestAnimationFrame(() => { keep(); requestAnimationFrame(keep); });
+    const timers = [30, 90, 200, 400, 700, 1200, 2000].map((ms) => setTimeout(keep, ms));
+    return () => {
+      ro?.disconnect(); cancelAnimationFrame(raf); timers.forEach(clearTimeout);
+      el.removeEventListener("touchstart", mark); el.removeEventListener("wheel", mark); el.removeEventListener("pointerdown", mark);
+    };
+  }, [messagesLoading, selectedUser?.id, pin]);
 
   // After older messages are added above, put the screen back exactly where it was
   useLayoutEffect(() => {
@@ -475,7 +505,7 @@ function ChatContent() {
     const el = e.currentTarget;
     const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
     nearBottom.current = dist < NEAR;
-    stick.current = dist < 40;
+    if (touched.current || dist < 40) stick.current = dist < 40;
     // Two thresholds so the button does not flicker on and off at the edge
     setShowJump((on) => (on ? dist > NEAR : dist > SHOW_JUMP));
     if (dist < NEAR) setMissed((n) => (n ? 0 : n));
@@ -513,8 +543,8 @@ function ChatContent() {
       setSendError(error.message.includes("attachments") || error.message.includes("view_mode") ? "Run the latest SQL (070) to send media, voice notes and files." : "Message not sent. Please try again.");
       return false;
     }
+    roomChannel.current?.send({ type: "broadcast", event: "msg", payload: { id, row } });
     refreshChats(user.id);
-    roomChannel.current?.send({ type: "broadcast", event: "msg", payload: { id } });
     return true;
   };
 

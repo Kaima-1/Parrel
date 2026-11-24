@@ -8,6 +8,9 @@ import { loginUrl } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
 import ActionOverlay, { OverlayAction } from "@/components/ui/ActionOverlay";
 import FloatingMenu from "@/components/ui/FloatingMenu";
+import { useAttachedProduct } from "@/lib/postProducts";
+import { formatPrice } from "@/lib/format";
+import PostMenu, { PostMenuItem } from "@/features/feed/components/PostMenu";
 import LongPressArea from "@/components/ui/LongPressArea";
 import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
@@ -707,27 +710,31 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     );
   };
 
+  const attached = useAttachedProduct(post.id);
+  const productLink = attached ? (
+    <Link href={`/product/${attached.id}`} className="mb-2.5 flex items-center gap-3 rounded-2xl border border-gray-200 dark:border-gray-700 p-2 pr-3 press">
+      <span className="w-12 h-12 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800 shrink-0">{attached.image && <img src={attached.image} alt="" className="w-full h-full object-cover" />}</span>
+      <span className="min-w-0 flex-1"><span className="block text-[14px] font-bold truncate">{attached.title}</span><span className="block text-[13px] text-gray-500">{formatPrice(attached.price)}</span></span>
+      <span className="h-9 px-4 rounded-full bg-[var(--accent)] text-white text-[13px] font-bold inline-flex items-center shrink-0">View product</span>
+    </Link>
+  ) : null;
   const menuItem = MENU_ITEM;
+  const postMenuItems: PostMenuItem[] = [
+    ...(!isOwn && me ? [{ label: following.includes(post.user_id) ? `Unfollow @${author.username || "user"}` : `Follow @${author.username || "user"}`, onClick: () => toggleFollowUser(post.user_id, author.username) }] : []),
+    { label: flags.saved ? "Remove from saved" : "Save post", onClick: handleSave },
+    { label: "Share to...", onClick: () => setPanel("share") },
+    { label: "Copy link", onClick: copyLink },
+    ...(!isOwn && author.username ? [{ label: "View profile", onClick: () => router.push(`/user/${author.username}`) }] : []),
+    ...(isOwn ? [{ label: pinned ? "Unpin from profile" : "Pin to profile", onClick: togglePin }] : []),
+    ...(!isOwn && me ? [{ label: "Not interested", onClick: hidePost }, { label: "Report", onClick: reportPost, danger: true }] : []),
+    ...(isOwn ? [{ label: "Delete post", onClick: deletePost, danger: true }] : []),
+  ];
   const menuButton = (
     <div className="relative">
       <button data-panel-trigger={post.id} onClick={() => togglePanel("menu")} aria-label="Post options" className="p-2 text-gray-500 hover:text-black dark:hover:text-white rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>
       </button>
-      {panel === "menu" && (
-        <div data-popover={post.id} className={`absolute right-0 top-full mt-1 w-52 ${MENU_CARD} z-[60] anim-pop`}>
-          {!isOwn && me && (
-            <button onClick={() => { toggleFollowUser(post.user_id, author.username); setPanel(null); }} className={menuItem}>
-              {following.includes(post.user_id) ? `Unfollow @${author.username || "user"}` : `Follow @${author.username || "user"}`}
-            </button>
-          )}
-          <button onClick={() => setPanel("share")} className={menuItem}>Share to...</button>
-          <button onClick={copyLink} className={menuItem}>Copy link</button>
-          {!isOwn && me && <button onClick={hidePost} className={menuItem}>Not interested</button>}
-          {!isOwn && me && <button onClick={reportPost} className={`${menuItem} ${MENU_DANGER}`}>Report</button>}
-          {isOwn && <button onClick={togglePin} className={menuItem}>{pinned ? "Unpin from profile" : "Pin to profile"}</button>}
-          {isOwn && <button onClick={deletePost} className={`${menuItem} ${MENU_DANGER}`}>Delete post</button>}
-        </div>
-      )}
+      {panel === "menu" && <PostMenu postId={post.id} items={postMenuItems} onClose={() => setPanel(null)} />}
     </div>
   );
 
@@ -935,6 +942,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
           </div>
 
           <div className="px-4 pt-3 pb-3">
+            {productLink}
             {actions}
             {repostLine}
           </div>
@@ -983,6 +991,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
           )}
 
           <div className="px-4 pb-3">
+            {productLink}
             {actions}
             {repostLine}
           </div>

@@ -83,7 +83,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const [flagsById, setFlagsById] = useState<Record<string, Flags>>({});
   const [capOpen, setCapOpen] = useState(false);
   const [seeking, setSeeking] = useState(false);
-  const [panel, setPanel] = useState<null | "comments" | "menu" | "share">(null);
+  const [panel, setPanel] = useState<null | "comments" | "menu" | "share" | "quick">(null);
   const [toast, setToast] = useState("");
   const [popKey, setPopKey] = useState(0);
 
@@ -215,17 +215,33 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pos, seq, more, onClose, settle]);
 
+  // Holding a finger on a video pauses it and opens quick options (like Instagram reels). Letting go without a menu resumes.
+  const holdTimer = useRef<any>(null);
+  const held = useRef(false);
+  const resumeAfter = useRef(false);
   const down = (e: React.PointerEvent) => {
     if (settle) return;
     start.current = { x: e.clientX, y: e.clientY };
     axis.current = null;
+    held.current = false;
+    clearTimeout(holdTimer.current);
+    if (video && !(e.target as HTMLElement).closest?.("[data-no-tap]")) {
+      holdTimer.current = setTimeout(() => {
+        if (axis.current || !start.current) return;
+        held.current = true;
+        resumeAfter.current = !!vEl && !vEl.paused;
+        vEl?.pause();
+        haptics.longPress();
+        setPanel("quick");
+      }, 420);
+    }
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   };
   const move = (e: React.PointerEvent) => {
     if (!start.current) return;
     const dx = e.clientX - start.current.x;
     const dy = e.clientY - start.current.y;
-    if (!axis.current && Math.max(Math.abs(dx), Math.abs(dy)) > 8) axis.current = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+    if (!axis.current && Math.max(Math.abs(dx), Math.abs(dy)) > 8) { axis.current = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; clearTimeout(holdTimer.current); }
     if (axis.current === "x") setDrag({ x: urls.length > 1 ? dx : dx * 0.25, y: 0 });
     else if (axis.current === "y") setDrag({ x: 0, y: video && !(pos === 0 && dy > 0) ? dy : dy * 0.5 });
   };
@@ -234,10 +250,14 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     const { x, y } = drag;
     start.current = null;
     axis.current = null;
+    clearTimeout(holdTimer.current);
     if (!a) {
       setDrag({ x: 0, y: 0 });
-      // A tap never pauses. It hides the panel so the whole picture shows, and brings it back on the next tap.
-      if (!(e.target as HTMLElement).closest?.("[data-no-tap]")) { haptics.tap(); setPanelOpen((o) => !o); }
+      if (held.current) { held.current = false; return; }
+      if (!(e.target as HTMLElement).closest?.("[data-no-tap]")) {
+        // A tap on a video pauses or plays it. On a photo it hides the panel so the whole picture shows.
+        if (video) togglePlay(); else { haptics.tap(); setPanelOpen((o) => !o); }
+      }
       return;
     }
     if (a === "x") { setDrag({ x: 0, y: 0 }); if (Math.abs(x) > 70) goMedia(x < 0 ? 1 : -1); return; }
@@ -358,15 +378,25 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     { label: "Copy link", icon: Ico.link, onClick: copyLink },
     { label: "Share", icon: Ico.share, onClick: () => setPanel("share") },
     { label: flags.saved ? "Remove from saved" : "Save post", icon: Ico.save, onClick: save },
-    { label: "Open full post", icon: Ico.open, onClick: () => { onClose(); router.push(`/post/${postId}`); } },
     { label: "View profile", icon: Ico.user, onClick: () => { onClose(); router.push(`/user/${post?.author.username}`); } },
     isOwn ? { label: "Delete post", icon: Ico.trash, danger: true, onClick: remove } : { label: "Report", icon: Ico.flag, danger: true, onClick: report },
   ];
 
+  const quickActions: SheetAction[] = [
+    { label: flags.saved ? "Remove from saved" : "Save post", icon: Ico.save, onClick: save },
+    { label: "Share", icon: Ico.share, onClick: () => setPanel("share") },
+    { label: "Copy link", icon: Ico.link, onClick: copyLink },
+    { label: muted ? "Unmute" : "Mute", icon: Ico.more, onClick: toggleMute },
+    { label: `Speed: ${rate}x (tap to change)`, icon: Ico.more, onClick: () => setRate((r) => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length]) },
+    { label: "View profile", icon: Ico.user, onClick: () => { onClose(); router.push(`/user/${post?.author.username}`); } },
+    isOwn ? { label: "Delete post", icon: Ico.trash, danger: true, onClick: remove } : { label: "Report", icon: Ico.flag, danger: true, onClick: report },
+  ];
+  const closeQuick = () => { setPanel(null); if (resumeAfter.current) { resumeAfter.current = false; vEl?.play().catch(() => {}); } };
+
   if (!post || !current) return null;
 
   // Light and dark looks. Photos and videos sit on the page colour of the current theme.
-  const T = dark
+  const T = dark || video
     ? { bg: "#000011", fg: "#fff", dim: "rgba(255,255,255,.55)", soft: "rgba(255,255,255,.12)", line: "rgba(255,255,255,.12)", panel: "rgba(1,0,35,.66)", fade: "rgba(0,0,17,.7)", primary: "#fff", onPrimary: "#000011" }
     : { bg: "#FBF8F1", fg: "#1D1418", dim: "rgba(29,20,24,.55)", soft: "rgba(29,20,24,.08)", line: "rgba(29,20,24,.12)", panel: "rgba(255,253,248,.86)", fade: "rgba(251,248,241,.8)", primary: "#5a001e", onPrimary: "#fff" };
   const dragFade = pos === 0 && drag.y > 0 ? Math.max(0.35, 1 - drag.y / 420) : 1;
@@ -447,7 +477,58 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
         </div>
       )}
 
-      {/* The engagement panel. A tap on the picture hides it and shows the whole video or photo; another tap brings it back. */}
+      {/* Reel layout for videos: action rail on the right, author and caption bottom left, thin seek bar along the bottom */}
+      {video && (
+        <>
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%]" style={{ background: "linear-gradient(to top, rgba(0,0,0,.72), transparent)" }} />
+          <div data-no-tap className="absolute right-2.5 bottom-[calc(env(safe-area-inset-bottom,0px)+64px)] flex flex-col items-center gap-3.5 text-white" style={{ textShadow: "0 1px 6px rgba(0,0,0,.55)" }}>
+            <button onClick={like} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className="flex flex-col items-center gap-0.5 press min-w-[44px]">
+              <span key={popKey} className={`relative inline-flex ${flags.liked && popKey ? "anim-heart" : ""}`}>
+                <svg {...iconStroke(flags.liked, flags.liked ? "text-red-500" : "")} style={{ width: 30, height: 30, filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.heart} /></svg>
+              </span>
+              <span className="text-[12px] font-bold tabular-nums">{formatCount(flags.likes)}</span>
+            </button>
+            <button onClick={() => { haptics.tap(); setPanel("comments"); }} aria-label="Comments" className="flex flex-col items-center gap-0.5 press min-w-[44px]">
+              <svg {...iconStroke()} style={{ width: 30, height: 30, filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.comment} /></svg>
+              <span className="text-[12px] font-bold tabular-nums">{formatCount(flags.comments)}</span>
+            </button>
+            <button onClick={repost} aria-label={flags.reposted ? "Undo repost" : "Repost"} aria-pressed={flags.reposted} className="flex flex-col items-center gap-0.5 press min-w-[44px]">
+              <svg {...iconStroke(false, flags.reposted ? "text-green-400" : "")} style={{ width: 30, height: 30, filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.repost} /></svg>
+              <span className="text-[12px] font-bold tabular-nums">{formatCount(flags.reposts)}</span>
+            </button>
+            <button onClick={() => { haptics.tap(); setPanel("share"); }} aria-label="Share" className="press min-w-[44px] flex justify-center">
+              <svg {...iconStroke()} style={{ width: 30, height: 30, filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.share} /></svg>
+            </button>
+            <button onClick={save} aria-label={flags.saved ? "Remove from saved" : "Save"} aria-pressed={flags.saved} className="press min-w-[44px] flex justify-center">
+              <svg {...iconStroke(flags.saved)} style={{ width: 30, height: 30, filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.save} /></svg>
+            </button>
+            <button onClick={() => { haptics.tap(); setPanel("menu"); }} aria-label="Post actions" className="press min-w-[44px] flex justify-center">
+              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d={Ico.more} /></svg>
+            </button>
+          </div>
+          <div data-no-tap className="absolute left-0 right-[72px] bottom-[calc(env(safe-area-inset-bottom,0px)+30px)] px-3.5 text-white" style={{ textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>
+            <div className="flex items-center gap-2.5">
+              <Link href={`/user/${post.author.username}`} onClick={onClose} className="shrink-0"><Avatar url={post.author.avatar_url} name={post.author.username} size={36} ring={false} /></Link>
+              <Link href={`/user/${post.author.username}`} onClick={onClose} className="min-w-0 font-extrabold text-[15px] truncate">@{post.author.username || "user"}</Link>
+              {!isOwn && post.userId && (
+                <button onClick={toggleFollow} className="shrink-0 h-8 px-3.5 rounded-full text-[13px] font-bold border border-white/70 press" style={followed ? { background: "rgba(255,255,255,.18)" } : undefined}>{followed ? "Following" : "Follow"}</button>
+              )}
+            </div>
+            {post.content && (
+              <button onClick={() => setCapOpen((o) => !o)} className="mt-2 block w-full text-left">
+                <p className={`text-[14px] leading-snug break-words whitespace-pre-wrap ${capOpen ? "max-h-[38dvh] overflow-y-auto" : "line-clamp-2"}`}>{post.content}</p>
+              </button>
+            )}
+            <p className="mt-1 text-[12px] font-medium text-white/70">{formatCount(post.views)} {post.views === 1 ? "view" : "views"}</p>
+          </div>
+          <div data-no-tap className="absolute inset-x-0 bottom-0 px-3 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-3">
+            <SeekBar video={vEl} light={false} onDrag={setSeeking} />
+          </div>
+        </>
+      )}
+
+      {/* The engagement panel for photos. A tap on the picture hides it and shows the whole photo; another tap brings it back. */}
+      {!video && (
       <div
         data-no-tap
         className="absolute bottom-0 inset-x-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-6 transition-all duration-300 pointer-events-none"
@@ -509,6 +590,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
           )}
         </div>
       </div>
+      )}
 
       {/* Toasts sit at the bottom, just above the panel (or on the bottom edge when the panel is hidden), never over the picture */}
       {toast && (
@@ -516,6 +598,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       )}
 
       {panel === "comments" && <CommentsSheet postId={post.id} ownerId={post.userId} me={me} onClose={() => setPanel(null)} onCount={(n) => patch(post.id, { comments: n })} onNeedLogin={needLogin} />}
+      {panel === "quick" && <ActionSheet plain title="Options" actions={quickActions} onClose={closeQuick} />}
       {panel === "menu" && <ActionSheet plain title={`@${post.author.username || "user"}'s post`} actions={menuActions} onClose={() => setPanel(null)} />}
       {panel === "share" && <ShareModal z={450} path={`/post/${post.id}`} title="Share post" preview={{ image: urls[0], subtitle: `@${post.author.username || "user"}`, title: post.content || undefined }} onClose={() => setPanel(null)} />}
     </div>,

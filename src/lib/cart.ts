@@ -3,9 +3,11 @@ export interface CartInput {
   product: { id: string; title: string; price: number; image_urls?: string[] | null; image_url?: string | null };
   variant?: { id: string; name: string; price?: number | null; image_url?: string | null } | null;
   quantity?: number;
+  /** Buy now uses the cart too, but should not pop the "added" toast */
+  silent?: boolean;
 }
 
-export function addToLocalCart({ product, variant, quantity = 1 }: CartInput) {
+export function addToLocalCart({ product, variant, quantity = 1, silent = false }: CartInput) {
   const cart = JSON.parse(localStorage.getItem("cart") || "[]");
   const cartItemId = variant ? `${product.id}-${variant.id}` : product.id;
   const price = variant?.price || product.price;
@@ -14,6 +16,7 @@ export function addToLocalCart({ product, variant, quantity = 1 }: CartInput) {
   if (existing > -1) cart[existing].quantity += quantity;
   else cart.push({ cartItemId, id: product.id, title: product.title, image, variantName: variant?.name ?? null, price, quantity });
   localStorage.setItem("cart", JSON.stringify(cart));
+  if (!silent && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("parrel:cart-added", { detail: { title: product.title, image } }));
   return cartItemId;
 }
 
