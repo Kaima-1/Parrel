@@ -873,7 +873,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   );
 
   return (
-    <div ref={cardRef} className={bare ? "relative w-full flex flex-col" : "relative w-full max-w-[560px] mx-auto bg-white dark:bg-[#0B0B33] border-b-[8px] border-gray-100 dark:border-black md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 flex flex-col"}>
+    <div ref={cardRef} className={bare ? "relative w-full flex flex-col" : "relative w-full max-w-[560px] mx-auto bg-white dark:bg-[#000011] border-b-[8px] border-gray-100 dark:border-[#010023] md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 flex flex-col"}>
       {toast && (
         <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-10 left-1/2 -translate-x-1/2 bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 rounded-full shadow-xl z-[120] text-sm font-semibold anim-pop">
           {toast}

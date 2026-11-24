@@ -113,7 +113,6 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
   const tabs: { key: Tab; label: string }[] = [
     { key: "media", label: "Media" }, { key: "posts", label: "Posts" }, { key: "products", label: "Products" }, { key: "links", label: "Links" }, { key: "files", label: "Files" },
   ];
-  const total = (k: Tab) => g[k].length;
 
   const toggle = (key: string) => { haptic(5); setSelected((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; }); };
   const startSelect = (key?: string) => { setSelecting(true); setSelected(key ? new Set([key]) : new Set()); };
@@ -283,9 +282,8 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
         {tabs.map((t) => {
           const on = tab === t.key;
           return (
-            <button key={t.key} role="tab" aria-selected={on} onClick={() => changeTab(t.key)} className={`shrink-0 h-[52px] min-w-[68px] px-3 rounded-2xl flex flex-col items-center justify-center press transition-colors ${on ? "bg-[var(--accent)] text-white shadow-lg shadow-[color:var(--accent)]/25" : "bg-black/[0.05] dark:bg-white/[0.07] text-gray-700 dark:text-gray-300"}`}>
-              <span className="text-[15px] font-black leading-none tabular-nums">{total(t.key)}</span>
-              <span className="text-[11px] font-semibold leading-none mt-1">{t.label}</span>
+            <button key={t.key} role="tab" aria-selected={on} onClick={() => changeTab(t.key)} className={`shrink-0 h-10 px-4 rounded-full flex items-center justify-center press transition-colors ${on ? "bg-[var(--accent)] text-white shadow-lg shadow-[color:var(--accent)]/25" : "bg-black/[0.05] dark:bg-white/[0.07] text-gray-700 dark:text-gray-300"}`}>
+              <span className="text-[14px] font-bold leading-none">{t.label}</span>
             </button>
           );
         })}

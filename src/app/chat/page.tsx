@@ -944,18 +944,22 @@ function ChatContent() {
                   <button onClick={closeChat} aria-label="Back" className="md:hidden p-2 -ml-2 text-gray-600 dark:text-gray-300">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
                   </button>
+                  {/* The picture opens the story when there is one to watch, otherwise it opens the details page like the name does */}
                   <div className="relative shrink-0">
-                    <Avatar url={selectedStory ? selectedStory.media_url : selectedUser.avatar_url} name={selectedUser.username} size={40} ring={!!selectedStory} userId={selectedUser.id} username={selectedUser.username} />
-                    {otherOnline && <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-green-500 border-2 border-white dark:border-black" />}
+                    {selectedStory ? (
+                      <Avatar url={selectedStory.media_url} name={selectedUser.username} size={40} ring userId={selectedUser.id} username={selectedUser.username} />
+                    ) : (
+                      <button data-details-trigger onClick={() => setShowDetails((v) => !v)} aria-label="Conversation details" className="block rounded-full">
+                        <Avatar url={selectedUser.avatar_url} name={selectedUser.username} size={40} ring={false} />
+                      </button>
+                    )}
+                    {otherOnline && <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-green-500 border-2 border-[var(--app-bg)] pointer-events-none" />}
                   </div>
-                  <Link href={`/user/${selectedUser.username}`} className="min-w-0">
+                  <button data-details-trigger onClick={() => setShowDetails((v) => !v)} aria-label="Conversation details" className="min-w-0 text-left press">
                     <h3 className="font-bold text-sm md:text-base leading-tight truncate">{selectedUser.display_name}</h3>
                     {(otherTyping || otherOnline) && <p className={`text-xs truncate ${otherTyping ? "text-blue-500 font-semibold" : "text-gray-500"}`}>{otherTyping ? "typing..." : "Active now"}</p>}
-                  </Link>
+                  </button>
                 </div>
-                <button data-details-trigger onClick={() => setShowDetails((v) => !v)} aria-label="Conversation details" className={`p-2 rounded-full transition-colors ${showDetails ? "bg-gray-100 dark:bg-gray-800" : "text-gray-600 dark:text-gray-300"}`}>
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                </button>
               </div>
 
               <div className="relative flex-1 min-h-0">
@@ -1056,8 +1060,7 @@ function ChatContent() {
               <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
                 {/* Hero: a colour banner, the person overlapping it, and what we know about them in the chat */}
                 <div className="relative">
-                  <div className="h-28 shop-hero" aria-hidden />
-                  <div className="-mt-12 flex flex-col items-center text-center px-4 pb-4">
+                  <div className="flex flex-col items-center text-center px-4 pt-6 pb-4">
                     <div className="rounded-full p-1 bg-[var(--app-bg)]"><Avatar url={selectedStory ? selectedStory.media_url : selectedUser.avatar_url} name={selectedUser.username} size={92} ring={!!selectedStory} userId={selectedUser.id} username={selectedUser.username} className="text-3xl" /></div>
                     <p className="font-black text-xl mt-2 break-words max-w-full">{selectedUser.display_name}</p>
                     <p className="text-sm text-gray-500">@{selectedUser.username}</p>

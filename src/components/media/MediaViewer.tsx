@@ -376,8 +376,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const iconStroke = (on?: boolean, color = "") => ({ className: `w-[26px] h-[26px] ${color}`, fill: on ? "currentColor" : "none", stroke: "currentColor", viewBox: "0 0 24 24", strokeWidth: 2 });
   const round = { background: T.soft, border: `1px solid ${T.line}` } as React.CSSProperties;
   const glide = start.current ? "none" : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)";
-  const padTop = panelOpen ? "calc(max(0.9rem, env(safe-area-inset-top)) + 52px)" : "0px";
-  const padBottom = panelOpen ? `${panelH}px` : "0px";
+  // The picture always fills the whole screen. The panel floats over it, and a tap hides the panel to show everything.
+  const padTop = "0px";
+  const padBottom = "0px";
   const slots = [pos - 1, pos, pos + 1].filter((i) => i >= 0 && i < seq.length);
 
   return createPortal(
