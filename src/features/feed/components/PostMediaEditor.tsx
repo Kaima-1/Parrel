@@ -137,7 +137,7 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-[600] bg-[#000011] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit photo">
+    <div className="fixed inset-0 z-[600] bg-[#000017] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit photo">
       <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[1fr_auto_1fr] items-center">
         <button onClick={() => { haptics.tap(); onCancel(); }} aria-label="Cancel" className="w-10 h-10 rounded-full flex items-center justify-center press">
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -154,7 +154,7 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
         {source ? <canvas ref={canvasRef} className="max-w-full max-h-full rounded-xl shadow-2xl touch-none" onPointerDown={(e) => { if (tab !== "crop" || zoom <= 1) return; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, px: panX, py: panY }; }} onPointerMove={(e) => { const d = drag.current; if (!d) return; const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPanX(Math.max(-1, Math.min(1, d.px + ((e.clientX - d.x) / r.width) * 2))); setPanY(Math.max(-1, Math.min(1, d.py + ((e.clientY - d.y) / r.height) * 2))); }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} /> : <p className="text-white/60 text-sm">{error || "Opening photo..."}</p>}
       </div>
 
-      <div className="shrink-0 border-t border-white/10 pb-[max(0.5rem,env(safe-area-inset-bottom))]" style={{ background: "rgba(0,0,17,.9)" }}>
+      <div className="shrink-0 border-t border-white/10 pb-[max(0.5rem,env(safe-area-inset-bottom))]" style={{ background: "rgba(0, 0, 23,.9)" }}>
         <div className="px-3 pt-3 h-[150px] overflow-hidden">
           {tab === "filters" && source && (
             <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 pt-1">

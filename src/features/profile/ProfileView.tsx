@@ -236,7 +236,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   if (!ready) return <AppShellSkeleton><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>;
   if (!profile) {
     return (
-      <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100">
+      <div className="flex flex-col md:flex-row min-h-screen bg-white dark:bg-[#000017] text-gray-900 dark:text-gray-100">
         <Navbar />
         <main className="flex-1 p-10 text-center text-gray-500">User not found.</main>
       </div>
@@ -244,7 +244,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   }
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors overflow-x-clip">
+    <div className="flex flex-col md:flex-row min-h-screen bg-white dark:bg-[#000017] text-gray-900 dark:text-gray-100 transition-colors overflow-x-clip">
       <Navbar />
       <main className="flex-1 min-w-0 pb-24 md:pb-8">
         <div className="relative">
@@ -257,7 +257,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
             <div className="relative -mt-14 md:-mt-16 mb-4 flex justify-between items-end">
               <div className="relative">
                 <button onClick={() => profileHasStory && openStory(profileId)} className={profileHasStory ? "cursor-pointer" : "cursor-default"} aria-label="View story">
-                  <div className="rounded-full border-4 border-gray-50 dark:border-black bg-gray-50 dark:bg-black">
+                  <div className="rounded-full border-4 border-white dark:border-[#000017] bg-white dark:bg-[#000017]">
                     <Avatar url={profile.avatar_url} name={profile.username} size={profileHasStory ? 104 : 112} ring={profileHasStory} className="text-4xl" />
                   </div>
                 </button>
@@ -309,7 +309,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
             <div className="flex flex-wrap gap-3 mb-5">
               {isOwn ? (
                 store && (
-                  <Link href={`/store/${store.handle}`} className="inline-block bg-gray-100 dark:bg-[#0B0B33] px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors border border-gray-200 dark:border-gray-800">View Public Store</Link>
+                  <Link href="/dashboard" className="inline-block bg-gray-100 dark:bg-[#0B0B33] px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors border border-gray-200 dark:border-gray-800">Manage Store</Link>
                 )
               ) : (
                 <>
@@ -349,7 +349,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
           ) : (
             <>
             {isOwn && tab === "posts" && (
-              <div className="flex justify-center py-4 border-b-[8px] border-gray-100 dark:border-black md:border-b-0">
+              <div className="flex justify-center py-4 border-b-[8px] border-gray-100 dark:border-[#0A084B] md:border-b-0">
                 <Link href="/create" className="px-8 h-10 inline-flex items-center rounded-full bg-blue-500 text-white text-[15px] font-bold hover:bg-blue-600 active:scale-95 transition">Post</Link>
               </div>
             )}

@@ -11,7 +11,7 @@ type Mode = "light" | "dark";
 // The demo phones paint themselves from these colours directly, so the light phone stays light even while the app is dark
 const PALETTE: Record<Mode, { bg: string; card: string; text: string; muted: string; line: string; accent: string; chip: string; bar: string }> = {
   light: { bg: "#FBF8F1", card: "#FFFDF8", text: "#1D1418", muted: "#7A7068", line: "#E6DFD0", accent: "#5a001e", chip: "#F4EFE3", bar: "rgba(255,253,248,.85)" },
-  dark: { bg: "#000011", card: "#010023", text: "#F1EFFA", muted: "#8F8DB3", line: "#15153E", accent: "#D93A70", chip: "#12123C", bar: "rgba(0,0,17,.8)" },
+  dark: { bg: "#000017", card: "#0A084B", text: "#F1EFFA", muted: "#8F8DB3", line: "#15153E", accent: "#D93A70", chip: "#12123C", bar: "rgba(0, 0, 23,.8)" },
 };
 
 function MiniPhone({ mode, small = false }: { mode: Mode; small?: boolean }) {
@@ -34,7 +34,7 @@ function MiniPhone({ mode, small = false }: { mode: Mode; small?: boolean }) {
           <span className="text-[9px] font-extrabold">@ada</span>
           <span className="text-[8px]" style={{ color: c.muted }}>2h</span>
         </div>
-        <div className="mx-2 rounded-xl" style={{ height: small ? 78 : 96, background: `linear-gradient(145deg, ${c.accent}, ${mode === "dark" ? "#2A0A3F" : "#c98aa2"} 70%, ${mode === "dark" ? "#000011" : "#FBF8F1"})` }} />
+        <div className="mx-2 rounded-xl" style={{ height: small ? 78 : 96, background: `linear-gradient(145deg, ${c.accent}, ${mode === "dark" ? "#2A0A3F" : "#c98aa2"} 70%, ${mode === "dark" ? "#000017" : "#FBF8F1"})` }} />
         <div className="px-2 pt-2 flex items-center gap-2.5">
           <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill={c.accent} stroke={c.accent} strokeWidth="2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" /></svg>
           <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke={c.text} strokeWidth="2"><path d="M21 12c0 4.4-4 8-9 8-1.5 0-3-.3-4.3-.9L3 20l1.4-3.7C3.5 15 3 13.6 3 12c0-4.4 4-8 9-8s9 3.6 9 8z" /></svg>
@@ -69,7 +69,7 @@ export default function AppearanceSettings() {
   const phoneCard = (mode: Mode, label: string) => {
     const on = theme === mode;
     return (
-      <button onClick={() => choose(mode)} aria-pressed={on} className={`relative rounded-[30px] p-3 md:p-4 border-2 transition-all press text-left ${on ? "border-[var(--accent)] bg-white dark:bg-[#010023] shadow-xl shadow-[color:var(--accent)]/15" : "border-gray-200 dark:border-gray-800 bg-transparent"}`}>
+      <button onClick={() => choose(mode)} aria-pressed={on} className={`relative rounded-[30px] p-3 md:p-4 border-2 transition-all press text-left ${on ? "border-[var(--accent)] bg-white dark:bg-[#0A084B] shadow-xl shadow-[color:var(--accent)]/15" : "border-gray-200 dark:border-gray-800 bg-transparent"}`}>
         <div className="demo-float" style={{ ["--r" as any]: mode === "light" ? "-1.5deg" : "1.5deg" }}><MiniPhone mode={mode} /></div>
         <div className="mt-3 flex items-center justify-between px-1">
           <span className="font-extrabold text-[15px]">{label}</span>

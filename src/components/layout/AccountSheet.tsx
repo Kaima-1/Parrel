@@ -95,19 +95,19 @@ export default function AccountSheet({ mode = "menu", onClose }: Props) {
     )}
     <div className="fixed inset-0 z-[200] flex items-end md:items-center justify-center">
       <div onClick={onClose} className="absolute inset-0 scrim anim-fade" />
-      <div className="relative w-full md:w-[380px] max-h-[56dvh] md:max-h-[520px] overflow-y-auto overscroll-contain bg-[var(--app-bg)] border border-[var(--glass-line)] rounded-t-[24px] md:rounded-3xl pb-[max(0.75rem,env(safe-area-inset-bottom))] anim-sheet-calm md:anim-pop">
+      <div className="relative w-full md:w-[380px] max-h-[56dvh] md:max-h-[520px] overflow-y-auto overscroll-contain glass-pop rounded-t-[24px] md:rounded-3xl pb-[max(0.75rem,env(safe-area-inset-bottom))] anim-sheet-calm md:anim-pop">
         <div className="md:hidden mx-auto mt-2 mb-0.5 h-1 w-9 rounded-full bg-gray-300 dark:bg-gray-700" />
 
         {confirming ? (
           <div className="px-4 pt-4 pb-2">
-            <div className="rounded-2xl overflow-hidden bg-black/[0.04] dark:bg-white/[0.07]">
-              <div className="px-5 py-4 text-center">
-                <p className="text-[15px] font-bold">Log out{current ? ` of @${current.username}` : ""}?</p>
-                <p className="text-[13px] text-gray-500 mt-0.5">{others.length > 0 ? "You can switch to your other account any time." : "You will need to log in again."}</p>
-              </div>
-              <button onClick={logout} disabled={busy === "logout"} className="w-full h-12 border-t border-[var(--glass-line)] text-[17px] font-semibold text-red-500 active:bg-black/5 dark:active:bg-white/10 disabled:opacity-60">{busy === "logout" ? "Logging out..." : "Log out"}</button>
+            <div className="px-5 py-3 text-center">
+              <p className="text-[13px] font-semibold text-gray-500">Log out{current ? ` of @${current.username}` : ""}?</p>
+              <p className="text-[13px] text-gray-500 mt-0.5">{others.length > 0 ? "You can switch to your other account any time." : "You will need to log in again."}</p>
             </div>
-            <button onClick={mode === "logout" ? onClose : () => setConfirming(false)} className="mt-2 w-full h-12 rounded-2xl bg-black/[0.04] dark:bg-white/[0.07] text-[17px] font-semibold active:bg-black/10 dark:active:bg-white/15">Cancel</button>
+            <button onClick={logout} disabled={busy === "logout"} className="w-full min-h-[52px] px-4 py-2 rounded-[20px] active:bg-black/[0.06] dark:active:bg-white/[0.09] disabled:opacity-60 text-red-500">
+              <span className="block text-[16px] font-semibold">{busy === "logout" ? "Logging out..." : "Log out"}</span>
+              <span className="block mt-0.5 text-[12.5px] font-medium text-red-400/80">You will need to sign in again</span>
+            </button>
           </div>
         ) : (
           <div className="px-4 pt-2 pb-2">

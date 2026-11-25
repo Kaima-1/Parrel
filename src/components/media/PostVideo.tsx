@@ -80,7 +80,7 @@ export default function PostVideo({ src, onOpen, onMeta }: { src: string; onOpen
         onClick={(e) => { e.stopPropagation(); haptic(6); applyMute(ref.current, !muted); }}
         aria-label={muted ? "Unmute" : "Mute"}
         className="absolute bottom-3 right-3 w-9 h-9 rounded-full glass text-white flex items-center justify-center press border border-white/15"
-        style={{ background: "rgba(1,0,35,.5)" }}
+        style={{ background: "rgba(10, 8, 75,.5)" }}
       >
         <SpeakerIcon muted={muted} />
       </button>

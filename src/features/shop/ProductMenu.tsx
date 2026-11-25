@@ -7,7 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 import { loginUrl, getAuthUser } from "@/lib/auth";
 import ShareModal from "@/components/ui/ShareModal";
 import { addToLocalCart } from "@/lib/cart";
-import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
+import { MENU_CARD } from "@/components/ui/menuStyles";
+import PopRow from "@/components/ui/PopRow";
 
 interface ProductMenuProps {
   product: any;
@@ -19,7 +20,7 @@ interface ProductMenuProps {
   buttonClassName?: string;
 }
 
-const MENU_WIDTH = 208;
+const MENU_WIDTH = 264;
 
 // The three dot quick action menu for a product. Positioned with fixed coordinates so it
 // never gets clipped by a card, a scroll area or the edge of a phone screen.
@@ -122,8 +123,6 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     try { await navigator.clipboard.writeText(`${window.location.origin}${path}`); setToast("Link copied"); } catch { setToast("Could not copy link."); }
   };
 
-  const item = MENU_ITEM;
-
   return (
     <div data-product-menu={product.id} className={className}>
       <button
@@ -137,14 +136,14 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
 
       {open && typeof document !== "undefined" && createPortal(
         <div ref={menuRef} data-product-menu-pop={product.id} style={{ top: pos.top, left: pos.left, width: MENU_WIDTH, maxHeight: pos.maxH, overflowY: "auto", visibility: pos.maxH === undefined ? "hidden" : "visible" }} className={`fixed ${MENU_CARD} !overflow-y-auto z-[140] anim-pop`}>
-          <button onClick={() => { setOpen(false); setSharing(true); }} className={item}>Share</button>
-          {!soldOut && context === "card" && <button onClick={addToCart} className={item}>{hasVariants ? "Choose options" : "Add to cart"}</button>}
-          {!soldOut && context === "page" && <button onClick={addToCart} className={item}>Add to cart</button>}
-          {ownerId && !isOwn && <button onClick={() => router.push(`/chat?sellerId=${ownerId}`)} className={item}>Message seller</button>}
-          {product.stores?.handle && <button onClick={() => router.push(`/store/${product.stores.handle}`)} className={item}>Visit store</button>}
-          <button onClick={copyLink} className={item}>Copy link</button>
-          {isOwn && <button onClick={() => router.push(`/dashboard/products/${product.id}/edit`)} className={item}>Edit product</button>}
-          {!isOwn && <button onClick={report} className={`${item} ${MENU_DANGER}`}>Report</button>}
+          <PopRow label="Share" onClick={() => { setOpen(false); setSharing(true); }} />
+          {!soldOut && context === "card" && <PopRow label={hasVariants ? "Choose options" : "Add to cart"} onClick={addToCart} />}
+          {!soldOut && context === "page" && <PopRow label="Add to cart" onClick={addToCart} />}
+          {ownerId && !isOwn && <PopRow label="Message seller" onClick={() => router.push(`/chat?sellerId=${ownerId}`)} />}
+          {product.stores?.handle && <PopRow label="Visit store" onClick={() => router.push(`/store/${product.stores.handle}`)} />}
+          <PopRow label="Copy link" onClick={copyLink} />
+          {isOwn && <PopRow label="Edit product" hint="Change photos, price and details" onClick={() => router.push(`/dashboard/products/${product.id}/edit`)} />}
+          {!isOwn && <PopRow label="Report" danger onClick={report} />}
         </div>,
         document.body
       )}

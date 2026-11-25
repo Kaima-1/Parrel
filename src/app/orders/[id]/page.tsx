@@ -255,7 +255,6 @@ function DisputeSheet({ orderId, meId, onClose, onDone }: { orderId: string; meI
           {files.length > 0 && <p className="text-xs text-gray-500 mt-1">{files.length} photo{files.length === 1 ? "" : "s"} selected</p>}</div>
         {error && <p className="text-sm text-red-500">{error}</p>}
         <div className="flex gap-2">
-          <button onClick={onClose} className="flex-1 h-12 rounded-full border border-gray-300 dark:border-gray-700 font-semibold">Cancel</button>
           <button onClick={submit} disabled={busy} className="flex-1 h-12 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold disabled:opacity-50">{busy ? "Sending" : "Open dispute"}</button>
         </div>
       </div>

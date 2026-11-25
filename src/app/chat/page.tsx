@@ -870,7 +870,7 @@ function ChatContent() {
   const sharedPhotos = messages.filter((m) => classifyMessage(m.content).kind === "image").slice(-9).reverse();
 
   return (
-    <div className={`${selectedUser ? "vv-fixed" : "max-md:fixed max-md:inset-0 md:vv-fixed"} flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-hidden`}>
+    <div className={`${selectedUser ? "vv-fixed" : "max-md:h-[100dvh] md:vv-fixed"} flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-hidden`}>
       <div className={selectedUser ? "max-md:hidden md:contents" : "contents"}><Navbar /></div>
 
       <div className={`flex-1 min-h-0 min-w-0 flex overflow-hidden ${selectedUser ? "" : "pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0"}`}>
@@ -904,7 +904,7 @@ function ChatContent() {
           </div>
 
           <div className="px-4 pb-3 border-b border-gray-100 dark:border-gray-800 shrink-0">
-            <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-black/[0.05] dark:bg-[#010023] border border-transparent rounded-full px-4 h-10 text-sm focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
+            <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-black/[0.05] dark:bg-[#0A084B] border border-transparent rounded-full px-4 h-10 text-sm focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar pb-24">
@@ -1086,7 +1086,7 @@ function ChatContent() {
 
           {/* Details: a floating card on desktop so the chat keeps its width, a full page on phones */}
           {selectedUser && showDetails && (
-            <div data-details-panel className="fixed inset-0 z-[80] md:absolute md:inset-auto md:right-3 md:top-[68px] md:bottom-3 md:w-[320px] md:z-30 bg-[var(--app-bg)] md:dark:bg-[#010023] md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 md:shadow-2xl flex flex-col overflow-hidden anim-side">
+            <div data-details-panel className="fixed inset-0 z-[80] md:absolute md:inset-auto md:right-3 md:top-[68px] md:bottom-3 md:w-[320px] md:z-30 bg-[var(--app-bg)] md:dark:bg-[#0A084B] md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 md:shadow-2xl flex flex-col overflow-hidden anim-side">
               <div className="shrink-0 h-14 px-2 flex items-center gap-1 border-b border-gray-200 dark:border-gray-800 pt-[env(safe-area-inset-top)] box-content">
                 <button onClick={() => setShowDetails(false)} aria-label="Close details" className="w-11 h-11 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 active:bg-gray-100 dark:active:bg-white/10">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg>

@@ -88,6 +88,8 @@ export async function recordView(supabase: any, postId: string, me: string | nul
   try {
     let key = localStorage.getItem("viewer_key");
     if (!key) { key = crypto.randomUUID(); localStorage.setItem("viewer_key", key); }
-    await supabase.rpc("record_post_view", { p_post_id: postId, p_viewer: me || key });
+    // The session says who is looking, so one person is always counted under one id
+    const { data: sess } = await supabase.auth.getSession();
+    await supabase.rpc("record_post_view", { p_post_id: postId, p_viewer: sess?.session?.user?.id || me || key });
   } catch { /* a missed view is not worth an error */ }
 }

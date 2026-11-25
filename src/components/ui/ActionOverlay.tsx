@@ -5,12 +5,15 @@ import dynamic from "next/dynamic";
 // The emoji library and its list of emoji only download when it is first opened
 const EmojiLibrary = dynamic(() => import("@/components/ui/EmojiLibrary"), { ssr: false });
 import { recordEmoji, useEmojiSuggestions } from "@/lib/emojiStore";
-import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
+import { MENU_CARD } from "@/components/ui/menuStyles";
+import PopRow from "@/components/ui/PopRow";
 
 export interface OverlayAction {
   label: string;
   /** SVG path data for a 24px outline icon */
   icon: string;
+  /** The small line under the label (looked up from the label when left out) */
+  hint?: string;
   danger?: boolean;
   onClick: () => void;
 }
@@ -54,7 +57,7 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
         <div className={`min-h-full flex flex-col justify-center gap-3 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] ${side}`} onClick={closeOnBackground}>
           {onReact && (
             <div className="max-w-full anim-pop">
-              <div className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-white dark:bg-[#1C1C4A] shadow-xl">
+              <div className="flex items-center gap-1 px-2 py-1.5 rounded-full glass-pop shadow-xl">
                 {suggested.map((e) => <button key={e} onClick={() => react(e)} className="text-[28px] w-11 h-11 rounded-full flex items-center justify-center active:scale-125 active:bg-gray-100 dark:active:bg-[#2A2A5E] transition-transform" style={{ fontFamily: EMOJI_STACK }}>{e}</button>)}
                 <button onClick={() => setLibrary(true)} aria-label="More emoji" className="w-11 h-11 rounded-full bg-gray-100 dark:bg-[#2A2A5E] flex items-center justify-center text-gray-600 dark:text-gray-300 active:scale-90 transition-transform">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 5v14m7-7H5" /></svg>
@@ -67,9 +70,9 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
           <div className="max-w-full max-h-[34dvh] overflow-hidden rounded-[22px] pointer-events-none anim-pop" style={{ filter: "drop-shadow(0 10px 30px rgba(0,0,0,.35))" }}>{preview}</div>
 
           {/* Same card as the product menu, so every quick action menu in the app looks alike */}
-          <div className={`w-[220px] max-w-full ${MENU_CARD} anim-pop shrink-0`}>
+          <div className={`w-[280px] max-w-full ${MENU_CARD} anim-pop shrink-0`}>
             {actions.map((a) => (
-              <button key={a.label} onClick={a.onClick} className={`${MENU_ITEM} ${a.danger ? MENU_DANGER : ""}`}>{a.label}</button>
+              <PopRow key={a.label} label={a.label} hint={a.hint} icon={a.icon} danger={a.danger} onClick={a.onClick} />
             ))}
           </div>
         </div>

@@ -17,7 +17,7 @@ import { applyMute, setViewerOpen, useMuted } from "@/lib/videoPrefs";
 import SeekBar from "@/components/media/SeekBar";
 import CachedImage from "@/components/ui/CachedImage";
 import { useIsDark } from "@/hooks/useIsDark";
-import { useLocalSrc, warmMedia } from "@/lib/mediaCache";
+import { keepMedia, useLocalSrc, warmMedia } from "@/lib/mediaCache";
 import { haptics } from "@/lib/haptics";
 import { confirmAsk, confirmUnfollow } from "@/lib/confirm";
 
@@ -48,6 +48,10 @@ const Ico = {
   user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
   open: "M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14",
   flag: "M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9",
+  playback: "M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664zM21 12a9 9 0 11-18 0 9 9 0 0118 0z",
+  check: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+  cross: "M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z",
+  next: "M13 5l7 7-7 7M5 5l7 7-7 7",
   trash: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16",
 };
 
@@ -79,21 +83,26 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
 
   // ----- Who is looking -----
   const [me, setMe] = useState<string | null>(null);
+  // The follow button only appears once we know who is looking and who they follow, so it never flips from Follow to Following
+  const [ready, setReady] = useState(false);
   const [following, setFollowing] = useState<string[]>([]);
+  const [autoScroll, setAutoScroll] = useState(false);
+  const [cleanView, setCleanView] = useState(false);
   const [flagsById, setFlagsById] = useState<Record<string, Flags>>({});
   const [capOpen, setCapOpen] = useState(false);
   const [seeking, setSeeking] = useState(false);
-  const [panel, setPanel] = useState<null | "comments" | "menu" | "share" | "quick">(null);
+  const [panel, setPanel] = useState<null | "comments" | "menu" | "share" | "quick" | "playback">(null);
   const [toast, setToast] = useState("");
   const [popKey, setPopKey] = useState(0);
 
   useEffect(() => {
     (async () => {
       const { data: { user } } = await getAuthUser(supabase);
-      if (!user) return;
+      if (!user) { setReady(true); return; }
       setMe(user.id);
       const { data } = await supabase.from("follows").select("following_id").eq("follower_id", user.id);
       setFollowing((data || []).map((f: any) => f.following_id));
+      setReady(true);
     })();
   }, [supabase]);
 
@@ -184,10 +193,19 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   }, [video, !!post]);
 
   // The next and previous videos are fetched ahead, so a swipe lands on a video that is ready
+  // (only after the current video is running, so the next ones never compete with it for the connection)
   useEffect(() => {
-    const ahead = [seq[pos + 1], seq[pos + 2], seq[pos - 1]].map((id) => (id ? getFeedPost(id)?.urls : undefined)).flat();
-    warmMedia(ahead as string[], isVideoUrl);
-  }, [pos, seq]);
+    if (!vEl) return;
+    let t: any;
+    const go = () => {
+      t = setTimeout(() => {
+        const ahead = [seq[pos + 1]].map((id) => (id ? getFeedPost(id)?.urls : undefined)).flat();
+        warmMedia(ahead as string[], isVideoUrl);
+      }, 1500);
+    };
+    if (vEl.readyState >= 4) go(); else vEl.addEventListener("canplaythrough", go, { once: true });
+    return () => { clearTimeout(t); vEl.removeEventListener("canplaythrough", go); };
+  }, [pos, seq, vEl]);
 
   const togglePlay = () => {
     if (!vEl) return;
@@ -256,7 +274,8 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       if (held.current) { held.current = false; return; }
       if (!(e.target as HTMLElement).closest?.("[data-no-tap]")) {
         // A tap on a video pauses or plays it. On a photo it hides the panel so the whole picture shows.
-        if (video) togglePlay(); else { haptics.tap(); setPanelOpen((o) => !o); }
+        if (cleanView) { setCleanView(false); setPanelOpen(true); }
+        else if (video) togglePlay(); else { haptics.tap(); setPanelOpen((o) => !o); }
       }
       return;
     }
@@ -374,22 +393,52 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     window.location.reload();
   };
 
+  // Interested and Not interested work on the whole post: Not interested takes it out of the feed, Interested brings it back
+  const notInterested = async () => {
+    if (!me) return needLogin();
+    const { error } = await supabase.from("hidden_posts").insert({ user_id: me, post_id: postId });
+    if (error && error.code !== "23505") { console.error(error); return setToast("Could not update this. Try again."); }
+    window.dispatchEvent(new CustomEvent("parrel:post-hidden", { detail: postId }));
+    setToast("Hidden from your feed");
+    if (pos < seq.length - 1) goPost(1); else onClose();
+  };
+  const interested = async () => {
+    if (!me) return needLogin();
+    const { error } = await supabase.from("hidden_posts").delete().eq("user_id", me).eq("post_id", postId);
+    if (error) { console.error(error); return setToast("Could not update this. Try again."); }
+    window.dispatchEvent(new CustomEvent("parrel:post-restored", { detail: postId }));
+    setToast("Got it, you will see more like this");
+  };
+
+  // Press and hold on a video: Playback (this popup only), Interested, Not interested, Report. Your own post offers Share, Copy link and Delete instead.
+  const quickActions: SheetAction[] = [
+    { label: "Playback", icon: Ico.playback, onClick: () => setPanel("playback") },
+    ...(isOwn
+      ? [
+          { label: "Share", icon: Ico.share, onClick: () => setPanel("share") },
+          { label: "Copy link", icon: Ico.link, onClick: copyLink },
+          { label: "Delete post", icon: Ico.trash, danger: true, onClick: remove },
+        ]
+      : [
+          { label: "Interested", icon: Ico.check, onClick: interested },
+          { label: "Not interested", icon: Ico.cross, onClick: notInterested },
+          { label: "Report", icon: Ico.flag, danger: true, onClick: report },
+        ]),
+  ];
+  // The three dot button: the same options, plus Share and Copy link, without Playback
   const menuActions: SheetAction[] = [
-    { label: "Copy link", icon: Ico.link, onClick: copyLink },
+    ...(isOwn ? [] : [
+      { label: "Interested", icon: Ico.check, onClick: interested },
+      { label: "Not interested", icon: Ico.cross, onClick: notInterested },
+    ]),
     { label: "Share", icon: Ico.share, onClick: () => setPanel("share") },
-    { label: flags.saved ? "Remove from saved" : "Save post", icon: Ico.save, onClick: save },
-    { label: "View profile", icon: Ico.user, onClick: () => { onClose(); router.push(`/user/${post?.author.username}`); } },
+    { label: "Copy link", icon: Ico.link, onClick: copyLink },
     isOwn ? { label: "Delete post", icon: Ico.trash, danger: true, onClick: remove } : { label: "Report", icon: Ico.flag, danger: true, onClick: report },
   ];
-
-  const quickActions: SheetAction[] = [
-    { label: flags.saved ? "Remove from saved" : "Save post", icon: Ico.save, onClick: save },
-    { label: "Share", icon: Ico.share, onClick: () => setPanel("share") },
-    { label: "Copy link", icon: Ico.link, onClick: copyLink },
-    { label: muted ? "Unmute" : "Mute", icon: Ico.more, onClick: toggleMute },
-    { label: `Speed: ${rate}x (tap to change)`, icon: Ico.more, onClick: () => setRate((r) => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length]) },
-    { label: "View profile", icon: Ico.user, onClick: () => { onClose(); router.push(`/user/${post?.author.username}`); } },
-    isOwn ? { label: "Delete post", icon: Ico.trash, danger: true, onClick: remove } : { label: "Report", icon: Ico.flag, danger: true, onClick: report },
+  const playbackActions: SheetAction[] = [
+    { label: `Speed: ${rate}x`, hint: "Tap to change how fast it plays", icon: Ico.playback, onClick: () => { setRate((r) => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length]); setPanel("playback"); } },
+    { label: `Auto-scroll: ${autoScroll ? "On" : "Off"}`, hint: "Go to the next video when this one ends", icon: Ico.next, onClick: () => { setAutoScroll((a) => !a); setPanel("playback"); } },
+    { label: "Hide buttons", hint: "See the whole video, tap it to bring them back", icon: Ico.open, onClick: () => { setCleanView(true); setPanelOpen(false); } },
   ];
   const closeQuick = () => { setPanel(null); if (resumeAfter.current) { resumeAfter.current = false; vEl?.play().catch(() => {}); } };
 
@@ -397,7 +446,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
 
   // Light and dark looks. Photos and videos sit on the page colour of the current theme.
   const T = dark || video
-    ? { bg: "#000011", fg: "#fff", dim: "rgba(255,255,255,.55)", soft: "rgba(255,255,255,.12)", line: "rgba(255,255,255,.12)", panel: "rgba(1,0,35,.66)", fade: "rgba(0,0,17,.7)", primary: "#fff", onPrimary: "#000011" }
+    ? { bg: "#000017", fg: "#fff", dim: "rgba(255,255,255,.55)", soft: "rgba(255,255,255,.12)", line: "rgba(255,255,255,.12)", panel: "rgba(10, 8, 75,.66)", fade: "rgba(0, 0, 23,.7)", primary: "#fff", onPrimary: "#000017" }
     : { bg: "#FBF8F1", fg: "#1D1418", dim: "rgba(29,20,24,.55)", soft: "rgba(29,20,24,.08)", line: "rgba(29,20,24,.12)", panel: "rgba(255,253,248,.86)", fade: "rgba(251,248,241,.8)", primary: "#5a001e", onPrimary: "#fff" };
   const dragFade = pos === 0 && drag.y > 0 ? Math.max(0.35, 1 - drag.y / 420) : 1;
   const count = "text-[14px] font-bold tabular-nums leading-none";
@@ -430,7 +479,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
                   {p.urls.map((src, k) => (
                     <div key={k} className="relative w-full h-full shrink-0 flex items-center justify-center">
                       {isVideoUrl(src)
-                        ? <LayerVideo src={src} active={cur && k === mi} near={k === mi} muted={muted} rate={rate} onEl={setVEl} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+                        ? <LayerVideo src={src} active={cur && k === mi} muted={muted} rate={rate} loopIt={!autoScroll} onEnded={() => goPost(1)} onEl={setVEl} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
                         : <CachedImage src={src} alt="" draggable={false} priority={cur && k === mi} className="max-w-full max-h-full w-full h-full object-contain" />}
                     </div>
                   ))}
@@ -451,7 +500,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       )}
 
       {/* Top: close, position, mute. Stays when the panel is hidden, so there is always a way out. */}
-      <div data-no-tap className="absolute top-0 inset-x-0 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-5 flex items-center justify-between pointer-events-none" style={{ background: panelOpen ? `linear-gradient(to bottom, ${T.fade}, transparent)` : "transparent" }}>
+      <div data-no-tap className={`absolute top-0 inset-x-0 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-5 flex items-center justify-between pointer-events-none transition-opacity ${cleanView ? "opacity-0" : "opacity-100"}`} style={{ background: panelOpen ? `linear-gradient(to bottom, ${T.fade}, transparent)` : "transparent" }}>
         <button onClick={() => { haptics.tap(); onClose(); }} aria-label="Close" className="pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center press" style={round}>
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
@@ -477,54 +526,63 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
         </div>
       )}
 
-      {/* Reel layout for videos: action rail on the right, author and caption bottom left, thin seek bar along the bottom */}
-      {video && (
+      {/* Video layout: author and caption, then one horizontal row of engagement buttons (like X), then the seek bar glued to the bottom edge */}
+      {video && !cleanView && (
         <>
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%]" style={{ background: "linear-gradient(to top, rgba(0,0,0,.72), transparent)" }} />
-          <div data-no-tap className="absolute right-2.5 bottom-[calc(env(safe-area-inset-bottom,0px)+64px)] flex flex-col items-center gap-3.5 text-white" style={{ textShadow: "0 1px 6px rgba(0,0,0,.55)" }}>
-            <button onClick={like} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className="flex flex-col items-center gap-0.5 press min-w-[44px]">
-              <span key={popKey} className={`relative inline-flex ${flags.liked && popKey ? "anim-heart" : ""}`}>
-                <svg {...iconStroke(flags.liked, flags.liked ? "text-red-500" : "")} style={{ width: 30, height: 30, filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.heart} /></svg>
-              </span>
-              <span className="text-[12px] font-bold tabular-nums">{formatCount(flags.likes)}</span>
-            </button>
-            <button onClick={() => { haptics.tap(); setPanel("comments"); }} aria-label="Comments" className="flex flex-col items-center gap-0.5 press min-w-[44px]">
-              <svg {...iconStroke()} style={{ width: 30, height: 30, filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.comment} /></svg>
-              <span className="text-[12px] font-bold tabular-nums">{formatCount(flags.comments)}</span>
-            </button>
-            <button onClick={repost} aria-label={flags.reposted ? "Undo repost" : "Repost"} aria-pressed={flags.reposted} className="flex flex-col items-center gap-0.5 press min-w-[44px]">
-              <svg {...iconStroke(false, flags.reposted ? "text-green-400" : "")} style={{ width: 30, height: 30, filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.repost} /></svg>
-              <span className="text-[12px] font-bold tabular-nums">{formatCount(flags.reposts)}</span>
-            </button>
-            <button onClick={() => { haptics.tap(); setPanel("share"); }} aria-label="Share" className="press min-w-[44px] flex justify-center">
-              <svg {...iconStroke()} style={{ width: 30, height: 30, filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.share} /></svg>
-            </button>
-            <button onClick={save} aria-label={flags.saved ? "Remove from saved" : "Save"} aria-pressed={flags.saved} className="press min-w-[44px] flex justify-center">
-              <svg {...iconStroke(flags.saved)} style={{ width: 30, height: 30, filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.save} /></svg>
-            </button>
-            <button onClick={() => { haptics.tap(); setPanel("menu"); }} aria-label="Post actions" className="press min-w-[44px] flex justify-center">
-              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d={Ico.more} /></svg>
-            </button>
-          </div>
-          <div data-no-tap className="absolute left-0 right-[72px] bottom-[calc(env(safe-area-inset-bottom,0px)+30px)] px-3.5 text-white" style={{ textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>
-            <div className="flex items-center gap-2.5">
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%]" style={{ background: "linear-gradient(to top, rgba(0,0,23,.82), transparent)" }} />
+          <div data-no-tap className="absolute inset-x-0 px-3.5 text-white" style={{ bottom: "calc(max(2px, env(safe-area-inset-bottom, 0px) - 26px) + 40px)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>
+            <div className="flex items-center gap-2.5 min-h-[40px]">
               <Link href={`/user/${post.author.username}`} onClick={onClose} className="shrink-0"><Avatar url={post.author.avatar_url} name={post.author.username} size={36} ring={false} /></Link>
               <Link href={`/user/${post.author.username}`} onClick={onClose} className="min-w-0 font-extrabold text-[15px] truncate">@{post.author.username || "user"}</Link>
-              {!isOwn && post.userId && (
-                <button onClick={toggleFollow} className="shrink-0 h-8 px-3.5 rounded-full text-[13px] font-bold border border-white/70 press" style={followed ? { background: "rgba(255,255,255,.18)" } : undefined}>{followed ? "Following" : "Follow"}</button>
+              {/* Same size before and after it loads, so nothing jumps */}
+              {post.userId && (
+                <span className="shrink-0 h-8 min-w-[84px] inline-flex">
+                  {ready && !isOwn && (
+                    <button onClick={toggleFollow} className="h-8 w-full px-3.5 rounded-full text-[13px] font-bold border border-white/70 press" style={followed ? { background: "rgba(255,255,255,.18)" } : undefined}>{followed ? "Following" : "Follow"}</button>
+                  )}
+                </span>
               )}
+              <span className="flex-1" />
+              <button onClick={() => { haptics.tap(); setPanel("menu"); }} aria-label="Post actions" className="press w-10 h-10 flex items-center justify-center shrink-0">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ filter: "drop-shadow(0 1px 4px rgba(0,0,0,.5))" }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d={Ico.more} /></svg>
+              </button>
             </div>
             {post.content && (
-              <button onClick={() => setCapOpen((o) => !o)} className="mt-2 block w-full text-left">
-                <p className={`text-[14px] leading-snug break-words whitespace-pre-wrap ${capOpen ? "max-h-[38dvh] overflow-y-auto" : "line-clamp-2"}`}>{post.content}</p>
+              <button onClick={() => setCapOpen((o) => !o)} className="mt-1.5 block w-full text-left">
+                <p className={`text-[14px] leading-snug break-words whitespace-pre-wrap ${capOpen ? "max-h-[30dvh] overflow-y-auto" : "line-clamp-2"}`}>{post.content}</p>
               </button>
             )}
             <p className="mt-1 text-[12px] font-medium text-white/70">{formatCount(post.views)} {post.views === 1 ? "view" : "views"}</p>
-          </div>
-          <div data-no-tap className="absolute inset-x-0 bottom-0 px-3 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-3">
-            <SeekBar video={vEl} light={false} onDrag={setSeeking} />
+            <div className="mt-1 flex items-center justify-between">
+              <button onClick={() => { haptics.tap(); setPanel("comments"); }} aria-label="Comments" className="flex items-center gap-1.5 press h-11 min-w-[44px]">
+                <svg {...iconStroke()} style={{ width: 23, height: 23 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.comment} /></svg>
+                <span className="text-[13px] font-semibold tabular-nums">{formatCount(flags.comments)}</span>
+              </button>
+              <button onClick={repost} aria-label={flags.reposted ? "Undo repost" : "Repost"} aria-pressed={flags.reposted} className="flex items-center gap-1.5 press h-11 min-w-[44px]">
+                <svg {...iconStroke(false, flags.reposted ? "text-green-400" : "")} style={{ width: 23, height: 23 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.repost} /></svg>
+                <span className="text-[13px] font-semibold tabular-nums">{formatCount(flags.reposts)}</span>
+              </button>
+              <button onClick={like} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className="flex items-center gap-1.5 press h-11 min-w-[44px]">
+                <span key={popKey} className={`relative inline-flex ${flags.liked && popKey ? "anim-heart" : ""}`}>
+                  <svg {...iconStroke(flags.liked, flags.liked ? "text-red-500" : "")} style={{ width: 23, height: 23 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.heart} /></svg>
+                </span>
+                <span className="text-[13px] font-semibold tabular-nums">{formatCount(flags.likes)}</span>
+              </button>
+              <button onClick={save} aria-label={flags.saved ? "Remove from saved" : "Save"} aria-pressed={flags.saved} className="press h-11 min-w-[44px] flex items-center justify-center">
+                <svg {...iconStroke(flags.saved)} style={{ width: 23, height: 23 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.save} /></svg>
+              </button>
+              <button onClick={() => { haptics.tap(); setPanel("share"); }} aria-label="Share" className="press h-11 min-w-[44px] flex items-center justify-center">
+                <svg {...iconStroke()} style={{ width: 23, height: 23 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.share} /></svg>
+              </button>
+            </div>
           </div>
         </>
+      )}
+      {/* The seek bar stays exactly as it was, now glued to the bottom edge with the home bar line below it */}
+      {video && (
+        <div data-no-tap className="absolute inset-x-0 bottom-0 px-2.5 pt-1" style={{ paddingBottom: "max(2px, calc(env(safe-area-inset-bottom, 0px) - 26px))" }}>
+          <SeekBar video={vEl} light={false} onDrag={setSeeking} />
+        </div>
       )}
 
       {/* The engagement panel for photos. A tap on the picture hides it and shows the whole photo; another tap brings it back. */}
@@ -599,6 +657,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
 
       {panel === "comments" && <CommentsSheet postId={post.id} ownerId={post.userId} me={me} onClose={() => setPanel(null)} onCount={(n) => patch(post.id, { comments: n })} onNeedLogin={needLogin} />}
       {panel === "quick" && <ActionSheet plain title="Options" actions={quickActions} onClose={closeQuick} />}
+      {panel === "playback" && <ActionSheet plain title="Playback" actions={playbackActions} onClose={() => { setPanel(null); vEl?.play().catch(() => {}); }} />}
       {panel === "menu" && <ActionSheet plain title={`@${post.author.username || "user"}'s post`} actions={menuActions} onClose={() => setPanel(null)} />}
       {panel === "share" && <ShareModal z={450} path={`/post/${post.id}`} title="Share post" preview={{ image: urls[0], subtitle: `@${post.author.username || "user"}`, title: post.content || undefined }} onClose={() => setPanel(null)} />}
     </div>,
@@ -608,8 +667,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
 
 // One video in the pager. The current one plays, the next and previous ones are loaded and show their first frame,
 // so moving to them never starts from a blank screen. The same element carries on playing when it becomes the current one.
-function LayerVideo({ src, active, near, muted, rate, onEl, onPlay, onPause }: { src: string; active: boolean; near: boolean; muted: boolean; rate: number; onEl: (v: HTMLVideoElement | null) => void; onPlay: () => void; onPause: () => void }) {
-  const { src: local, onLoaded } = useLocalSrc(src, { video: true });
+function LayerVideo({ src, active, muted, rate, loopIt, onEnded, onEl, onPlay, onPause }: { src: string; active: boolean; muted: boolean; rate: number; loopIt: boolean; onEnded: () => void; onEl: (v: HTMLVideoElement | null) => void; onPlay: () => void; onPause: () => void }) {
+  // The device copy is only made after the video can play through, so saving it never slows the first play
+  const { src: local, onLoaded } = useLocalSrc(src, { video: true, save: false });
   const ref = useRef<HTMLVideoElement>(null);
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
@@ -636,10 +696,13 @@ function LayerVideo({ src, active, near, muted, rate, onEl, onPlay, onPause }: {
     <video
       ref={ref}
       src={local}
-      loop
+      loop={loopIt}
+      onEnded={() => { if (active && !loopIt) onEnded(); }}
       playsInline
       muted
-      preload={near ? "auto" : "metadata"}
+      // Only the video on screen loads in full. The ones above and below only load their first frame, so they never slow it down.
+      preload={active ? "auto" : "metadata"}
+      onCanPlayThrough={() => { if (active) setTimeout(() => keepMedia(src, true), 800); }}
       onLoadedData={(e) => { onLoaded(); if (active) { const v = e.currentTarget; v.muted = mutedRef.current; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } }}
       onPlay={() => { if (active) onPlay(); }}
       onPause={() => { if (active) onPause(); }}

@@ -33,7 +33,7 @@ type Step =
   | { type: "sticker"; id: number }
   | { type: "crop"; base: HTMLCanvasElement; size: { w: number; h: number }; strokes: Stroke[]; stickers: Sticker[] };
 
-const COLORS = ["#ffffff", "#010023", "#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
+const COLORS = ["#ffffff", "#0A084B", "#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
 const ASPECTS: { label: string; ratio: number | null }[] = [{ label: "Free", ratio: null }, { label: "1:1", ratio: 1 }, { label: "4:5", ratio: 0.8 }, { label: "16:9", ratio: 16 / 9 }];
 const MAX_SIDE = 1600;
 

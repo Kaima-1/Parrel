@@ -29,6 +29,7 @@ import MediaViewer from "@/components/media/MediaViewer";
 import { formatCount, registerPost, toFeedPost } from "@/lib/mediaFeed";
 import { confirmAsk, confirmUnfollow } from "@/lib/confirm";
 import { haptics } from "@/lib/haptics";
+import Toast from "@/components/ui/Toast";
 
 type PanelType = "likes" | "comments" | "share" | "reposts" | "menu" | "repostCaption";
 const SIDE_PANELS: PanelType[] = ["likes", "comments", "share", "reposts"];
@@ -72,6 +73,15 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   const [panel, setPanel] = useState<PanelType | null>(null);
   const [toast, setToast] = useState("");
   const [hidden, setHidden] = useState(false);
+  const [undoHide, setUndoHide] = useState(false);
+  // The full screen viewer can hide or bring back a post too
+  useEffect(() => {
+    const hide = (e: Event) => { if ((e as CustomEvent).detail === post.id) setHidden(true); };
+    const show = (e: Event) => { if ((e as CustomEvent).detail === post.id) setHidden(false); };
+    window.addEventListener("parrel:post-hidden", hide);
+    window.addEventListener("parrel:post-restored", show);
+    return () => { window.removeEventListener("parrel:post-hidden", hide); window.removeEventListener("parrel:post-restored", show); };
+  }, [post.id]);
   const [loadingPanel, setLoadingPanel] = useState(false);
   const [likers, setLikers] = useState<any[]>([]);
   const [comments, setComments] = useState<any[]>([]);
@@ -169,7 +179,9 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
           recordedViews.add(post.id);
           let key = localStorage.getItem("viewer_key");
           if (!key) { key = crypto.randomUUID(); localStorage.setItem("viewer_key", key); }
-          await supabase.rpc("record_post_view", { p_post_id: post.id, p_viewer: me || key });
+          // Ask the session who is looking, so a person is always counted under one id (never first as a guest, then as themselves)
+          const { data: sess } = await supabase.auth.getSession();
+          await supabase.rpc("record_post_view", { p_post_id: post.id, p_viewer: sess.session?.user?.id || key });
         }, 1000);
       } else clearTimeout(timer);
     }, { threshold: 0.6 });
@@ -541,12 +553,23 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     setToast("Thanks, we will review this post.");
   };
 
+  // Not interested takes the post out of the feed (with an Undo), Interested brings it back
   const hidePost = async () => {
     if (!guardAuth()) return;
     const { error } = await supabase.from("hidden_posts").insert({ user_id: me, post_id: post.id });
     if (error && error.code !== "23505") { console.error(error); setToast("Could not hide post."); setPanel(null); return; }
+    setPanel(null);
     setHidden(true);
-    onUpdate?.();
+    setUndoHide(true);
+  };
+  const showPost = async () => {
+    if (!guardAuth()) return;
+    const { error } = await supabase.from("hidden_posts").delete().eq("user_id", me).eq("post_id", post.id);
+    if (error) { console.error(error); setToast("Could not update this. Try again."); return; }
+    setHidden(false);
+    setUndoHide(false);
+    setPanel(null);
+    setToast("Got it, you will see more like this");
   };
 
   const deletePost = async () => {
@@ -599,8 +622,6 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
       await loadComments().catch(() => {});
     }
   };
-
-  if (hidden) return null;
 
   // ---------- Render helpers ----------
   const reportComment = async (c: any) => {
@@ -712,21 +733,19 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
   const attached = useAttachedProduct(post.id);
   const productLink = attached ? (
-    <Link href={`/product/${attached.id}`} className="mb-2.5 flex items-center gap-3 rounded-2xl border border-gray-200 dark:border-gray-700 p-2 pr-3 press">
-      <span className="w-12 h-12 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800 shrink-0">{attached.image && <img src={attached.image} alt="" className="w-full h-full object-cover" />}</span>
-      <span className="min-w-0 flex-1"><span className="block text-[14px] font-bold truncate">{attached.title}</span><span className="block text-[13px] text-gray-500">{formatPrice(attached.price)}</span></span>
-      <span className="h-9 px-4 rounded-full bg-[var(--accent)] text-white text-[13px] font-bold inline-flex items-center shrink-0">View product</span>
+    <Link href={`/product/${attached.id}`} className="mb-1 inline-flex items-center gap-1 min-h-[36px] text-[14px] font-bold text-[var(--accent)] press">
+      View product
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
     </Link>
   ) : null;
   const menuItem = MENU_ITEM;
+  // Same options as the video preview: Interested, Not interested, Report (Playback only exists in the preview).
+  // Save and Share are already buttons on the card, and the name and picture open the profile.
   const postMenuItems: PostMenuItem[] = [
     ...(!isOwn && me ? [{ label: following.includes(post.user_id) ? `Unfollow @${author.username || "user"}` : `Follow @${author.username || "user"}`, onClick: () => toggleFollowUser(post.user_id, author.username) }] : []),
-    { label: flags.saved ? "Remove from saved" : "Save post", onClick: handleSave },
-    { label: "Share to...", onClick: () => setPanel("share") },
     { label: "Copy link", onClick: copyLink },
-    ...(!isOwn && author.username ? [{ label: "View profile", onClick: () => router.push(`/user/${author.username}`) }] : []),
     ...(isOwn ? [{ label: pinned ? "Unpin from profile" : "Pin to profile", onClick: togglePin }] : []),
-    ...(!isOwn && me ? [{ label: "Not interested", onClick: hidePost }, { label: "Report", onClick: reportPost, danger: true }] : []),
+    ...(!isOwn ? [{ label: "Interested", onClick: showPost }, { label: "Not interested", onClick: hidePost }, { label: "Report", onClick: reportPost, danger: true }] : []),
     ...(isOwn ? [{ label: "Delete post", onClick: deletePost, danger: true }] : []),
   ];
   const menuButton = (
@@ -879,8 +898,11 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     </div>
   );
 
+  // Everything above is hooks, so hiding the card here can never change the order of hooks
+  if (hidden) return undoHide ? <Toast text="Hidden from your feed" onAction={showPost} onDismiss={() => setUndoHide(false)} /> : null;
+
   return (
-    <div ref={cardRef} className={bare ? "relative w-full flex flex-col" : "relative w-full max-w-[560px] mx-auto bg-white dark:bg-[#000011] border-b-[8px] border-gray-100 dark:border-[#010023] md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 flex flex-col"}>
+    <div ref={cardRef} className={bare ? "relative w-full flex flex-col" : "relative w-full max-w-[560px] mx-auto bg-white dark:bg-[#000017] border-b-[8px] border-gray-100 dark:border-[#0A084B] md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 flex flex-col"}>
       {toast && (
         <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-10 left-1/2 -translate-x-1/2 bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 rounded-full shadow-xl z-[120] text-sm font-semibold anim-pop">
           {toast}

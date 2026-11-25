@@ -17,7 +17,9 @@ import { downloadFile } from "@/lib/download";
 import { haptic } from "@/lib/haptics";
 import { useLongPress } from "@/hooks/useLongPress";
 import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
-import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
+import { MENU_CARD } from "@/components/ui/menuStyles";
+import PopRow from "@/components/ui/PopRow";
+import type { OverlayAction } from "@/components/ui/ActionOverlay";
 
 export { QUICK_REACTIONS };
 
@@ -95,6 +97,8 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
   const linkCls = isMe ? "text-sky-200" : "text-blue-600 dark:text-sky-300";
   const [popup, setPopup] = useState<Popup>(null);
   const [copied, setCopied] = useState(false);
+  const [info, setInfo] = useState(false);
+  const [saved, setSaved] = useState<"" | "saving" | "saved" | "failed">("");
   const [sheet, setSheet] = useState(false);
   const [library, setLibrary] = useState(false);
   const { suggested } = useEmojiSuggestions(6);
@@ -127,8 +131,8 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
     e.stopPropagation();
     if (popup?.kind === kind) return setPopup(null);
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const width = kind === "more" ? 224 : 270;
-    const height = kind === "more" ? 190 : 52;
+    const width = kind === "more" ? 272 : 270;
+    const height = kind === "more" ? 330 : 52;
     const left = Math.min(Math.max(8, rect.left + rect.width / 2 - width / 2), window.innerWidth - width - 8);
     const top = rect.top - height - 8 > 8 ? rect.top - height - 8 : rect.bottom + 8;
     setPopup({ kind, top, left });
@@ -149,6 +153,26 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
 
   const bubble = isMe ? "bg-[var(--bubble-me)] text-white" : "bg-[#EFE9DB] dark:bg-[#12123C] text-black dark:text-white";
   const time = new Date(message.created_at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+  // One list of options for the press and hold sheet on phones and the three dot menu on desktop (WhatsApp style).
+  // Save is offered for photos, videos, voice notes and files, never for a view once or timed photo.
+  const savable = !isSecret ? atts : [];
+  const saveAll = async () => {
+    if (savable.length === 0) return;
+    setSaved("saving");
+    let failed = 0;
+    for (const a of savable) { const r = await downloadFile(a.url, a.name || "parrel"); if (r === "failed") failed += 1; }
+    setSaved(failed ? "failed" : "saved");
+    setTimeout(() => setSaved(""), 2200);
+  };
+  const bubbleActions: OverlayAction[] = [
+    { label: "Reply", icon: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6", onClick: () => { setSheet(false); setPopup(null); onReply(); } },
+    { label: "Forward", icon: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8", onClick: () => { setSheet(false); setPopup(null); onForward(); } },
+    ...(copyText && !isSecret ? [{ label: "Copy", hint: atts.length ? "Copies the link to the file" : undefined, icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z", onClick: () => { setSheet(false); copy(); } }] : []),
+    ...(savable.length > 0 ? [{ label: savable.length > 1 ? `Save ${savable.length} items` : "Save", hint: "Keeps a copy on your device", icon: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4", onClick: () => { setSheet(false); setPopup(null); void saveAll(); } }] : []),
+    { label: "Info", hint: "When it was sent and whether it was seen", icon: "M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z", onClick: () => { setSheet(false); setPopup(null); setInfo(true); setTimeout(() => setInfo(false), 6000); } },
+    { label: "Delete", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => { setSheet(false); setPopup(null); onDelete(); } },
+  ];
 
   // Exactly three quick actions on hover: emoji, forward, more
   const actions = (
@@ -249,11 +273,9 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
       {library && <EmojiLibrary onPick={react} onClose={() => { setLibrary(false); setPopup(null); }} />}
 
       {popup?.kind === "more" && (
-        <div data-msg-popup={message.id} style={{ top: popup.top, left: popup.left, width: 208 }} className={`fixed z-[140] ${MENU_CARD} anim-pop`}>
-          <p className="px-4 py-2 text-xs text-gray-500 border-b border-gray-100 dark:border-gray-800">{time}</p>
-          <button onClick={() => { setPopup(null); onReply(); }} className={MENU_ITEM}>Reply</button>
-          {copyText && <button onClick={copy} className={MENU_ITEM}>Copy</button>}
-          <button onClick={() => { setPopup(null); onDelete(); }} className={`${MENU_ITEM} ${MENU_DANGER}`}>Delete</button>
+        <div data-msg-popup={message.id} style={{ top: popup.top, left: popup.left, width: 272 }} className={`fixed z-[140] ${MENU_CARD} anim-pop`}>
+          <p className="px-4 pt-2 pb-1 text-xs text-gray-500">{time}</p>
+          {bubbleActions.map((a) => <PopRow key={a.label} label={a.label} hint={a.hint} icon={a.icon} danger={a.danger} onClick={a.onClick} />)}
         </div>
       )}
 
@@ -263,13 +285,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
           onClose={() => setSheet(false)}
           onReact={(e) => { haptic(8); onReact(e); setSheet(false); }}
           preview={<div className={`touch-nosel max-w-[88vw] ${bubbleClass}`}>{body}</div>}
-          actions={[
-            { label: "Reply", icon: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6", onClick: () => { setSheet(false); onReply(); } },
-            { label: "Share", icon: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8", onClick: () => { setSheet(false); onForward(); } },
-            ...(copyText && !isSecret ? [{ label: "Copy", icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z", onClick: () => { setSheet(false); copy(); } }] : []),
-            ...(!isSecret && atts.some((a) => a.kind === "image" || a.kind === "video") ? [{ label: "Save to device", icon: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4", onClick: () => { setSheet(false); const first = atts.find((a) => a.kind === "image" || a.kind === "video"); if (first) downloadFile(first.url, "parrel"); } }] : []),
-            { label: "Delete", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => { setSheet(false); onDelete(); } },
-          ]}
+          actions={bubbleActions}
         />
       )}
 
@@ -284,6 +300,8 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
       )}
 
       {copied && <span className="text-[11px] text-gray-400 mt-0.5">Copied</span>}
+      {saved && <span className="text-[11px] text-gray-400 mt-0.5">{saved === "saving" ? "Saving..." : saved === "saved" ? "Saved" : "Could not save"}</span>}
+      {info && <span className="text-[11px] text-gray-400 mt-0.5">{isMe ? `Sent ${time}${message.is_read ? ", seen" : ""}` : `Received ${time}`}</span>}
       {isLastMine && isMe && <span className="text-[11px] text-gray-400 mt-0.5 mr-1">{message.is_read ? "Seen" : "Sent"}</span>}
     </div>
   );

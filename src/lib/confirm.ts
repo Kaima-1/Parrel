@@ -4,6 +4,8 @@ export interface ConfirmRequest {
   title: string;
   body?: string;
   confirmLabel?: string;
+  /** The small line under the confirm button (looked up from the label when left out) */
+  confirmHint?: string;
   cancelLabel?: string;
   danger?: boolean;
   resolve: (ok: boolean) => void;

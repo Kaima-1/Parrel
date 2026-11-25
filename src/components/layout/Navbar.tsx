@@ -13,6 +13,7 @@ import { loginUrl, getAuthUser } from "@/lib/auth";
 import CreatePostModal, { CreateMode } from "@/features/feed/components/CreatePostModal";
 import AccountSheet, { AccountSync } from "@/components/layout/AccountSheet";
 import { haptics } from "@/lib/haptics";
+import { useIsDark } from "@/hooks/useIsDark";
 
 const ICONS = {
   shop: "M3 9l1.6-5h14.8L21 9M3 9v11h18V9M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M9.5 20v-5h5v5",
@@ -58,7 +59,10 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
   const supabase = createClient();
   const router = useRouter();
   const pathname = usePathname();
-  const { theme, setTheme } = useTheme();
+  const { setTheme } = useTheme();
+  // What is on screen, so "system" that is currently dark shows as on
+  const isDark = useIsDark();
+  const theme = isDark ? "dark" : "light";
   const { refresh: refreshStories, openStory } = useStories();
 
   const [isHovered, setIsHovered] = useState(false);
@@ -111,9 +115,12 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
     const onScroll = () => {
       const y = window.scrollY;
       const delta = y - last;
-      if (y < 60) setBarHidden(false);
-      else if (delta > 8) setBarHidden(true);
-      else if (delta < -8) setBarHidden(false);
+      // The glued bars read --topbar-h, so it is set in the same moment the top bar moves (no gap while scrolling)
+      const inset = "env(safe-area-inset-top, 0px)";
+      const setH = (hidden: boolean) => document.documentElement.style.setProperty("--topbar-h", hidden ? inset : `calc(53px + ${inset})`);
+      if (y < 60) { setBarHidden(false); setH(false); }
+      else if (delta > 8) { setBarHidden(true); setH(true); }
+      else if (delta < -8) { setBarHidden(false); setH(false); }
       last = y;
     };
     window.addEventListener("scroll", onScroll, { passive: true });

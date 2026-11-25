@@ -211,7 +211,7 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
   const pctE = duration ? (end / duration) * 100 : 100;
 
   return createPortal(
-    <div className="fixed inset-0 z-[620] bg-[#000011] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit video">
+    <div className="fixed inset-0 z-[620] bg-[#000017] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit video">
       <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between">
         <button onClick={() => { haptics.tap(); onCancel(); }} disabled={progress !== null} className="h-10 px-3 text-[16px] font-semibold press disabled:opacity-40">Cancel</button>
         <p className="text-[15px] font-bold">Edit video</p>
@@ -249,7 +249,7 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
       </div>
 
       {/* Tools */}
-      <div className="shrink-0 mt-3 glass border-t border-white/10 pb-[max(0.75rem,env(safe-area-inset-bottom))]" style={{ background: "rgba(0,0,17,.78)" }}>
+      <div className="shrink-0 mt-3 glass border-t border-white/10 pb-[max(0.75rem,env(safe-area-inset-bottom))]" style={{ background: "rgba(0, 0, 23,.78)" }}>
         <div className="px-3 pt-3 min-h-[64px] flex items-center">
           {tool === "trim" && <p className="text-[13px] text-white/70 px-1">Drag the white handles to keep just the part you want. Tap the video to play it.</p>}
           {tool === "speed" && <div className="flex gap-2">{SPEEDS.map((s) => <button key={s} onClick={() => { haptics.select(); setSpeed(s); }} className={chip(speed === s)}>{s}x</button>)}</div>}

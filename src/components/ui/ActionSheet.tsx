@@ -3,9 +3,12 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { haptics } from "@/lib/haptics";
+import PopRow from "@/components/ui/PopRow";
 
 export interface SheetAction {
   label: string;
+  /** The small line under the label (a default is looked up from the label when left out) */
+  hint?: string;
   /** SVG path data for a 24px outline icon */
   icon?: string;
   danger?: boolean;
@@ -21,7 +24,7 @@ interface Props {
   plain?: boolean;
 }
 
-/** The iOS style action sheet: a glass group of actions and a separate Cancel. A centered card on desktop. */
+/** The universal action sheet: one glass card of options with a line of explanation under each, no Cancel button (tap outside to close). A centered card on desktop. */
 export default function ActionSheet({ title, actions, onClose, z = 400, plain = false }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -30,23 +33,15 @@ export default function ActionSheet({ title, actions, onClose, z = 400, plain = 
   }, [onClose]);
 
   return createPortal(
-    <div className="fixed inset-0 flex items-end md:items-center justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" style={{ zIndex: z }} role="dialog" aria-modal="true" aria-label={title || "Actions"}>
-      <div onClick={onClose} className={`absolute inset-0 anim-fade ${plain ? "scrim-plain" : "scrim"}`} />
-      <div className="relative w-full max-w-[420px] anim-tray md:anim-pop">
-        <div className="glass-strong rounded-[26px] border border-[var(--glass-line)] overflow-hidden shadow-2xl">
-          {title && <p className="px-5 py-3 text-center text-[13px] font-semibold text-gray-500 border-b border-[var(--glass-line)]">{title}</p>}
-          {actions.map((a, i) => (
-            <button
-              key={a.label}
-              onClick={() => { haptics.select(); onClose(); a.onClick(); }}
-              className={`w-full min-h-[54px] px-5 flex items-center gap-3.5 text-[17px] font-semibold text-left press ${i > 0 || title ? "border-t border-[var(--glass-line)]" : ""} ${a.danger ? "text-red-500" : ""}`}
-            >
-              {a.icon && <svg className="w-[22px] h-[22px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={a.icon} /></svg>}
-              <span className="flex-1 truncate">{a.label}</span>
-            </button>
+    <div data-popup className="fixed inset-0 flex items-end md:items-center justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" style={{ zIndex: z }} role="dialog" aria-modal="true" aria-label={title || "Actions"} onClick={onClose}>
+      <div className={`absolute inset-0 anim-fade ${plain ? "scrim-plain" : "scrim"}`} />
+      <div className="relative w-full max-w-[420px] anim-tray md:anim-pop" onClick={(e) => e.stopPropagation()}>
+        <div className="glass-pop rounded-[28px] p-1.5 shadow-2xl max-h-[78dvh] overflow-y-auto no-scrollbar overscroll-contain">
+          {title && <p className="px-4 pt-2.5 pb-1.5 text-center text-[13px] font-semibold text-gray-500">{title}</p>}
+          {actions.map((a) => (
+            <PopRow key={a.label} label={a.label} hint={a.hint} icon={a.icon} danger={a.danger} onClick={() => { haptics.select(); onClose(); a.onClick(); }} />
           ))}
         </div>
-        <button onClick={onClose} className="mt-2 w-full h-[54px] rounded-[26px] glass-strong border border-[var(--glass-line)] text-[17px] font-bold press shadow-xl">Cancel</button>
       </div>
     </div>,
     document.body

@@ -27,7 +27,7 @@ export function AppShellSkeleton({ children, topBar = true }: { children: React.
 
 export function PostCardSkeleton() {
   return (
-    <div className="bg-white dark:bg-[#010023] border-b-[8px] border-gray-100 dark:border-[#000011] md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 overflow-hidden">
+    <div className="bg-white dark:bg-[#0A084B] border-b-[8px] border-gray-100 dark:border-[#000017] md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 overflow-hidden">
       <div className="flex items-center gap-3 px-4 pt-3 pb-2">
         <SkeletonCircle size={44} />
         <div className="flex-1 space-y-2"><Skeleton className="h-4 w-36" /><Skeleton className="h-3 w-16" /></div>
@@ -173,7 +173,7 @@ export function ProductGridSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-4">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="rounded-3xl overflow-hidden border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#010023]">
+        <div key={i} className="rounded-3xl overflow-hidden border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B]">
           <Skeleton className="aspect-[4/5] w-full rounded-none" />
           <div className="p-3 space-y-2"><Skeleton className="h-3.5 w-[85%]" /><Skeleton className="h-3 w-[40%]" /><Skeleton className="h-4 w-[30%]" /></div>
         </div>

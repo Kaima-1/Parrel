@@ -351,7 +351,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
           {g.files.map((e) => {
             const d = fileInfo(e.name, e.mime);
             return renderItem(e, (
-<div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gray-50 dark:bg-[#010023] border border-gray-100 dark:border-gray-800">
+<div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gray-50 dark:bg-[#0A084B] border border-gray-100 dark:border-gray-800">
                   <span className={`w-11 h-11 rounded-xl ${e.kind === "audio" ? "bg-pink-500" : d.tint} text-white text-[11px] font-black flex items-center justify-center shrink-0`}>{e.kind === "audio" ? "MIC" : d.label}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold truncate">{e.name}</span>
@@ -369,7 +369,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
             let host = e.url;
             try { host = new URL(e.url).hostname.replace(/^www\./, ""); } catch { /* keep raw */ }
             return renderItem(e, (
-<div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gray-50 dark:bg-[#010023] border border-gray-100 dark:border-gray-800">
+<div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-gray-50 dark:bg-[#0A084B] border border-gray-100 dark:border-gray-800">
                   <span className="w-11 h-11 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0"><Icon d={P.link} cls="w-5 h-5" /></span>
                   <span className="min-w-0 flex-1"><span className="block text-sm font-semibold truncate">{host}</span><span className="block text-xs text-blue-500 truncate">{e.url}</span></span>
                 </div>
