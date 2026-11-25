@@ -13,6 +13,7 @@ import Avatar from "@/components/ui/Avatar";
 import { useStories } from "@/components/providers/StoriesProvider";
 import ProfileTimeline from "@/features/profile/ProfileTimeline";
 import ChoiceSheet from "@/components/ui/ChoiceSheet";
+import ActionSheet from "@/components/ui/ActionSheet";
 import { getFollowingIds, setFollow, uploadMedia } from "@/lib/social";
 import { confirmUnfollow } from "@/lib/confirm";
 import { haptics } from "@/lib/haptics";
@@ -366,17 +367,27 @@ export default function ProfileView({ profileId }: { profileId: string }) {
       </main>
 
       {safetyMenu === "main" && (
-        <ChoiceSheet
+        <ActionSheet
           title={`@${profile.username}`}
-          choices={[
-            { label: "Report", onClick: () => setTimeout(() => setSafetyMenu("report"), 0) },
-            { label: "Block", danger: true, hint: "They can no longer follow, message or comment on your posts", onClick: async () => {
+          onClose={() => setSafetyMenu((m) => (m === "main" ? null : m))}
+          actions={[
+            { label: "Share profile", hint: "Send this profile to a friend or another app", icon: "M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z", onClick: async () => {
+              const url = `${window.location.origin}/user/${profile.username}`;
+              try { if (navigator.share) { await navigator.share({ url, title: `@${profile.username} on Parrel` }); return; } } catch { return; }
+              try { await navigator.clipboard.writeText(url); setSafetyNote("Profile link copied."); } catch { setSafetyNote("Could not copy the link."); }
+              setTimeout(() => setSafetyNote(""), 2500);
+            } },
+            { label: "Copy profile link", icon: "M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1", onClick: async () => {
+              try { await navigator.clipboard.writeText(`${window.location.origin}/user/${profile.username}`); setSafetyNote("Profile link copied."); } catch { setSafetyNote("Could not copy the link."); }
+              setTimeout(() => setSafetyNote(""), 2500);
+            } },
+            { label: "Report", hint: "Tell us if this account breaks the rules", icon: "M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z", onClick: () => setTimeout(() => setSafetyMenu("report"), 0) },
+            { label: "Block", danger: true, hint: "They can no longer follow, message or comment on your posts", icon: "M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636", onClick: async () => {
               const { error } = await supabase.rpc("block_user", { p_target: profile.id });
               if (error) { window.alert(error.message); return; }
               router.push("/");
             } },
           ]}
-          onClose={() => setSafetyMenu((m) => (m === "main" ? null : m))}
         />
       )}
       {safetyMenu === "report" && (

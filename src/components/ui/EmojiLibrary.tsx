@@ -58,7 +58,7 @@ export default function EmojiLibrary({ onPick, onClose, closeOnPick = true }: Pr
   );
 
   return (
-    <BottomSheet onClose={onClose} z={260} className="h-[72dvh] md:h-[500px] bg-[#08082E] text-white" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[400px]">
+    <BottomSheet onClose={onClose} z={260} className="h-[56dvh] md:h-[440px] bg-[#08082E] text-white" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[400px]">
       <div className="px-4 pt-0 md:pt-4 pb-2 shrink-0">
         <label className="flex items-center gap-2.5 h-11 px-4 rounded-full bg-white/10">
           <svg className="w-5 h-5 text-white/70 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>

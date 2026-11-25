@@ -134,24 +134,35 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
   useEffect(() => {
     const el = lane.current;
     if (!el || !selecting) return;
+    // Press on an item and keep the finger down for a moment: from then on every item you pass is selected, in any direction,
+    // and the list scrolls by itself near the top and bottom edge (like the Photos app). A quick sideways swipe also selects.
+    let hold: any = null;
     const onStart = (e: TouchEvent) => {
+      clearTimeout(hold);
       const k = keyAt(e.touches[0].clientX, e.touches[0].clientY);
       if (!k) { sweep.current = null; return; }
-      sweep.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: selectedRef.current.has(k) ? "remove" : "add", locked: false, seen: new Set() };
+      const sw = { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: (selectedRef.current.has(k) ? "remove" : "add") as "add" | "remove", locked: false, seen: new Set<string>() };
+      sweep.current = sw;
+      hold = setTimeout(() => {
+        if (sweep.current !== sw || sw.locked) return;
+        sw.locked = true;
+        apply(k);
+        if (!raf) raf = requestAnimationFrame(auto);
+      }, 280);
     };
     // While a drag selection is going, the list scrolls by itself when the finger nears the top or bottom edge,
     // so the selection never stalls at the edge of the screen.
     let scroller: HTMLElement | null = el.parentElement;
     while (scroller && scroller !== document.body && !(scroller.scrollHeight > scroller.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
     let fy = 0, fx = 0, raf = 0;
-    const EDGE = 90;
+    const EDGE = 130;
     const auto = () => {
       raf = 0;
       if (!sweep.current?.locked || !scroller || scroller === document.body) return;
       const r = scroller.getBoundingClientRect();
       let speed = 0;
-      if (fy > r.bottom - EDGE) speed = Math.min(1, (fy - (r.bottom - EDGE)) / EDGE) * 16;
-      else if (fy < r.top + EDGE) speed = -Math.min(1, ((r.top + EDGE) - fy) / EDGE) * 16;
+      if (fy > r.bottom - EDGE) speed = Math.min(1, (fy - (r.bottom - EDGE)) / EDGE) * 22;
+      else if (fy < r.top + EDGE) speed = -Math.min(1, ((r.top + EDGE) - fy) / EDGE) * 22;
       if (speed) {
         scroller.scrollTop += speed;
         apply(keyAt(fx, fy));
@@ -166,13 +177,14 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
       if (sw.locked && !raf) raf = requestAnimationFrame(auto);
       if (!sw.locked) {
         const dx = Math.abs(t.clientX - sw.x), dy = Math.abs(t.clientY - sw.y);
+        if (dx > 10 || dy > 10) clearTimeout(hold); // moved before the hold: a normal scroll or a sideways swipe
         // A mostly sideways drag starts selecting. A mostly vertical one is a normal scroll.
         if (dx > 12 && dx > dy * 1.1) { sw.locked = true; apply(keyAt(sw.x, sw.y)); if (!raf) raf = requestAnimationFrame(auto); } else return;
       }
       e.preventDefault();
       apply(keyAt(t.clientX, t.clientY));
     };
-    const onEnd = () => { sweep.current = null; if (raf) cancelAnimationFrame(raf); raf = 0; };
+    const onEnd = () => { clearTimeout(hold); sweep.current = null; if (raf) cancelAnimationFrame(raf); raf = 0; };
     el.addEventListener("touchstart", onStart, { passive: true });
     el.addEventListener("touchmove", onMove, { passive: false });
     el.addEventListener("touchend", onEnd);
@@ -259,7 +271,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
     const on = selected.has(e.key);
     const openMenu = () => setMenu({ title: titleOf(e), preview: previewOf(e), actions: actionsFor(e) });
     return (
-      <LongPressArea key={e.key} onLongPress={() => (selecting ? toggle(e.key) : openMenu())} className={`group relative ${className}`}>
+      <LongPressArea key={e.key} onLongPress={() => (selecting ? undefined : openMenu())} className={`group relative ${className}`}>
         <div role="button" data-no-dim data-item-key={e.key} tabIndex={0} aria-label={titleOf(e)} aria-pressed={selecting ? on : undefined}
           onClick={() => (selecting ? toggle(e.key) : open(e))}
           onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); if (selecting) toggle(e.key); else open(e); } }}
@@ -312,7 +324,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
 
       {list.length > 0 && (
         <div className="flex items-center justify-between my-2 min-h-[44px]">
-          <p className="text-sm text-gray-500">{selecting ? (selected.size ? `${selected.size} selected` : "Tap or swipe across items") : `${list.length} ${list.length === 1 ? "item" : "items"}`}</p>
+          <p className="text-sm text-gray-500">{selecting ? (selected.size ? `${selected.size} selected` : "Tap, or hold and drag across items") : `${list.length} ${list.length === 1 ? "item" : "items"}`}</p>
           {selecting ? (
             <div className="flex items-center gap-1">
               <button onClick={() => { haptic(6); setSelected(allSelected ? new Set() : new Set(list.map((e) => e.key))); }} className="h-10 px-4 rounded-full text-sm font-bold text-[var(--accent)] active:bg-[var(--accent)]/10">{allSelected ? "Select none" : "Select all"}</button>

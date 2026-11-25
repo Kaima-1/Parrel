@@ -1,7 +1,7 @@
 "use client";
 import { getAuthUser } from "@/lib/auth";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
@@ -14,6 +14,19 @@ export default function CreateStore() {
   
   const router = useRouter();
   const supabase = createClient();
+  // The examples in the boxes use the name of whoever is opening the store
+  const [who, setWho] = useState<{ first: string; handle: string }>({ first: "Your", handle: "yourstore" });
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await getAuthUser(supabase);
+      if (!user) return;
+      const { data: p } = await supabase.from("profiles").select("username, display_name").eq("id", user.id).maybeSingle();
+      const full = (p?.display_name || p?.username || "").trim();
+      const first = full.split(/\s+/)[0] || "Your";
+      const handle = (p?.username || first).toLowerCase().replace(/[^a-z0-9_.]/g, "");
+      setWho({ first, handle: handle ? `${handle}store` : "yourstore" });
+    })();
+  }, [supabase]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +57,7 @@ export default function CreateStore() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-black p-4 transition-colors">
+    <div className="flex min-h-screen items-center justify-center bg-white dark:bg-[#000017] p-4 transition-colors">
       <div className="w-full max-w-md bg-white dark:bg-[#0B0B33] p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800">
         <h1 className="text-2xl font-black mb-2 text-center">Open Your Store</h1>
         <p className="text-center text-gray-500 text-sm mb-6">Set up your shop in less than a minute.</p>
@@ -58,7 +71,7 @@ export default function CreateStore() {
               onChange={(e) => setName(e.target.value)}
               required
               className="mt-1 block w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none"
-              placeholder="e.g. Kaima's Closet"
+              placeholder={who.first === "Your" ? "e.g. Your Closet" : `e.g. ${who.first}'s Closet`}
             />
           </div>
 
@@ -74,7 +87,7 @@ export default function CreateStore() {
                 onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/\s+/g, ''))}
                 required
                 className="block w-full min-w-0 flex-1 rounded-none rounded-r-xl border border-gray-300 dark:border-gray-700 bg-transparent px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none"
-                placeholder="kaimascloset"
+                placeholder={who.handle}
               />
             </div>
           </div>

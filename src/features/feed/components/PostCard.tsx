@@ -1028,7 +1028,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             ref={panelRef}
             data-popover={post.id}
             style={{ ["--pl" as any]: `${panelPos.left}px`, ["--pt" as any]: `${panelPos.top}px` }}
-            className="fixed inset-x-0 bottom-0 h-[65vh] md:inset-x-auto md:bottom-auto md:left-[var(--pl)] md:top-[var(--pt)] md:w-[380px] md:h-[440px] md:max-h-[70vh] z-[100] bg-white dark:bg-[#0B0B33] rounded-t-2xl md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 shadow-2xl overflow-hidden flex flex-col anim-sheet"
+            className="fixed inset-x-0 bottom-0 h-[56dvh] md:inset-x-auto md:bottom-auto md:left-[var(--pl)] md:top-[var(--pt)] md:w-[380px] md:h-[400px] md:max-h-[66vh] z-[100] bg-white dark:bg-[#0B0B33] rounded-t-2xl md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 shadow-2xl overflow-hidden flex flex-col anim-sheet"
           >
             <div data-sheet-handle className="md:hidden shrink-0 h-8 flex items-center justify-center touch-none text-gray-900 dark:text-white" aria-hidden><span className="w-11 h-1.5 rounded-full bg-current opacity-25" /></div>
             <div className="px-4 pb-3 md:py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between shrink-0">
@@ -1180,7 +1180,6 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             <div className="flex items-center justify-between mt-3">
               <span className="text-[11px] text-gray-400">{repostCaption.length}/280</span>
               <div className="flex gap-2">
-                <button onClick={() => setPanel(null)} className="h-10 px-4 rounded-full text-sm font-semibold text-gray-500">{myCaption ? "Cancel" : "Skip"}</button>
                 <button onClick={saveCaption} className="h-10 px-5 rounded-full text-sm font-semibold bg-blue-500 text-white active:bg-blue-600">Save</button>
               </div>
             </div>

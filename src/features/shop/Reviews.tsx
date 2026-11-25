@@ -214,7 +214,7 @@ function WriteReview({ productId, me, existing, variantNames, onClose, onSaved }
   return (
     <BottomSheet onClose={onClose} z={180} className="bg-white dark:bg-[#12123C] text-gray-900 dark:text-white max-h-[92dvh]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[480px]">
       <div className="px-5 pb-2 flex items-center justify-between shrink-0">
-        <button onClick={onClose} className="h-10 px-1 text-blue-500 font-semibold">Cancel</button>
+        <span className="w-12" aria-hidden />
         <h3 className="font-bold text-lg">{existing ? "Edit Review" : "Write a Review"}</h3>
         <button onClick={submit} disabled={busy || rating < 1} className="h-10 px-1 text-blue-500 font-bold disabled:opacity-40">{busy ? "Saving" : "Send"}</button>
       </div>

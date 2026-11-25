@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import SeekBar from "@/components/media/SeekBar";
-import { useLocalSrc } from "@/lib/mediaCache";
+import { keepMedia, useLocalSrc } from "@/lib/mediaCache";
 import { formatDuration } from "@/features/chat/media/types";
 
 interface Props {
@@ -19,7 +19,10 @@ export default function VideoPlayer({ src, autoPlay = false, className = "", onE
   const ref = useRef<HTMLVideoElement | null>(null);
   const [el, setEl] = useState<HTMLVideoElement | null>(null);
   const setRef = useCallback((v: HTMLVideoElement | null) => { ref.current = v; setEl(v); }, []);
-  const { src: local, onLoaded } = useLocalSrc(src, { video: true });
+  // The device copy is made after the video can play through, so saving it never competes with playback
+  const { src: local, onLoaded } = useLocalSrc(src, { video: true, save: false });
+  const [waiting, setWaiting] = useState(false);
+  const failed = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [time, setTime] = useState(0);
@@ -42,6 +45,12 @@ export default function VideoPlayer({ src, autoPlay = false, className = "", onE
     if (v.paused) v.play().catch(() => {}); else v.pause();
     poke();
   };
+  // Only one video plays at a time in the chat
+  useEffect(() => {
+    const other = (e: Event) => { if ((e as CustomEvent).detail !== ref.current) ref.current?.pause(); };
+    window.addEventListener("parrel:chat-video-play", other);
+    return () => window.removeEventListener("parrel:chat-video-play", other);
+  }, []);
 
   const fullscreen = () => {
     const v = ref.current as any;
@@ -53,11 +62,16 @@ export default function VideoPlayer({ src, autoPlay = false, className = "", onE
     <div className={`relative bg-black overflow-hidden select-none ${className}`} onMouseMove={poke} onClick={toggle}>
       <video
         ref={setRef}
-        src={local}
+        src={local && !local.startsWith("blob:") ? `${local}#t=0.001` : local}
         playsInline
         muted={muted}
+        preload={autoPlay ? "auto" : "metadata"}
         className="w-full h-full object-contain"
-        onPlay={() => { setPlaying(true); poke(); }}
+        onPlay={() => { setPlaying(true); poke(); window.dispatchEvent(new CustomEvent("parrel:chat-video-play", { detail: ref.current })); }}
+        onPlaying={() => setWaiting(false)}
+        onWaiting={() => setWaiting(true)}
+        onCanPlayThrough={() => { setWaiting(false); setTimeout(() => keepMedia(src, true), 800); }}
+        onError={(e) => { if (!failed.current) { failed.current = true; const v = e.currentTarget; const t = v.currentTime; v.load(); v.currentTime = t; } }}
         onPause={() => { setPlaying(false); setShowUi(true); }}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
@@ -65,6 +79,7 @@ export default function VideoPlayer({ src, autoPlay = false, className = "", onE
         onEnded={() => { setPlaying(false); setShowUi(true); onEnded?.(); }}
       />
 
+      {waiting && playing && <div className="absolute inset-0 flex items-center justify-center pointer-events-none"><span className="w-10 h-10 rounded-full border-[3px] border-white/30 border-t-white animate-spin" /></div>}
       {!playing && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <span className="w-16 h-16 rounded-full bg-black/55 backdrop-blur-sm flex items-center justify-center anim-pop">

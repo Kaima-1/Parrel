@@ -9,7 +9,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ShareModal from "@/components/ui/ShareModal";
 import ChoiceSheet from "@/components/ui/ChoiceSheet";
-import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
+import { MENU_CARD } from "@/components/ui/menuStyles";
+import PopRow from "@/components/ui/PopRow";
 import { formatPrice, productImages } from "@/lib/format";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
 
@@ -230,12 +231,12 @@ export default function DashboardProducts() {
                         </button>
                         {menuFor === p.id && (
                           <div className={`absolute right-0 top-full mt-1 w-52 ${MENU_CARD} z-50 anim-pop`}>
-                            <Link href={`/dashboard/products/${p.id}/edit`} className={`${MENU_ITEM} block`}>Edit</Link>
-                            <button onClick={() => { setMenuFor(null); togglePublish(p); }} className={MENU_ITEM}>{p.published ? "Move to drafts" : "Publish"}</button>
-                            <Link href={`/product/${p.id}`} className={`${MENU_ITEM} block`}>View in store</Link>
-                            {p.published && <button onClick={() => { setMenuFor(null); setSharing(p.id); }} className={MENU_ITEM}>Share</button>}
-                            <button onClick={() => { setMenuFor(null); duplicate(p); }} className={MENU_ITEM}>Duplicate</button>
-                            <button onClick={() => { setMenuFor(null); setConfirmDelete([p.id]); }} className={`${MENU_ITEM} ${MENU_DANGER}`}>Delete</button>
+                            <PopRow label="Edit" hint="Change photos, price and details" onClick={() => router.push(`/dashboard/products/${p.id}/edit`)} />
+                            <PopRow label={p.published ? "Move to drafts" : "Publish"} hint={p.published ? "Hide it from your store until you publish again" : "Show it in your store"} onClick={() => { setMenuFor(null); togglePublish(p); }} />
+                            <PopRow label="View in store" hint="See it the way customers do" onClick={() => router.push(`/product/${p.id}`)} />
+                            {p.published && <PopRow label="Share" onClick={() => { setMenuFor(null); setSharing(p.id); }} />}
+                            <PopRow label="Duplicate" hint="Make a copy you can change" onClick={() => { setMenuFor(null); duplicate(p); }} />
+                            <PopRow label="Delete" hint="This product will be deleted" danger onClick={() => { setMenuFor(null); setConfirmDelete([p.id]); }} />
                           </div>
                         )}
                       </div>

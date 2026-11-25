@@ -4,12 +4,19 @@ export const MAX_POST_FILES = 10;
 export const MAX_CAPTION = 2200;
 
 /** Uploads media, creates the post, then tags and notifies anyone mentioned with @username. */
-export interface NewProductInput { storeId: string; title: string; price: number; category: string; stock: number }
-export interface PostProductOptions { productId?: string | null; newProduct?: NewProductInput | null }
+export interface NewProductInput {
+  storeId: string; title: string; price: number; category: string; stock: number;
+  /** Simple variations: one photo each. Names and prices are filled in later in store management. */
+  variations?: File[];
+}
+export interface PostProductOptions { productId?: string | null; newProduct?: NewProductInput | null; onProgress?: (fraction: number) => void }
 
 export async function createPost(supabase: any, userId: string, content: string, files: File[], product: PostProductOptions = {}): Promise<{ id: string }> {
   const urls: string[] = [];
-  for (const file of files) urls.push(await uploadMedia(supabase, userId, file, "post"));
+  const steps = files.length + (product.newProduct?.variations?.length || 0) + 1;
+  let doneSteps = 0;
+  const tick = () => { doneSteps += 1; product.onProgress?.(Math.min(1, doneSteps / steps)); };
+  for (const file of files) { urls.push(await uploadMedia(supabase, userId, file, "post")); tick(); }
 
   const { data: created, error } = await supabase
     .from("posts")
@@ -23,12 +30,25 @@ export async function createPost(supabase: any, userId: string, content: string,
   if (!productId && product.newProduct) {
     const n = product.newProduct;
     const { data: made, error: pErr } = await supabase.from("products").insert({
-      store_id: n.storeId, title: n.title.trim(), description: "", price: Math.round(n.price * 100), stock: n.stock,
-      published: true, image_urls: urls.filter((u) => !/\.(mp4|mov|webm)(\?|$)/i.test(u)).slice(0, 1), category: n.category, tags: [], options: [],
+      store_id: n.storeId, title: n.title.trim(), description: "", price: Math.round(n.price * 100), stock: n.variations?.length ? 0 : n.stock,
+      published: true, image_urls: urls.filter((u) => !/\.(mp4|mov|webm)(\?|$)/i.test(u)).slice(0, 1), category: n.category, tags: [], options: n.variations?.length ? [{ name: "Option", values: n.variations.map((_, i) => `Variation ${i + 1}`) }] : [],
     }).select("id").single();
     if (pErr) throw pErr;
     productId = made.id;
+    // Each variation photo becomes a variation of the product. The seller names them and sets prices later in the dashboard.
+    const vars = n.variations || [];
+    if (vars.length > 0) {
+      const rows = [];
+      for (let i = 0; i < vars.length; i++) {
+        const img = await uploadMedia(supabase, userId, vars[i], "variant");
+        rows.push({ product_id: made.id, name: `Variation ${i + 1}`, price: null, stock: n.stock, sku: null, image_url: img });
+        tick();
+      }
+      const { error: vErr } = await supabase.from("product_variants").insert(rows);
+      if (vErr) throw vErr;
+    }
   }
+  tick();
   if (productId) {
     const { error: linkErr } = await supabase.from("post_products").insert({ post_id: created.id, product_id: productId });
     if (linkErr) throw linkErr;

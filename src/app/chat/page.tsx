@@ -13,7 +13,7 @@ import { ReplyBar } from "@/features/chat/ReplyChip";
 import { DetailsSkeleton } from "@/components/ui/PageSkeletons";
 import Avatar from "@/components/ui/Avatar";
 import MessageBubble from "@/features/chat/MessageBubble";
-import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
+import { MENU_CARD } from "@/components/ui/menuStyles";
 import SharedHistory, { Tab as DetailsTab } from "@/features/chat/SharedHistory";
 import ShareModal from "@/components/ui/ShareModal";
 import { classifyMessage, previewMessage } from "@/features/chat/SharedPreview";
@@ -24,6 +24,8 @@ import Toast from "@/components/ui/Toast";
 import { loadHiddenLocal, saveHiddenLocal, removeHiddenLocal } from "@/lib/hiddenMessages";
 import CameraCapture from "@/features/chat/media/CameraCapture";
 import MediaEditor from "@/features/chat/media/MediaEditor";
+import PopRow from "@/components/ui/PopRow";
+import OutboxBubble, { OutboxItem } from "@/features/chat/OutboxBubble";
 import VoiceRecorder from "@/features/chat/media/VoiceRecorder";
 import ViewModePicker from "@/features/chat/media/ViewModePicker";
 import { Attachment, ViewMode, blobToFile, formatBytes, kindFromFile } from "@/features/chat/media/types";
@@ -92,6 +94,9 @@ function ChatContent() {
   const [replyTo, setReplyTo] = useState<any>(null);
   const [sendError, setSendError] = useState("");
   const [uploading, setUploading] = useState(false);
+  // Media on its way: shown in the chat straight away with a progress ring, and kept (with Retry) if it does not go through
+  const [outbox, setOutbox] = useState<(OutboxItem & { mode: ViewMode; seconds: number; done: (Attachment | null)[]; conversationId: string })[]>([]);
+  const cancelledOutbox = useRef<Set<string>>(new Set());
   const [showEmoji, setShowEmoji] = useState(false);
   const [viewer, setViewer] = useState<{ items: Attachment[]; start: number; mode: ViewMode; timerSeconds?: number | null } | null>(null);
   const [pending, setPending] = useState<File[]>([]);
@@ -490,6 +495,11 @@ function ChatContent() {
     else setMissed((n) => n + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastId]);
+  // Media that is being sent appears at the bottom, so scroll to it
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (el && outbox.length > 0) requestAnimationFrame(() => el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }));
+  }, [outbox.length]);
   useEffect(() => {
     const el = scrollerRef.current;
     if (otherTyping && el && nearBottom.current) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
@@ -573,26 +583,43 @@ function ChatContent() {
     if (ok === false) setNewMessage(text);
   };
 
-  // Photos, videos and files, uploaded together and sent as one message
-  const sendFiles = async (files: File[], caption: string, mode: ViewMode, seconds: number) => {
+  // Photos, videos and files, uploaded together and sent as one message. The message shows in the chat right away with its progress.
+  const runOutbox = async (item: OutboxItem & { mode: ViewMode; seconds: number; done: (Attachment | null)[]; conversationId: string }) => {
     if (!user) return;
-    setUploading(true);
+    const patch = (fn: (o: typeof item) => typeof item) => setOutbox((list) => list.map((o) => (o.id === item.id ? fn(o) : o)));
+    patch((o) => ({ ...o, status: "sending", error: undefined }));
     try {
-      const atts: Attachment[] = [];
-      for (const f of files) {
-        const url = await uploadMedia(supabase, user.id, f, "chat");
-        atts.push({ url, kind: kindFromFile(f, f.name), name: f.name, size: f.size, mime: f.type });
+      const done = [...item.done];
+      for (let i = 0; i < item.files.length; i++) {
+        if (cancelledOutbox.current.has(item.id)) return;
+        if (done[i]) continue; // already uploaded on an earlier try
+        const f = item.files[i];
+        const url = await uploadMedia(supabase, user.id, f, "chat", (p) => patch((o) => ({ ...o, progress: o.progress.map((x, idx) => (idx === i ? p : x)) })));
+        done[i] = { url, kind: kindFromFile(f, f.name), name: f.name, size: f.size, mime: f.type };
+        patch((o) => ({ ...o, done: [...done] }));
       }
+      if (cancelledOutbox.current.has(item.id)) return;
+      const atts = done as Attachment[];
       const mediaOnly = atts.every((a) => a.kind === "image" || a.kind === "video");
-      const secret = mediaOnly && mode !== "keep";
-      await postMessage(caption, { attachments: atts, view_mode: secret ? mode : "keep", timer_seconds: secret && mode === "timer" ? seconds : null });
-    } catch (err) {
+      const secret = mediaOnly && item.mode !== "keep";
+      const ok = await postMessage(item.caption, { attachments: atts, view_mode: secret ? item.mode : "keep", timer_seconds: secret && item.mode === "timer" ? item.seconds : null });
+      if (ok === false) throw new Error("Not sent");
+      setOutbox((list) => list.filter((o) => o.id !== item.id));
+    } catch (err: any) {
       console.error(err);
-      setSendError("Could not upload that file.");
-    } finally {
-      setUploading(false);
+      if (cancelledOutbox.current.has(item.id)) return;
+      patch((o) => ({ ...o, status: "failed", error: /Videos must be under/.test(err?.message || "") ? err.message : "Not sent" }));
     }
   };
+
+  const sendFiles = async (files: File[], caption: string, mode: ViewMode, seconds: number) => {
+    if (!user || !conversationId) return;
+    const item = { id: crypto.randomUUID(), files, caption, progress: files.map(() => 0), status: "sending" as const, mode, seconds, done: files.map(() => null), conversationId };
+    setOutbox((list) => [...list, item]);
+    void runOutbox(item);
+  };
+  const retryOutbox = (id: string) => { const item = outbox.find((o) => o.id === id); if (item) { cancelledOutbox.current.delete(id); void runOutbox(item); } };
+  const removeOutbox = (id: string) => { cancelledOutbox.current.add(id); setOutbox((list) => list.filter((o) => o.id !== id)); };
 
   const addFiles = (picked: File[]) => {
     if (picked.length) setPending((prev) => [...prev, ...picked].slice(0, 10));
@@ -614,20 +641,9 @@ function ChatContent() {
   };
 
   const sendCaptured = async (r: { blob: Blob; mode: ViewMode; seconds: number }) => {
-    const kind = r.blob.type.startsWith("video/") ? "video" : "image";
     setCaptured(null);
     if (!user) return;
-    setUploading(true);
-    try {
-      const file = blobToFile(r.blob, "capture");
-      const url = await uploadMedia(supabase, user.id, file, "chat");
-      await postMessage("", { attachments: [{ url, kind, mime: r.blob.type, size: r.blob.size }], view_mode: r.mode, timer_seconds: r.mode === "timer" ? r.seconds : null });
-    } catch (err) {
-      console.error(err);
-      setSendError("Could not send that photo.");
-    } finally {
-      setUploading(false);
-    }
+    await sendFiles([blobToFile(r.blob, "capture")], "", r.mode, r.seconds);
   };
 
   // Opening view once or timer media: it is marked opened first, so it cannot be opened again
@@ -935,11 +951,11 @@ function ChatContent() {
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>
                     </button>
                     {quickMenu === chat.user.id && (
-                      <div className={`absolute right-0 top-full w-48 ${MENU_CARD} z-50 anim-pop`}>
-                        <button onClick={() => handleQuickAction("unread", chat)} className={MENU_ITEM}>Mark as unread</button>
-                        <button onClick={() => handleQuickAction("pin", chat)} className={MENU_ITEM}>{chat.isPinned ? "Unpin" : "Pin"}</button>
-                        <button onClick={() => handleQuickAction("mute", chat)} className={MENU_ITEM}>{chat.isMuted ? "Unmute" : "Mute"}</button>
-                        <button onClick={() => setChatDeleteAsk(chat)} className={`${MENU_ITEM} ${MENU_DANGER}`}>Delete</button>
+                      <div className={`absolute right-0 top-full w-[272px] ${MENU_CARD} z-50 anim-pop`}>
+                        <PopRow label="Mark as unread" hint="Shows a dot until you open it" onClick={() => handleQuickAction("unread", chat)} />
+                        <PopRow label={chat.isPinned ? "Unpin" : "Pin"} hint={chat.isPinned ? "It will go back to its place in the list" : "Keeps this chat at the top of your list"} onClick={() => handleQuickAction("pin", chat)} />
+                        <PopRow label={chat.isMuted ? "Unmute" : "Mute"} hint={chat.isMuted ? "Get alerts from this chat again" : "Stop alerts from this chat"} onClick={() => handleQuickAction("mute", chat)} />
+                        <PopRow label="Delete chat" danger onClick={() => setChatDeleteAsk(chat)} />
                       </div>
                     )}
                   </div>
@@ -1004,6 +1020,11 @@ function ChatContent() {
                   {messagesLoading ? <LoadingGate delay={150}><MessagesSkeleton /></LoadingGate> : (
                     <>
                       {messageList}
+                {outbox.filter((o) => o.conversationId === conversationId).length > 0 && (
+                  <div className="space-y-2 mt-1.5">
+                    {outbox.filter((o) => o.conversationId === conversationId).map((o) => <OutboxBubble key={o.id} item={o} onRetry={() => retryOutbox(o.id)} onRemove={() => removeOutbox(o.id)} />)}
+                  </div>
+                )}
                       {otherTyping && <div className="flex"><span className="px-4 py-2.5 rounded-2xl bg-[#EFE9DB] dark:bg-[#191947] text-gray-500 text-sm anim-fade">typing...</span></div>}
                     </>
                   )}

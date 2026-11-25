@@ -683,7 +683,7 @@ function LayerVideo({ src, active, muted, rate, loopIt, onEnded, onEl, onPlay, o
       onEl(v);
       v.muted = mutedRef.current;
       v.playbackRate = rateRef.current;
-      v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+      v.play().catch((err) => { if (err?.name === "NotAllowedError") { v.muted = true; v.play().catch(() => {}); } });
     } else {
       v.pause();
       try { v.currentTime = 0.001; } catch { /* not ready yet */ }
@@ -703,7 +703,7 @@ function LayerVideo({ src, active, muted, rate, loopIt, onEnded, onEl, onPlay, o
       // Only the video on screen loads in full. The ones above and below only load their first frame, so they never slow it down.
       preload={active ? "auto" : "metadata"}
       onCanPlayThrough={() => { if (active) setTimeout(() => keepMedia(src, true), 800); }}
-      onLoadedData={(e) => { onLoaded(); if (active) { const v = e.currentTarget; v.muted = mutedRef.current; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } }}
+      onLoadedData={(e) => { onLoaded(); if (active) { const v = e.currentTarget; v.muted = mutedRef.current; v.play().catch((err) => { if (err?.name === "NotAllowedError") { v.muted = true; v.play().catch(() => {}); } }); } }}
       onPlay={() => { if (active) onPlay(); }}
       onPause={() => { if (active) onPause(); }}
       className="max-w-full max-h-full w-full h-full object-contain"

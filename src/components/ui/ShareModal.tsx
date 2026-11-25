@@ -96,7 +96,7 @@ export default function ShareModal({ path = "", text, title = "Share", onClose, 
   const bubble = "w-[52px] h-[52px] rounded-full flex items-center justify-center";
 
   return (
-    <BottomSheet onClose={onClose} z={z} className="glass-strong text-[var(--app-text)] h-[78dvh] md:h-[600px] border border-[var(--glass-line)]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[448px]">
+    <BottomSheet onClose={onClose} z={z} className="glass-strong text-[var(--app-text)] h-[60dvh] md:h-[520px] border border-[var(--glass-line)]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[448px]">
       <div className="px-4 pt-1 pb-3 flex items-center justify-between shrink-0">
         <h2 className="font-extrabold text-[17px]">{title}</h2>
         <button onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-gray-500 press"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg></button>

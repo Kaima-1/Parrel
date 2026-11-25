@@ -34,7 +34,21 @@ async function compressImage(file: File): Promise<File> {
 
 export const MAX_VIDEO_MB = 30;
 
-export async function uploadMedia(supabase: any, userId: string, file: File, prefix: string): Promise<string> {
+// A PUT with progress (fetch cannot report how much has been sent)
+function putWithProgress(url: string, body: Blob, headers: Record<string, string>, onProgress: (fraction: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    Object.entries(headers).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error("Upload failed. Please try again.")));
+    xhr.onerror = () => reject(new Error("No connection. Check your internet and try again."));
+    xhr.ontimeout = () => reject(new Error("The upload took too long. Please try again."));
+    xhr.send(body);
+  });
+}
+
+export async function uploadMedia(supabase: any, userId: string, file: File, prefix: string, onProgress?: (fraction: number) => void): Promise<string> {
   if (file.type.startsWith("video/") && file.size > MAX_VIDEO_MB * 1024 * 1024) {
     throw new Error(`Videos must be under ${MAX_VIDEO_MB} MB. Trim or compress it and try again.`);
   }
@@ -52,8 +66,13 @@ export async function uploadMedia(supabase: any, userId: string, file: File, pre
   });
   if (res.ok) {
     const { uploadUrl, publicUrl } = await res.json();
-    const put = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": contentType, "Cache-Control": cache }, body: upload });
-    if (!put.ok) throw new Error("Upload failed. Please try again.");
+    if (onProgress) {
+      await putWithProgress(uploadUrl, upload, { "Content-Type": contentType, "Cache-Control": cache }, onProgress);
+    } else {
+      const put = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": contentType, "Cache-Control": cache }, body: upload });
+      if (!put.ok) throw new Error("Upload failed. Please try again.");
+    }
+    onProgress?.(1);
     return publicUrl as string;
   }
   if (res.status !== 501) {
@@ -63,6 +82,7 @@ export async function uploadMedia(supabase: any, userId: string, file: File, pre
   // File names are unique, so browsers can keep each file for a year
   const { error } = await supabase.storage.from(POST_MEDIA_BUCKET).upload(path, upload, { cacheControl: "31536000", upsert: false });
   if (error) throw error;
+  onProgress?.(1);
   const { data } = supabase.storage.from(POST_MEDIA_BUCKET).getPublicUrl(path);
   return data.publicUrl as string;
 }

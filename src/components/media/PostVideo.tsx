@@ -42,7 +42,7 @@ export default function PostVideo({ src, onOpen, onMeta }: { src: string; onOpen
     if (viewerOpen) { v.muted = true; v.pause(); return; }
     if (visible.current) {
       v.muted = muted;
-      v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+      v.play().catch((err) => { if (err?.name === "NotAllowedError") { v.muted = true; v.play().catch(() => {}); } });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewerOpen]);
@@ -53,7 +53,7 @@ export default function PostVideo({ src, onOpen, onMeta }: { src: string; onOpen
     const play = () => {
       if (viewerOpen) return;
       v.muted = muted;
-      v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+      v.play().catch((err) => { if (err?.name === "NotAllowedError") { v.muted = true; v.play().catch(() => {}); } });
     };
     const io = new IntersectionObserver(([e]) => {
       visible.current = e.isIntersecting && e.intersectionRatio >= 0.6;

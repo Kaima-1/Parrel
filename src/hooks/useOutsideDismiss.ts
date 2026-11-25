@@ -20,16 +20,24 @@ export function useOutsideDismiss(active: boolean, inside: (target: Element) => 
   useEffect(() => {
     if (!active) return;
     let lastType = "mouse";
+    // A popup that has only just become the active one ignores taps for a moment. Without this, the tap that closed
+    // a menu or picked an emoji could land on the tray underneath and close it too.
+    const since = Date.now();
+    let downInside = false;
     // Anything that sits on top of the popup (a dialog, a nested overlay) is never "outside"
     const isInside = (t: Element) => !!t.closest?.('[data-overlay], [role="dialog"], [aria-modal="true"]') || insideRef.current(t);
 
     const onDown = (e: PointerEvent) => {
       lastType = e.pointerType || "mouse";
-      if (lastType === "mouse" && !isInside(e.target as Element)) closeRef.current();
+      downInside = isInside(e.target as Element);
+      if (lastType === "mouse" && !downInside && Date.now() - since > 300) closeRef.current();
     };
     const onClick = (e: MouseEvent) => {
       if (lastType === "mouse") return;
-      if (isInside(e.target as Element)) return;
+      const t = e.target as Element;
+      // A tap that started inside the popup is never outside, even if the thing tapped was replaced while it re-drew (emoji lists reorder)
+      if (downInside || !t.isConnected || Date.now() - since < 350) return;
+      if (isInside(t)) return;
       e.preventDefault();
       e.stopPropagation();
       closeRef.current();

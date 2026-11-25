@@ -7,7 +7,7 @@ import { haptic } from "@/lib/haptics";
 
 // A short emoji tray that sits under a text field (comments). It scrolls like the full library, and what you use most
 // stays at the top. Picking an emoji keeps the tray open so several can be added in a row.
-export default function EmojiTray({ onPick, onClose, heightClass = "h-[220px]" }: { onPick: (emoji: string) => void; onClose: () => void; heightClass?: string }) {
+export default function EmojiTray({ onPick, onClose, heightClass = "h-[190px]" }: { onPick: (emoji: string) => void; onClose: () => void; heightClass?: string }) {
   const { recents, suggested } = useEmojiSuggestions(8);
   const [ready, setReady] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
