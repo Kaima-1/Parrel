@@ -428,3 +428,7 @@ html.layer-open, html.layer-open body { overflow: hidden; }
 .stick-top { position: sticky; top: var(--topbar-h, 0px); z-index: 30; transition: top 0.3s; }
 /* The page background reaches the bottom edge: the bottom bar never floats above a strip of page */
 html, body { min-height: 100dvh; background-color: var(--app-bg); }
+
+/* Phones: the glued bars start under the app bar (and its safe area) before any scrolling happens */
+:root { --topbar-h: calc(53px + env(safe-area-inset-top, 0px)); }
+@media (min-width: 768px) { :root { --topbar-h: 0px; } }

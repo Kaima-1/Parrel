@@ -595,7 +595,7 @@ function ChatContent() {
         if (done[i]) continue; // already uploaded on an earlier try
         const f = item.files[i];
         const url = await uploadMedia(supabase, user.id, f, "chat", (p) => patch((o) => ({ ...o, progress: o.progress.map((x, idx) => (idx === i ? p : x)) })));
-        done[i] = { url, kind: kindFromFile(f, f.name), name: f.name, size: f.size, mime: f.type };
+        done[i] = item.voiceSeconds !== undefined ? { url, kind: "audio", mime: f.type, duration: item.voiceSeconds } as Attachment : { url, kind: kindFromFile(f, f.name), name: f.name, size: f.size, mime: f.type };
         patch((o) => ({ ...o, done: [...done] }));
       }
       if (cancelledOutbox.current.has(item.id)) return;
@@ -612,9 +612,9 @@ function ChatContent() {
     }
   };
 
-  const sendFiles = async (files: File[], caption: string, mode: ViewMode, seconds: number) => {
+  const sendFiles = async (files: File[], caption: string, mode: ViewMode, seconds: number, voiceSeconds?: number) => {
     if (!user || !conversationId) return;
-    const item = { id: crypto.randomUUID(), files, caption, progress: files.map(() => 0), status: "sending" as const, mode, seconds, done: files.map(() => null), conversationId };
+    const item = { id: crypto.randomUUID(), files, caption, progress: files.map(() => 0), status: "sending" as const, mode, seconds, done: files.map(() => null), conversationId, voiceSeconds };
     setOutbox((list) => [...list, item]);
     void runOutbox(item);
   };
@@ -625,19 +625,11 @@ function ChatContent() {
     if (picked.length) setPending((prev) => [...prev, ...picked].slice(0, 10));
   };
 
+  // A voice note shows in the chat straight away with its progress, and can be retried if it does not go through
   const sendVoice = async (blob: Blob, seconds: number) => {
     setRecordingVoice(false);
     if (!user) return;
-    setUploading(true);
-    try {
-      const url = await uploadMedia(supabase, user.id, blobToFile(blob, "voice-note"), "voice");
-      await postMessage("", { attachments: [{ url, kind: "audio", mime: blob.type, duration: seconds }] });
-    } catch (err) {
-      console.error(err);
-      setSendError("Could not send your voice note.");
-    } finally {
-      setUploading(false);
-    }
+    await sendFiles([blobToFile(blob, "voice-note")], "", "keep", 0, seconds);
   };
 
   const sendCaptured = async (r: { blob: Blob; mode: ViewMode; seconds: number }) => {

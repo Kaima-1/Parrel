@@ -14,6 +14,7 @@ import CreatePostModal, { CreateMode } from "@/features/feed/components/CreatePo
 import AccountSheet, { AccountSync } from "@/components/layout/AccountSheet";
 import { haptics } from "@/lib/haptics";
 import { useIsDark } from "@/hooks/useIsDark";
+import PopRow from "@/components/ui/PopRow";
 
 const ICONS = {
   shop: "M3 9l1.6-5h14.8L21 9M3 9v11h18V9M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M9.5 20v-5h5v5",
@@ -254,6 +255,32 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
   const linkClass = (active: boolean) =>
     `flex items-center gap-4 p-3 rounded-xl transition-colors whitespace-nowrap overflow-hidden w-full ${active ? "bg-gray-100 dark:bg-gray-900 font-bold text-gray-900 dark:text-white" : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900 font-medium"}`;
 
+
+  // The account menu (phone top bar and desktop sidebar): glass, a hint under every option, no divider lines
+  const P = {
+    orders: "M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4",
+    admin: "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z",
+    settings: "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z",
+    moon: "M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z",
+    switch: "M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4",
+    logout: "M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1",
+  };
+  const go = (href: string) => { setShowMore(false); router.push(href); };
+  const moreRows = (
+    <>
+      {!guest && <PopRow label="My orders" hint="Track what you have bought" icon={P.orders} onClick={() => go("/orders")} />}
+      {isAdmin && <PopRow label="Admin console" hint="Reviews, reports and verification" icon={P.admin} onClick={() => go("/admin")} />}
+      <PopRow label="Settings" hint="Account, privacy and notifications" icon={P.settings} onClick={() => go("/settings")} />
+      <button type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-pressed={theme === "dark"} className="w-full min-h-[52px] px-4 py-2 rounded-[20px] flex items-center gap-3.5 text-left active:bg-black/[0.06] dark:active:bg-white/[0.09]">
+        <svg className="w-[22px] h-[22px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={P.moon} /></svg>
+        <span className="min-w-0 flex-1"><span className="block text-[16px] leading-tight font-semibold">Dark mode</span><span className="block mt-0.5 text-[12.5px] leading-snug font-medium text-gray-500">{theme === "dark" ? "On, tap to switch to light" : "Off, tap to switch to dark"}</span></span>
+        <span className={`w-10 h-6 rounded-full flex items-center px-0.5 transition-colors shrink-0 ${theme === "dark" ? "bg-[var(--accent)]" : "bg-gray-400/60"}`}><span className={`w-5 h-5 bg-white rounded-full shadow-md transition-transform ${theme === "dark" ? "translate-x-4" : "translate-x-0"}`} /></span>
+      </button>
+      {!guest && <PopRow label="Switch account" hint="Use another account on this device" icon={P.switch} onClick={() => { setShowMore(false); setAccountSheet("menu"); }} />}
+      {!guest && <PopRow label="Log out" hint="You will need to sign in again" icon={P.logout} danger onClick={handleLogout} />}
+    </>
+  );
+
   return (
     <>
       <input ref={storyInput} type="file" accept="image/*,video/*" className="hidden" onChange={addStory} />
@@ -286,40 +313,8 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
                 <Icon name="menu" className="w-6 h-6" />
               </button>
           {showMore && (
-            <div className="md:hidden fixed top-[calc(env(safe-area-inset-top,0px)+56px)] right-3 mb-0 w-64 bg-white dark:bg-[#191947] rounded-2xl shadow-xl overflow-hidden py-2 z-50 border border-gray-100 dark:border-gray-800 anim-pop">
-              {!guest && (
-                <Link href="/orders" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors" onClick={() => setShowMore(false)}>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
-                  <span className="font-medium">My orders</span>
-                </Link>
-              )}
-              {isAdmin && (
-                <Link href="/admin" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors" onClick={() => setShowMore(false)}>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-                  <span className="font-medium">Admin console</span>
-                </Link>
-              )}
-              <Link href="/settings" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors" onClick={() => setShowMore(false)}>
-                <Icon name="settings" className="w-5 h-5" />
-                <span className="font-medium">Settings</span>
-              </Link>
-              <div className="w-full flex items-center justify-between px-4 py-3 text-gray-900 dark:text-white">
-                <div className="flex items-center gap-4"><Icon name="moon" className="w-5 h-5" /><span className="font-medium">Dark mode</span></div>
-                <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Toggle dark mode" className={`w-9 h-5 rounded-full flex items-center px-0.5 transition-colors ${theme === "dark" ? "bg-blue-500" : "bg-gray-300 dark:bg-gray-600"}`}>
-                  <div className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform ${theme === "dark" ? "translate-x-4" : "translate-x-0"}`} />
-                </button>
-              </div>
-              {!guest && (
-                <button onClick={() => { setShowMore(false); setAccountSheet("menu"); }} className="w-full flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors text-left">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
-                  <span className="font-medium">Switch account</span>
-                </button>
-              )}
-              <div className="h-px bg-gray-200 dark:bg-[#2A2A5E] my-1" />
-              {!guest && <button onClick={handleLogout} className="w-full flex items-center gap-4 px-4 py-3 text-red-600 dark:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-left">
-                <Icon name="logout" className="w-5 h-5" />
-                <span className="font-medium">Log out</span>
-              </button>}
+            <div className="md:hidden fixed top-[calc(env(safe-area-inset-top,0px)+56px)] right-3 w-[300px] max-w-[calc(100vw-1.5rem)] glass-pop rounded-[24px] shadow-2xl p-1.5 z-50 anim-pop">
+              {moreRows}
             </div>
           )}
             </div>
@@ -411,40 +406,8 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
             {expanded && <span className="font-medium">More</span>}
           </button>
           {showMore && (
-            <div className="absolute bottom-full left-0 mb-2 w-64 bg-white dark:bg-[#191947] rounded-2xl shadow-xl overflow-hidden py-2 z-50 border border-gray-100 dark:border-gray-800 anim-pop">
-              {!guest && (
-                <Link href="/orders" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors" onClick={() => setShowMore(false)}>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
-                  <span className="font-medium">My orders</span>
-                </Link>
-              )}
-              {isAdmin && (
-                <Link href="/admin" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors" onClick={() => setShowMore(false)}>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-                  <span className="font-medium">Admin console</span>
-                </Link>
-              )}
-              <Link href="/settings" className="flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors" onClick={() => setShowMore(false)}>
-                <Icon name="settings" className="w-5 h-5" />
-                <span className="font-medium">Settings</span>
-              </Link>
-              <div className="w-full flex items-center justify-between px-4 py-3 text-gray-900 dark:text-white">
-                <div className="flex items-center gap-4"><Icon name="moon" className="w-5 h-5" /><span className="font-medium">Dark mode</span></div>
-                <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Toggle dark mode" className={`w-9 h-5 rounded-full flex items-center px-0.5 transition-colors ${theme === "dark" ? "bg-blue-500" : "bg-gray-300 dark:bg-gray-600"}`}>
-                  <div className={`w-4 h-4 bg-white rounded-full shadow-md transform transition-transform ${theme === "dark" ? "translate-x-4" : "translate-x-0"}`} />
-                </button>
-              </div>
-              {!guest && (
-                <button onClick={() => { setShowMore(false); setAccountSheet("menu"); }} className="w-full flex items-center gap-4 px-4 py-3 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-[#2A2A5E] transition-colors text-left">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
-                  <span className="font-medium">Switch account</span>
-                </button>
-              )}
-              <div className="h-px bg-gray-200 dark:bg-[#2A2A5E] my-1" />
-              {!guest && <button onClick={handleLogout} className="w-full flex items-center gap-4 px-4 py-3 text-red-600 dark:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-left">
-                <Icon name="logout" className="w-5 h-5" />
-                <span className="font-medium">Log out</span>
-              </button>}
+            <div className="absolute bottom-full left-0 mb-2 w-[300px] glass-pop rounded-[24px] shadow-2xl p-1.5 z-50 anim-pop">
+              {moreRows}
             </div>
           )}
         </div>

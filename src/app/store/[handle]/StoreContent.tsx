@@ -113,7 +113,7 @@ export default function StoreContent() {
           {store.announcement && <p className="mt-3 rounded-2xl bg-[var(--accent)]/10 text-[var(--accent)] dark:text-pink-200 text-sm px-4 py-3 whitespace-pre-wrap break-words">{store.announcement}</p>}
 
           {/* Tabs glued under the app bar while you scroll, with the item filters on the Items tab */}
-          <div className="mt-3 sticky top-[var(--topbar-h,0px)] transition-[top] duration-300 z-30 -mx-4 px-4 md:mx-0 md:px-0 bg-white/95 dark:bg-[#000017]/95 backdrop-blur-md">
+          <div className="mt-3 sticky top-[var(--topbar-h,0px)] md:top-0 transition-[top] duration-300 z-30 -mx-4 px-4 md:mx-0 md:px-0 bg-white/95 dark:bg-[#000017]/95 backdrop-blur-md">
             <div className="flex border-b border-gray-100 dark:border-[#0A084B]">
               {([["home", "Home"], ["items", "Items"], ["about", "About"]] as [Tab, string][]).map(([t, label]) => (
                 <button key={t} onClick={() => { haptics.select(); setTab(t); }} className={`flex-1 md:flex-none md:px-8 h-11 text-[15px] font-bold relative ${tab === t ? "text-gray-900 dark:text-white" : "text-gray-400"}`}>
