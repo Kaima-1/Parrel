@@ -35,7 +35,7 @@ export default function ActionSheet({ title, actions, onClose, z = 400, plain = 
   return createPortal(
     <div data-popup className="fixed inset-0 flex items-end md:items-center justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" style={{ zIndex: z }} role="dialog" aria-modal="true" aria-label={title || "Actions"} onClick={onClose}>
       <div className={`absolute inset-0 anim-fade ${plain ? "scrim-plain" : "scrim"}`} />
-      <div className="relative w-full max-w-[420px] anim-tray md:anim-pop" onClick={(e) => e.stopPropagation()}>
+      <div className="relative w-full max-w-[300px] anim-tray md:anim-pop" onClick={(e) => e.stopPropagation()}>
         <div className="glass-pop rounded-[28px] p-1.5 shadow-2xl max-h-[78dvh] overflow-y-auto no-scrollbar overscroll-contain">
           {title && <p className="px-4 pt-2.5 pb-1.5 text-center text-[13px] font-semibold text-gray-500">{title}</p>}
           {actions.map((a) => (

@@ -24,6 +24,7 @@ import Toast from "@/components/ui/Toast";
 import { loadHiddenLocal, saveHiddenLocal, removeHiddenLocal } from "@/lib/hiddenMessages";
 import CameraCapture from "@/features/chat/media/CameraCapture";
 import MediaEditor from "@/features/chat/media/MediaEditor";
+import PostMediaEditor from "@/features/feed/components/PostMediaEditor";
 import PopRow from "@/components/ui/PopRow";
 import OutboxBubble, { OutboxItem } from "@/features/chat/OutboxBubble";
 import VoiceRecorder from "@/features/chat/media/VoiceRecorder";
@@ -879,7 +880,7 @@ function ChatContent() {
 
   return (
     <div className={`${selectedUser ? "vv-fixed" : "max-md:h-[100dvh] md:vv-fixed"} flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-hidden`}>
-      <div className={selectedUser ? "max-md:hidden md:contents" : "contents"}><Navbar /></div>
+      <div className={selectedUser ? "max-md:hidden md:contents" : "contents"}><Navbar hideBottom={!!selectedUser} /></div>
 
       <div className={`flex-1 min-h-0 min-w-0 flex overflow-hidden ${selectedUser ? "" : "pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0"}`}>
         {/* ===== Conversation list ===== */}
@@ -1208,15 +1209,11 @@ function ChatContent() {
       {toast && <Toast text={toast.text} onAction={toast.undo} onDismiss={() => setToast(null)} />}
       {cameraOpen && <CameraCapture onClose={() => setCameraOpen(false)} onCaptured={(r) => { setCameraOpen(false); setCaptured(r); }} />}
       {editIndex !== null && pending[editIndex] && (
-        <MediaEditor
-          kind="image"
-          blob={pending[editIndex]}
-          hideViewMode
-          doneLabel="Done"
+        // The same editor as the post page: filters, edit sliders, ratio and draw
+        <PostMediaEditor
+          file={pending[editIndex]}
           onCancel={() => setEditIndex(null)}
-          onSend={({ blob }) => {
-            const original = pending[editIndex];
-            const edited = new File([blob], original.name.replace(/\.[^.]+$/, "") + ".jpg", { type: blob.type });
+          onDone={(edited) => {
             setPending((all) => all.map((f, i) => (i === editIndex ? edited : f)));
             setEditIndex(null);
           }}

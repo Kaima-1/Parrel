@@ -1,5 +1,7 @@
 "use client";
 
+import { iconFor } from "@/lib/popupIcons";
+
 interface Props {
   label: string;
   /** Kept so older call sites still compile. Buttons never show an explanation line under their label. */
@@ -24,10 +26,10 @@ export default function PopRow({ label, hint: _hint, icon, danger = false, cente
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`pop-row w-full min-h-[50px] px-4 py-2 rounded-[18px] flex items-center gap-3.5 ${center ? "justify-center text-center" : "text-left"} active:bg-black/[0.06] dark:active:bg-white/[0.09] md:hover:bg-black/[0.04] dark:md:hover:bg-white/[0.06] disabled:opacity-40 transition-colors ${danger ? "text-red-500" : ""}`}
+      className={`pop-row w-full min-h-[46px] px-4 py-1.5 rounded-[16px] flex items-center gap-4 ${center ? "justify-center text-center" : "text-left"} active:bg-black/[0.06] dark:active:bg-white/[0.09] md:hover:bg-black/[0.04] dark:md:hover:bg-white/[0.06] disabled:opacity-40 transition-colors ${danger ? "text-red-500" : ""}`}
     >
-      {icon && (
-        <svg className="w-[22px] h-[22px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={icon} /></svg>
+      {!center && (
+        <svg className="w-[21px] h-[21px] shrink-0 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={icon || iconFor(label)} /></svg>
       )}
       <span className="min-w-0 flex-1 block text-[16px] leading-tight font-semibold truncate">{label}</span>
     </button>

@@ -34,7 +34,7 @@ export default function ConfirmHost() {
   return createPortal(
     <div data-popup className="fixed inset-0 z-[500] flex items-end md:items-center justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" role="alertdialog" aria-modal="true" aria-label={req.title} onClick={() => answer(false)}>
       <div className="absolute inset-0 scrim anim-fade" />
-      <div className="relative w-full max-w-[400px] anim-sheet-calm md:anim-pop" onClick={(e) => e.stopPropagation()}>
+      <div className="relative w-full max-w-[320px] anim-sheet-calm md:anim-pop" onClick={(e) => e.stopPropagation()}>
         <div className="glass-pop rounded-[26px] p-1.5 shadow-2xl">
           <div className="px-5 pt-4 pb-2.5 text-center">
             <p className="text-[13px] font-semibold text-gray-500">{req.title}</p>

@@ -465,3 +465,6 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
   border: 1px solid var(--glass-line);
   box-shadow: 0 10px 34px -10px rgba(0, 0, 23, 0.55);
 }
+
+/* Chat rooms, details pages and full screen viewers cover the whole screen: no bottom nav there */
+html.layer-open .app-bottom-nav { display: none !important; }

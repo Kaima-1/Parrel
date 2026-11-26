@@ -729,9 +729,8 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
   const attached = useAttachedProduct(post.id);
   const productLink = attached ? (
-    <Link href={`/product/${attached.id}`} className="mb-1 inline-flex items-center gap-1 min-h-[36px] text-[14px] font-bold text-[var(--accent)] press">
+    <Link href={`/product/${attached.id}`} className="mb-2 inline-flex items-center justify-center h-9 px-5 rounded-full bg-[var(--accent)] text-white text-[14px] font-bold press shadow-sm">
       View product
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
     </Link>
   ) : null;
   const menuItem = MENU_ITEM;
@@ -748,7 +747,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
       ]
     : [
         saveItem,
-        { label: "Interested", onClick: showPost },
+        ...(following.includes(post.user_id) ? [] : [{ label: "Interested", onClick: showPost }]),
         { label: "Not interested", onClick: hidePost },
         { label: "Report", onClick: reportPost, danger: true },
       ];

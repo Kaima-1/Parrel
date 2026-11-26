@@ -57,7 +57,7 @@ const NAV = {
   profile: { href: "/profile", label: "Profile", icon: "user" as const },
 };
 
-export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } = {}) {
+export default function Navbar({ hideTopBar = false, hideBottom = false }: { hideTopBar?: boolean; hideBottom?: boolean } = {}) {
   const supabase = createClient();
   const router = useRouter();
   const pathname = usePathname();
@@ -103,10 +103,9 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
     clearTimeout(pendingTimer.current);
     pendingTimer.current = setTimeout(() => setPendingTab(null), 1500);
     router.push(href);
-    // If the client side move never completes (a hung route), fall back to a normal page load so a tap always goes somewhere
-    clearTimeout(hangTimer.current);
-    hangTimer.current = setTimeout(() => { if (window.location.pathname !== href && !(href === "/" && window.location.pathname === "/")) window.location.assign(href); }, 3500);
+    // No forced page load any more: it used to fire seconds later (even after you had moved on) and reload the old page
   };
+  useEffect(() => () => { clearTimeout(hangTimer.current); clearTimeout(pendingTimer.current); }, []);
   // Every tab page is fetched ahead of time, so tapping one does not wait on the network
   useEffect(() => {
     const t = setTimeout(() => ["/", "/feed", "/chat", "/profile", "/cart"].forEach((r) => { try { router.prefetch(r); } catch { /* ignore */ } }), 400);
@@ -273,8 +272,8 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
       {!guest && <PopRow label="My orders" hint="Track what you have bought" icon={P.orders} onClick={() => go("/orders")} />}
       {isAdmin && <PopRow label="Admin console" hint="Reviews, reports and verification" icon={P.admin} onClick={() => go("/admin")} />}
       <PopRow label="Settings" hint="Account, privacy and notifications" icon={P.settings} onClick={() => go("/settings")} />
-      <button type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-pressed={theme === "dark"} className="w-full min-h-[52px] px-4 py-2 rounded-[20px] flex items-center gap-3.5 text-left active:bg-black/[0.06] dark:active:bg-white/[0.09]">
-        <svg className="w-[22px] h-[22px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={P.moon} /></svg>
+      <button type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-pressed={theme === "dark"} className="w-full min-h-[46px] px-4 py-1.5 rounded-[16px] flex items-center gap-4 text-left active:bg-black/[0.06] dark:active:bg-white/[0.09]">
+        <svg className="w-[21px] h-[21px] shrink-0 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={P.moon} /></svg>
         <span className="min-w-0 flex-1 block text-[16px] leading-tight font-semibold">Dark mode</span>
         <span className={`w-10 h-6 rounded-full flex items-center px-0.5 transition-colors shrink-0 ${theme === "dark" ? "bg-[var(--accent)]" : "bg-gray-400/60"}`}><span className={`w-5 h-5 bg-white rounded-full shadow-md transition-transform ${theme === "dark" ? "translate-x-4" : "translate-x-0"}`} /></span>
       </button>
@@ -314,10 +313,15 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
               <button onClick={() => setShowMore((v) => !v)} aria-label="More" className="p-1">
                 <Icon name="menu" className="w-6 h-6" />
               </button>
-          {showMore && (
-            <div className="md:hidden fixed top-[calc(env(safe-area-inset-top,0px)+56px)] right-3 w-[300px] max-w-[calc(100vw-1.5rem)] glass-pop rounded-[24px] shadow-2xl p-1.5 z-50 anim-pop">
-              {moreRows}
-            </div>
+          {/* In <body>, not inside the blurred top bar: a blur inside a blur shows nothing, which made this menu see-through */}
+          {showMore && mounted && createPortal(
+            <div className="md:hidden fixed inset-0 z-[300]" data-popup onClick={() => setShowMore(false)}>
+              <div className="absolute inset-0 scrim-plain anim-fade" />
+              <div onClick={(e) => e.stopPropagation()} className="absolute top-[calc(env(safe-area-inset-top,0px)+56px)] right-3 w-[232px] max-w-[calc(100vw-1.5rem)] glass-pop rounded-[24px] shadow-2xl p-1.5 anim-pop origin-top-right">
+                {moreRows}
+              </div>
+            </div>,
+            document.body
           )}
             </div>
           )}
@@ -329,7 +333,7 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
 
       {/* Mobile bottom bar: Shop, Feed, Chats, Profile. Same height and position on every page. */}
       {/* Drawn straight into <body>: no page container (a chat room, a scroller, a filter) can ever move it off the real bottom edge */}
-      {mounted && createPortal(
+      {mounted && !hideBottom && createPortal(
       <div data-bottom-nav className="app-bottom-nav md:hidden glass border-t z-50 flex justify-around items-stretch pb-[env(safe-area-inset-bottom)]">
         {[NAV.shop, NAV.feed, NAV.messages, NAV.profile].map((l) => {
           const on = isActive(l.href);
@@ -412,7 +416,7 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
             {expanded && <span className="font-medium">More</span>}
           </button>
           {showMore && (
-            <div className="absolute bottom-full left-0 mb-2 w-[300px] glass-pop rounded-[24px] shadow-2xl p-1.5 z-50 anim-pop">
+            <div className="absolute bottom-full left-0 mb-2 w-[240px] glass-pop rounded-[24px] shadow-2xl p-1.5 z-50 anim-pop">
               {moreRows}
             </div>
           )}

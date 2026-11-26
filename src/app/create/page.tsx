@@ -160,104 +160,107 @@ export default function CreatePage() {
 
   return (
     <div className="flex flex-col md:flex-row min-h-[100dvh] bg-white md:bg-gray-100 dark:bg-[#000017]">
-      <div className="max-md:hidden contents"><Navbar /></div>
+      <div className="max-md:hidden contents"><Navbar hideBottom /></div>
       <main className="flex-1 min-w-0 flex md:items-start md:justify-center md:py-10 md:px-6">
         <div className="w-full md:max-w-[640px] flex flex-col min-h-[100dvh] md:min-h-[560px] bg-[var(--app-bg)] md:rounded-3xl md:border border-gray-200 dark:border-[#0A084B] md:shadow-sm">
-          <div className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-12 pt-[env(safe-area-inset-top,0px)] box-content glass-bar md:rounded-t-2xl">
-            <button onClick={cancel} aria-label="Back" className="w-10 h-10 -ml-1 flex items-center justify-center active:opacity-50"><Ico d={I.left} className="w-6 h-6" w={2.2} /></button>
-            <h1 className="text-[16px] font-bold">New post</h1>
-            <span aria-hidden />
+          <div className="sticky top-0 z-30 flex items-center justify-between px-3 h-12 pt-[env(safe-area-inset-top,0px)] box-content glass-bar md:rounded-t-3xl">
+            <button onClick={cancel} aria-label="Close" className="w-10 h-10 rounded-full flex items-center justify-center active:opacity-50"><Ico d={I.close} className="w-6 h-6" w={2.2} /></button>
+            <h1 className="text-[16px] font-extrabold tracking-tight">New post</h1>
+            <span className="w-10" aria-hidden />
           </div>
 
-          {/* Media: one big preview, swipe through it. Every photo and video can be edited. */}
-          <div className="px-4 pt-3">
+          <div className="flex-1 px-4 pt-2 pb-6 space-y-4">
+            {/* Stage: your media first, big, like a finished post */}
             {files.length === 0 ? (
-              <button onClick={() => fileRef.current?.click()} className="w-full aspect-[4/3] max-h-[44dvh] rounded-3xl border-2 border-dashed border-gray-300 dark:border-[#0A084B] flex flex-col items-center justify-center gap-2 text-gray-500 active:bg-black/5 dark:active:bg-white/5">
-                <span className="w-14 h-14 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] flex items-center justify-center"><Ico d={I.photo} className="w-7 h-7" /></span>
-                <span className="font-bold text-[16px] text-gray-900 dark:text-gray-100">Add photos or videos</span>
-                <span className="text-[13px]">Up to {MAX_POST_FILES}. You can edit each one before sharing.</span>
-              </button>
+              <div className="relative overflow-hidden rounded-[32px] min-h-[320px] flex flex-col items-center justify-center text-center px-6 py-10 text-white" style={{ background: "linear-gradient(150deg, #5A001C 0%, #2A0A4F 55%, #0A084B 100%)" }}>
+                <span aria-hidden className="absolute -top-16 -right-10 w-56 h-56 rounded-full bg-white/10 blur-3xl" />
+                <span aria-hidden className="absolute -bottom-20 -left-10 w-64 h-64 rounded-full bg-[var(--accent)]/30 blur-3xl" />
+                <span className="relative w-16 h-16 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center"><Ico d={I.photo} className="w-8 h-8" w={1.6} /></span>
+                <p className="relative mt-4 text-[22px] font-extrabold tracking-tight">Share something new</p>
+                <p className="relative mt-1 text-[14px] text-white/75 max-w-[260px]">Add up to {MAX_POST_FILES} photos or videos, then edit each one before it goes out.</p>
+                <button onClick={() => { haptics.tap(); fileRef.current?.click(); }} className="relative mt-6 h-12 px-7 rounded-full bg-white text-[#5A001C] text-[15px] font-extrabold press shadow-lg">Choose photos or videos</button>
+                <p className="relative mt-3 text-[12.5px] text-white/60">or just write something below</p>
+              </div>
             ) : (
-              <>
+              <div>
                 <div className="relative">
-                  <div ref={slides} onScroll={(e) => { const el = e.currentTarget; const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (i !== active) setActive(i); }} className="flex overflow-x-auto snap-x snap-mandatory rounded-3xl no-scrollbar">
-                    {previews.map((p, i) => (
-                      <div key={p.url} className="relative shrink-0 w-full snap-center aspect-[4/5] max-h-[58dvh] bg-black/10 dark:bg-white/5">
-                        {p.video ? <video src={p.url} muted loop playsInline autoPlay className="absolute inset-0 w-full h-full object-contain bg-black" /> : <img src={p.url} alt="" className="absolute inset-0 w-full h-full object-contain bg-black" />}
+                  <div ref={slides} onScroll={(e) => { const el = e.currentTarget; const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (i !== active) setActive(i); }} className="flex overflow-x-auto snap-x snap-mandatory rounded-[32px] no-scrollbar bg-black">
+                    {previews.map((p) => (
+                      <div key={p.url} className="relative shrink-0 w-full snap-center aspect-[4/5] max-h-[56dvh]">
+                        {p.video ? <video src={p.url} muted loop playsInline autoPlay className="absolute inset-0 w-full h-full object-contain" /> : <img src={p.url} alt="" className="absolute inset-0 w-full h-full object-contain" />}
                       </div>
                     ))}
                   </div>
-                  <span className="absolute top-3 left-3 h-7 px-2.5 rounded-full bg-black/60 text-white text-xs font-bold flex items-center">{active + 1}/{previews.length}</span>
-                  <button onClick={() => { setFiles((f) => f.filter((_, idx) => idx !== active)); haptics.select(); }} aria-label="Remove" className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center press"><Ico d={I.close} className="w-4 h-4" w={3} /></button>
-                  <div className="absolute bottom-3 inset-x-3 flex items-center justify-between">
-                    <button onClick={() => { haptics.tap(); setEditing(active); }} className="h-9 px-4 rounded-full bg-black/65 text-white text-[13px] font-bold flex items-center gap-1.5 press"><Ico d={I.edit} className="w-4 h-4" w={2.2} />{cur?.video ? "Edit video" : "Edit photo"}</button>
-                    <div className="flex gap-1.5">
-                      {active > 0 && <button onClick={() => { move(active, -1); goTo(active - 1); }} aria-label="Move earlier" className="w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center press"><Ico d={I.left} className="w-4 h-4" w={2.6} /></button>}
-                      {active < previews.length - 1 && <button onClick={() => { move(active, 1); goTo(active + 1); }} aria-label="Move later" className="w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center press"><Ico d={I.right} className="w-4 h-4" w={2.6} /></button>}
+                  <span className="absolute top-3.5 left-3.5 h-8 px-3 rounded-full bg-black/45 backdrop-blur-md text-white text-[12.5px] font-bold flex items-center">{active + 1} / {previews.length}</span>
+                  <button onClick={() => { setFiles((f) => f.filter((_, idx) => idx !== active)); haptics.select(); }} aria-label="Remove this one" className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center press"><Ico d={I.close} className="w-4 h-4" w={2.6} /></button>
+                  {/* Tools, glass, on the picture */}
+                  <div className="absolute bottom-3 inset-x-3 flex items-center justify-between gap-2">
+                    <button onClick={() => { haptics.tap(); setEditing(active); }} className="h-10 px-4 rounded-full bg-black/45 backdrop-blur-xl border border-white/15 text-white text-[14px] font-bold flex items-center gap-2 press"><Ico d={I.edit} className="w-[18px] h-[18px]" w={2.1} />{cur?.video ? "Edit video" : "Edit photo"}</button>
+                    <div className="flex items-center gap-1.5">
+                      {active > 0 && <button onClick={() => { move(active, -1); goTo(active - 1); }} aria-label="Move earlier" className="w-10 h-10 rounded-full bg-black/45 backdrop-blur-xl border border-white/15 text-white flex items-center justify-center press"><Ico d={I.left} className="w-4 h-4" w={2.6} /></button>}
+                      {active < previews.length - 1 && <button onClick={() => { move(active, 1); goTo(active + 1); }} aria-label="Move later" className="w-10 h-10 rounded-full bg-black/45 backdrop-blur-xl border border-white/15 text-white flex items-center justify-center press"><Ico d={I.right} className="w-4 h-4" w={2.6} /></button>}
                     </div>
                   </div>
                 </div>
-                <div className="mt-2.5 flex gap-2 overflow-x-auto no-scrollbar">
+                <div className="mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
                   {previews.map((p, i) => (
-                    <button key={p.url} onClick={() => goTo(i)} aria-label={`Show item ${i + 1}`} className={`relative shrink-0 w-14 h-14 rounded-xl overflow-hidden transition-all ${i === active ? "ring-2 ring-[var(--accent)] opacity-100" : "opacity-60"}`}>
+                    <button key={p.url} onClick={() => goTo(i)} aria-label={`Show item ${i + 1}`} className={`relative shrink-0 w-14 h-14 rounded-2xl overflow-hidden transition-all ${i === active ? "ring-2 ring-[var(--accent)] scale-100" : "opacity-55 scale-95"}`}>
                       {p.video ? <video src={p.url} muted playsInline className="w-full h-full object-cover" /> : <img src={p.url} alt="" className="w-full h-full object-cover" />}
                       {p.video && <span className="absolute bottom-0.5 right-0.5 text-[9px] font-bold bg-black/70 text-white rounded px-1">VIDEO</span>}
                     </button>
                   ))}
                   {files.length < MAX_POST_FILES && (
-                    <button onClick={() => fileRef.current?.click()} aria-label="Add more" className="shrink-0 w-14 h-14 rounded-xl border-2 border-dashed border-gray-300 dark:border-[#0A084B] text-gray-400 flex items-center justify-center"><Ico d={I.plus} className="w-6 h-6" w={2} /></button>
+                    <button onClick={() => fileRef.current?.click()} aria-label="Add more" className="shrink-0 w-14 h-14 rounded-2xl bg-black/[0.05] dark:bg-[#0A084B] text-[var(--accent)] flex items-center justify-center press"><Ico d={I.plus} className="w-6 h-6" w={2.2} /></button>
                   )}
+                  <span className="ml-auto pl-2 shrink-0 text-[12.5px] font-semibold text-gray-400">{files.length}/{MAX_POST_FILES}</span>
                 </div>
-              </>
-            )}
-          </div>
-
-          <div className="flex gap-3 px-4 pt-4 pb-2">
-            <Avatar url={me?.avatar_url} name={me?.username} size={40} />
-            <textarea
-              ref={areaRef}
-              autoFocus={files.length === 0 && false}
-              value={text}
-              onChange={(e) => setText(e.target.value.slice(0, MAX_CAPTION))}
-              rows={2}
-              placeholder={files.length ? "Write a caption..." : "What's on your mind?"}
-              style={{ outline: "none", border: "none", boxShadow: "none" }}
-              className="flex-1 min-w-0 bg-transparent resize-none text-[17px] leading-snug placeholder:text-gray-400 pt-2 min-h-[64px]"
-            />
-          </div>
-          <div className="flex items-center justify-end px-5 pb-2">
-            <span className={`text-sm font-semibold ${left < 20 ? "text-red-500" : "text-gray-400"}`}>{left}</span>
-          </div>
-          {error && <p className="px-4 pb-2 text-sm text-red-500">{error}</p>}
-
-          {/* What else goes with the post */}
-          <div className="px-4 pb-3 space-y-2 mt-1">
-            <div className={card}>
-              <button onClick={() => fileRef.current?.click()} disabled={files.length >= MAX_POST_FILES} className={`${row} disabled:opacity-40`}>
-                <span className={iconBubble}><Ico d={I.photo} /></span>
-                <span className="flex-1 font-semibold">Add photos or videos</span><span className="text-sm font-semibold text-gray-400">{files.length}/{MAX_POST_FILES}</span>{chev}
-              </button>
-            </div>
-            {business ? (
-              product ? (
-                <div className={`${card} ${row}`}>
-                  <span className="w-10 h-10 rounded-xl overflow-hidden bg-gray-100 dark:bg-white/10 shrink-0">{product.image && <img src={product.image} alt="" className="w-full h-full object-cover" />}</span>
-                  <span className="flex-1 min-w-0"><span className="block font-semibold truncate">{product.title}</span><span className="block text-xs text-gray-500">{formatPrice(product.price)}{fresh ? `, new product${variations.length ? `, ${variations.length} variation${variations.length === 1 ? "" : "s"}` : ""}` : ""}</span></span>
-                  <button onClick={() => { setProduct(null); setFresh(false); }} className="text-sm font-semibold text-red-500 px-2 py-2">Remove</button>
-                </div>
-              ) : (
-                <div className={card}>
-                  <button onClick={openPicker} className={row}><span className={iconBubble}><Ico d={I.store} /></span><span className="flex-1 font-semibold">Attach a product</span>{chev}</button>
-                </div>
-              )
-            ) : (
-              <div className={card}>
-                <Link href="/settings/account" className={row}><span className={iconBubble}><Ico d={I.store} /></span><span className="flex-1 font-semibold">Attach a product</span>{chev}</Link>
               </div>
             )}
+
+            {/* Caption */}
+            <div className="rounded-[28px] bg-black/[0.04] dark:bg-[#0A084B] p-4">
+              <div className="flex gap-3">
+                <Avatar url={me?.avatar_url} name={me?.username} size={40} />
+                <textarea
+                  ref={areaRef}
+                  value={text}
+                  onChange={(e) => setText(e.target.value.slice(0, MAX_CAPTION))}
+                  rows={2}
+                  placeholder={files.length ? "Write a caption..." : "What's on your mind?"}
+                  style={{ outline: "none", border: "none", boxShadow: "none" }}
+                  className="flex-1 min-w-0 bg-transparent resize-none text-[17px] leading-snug placeholder:text-gray-400 pt-2 min-h-[64px]"
+                />
+              </div>
+              <p className={`text-right text-[13px] font-semibold ${left < 20 ? "text-red-500" : "text-gray-400"}`}>{left}</p>
+            </div>
+
+            {/* Product: one button. Creating a new product lives inside it. */}
+            <div className="rounded-[28px] bg-black/[0.04] dark:bg-[#0A084B] overflow-hidden">
+              {business ? (
+                product ? (
+                  <div className="flex items-center gap-3 px-4 min-h-[68px]">
+                    <span className="w-12 h-12 rounded-2xl overflow-hidden bg-gray-100 dark:bg-white/10 shrink-0">{product.image && <img src={product.image} alt="" className="w-full h-full object-cover" />}</span>
+                    <span className="flex-1 min-w-0"><span className="block font-semibold truncate">{product.title}</span><span className="block text-[12.5px] text-gray-500">{formatPrice(product.price)}{fresh ? `, new product${variations.length ? `, ${variations.length} variation${variations.length === 1 ? "" : "s"}` : ""}` : ""}</span></span>
+                    <button onClick={() => { haptics.select(); setProduct(null); setFresh(false); }} className="h-9 px-3 rounded-full text-[14px] font-bold text-red-500 press">Remove</button>
+                  </div>
+                ) : (
+                  <button onClick={openPicker} className="w-full flex items-center gap-3 px-4 min-h-[64px] text-left active:bg-black/5 dark:active:bg-white/5">
+                    <span className="w-10 h-10 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] flex items-center justify-center shrink-0"><Ico d={I.store} /></span>
+                    <span className="flex-1 font-semibold">Attach a product</span>{chev}
+                  </button>
+                )
+              ) : (
+                <Link href="/settings/account" className="w-full flex items-center gap-3 px-4 min-h-[64px] text-left active:bg-black/5 dark:active:bg-white/5">
+                  <span className="w-10 h-10 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] flex items-center justify-center shrink-0"><Ico d={I.store} /></span>
+                  <span className="flex-1 font-semibold">Attach a product</span>{chev}
+                </Link>
+              )}
+            </div>
+            {error && <p className="px-1 text-sm text-red-500">{error}</p>}
           </div>
-          <div className="mt-auto sticky bottom-0 glass px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:rounded-b-3xl">
-            <button onClick={share} disabled={posting || !dirty} className="relative w-full h-12 rounded-full bg-[var(--accent)] text-white text-[16px] font-bold disabled:opacity-40 press overflow-hidden">
+
+          <div className="mt-auto sticky bottom-0 z-20 glass-bar px-4 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] md:rounded-b-3xl">
+            <button onClick={share} disabled={posting || !dirty} className="relative w-full h-[52px] rounded-full bg-[var(--accent)] text-white text-[16px] font-extrabold disabled:opacity-40 press overflow-hidden shadow-[0_10px_30px_-10px_var(--accent)]">
               {posting && <span aria-hidden className="absolute inset-y-0 left-0 bg-white/25 transition-[width] duration-300" style={{ width: `${Math.round(progress * 100)}%` }} />}
               <span className="relative">{posting ? `Sharing ${Math.round(progress * 100)}%` : "Share"}</span>
             </button>

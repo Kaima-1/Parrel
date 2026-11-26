@@ -70,7 +70,7 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
           <div className="max-w-full max-h-[34dvh] overflow-hidden rounded-[22px] pointer-events-none anim-pop" style={{ filter: "drop-shadow(0 10px 30px rgba(0,0,0,.35))" }}>{preview}</div>
 
           {/* Same card as the product menu, so every quick action menu in the app looks alike */}
-          <div className={`w-[280px] max-w-full ${MENU_CARD} anim-pop shrink-0`}>
+          <div className={`w-[250px] max-w-full ${MENU_CARD} anim-pop shrink-0`}>
             {actions.map((a) => (
               <PopRow key={a.label} label={a.label} hint={a.hint} icon={a.icon} danger={a.danger} onClick={a.onClick} />
             ))}
