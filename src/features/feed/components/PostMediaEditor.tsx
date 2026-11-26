@@ -220,7 +220,7 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
         {/* Tool strip: square tiles with an icon and a label */}
         <div className="flex items-center justify-center gap-2.5 px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {tools.map((t) => {
-            const on = t.k === tab && t.k !== "draw";
+            const on = t.k !== "draw" && t.k === tab;
             return (
               <button key={t.k} disabled={!source} onClick={() => { haptics.select(); if (t.k === "draw") openMarkup(); else { setTab(t.k as Tab); setPanel(true); } }} className={`w-[72px] h-[64px] rounded-2xl flex flex-col items-center justify-center gap-1 press disabled:opacity-40 ${on ? "bg-white text-black" : "bg-white/[0.1] text-white"}`}>
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={t.d} /></svg>
