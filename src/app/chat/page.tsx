@@ -983,7 +983,7 @@ function ChatContent() {
         <div className={`relative flex-1 min-w-0 min-h-0 flex-col bg-[var(--app-bg)] ${selectedUser ? "flex" : "hidden md:flex"}`}>
           {selectedUser ? (
             <>
-              <div className="relative z-20 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] border-b flex items-center justify-between glass shrink-0">
+              <div className="absolute top-0 inset-x-0 z-20 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] flex items-center justify-between glass-bar">
                 <div className="flex items-center gap-3 min-w-0">
                   <button onClick={closeChat} aria-label="Back" className="md:hidden p-2 -ml-2 text-gray-600 dark:text-gray-300">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
@@ -1007,7 +1007,7 @@ function ChatContent() {
               </div>
 
               <div className="relative flex-1 min-h-0">
-                <div ref={scrollerRef} onScroll={onScrollMessages} style={{ overflowAnchor: "none" }} className="h-full overflow-y-auto overflow-x-hidden no-scrollbar overscroll-contain p-4 md:p-6">
+                <div ref={scrollerRef} onScroll={onScrollMessages} style={{ overflowAnchor: "none" }} className="h-full overflow-y-auto overflow-x-hidden no-scrollbar overscroll-contain px-4 pb-4 md:px-6 md:pb-6 pt-[calc(max(0.75rem,env(safe-area-inset-top))+4.75rem)]">
                   <div ref={contentRef} className="space-y-3">
                   {messagesLoading ? <LoadingGate delay={150}><MessagesSkeleton /></LoadingGate> : (
                     <>

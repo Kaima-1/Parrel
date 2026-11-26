@@ -14,7 +14,7 @@ export function linkify(text: string, linkClass: string): ReactNode[] {
     const raw = m[0];
     const href = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
     out.push(
-      <a key={`${m.index}-${raw}`} href={href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()} className={`underline underline-offset-2 break-all font-medium ${linkClass}`}>{raw}</a>
+      <a key={`${m.index}-${raw}`} href={href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()} draggable={false} style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" }} className={`underline underline-offset-2 break-all font-medium ${linkClass}`}>{raw}</a>
     );
     last = m.index + raw.length;
   }

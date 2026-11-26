@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import SeekBar from "@/components/media/SeekBar";
-import { keepMedia, useLocalSrc } from "@/lib/mediaCache";
+import { localSync } from "@/lib/mediaCache";
 import { formatDuration } from "@/features/chat/media/types";
 
 interface Props {
@@ -19,8 +19,9 @@ export default function VideoPlayer({ src, autoPlay = false, className = "", onE
   const ref = useRef<HTMLVideoElement | null>(null);
   const [el, setEl] = useState<HTMLVideoElement | null>(null);
   const setRef = useCallback((v: HTMLVideoElement | null) => { ref.current = v; setEl(v); }, []);
-  // The device copy is made after the video can play through, so saving it never competes with playback
-  const { src: local, onLoaded } = useLocalSrc(src, { video: true, save: false });
+  // The source is chosen once: the device copy when there is one, otherwise the link. It never swaps while playing
+  // (swapping the source mid-play is what made videos restart and stutter), and no second download runs beside it.
+  const [local] = useState<string>(() => localSync(src) ?? src);
   const [waiting, setWaiting] = useState(false);
   const failed = useRef(false);
   const [playing, setPlaying] = useState(false);
@@ -62,7 +63,7 @@ export default function VideoPlayer({ src, autoPlay = false, className = "", onE
     <div className={`relative bg-black overflow-hidden select-none ${className}`} onMouseMove={poke} onClick={toggle}>
       <video
         ref={setRef}
-        src={local && !local.startsWith("blob:") ? `${local}#t=0.001` : local}
+        src={local.startsWith("blob:") ? local : `${local}#t=0.001`}
         playsInline
         muted={muted}
         preload={autoPlay ? "auto" : "metadata"}
@@ -70,12 +71,13 @@ export default function VideoPlayer({ src, autoPlay = false, className = "", onE
         onPlay={() => { setPlaying(true); poke(); window.dispatchEvent(new CustomEvent("parrel:chat-video-play", { detail: ref.current })); }}
         onPlaying={() => setWaiting(false)}
         onWaiting={() => setWaiting(true)}
-        onCanPlayThrough={() => { setWaiting(false); setTimeout(() => keepMedia(src, true), 800); }}
+        onCanPlay={() => setWaiting(false)}
+        onCanPlayThrough={() => setWaiting(false)}
+        disablePictureInPicture
         onError={(e) => { if (!failed.current) { failed.current = true; const v = e.currentTarget; const t = v.currentTime; v.load(); v.currentTime = t; } }}
         onPause={() => { setPlaying(false); setShowUi(true); }}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-        onLoadedData={onLoaded}
         onEnded={() => { setPlaying(false); setShowUi(true); onEnded?.(); }}
       />
 

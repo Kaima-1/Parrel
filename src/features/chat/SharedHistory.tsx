@@ -122,13 +122,23 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
   // ----- Swipe across items to select them, like the Photos app on iPhone -----
   // Start on an item while selecting, then drag sideways (or down) over more items. Starting the drag on a ticked item un-ticks the ones you cross.
   const lane = useRef<HTMLDivElement>(null);
-  const sweep = useRef<{ x: number; y: number; mode: "add" | "remove"; locked: boolean; seen: Set<string> } | null>(null);
+  const sweep = useRef<{ x: number; y: number; mode: "add" | "remove"; locked: boolean; seen: Set<string>; anchor?: number } | null>(null);
+  const orderRef = useRef<string[]>([]);
   const keyAt = (x: number, y: number) => (document.elementFromPoint(x, y) as HTMLElement | null)?.closest?.("[data-item-key]")?.getAttribute("data-item-key") || null;
+  // Like iOS Photos: the first item you touch is the anchor, and everything between it and your finger in reading order is
+  // picked up, so dragging down (or letting the list scroll while you hold) takes whole rows at a time.
   const apply = (key: string | null) => {
     const sw = sweep.current;
-    if (!key || !sw || sw.seen.has(key)) return;
-    sw.seen.add(key);
-    setSelected((cur) => { const n = new Set(cur); if (sw.mode === "add") n.add(key); else n.delete(key); return n; });
+    if (!key || !sw) return;
+    const order = orderRef.current;
+    const to = order.indexOf(key);
+    if (to < 0) return;
+    if (sw.anchor === undefined) sw.anchor = to;
+    const [a, b] = sw.anchor <= to ? [sw.anchor, to] : [to, sw.anchor];
+    const fresh = order.slice(a, b + 1).filter((k) => !sw.seen.has(k));
+    if (fresh.length === 0) return;
+    fresh.forEach((k) => sw.seen.add(k));
+    setSelected((cur) => { const n = new Set(cur); fresh.forEach((k) => { if (sw.mode === "add") n.add(k); else n.delete(k); }); return n; });
     haptic(4);
   };
   useEffect(() => {
@@ -203,6 +213,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
     window.addEventListener("mousemove", move); window.addEventListener("mouseup", up);
   };
 
+  orderRef.current = list.map((e) => e.key);
   const picked = list.filter((e) => selected.has(e.key));
   const pickedMessages = Array.from(new Map(picked.map((e) => [e.message.id, e.message])).values());
 

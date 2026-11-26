@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -68,6 +69,8 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
 
   const [isHovered, setIsHovered] = useState(false);
   const [showMore, setShowMore] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [showCreate, setShowCreate] = useState(false);
   const lpTimer = useRef<any>(null);
   const lpFired = useRef(false);
@@ -326,6 +329,8 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
       )}
 
       {/* Mobile bottom bar: Shop, Feed, Chats, Profile. Same height and position on every page. */}
+      {/* Drawn straight into <body>: no page container (a chat room, a scroller, a filter) can ever move it off the real bottom edge */}
+      {mounted && createPortal(
       <div data-bottom-nav className="app-bottom-nav md:hidden glass border-t z-50 flex justify-around items-stretch pb-[env(safe-area-inset-bottom)]">
         {[NAV.shop, NAV.feed, NAV.messages, NAV.profile].map((l) => {
           const on = isActive(l.href);
@@ -336,7 +341,9 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
             </Link>
           );
         })}
-      </div>
+      </div>,
+        document.body
+      )}
 
       {/* Desktop sidebar: fixed so it stays put while the feed scrolls */}
       <div className="hidden md:block w-20 shrink-0" />
