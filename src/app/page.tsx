@@ -56,6 +56,17 @@ export default function ShopHome() {
   const busy = useRef(false);
   const sentinel = useRef<HTMLDivElement>(null);
   const gridTop = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  // The tabs glue themselves right under the search bar, whatever height it really has (no gap, no overlap)
+  useEffect(() => {
+    const el = headRef.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--shop-head-h", `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => { ro.disconnect(); document.documentElement.style.removeProperty("--shop-head-h"); };
+  });
   const reqId = useRef(0);
   const swipe = useRef<number | null>(null);
 
@@ -149,7 +160,7 @@ export default function ShopHome() {
       <main className="flex-1 min-w-0 pb-24 md:pb-10">
         <div className="max-w-6xl mx-auto w-full">
           {/* Search bar and category pills, always in reach */}
-          <div className="sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40 glass-strong px-3 md:px-6 pt-2 pb-2">
+          <div ref={headRef} className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 glass-strong px-3 md:px-6 pt-2 pb-2">
             <Link href="/explore" aria-label="Search products, stores and people" className="flex items-center h-11 rounded-full border border-[var(--glass-line)] bg-white/70 dark:bg-[#0A084B]/80 pl-4 pr-1 press">
               <span className="flex-1 text-[15px] text-gray-500 truncate">Search products, stores and people</span>
               <span className="w-9 h-9 rounded-full bg-[var(--accent)] text-white flex items-center justify-center shrink-0">
@@ -217,8 +228,8 @@ export default function ShopHome() {
             )}
 
             {/* The grid, with its own tabs */}
-            <div ref={gridTop} className="scroll-mt-[calc(var(--topbar-h,53px)+104px)] md:scroll-mt-28">
-              <div data-no-swipe className="sticky top-[calc(var(--topbar-h,53px)+92px)] md:top-[92px] z-30 -mx-3 px-3 md:mx-0 md:px-0 py-1.5 glass-strong flex gap-5 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
+            <div ref={gridTop} className="scroll-mt-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px)+12px)] md:scroll-mt-28">
+              <div data-no-swipe className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 -mx-3 px-3 md:mx-0 md:px-0 py-1.5 glass-strong flex gap-5 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
                 {TABS.map((t) => (
                   <button key={t.key} onClick={() => { if (t.key !== tab) { haptics.select(); setTab(t.key); } }} className={`relative h-9 text-[15px] whitespace-nowrap press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
                     {t.label}

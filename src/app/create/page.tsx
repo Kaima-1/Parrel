@@ -12,12 +12,10 @@ import { getAuthUser } from "@/lib/auth";
 import { createPost, MAX_CAPTION, MAX_POST_FILES } from "@/lib/posts";
 import { CATEGORIES } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
-import { recordEmoji } from "@/lib/emojiStore";
 import PostMediaEditor from "@/features/feed/components/PostMediaEditor";
 import VideoEditor from "@/features/media/VideoEditor";
 import { haptics } from "@/lib/haptics";
 
-const EmojiTray = dynamic(() => import("@/components/ui/EmojiTray"), { ssr: false });
 const MAX_VARIATIONS = 8;
 
 type Pick = { id: string; title: string; price: number; image: string | null };
@@ -50,7 +48,6 @@ export default function CreatePage() {
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<{ url: string; video: boolean }[]>([]);
   const [active, setActive] = useState(0);
-  const [showEmoji, setShowEmoji] = useState(false);
   const [posting, setPosting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
@@ -166,10 +163,10 @@ export default function CreatePage() {
       <div className="max-md:hidden contents"><Navbar /></div>
       <main className="flex-1 min-w-0 flex md:items-start md:justify-center md:py-10 md:px-6">
         <div className="w-full md:max-w-[640px] flex flex-col min-h-[100dvh] md:min-h-[560px] bg-[var(--app-bg)] md:rounded-3xl md:border border-gray-200 dark:border-[#0A084B] md:shadow-sm">
-          <div className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-12 pt-[env(safe-area-inset-top,0px)] box-content glass md:rounded-t-2xl">
+          <div className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-12 pt-[env(safe-area-inset-top,0px)] box-content glass-bar md:rounded-t-2xl">
             <button onClick={cancel} aria-label="Back" className="w-10 h-10 -ml-1 flex items-center justify-center active:opacity-50"><Ico d={I.left} className="w-6 h-6" w={2.2} /></button>
             <h1 className="text-[16px] font-bold">New post</h1>
-            <button onClick={share} disabled={posting || !dirty} className="justify-self-end h-9 px-4 rounded-full text-[15px] font-bold text-[var(--accent)] disabled:opacity-40 press">{posting ? "Sharing" : "Share"}</button>
+            <span aria-hidden />
           </div>
 
           {/* Media: one big preview, swipe through it. Every photo and video can be edited. */}
@@ -228,8 +225,7 @@ export default function CreatePage() {
               className="flex-1 min-w-0 bg-transparent resize-none text-[17px] leading-snug placeholder:text-gray-400 pt-2 min-h-[64px]"
             />
           </div>
-          <div className="flex items-center justify-between px-4 pb-2">
-            <button onClick={() => setShowEmoji((v) => !v)} className="h-9 px-3 -ml-1 rounded-full flex items-center gap-1.5 text-[14px] font-semibold text-[var(--accent)] active:bg-[var(--accent)]/10"><Ico d={I.smile} className="w-5 h-5" />{showEmoji ? "Hide emoji" : "Emoji"}</button>
+          <div className="flex items-center justify-end px-5 pb-2">
             <span className={`text-sm font-semibold ${left < 20 ? "text-red-500" : "text-gray-400"}`}>{left}</span>
           </div>
           {error && <p className="px-4 pb-2 text-sm text-red-500">{error}</p>}
@@ -239,7 +235,7 @@ export default function CreatePage() {
             <div className={card}>
               <button onClick={() => fileRef.current?.click()} disabled={files.length >= MAX_POST_FILES} className={`${row} disabled:opacity-40`}>
                 <span className={iconBubble}><Ico d={I.photo} /></span>
-                <span className="flex-1"><span className="block font-semibold">Add photos or videos</span><span className="block text-xs text-gray-500">{files.length} of {MAX_POST_FILES} added</span></span>{chev}
+                <span className="flex-1 font-semibold">Add photos or videos</span><span className="text-sm font-semibold text-gray-400">{files.length}/{MAX_POST_FILES}</span>{chev}
               </button>
             </div>
             {business ? (
@@ -251,18 +247,15 @@ export default function CreatePage() {
                 </div>
               ) : (
                 <div className={card}>
-                  <button onClick={openPicker} className={row}><span className={iconBubble}><Ico d={I.store} /></span><span className="flex-1"><span className="block font-semibold">Attach a product from your store</span><span className="block text-xs text-gray-500">People can open it straight from your post</span></span>{chev}</button>
-                  <button onClick={() => { haptics.tap(); setSheet("new"); }} className={row}><span className={iconBubble}><Ico d={I.tag} /></span><span className="flex-1"><span className="block font-semibold">Create a new product for this post</span><span className="block text-xs text-gray-500">Name, price and photos of each variation</span></span>{chev}</button>
+                  <button onClick={openPicker} className={row}><span className={iconBubble}><Ico d={I.store} /></span><span className="flex-1 font-semibold">Attach a product</span>{chev}</button>
                 </div>
               )
             ) : (
               <div className={card}>
-                <Link href="/settings/account" className={row}><span className={iconBubble}><Ico d={I.store} /></span><span className="flex-1"><span className="block font-semibold">Selling something?</span><span className="block text-xs text-gray-500">Switch to a business account to attach products to posts</span></span>{chev}</Link>
+                <Link href="/settings/account" className={row}><span className={iconBubble}><Ico d={I.store} /></span><span className="flex-1 font-semibold">Attach a product</span>{chev}</Link>
               </div>
             )}
           </div>
-          {showEmoji && <EmojiTray onClose={() => setShowEmoji(false)} onPick={(e) => { recordEmoji(e); setText((t) => (t + e).slice(0, MAX_CAPTION)); }} />}
-
           <div className="mt-auto sticky bottom-0 glass px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:rounded-b-3xl">
             <button onClick={share} disabled={posting || !dirty} className="relative w-full h-12 rounded-full bg-[var(--accent)] text-white text-[16px] font-bold disabled:opacity-40 press overflow-hidden">
               {posting && <span aria-hidden className="absolute inset-y-0 left-0 bg-white/25 transition-[width] duration-300" style={{ width: `${Math.round(progress * 100)}%` }} />}
@@ -278,8 +271,12 @@ export default function CreatePage() {
           <div onClick={(e) => e.stopPropagation()} className="relative w-full md:max-w-[440px] max-h-[78dvh] overflow-y-auto overscroll-contain no-scrollbar glass-pop rounded-[28px] p-4 anim-sheet-calm md:anim-pop">
             {sheet === "pick" ? (
               <>
-                <p className="text-center font-bold mb-3">Choose a product</p>
-                {catalog === null ? <p className="text-center text-sm text-gray-500 py-6">Loading...</p> : catalog.length === 0 ? <p className="text-center text-sm text-gray-500 py-6">No products in your store yet. Create one for this post instead.</p> : catalog.map((p) => (
+                <p className="text-center font-bold mb-3">Attach a product</p>
+                <button onClick={() => { haptics.tap(); setSheet("new"); }} className="w-full flex items-center gap-3 py-2 mb-1 text-left active:opacity-60">
+                  <span className="w-12 h-12 rounded-xl bg-[var(--accent)]/15 text-[var(--accent)] flex items-center justify-center shrink-0"><Ico d={I.tag} className="w-6 h-6" /></span>
+                  <span className="flex-1 font-semibold text-[var(--accent)]">Create a new product</span>
+                </button>
+                {catalog === null ? <p className="text-center text-sm text-gray-500 py-6">Loading...</p> : catalog.length === 0 ? <p className="text-center text-sm text-gray-500 py-6">No products in your store yet.</p> : catalog.map((p) => (
                   <button key={p.id} onClick={() => { setProduct(p); setFresh(false); setSheet(null); }} className="w-full flex items-center gap-3 py-2 text-left active:opacity-60">
                     <span className="w-12 h-12 rounded-xl overflow-hidden bg-gray-100 dark:bg-white/10 shrink-0">{p.image && <img src={p.image} alt="" className="w-full h-full object-cover" />}</span>
                     <span className="min-w-0 flex-1"><span className="block font-semibold truncate">{p.title}</span><span className="block text-sm text-gray-500">{formatPrice(p.price)}</span></span>

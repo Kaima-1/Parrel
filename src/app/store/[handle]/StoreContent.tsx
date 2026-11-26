@@ -80,13 +80,13 @@ export default function StoreContent() {
       <Navbar />
       <main className="flex-1 min-w-0 pb-24 md:pb-8">
         {/* Header: banner, logo, name and what you can do */}
-        <div className="relative h-28 md:h-52 w-full overflow-hidden" style={{ background: "linear-gradient(135deg, #5a001e, #2a0010)" }}>
+        <div className="relative h-36 md:h-56 w-full overflow-hidden" style={{ background: "linear-gradient(135deg, #5a001e, #2a0010)" }}>
           {store.banner_url && <img src={store.banner_url} alt="" className="w-full h-full object-cover" />}
-          <div aria-hidden className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/40 to-transparent" />
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[var(--app-bg)] to-transparent" />
         </div>
         <div className="max-w-5xl mx-auto px-4 md:px-8">
-          <div className="-mt-9 md:-mt-12 flex items-end gap-3">
-            <div className="w-[72px] h-[72px] md:w-24 md:h-24 rounded-[22px] border-4 border-white dark:border-[#000017] bg-white dark:bg-[#0A084B] shadow-lg overflow-hidden flex items-center justify-center text-3xl font-black text-[var(--accent)] shrink-0">
+          <div className="relative z-10 -mt-12 md:-mt-14 flex items-end gap-3">
+            <div className="w-[72px] h-[72px] md:w-24 md:h-24 rounded-[22px] border-4 border-[var(--app-bg)] bg-white dark:bg-[#0A084B] shadow-lg overflow-hidden flex items-center justify-center text-3xl font-black text-[var(--accent)] shrink-0">
               {store.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
             </div>
             <div className="min-w-0 flex-1 pb-1">
@@ -113,7 +113,10 @@ export default function StoreContent() {
           {store.announcement && <p className="mt-3 rounded-2xl bg-[var(--accent)]/10 text-[var(--accent)] dark:text-pink-200 text-sm px-4 py-3 whitespace-pre-wrap break-words">{store.announcement}</p>}
 
           {/* Tabs glued under the app bar while you scroll, with the item filters on the Items tab */}
-          <div className="mt-3 sticky top-[var(--topbar-h,0px)] md:top-0 transition-[top] duration-300 z-30 -mx-4 px-4 md:mx-0 md:px-0 bg-[color-mix(in_srgb,var(--app-bg)_95%,transparent)] backdrop-blur-md">
+          <div className="mt-3 sticky top-[var(--topbar-h,0px)] md:top-0 z-30 -mx-4 px-4 md:mx-0 md:px-0 glass-bar">
+            <div className="pt-2 pb-1.5">
+              <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); if (tab !== "items") setTab("items"); }} placeholder={`Search ${store.name}`} className="w-full bg-black/[0.05] dark:bg-[#0A084B] rounded-full px-5 h-10 text-[16px]" />
+            </div>
             <div className="flex border-b border-[color-mix(in_srgb,var(--app-text)_7%,transparent)]">
               {([["home", "Home"], ["items", "Items"], ["about", "About"]] as [Tab, string][]).map(([t, label]) => (
                 <button key={t} onClick={() => { haptics.select(); setTab(t); }} className={`flex-1 md:flex-none md:px-8 h-11 text-[15px] font-bold relative ${tab === t ? "text-gray-900 dark:text-white" : "text-gray-400"}`}>
@@ -122,11 +125,10 @@ export default function StoreContent() {
               ))}
             </div>
             {tab === "items" && (
-              <div className="py-2 space-y-2">
-                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${store.name}`} className="w-full bg-black/[0.04] dark:bg-[#0A084B] rounded-full px-5 h-10 text-[16px] outline-none" />
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <div className="pb-2 space-y-2">
+                <div className="flex items-center gap-5 overflow-x-auto no-scrollbar">
                   {([["recommended", "Recommended"], ["newest", "Newest"], ["price_asc", "Price: low"], ["price_desc", "Price: high"]] as [Sort, string][]).map(([k, label]) => (
-                    <button key={k} onClick={() => setSort(k)} className={`h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 ${sort === k ? "bg-gray-900 text-white dark:bg-white dark:text-black" : "bg-black/[0.05] dark:bg-white/10"}`}>{label}</button>
+                    <button key={k} onClick={() => setSort(k)} className={`h-8 text-[14px] whitespace-nowrap shrink-0 ${sort === k ? "font-extrabold text-[var(--app-text)]" : "font-medium text-gray-400"}`}>{label}</button>
                   ))}
                 </div>
                 {cats.length > 1 && (

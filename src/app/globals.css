@@ -425,7 +425,7 @@ html.layer-open, html.layer-open body { overflow: hidden; }
 
 /* A bar glued to the top (search, tabs) sits under the app bar when it is showing and on the very top when it hides,
    so there is never a gap. --topbar-h is kept up to date by the navbar. */
-.stick-top { position: sticky; top: var(--topbar-h, 0px); z-index: 30; transition: top 0.3s; }
+.stick-top { position: sticky; top: var(--topbar-h, 0px); z-index: 30; }
 /* The page background reaches the bottom edge: the bottom bar never floats above a strip of page */
 html, body { min-height: 100dvh; background-color: var(--app-bg); }
 

@@ -254,7 +254,7 @@ export default function ExplorePage() {
     <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
       <main className="flex-1 min-w-0 px-4 md:px-8 pb-24 md:pb-8 max-w-6xl mx-auto w-full overflow-x-clip">
-        <div className="sticky top-[var(--topbar-h,53px)] transition-[top] duration-300 md:top-0 z-40 glass-strong pt-2 pb-2 -mx-4 px-4 md:-mx-1 md:px-1">
+        <div className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 glass-strong pt-2 pb-2 -mx-4 px-4 md:-mx-1 md:px-1">
           {/* Search */}
           <div className="relative">
             <svg className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>

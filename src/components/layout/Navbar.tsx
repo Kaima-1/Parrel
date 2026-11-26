@@ -113,7 +113,7 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
     return () => clearTimeout(t);
   }, [router]);
 
-  // Phones: the top bar slides away while you read further down the feed and comes back when you scroll up
+  // Phones: the top bar is glued to the top edge and never slides away
   useEffect(() => {
     let last = window.scrollY;
     const onScroll = () => {
@@ -122,9 +122,8 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
       // The glued bars read --topbar-h, so it is set in the same moment the top bar moves (no gap while scrolling)
       const inset = "env(safe-area-inset-top, 0px)";
       const setH = (hidden: boolean) => document.documentElement.style.setProperty("--topbar-h", hidden ? inset : `calc(53px + ${inset})`);
-      if (y < 60) { setBarHidden(false); setH(false); }
-      else if (delta > 8) { setBarHidden(true); setH(true); }
-      else if (delta < -8) { setBarHidden(false); setH(false); }
+      // The top bar stays put now. Hiding it made the search bar and tabs under it lag behind and leave a gap.
+      if (delta !== 0) { setBarHidden(false); setH(false); }
       last = y;
     };
     window.addEventListener("scroll", onScroll, { passive: true });

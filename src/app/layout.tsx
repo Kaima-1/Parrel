@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description: "Social Commerce Platform",
   applicationName: "Parrel",
   appleWebApp: { capable: true, title: "Parrel", statusBarStyle: "black-translucent" },
-  icons: { icon: [{ url: "/favicon.ico" }, { url: "/api/app-icon?size=192", sizes: "192x192", type: "image/png" }], apple: [{ url: "/api/app-icon?size=180", sizes: "180x180" }] },
+  icons: { icon: [{ url: "/favicon.ico" }, { url: "/icons/parrel-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/icons/parrel-180.png", sizes: "180x180", type: "image/png" }] },
 };
 
 // Locks pinch zoom like a native app. Desktop browsers ignore these, so only phones and tablets are affected.
