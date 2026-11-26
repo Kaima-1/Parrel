@@ -25,7 +25,7 @@ export function useOutsideDismiss(active: boolean, inside: (target: Element) => 
     const since = Date.now();
     let downInside = false;
     // Anything that sits on top of the popup (a dialog, a nested overlay) is never "outside"
-    const isInside = (t: Element) => !!t.closest?.('[data-overlay], [role="dialog"], [aria-modal="true"]') || insideRef.current(t);
+    const isInside = (t: Element) => !!t.closest?.('[data-overlay], [role="dialog"], [aria-modal="true"], [data-keep-open]') || insideRef.current(t);
 
     const onDown = (e: PointerEvent) => {
       lastType = e.pointerType || "mouse";

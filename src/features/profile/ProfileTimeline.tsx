@@ -28,7 +28,7 @@ const RepeatIcon = () => (
 function ProductRow({ product }: { product: any }) {
   return (
     <Link href={`/product/${product.id}`} className="flex items-center gap-3 px-4 py-3 border-b border-gray-200 dark:border-gray-800 active:bg-gray-100 dark:active:bg-white/[0.06] transition-colors">
-      <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-gray-100 dark:bg-[#0B0B33]"><ProductImage product={product} /></div>
+      <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-gray-100 dark:bg-[#0A084B]"><ProductImage product={product} /></div>
       <div className="min-w-0 flex-1">
         <p className="font-bold text-[15px] truncate">{product.title}</p>
         {product.stores?.name && <p className="text-sm text-gray-500 truncate">{product.stores.name}</p>}
@@ -68,7 +68,7 @@ export default function ProfileTimeline({ items, me, followingIds, reposter }: P
           ? { reposterId: reposter.id, reposterName: reposter.username, reposterAvatar: reposter.avatar, caption: item.caption, at: item.at }
           : undefined;
         return (
-          <div key={`${post.id}-${i}`} className="max-w-[560px] mx-auto bg-white dark:bg-[#000017] border-b-[8px] border-gray-100 dark:border-[#0A084B] md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 overflow-hidden">
+          <div key={`${post.id}-${i}`} className="max-w-[560px] mx-auto bg-[var(--app-bg)] border-b-[8px] border-[color-mix(in_srgb,var(--app-text)_7%,transparent)] md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 overflow-hidden">
             {!reposter && post.pinned_at && (
               <div className="px-4 pt-3 flex items-center gap-1.5 text-xs font-bold text-gray-500">
                 <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M16 3a1 1 0 011 1v1l-1 4 3 3v2h-6v6l-1 1-1-1v-6H5v-2l3-3-1-4V4a1 1 0 011-1h8z" /></svg>Pinned

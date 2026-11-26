@@ -151,7 +151,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
     return acc;
   }, {});
 
-  const bubble = isMe ? "bg-[var(--bubble-me)] text-white" : "bg-[#EFE9DB] dark:bg-[#12123C] text-black dark:text-white";
+  const bubble = isMe ? "bg-[var(--bubble-me)] text-white" : "bg-[#EFE9DB] dark:bg-[#16146A] text-black dark:text-white";
   const time = new Date(message.created_at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
   // One list of options for the press and hold sheet on phones and the three dot menu on desktop (WhatsApp style).

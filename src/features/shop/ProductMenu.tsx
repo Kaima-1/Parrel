@@ -148,7 +148,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
         document.body
       )}
 
-      {toast && typeof document !== "undefined" && createPortal(<div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-10 left-1/2 -translate-x-1/2 bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 rounded-full shadow-xl z-[150] text-sm font-semibold anim-pop">{toast}</div>, document.body)}
+      {toast && typeof document !== "undefined" && createPortal(<div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-10 left-1/2 -translate-x-1/2 toast-pill text-[var(--app-text)] px-5 min-h-[44px] flex items-center rounded-full z-[150] text-sm font-semibold anim-pop">{toast}</div>, document.body)}
       {sharing && <ShareModal path={path} title="Share product" onClose={() => setSharing(false)} />}
     </div>
   );

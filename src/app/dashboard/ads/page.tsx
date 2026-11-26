@@ -79,7 +79,7 @@ export default function DashboardAds() {
         
         {/* Create Campaign Form */}
         <div className="md:col-span-1">
-          <div className="bg-white dark:bg-[#0B0B33] p-6 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
+          <div className="bg-white dark:bg-[#0A084B] p-6 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
             <h3 className="font-bold mb-4">Boost a Post</h3>
             <form onSubmit={createCampaign} className="space-y-4">
               <div>
@@ -118,7 +118,7 @@ export default function DashboardAds() {
 
         {/* Active Campaigns List */}
         <div className="md:col-span-2">
-          <div className="bg-white dark:bg-[#0B0B33] rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <div className="bg-white dark:bg-[#0A084B] rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
             <div className="p-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-black/30">
               <h3 className="font-bold">Active Campaigns</h3>
             </div>

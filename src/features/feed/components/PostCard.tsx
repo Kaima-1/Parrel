@@ -26,7 +26,7 @@ import { EMPTY_IDS, getOrCreateConversation, isVideoUrl, notify, setFollow } fro
 import PostVideo from "@/components/media/PostVideo";
 import CachedImage from "@/components/ui/CachedImage";
 import MediaViewer from "@/components/media/MediaViewer";
-import { formatCount, registerPost, toFeedPost } from "@/lib/mediaFeed";
+import { formatCount, recordView, registerPost, toFeedPost } from "@/lib/mediaFeed";
 import { confirmAsk, confirmUnfollow } from "@/lib/confirm";
 import { haptics } from "@/lib/haptics";
 import Toast from "@/components/ui/Toast";
@@ -175,13 +175,9 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     let timer: any;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting && !recordedViews.has(post.id)) {
-        timer = setTimeout(async () => {
+        timer = setTimeout(() => {
           recordedViews.add(post.id);
-          let key = localStorage.getItem("viewer_key");
-          if (!key) { key = crypto.randomUUID(); localStorage.setItem("viewer_key", key); }
-          // Ask the session who is looking, so a person is always counted under one id (never first as a guest, then as themselves)
-          const { data: sess } = await supabase.auth.getSession();
-          await supabase.rpc("record_post_view", { p_post_id: post.id, p_viewer: sess.session?.user?.id || key });
+          recordView(supabase, post.id, me || null);
         }, 1000);
       } else clearTimeout(timer);
     }, { threshold: 0.6 });
@@ -681,7 +677,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             {creatorLiked && (
               <span className="relative inline-flex" title="Liked by the creator" aria-label="Liked by the creator">
                 <Avatar url={author.avatar_url} name={author.username} size={20} />
-                <span className="absolute -bottom-1 -right-1.5 w-3.5 h-3.5 rounded-full bg-white dark:bg-[#0B0B33] flex items-center justify-center"><HeartFilled cls="w-3 h-3 text-red-500" /></span>
+                <span className="absolute -bottom-1 -right-1.5 w-3.5 h-3.5 rounded-full bg-white dark:bg-[#0A084B] flex items-center justify-center"><HeartFilled cls="w-3 h-3 text-red-500" /></span>
               </span>
             )}
             <button onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)} className="font-semibold hover:text-gray-800 dark:hover:text-gray-200">Reply</button>
@@ -741,13 +737,21 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   const menuItem = MENU_ITEM;
   // Same options as the video preview: Interested, Not interested, Report (Playback only exists in the preview).
   // Save and Share are already buttons on the card, and the name and picture open the profile.
-  const postMenuItems: PostMenuItem[] = [
-    ...(!isOwn && me ? [{ label: following.includes(post.user_id) ? `Unfollow @${author.username || "user"}` : `Follow @${author.username || "user"}`, onClick: () => toggleFollowUser(post.user_id, author.username) }] : []),
-    { label: "Copy link", onClick: copyLink },
-    ...(isOwn ? [{ label: pinned ? "Unpin from profile" : "Pin to profile", onClick: togglePin }] : []),
-    ...(!isOwn ? [{ label: "Interested", onClick: showPost }, { label: "Not interested", onClick: hidePost }, { label: "Report", onClick: reportPost, danger: true }] : []),
-    ...(isOwn ? [{ label: "Delete post", onClick: deletePost, danger: true }] : []),
-  ];
+  // The same list the video preview offers (minus Playback). No Follow or Unfollow, no Copy link (it lives in the share tray).
+  const saveItem: PostMenuItem = { label: flags.saved ? "Unsave post" : "Save post", onClick: handleSave };
+  const postMenuItems: PostMenuItem[] = isOwn
+    ? [
+        { label: "Edit post", onClick: () => router.push(`/post/${post.id}/edit`) },
+        saveItem,
+        { label: pinned ? "Unpin from profile" : "Pin to profile", onClick: togglePin },
+        { label: "Delete post", onClick: deletePost, danger: true },
+      ]
+    : [
+        saveItem,
+        { label: "Interested", onClick: showPost },
+        { label: "Not interested", onClick: hidePost },
+        { label: "Report", onClick: reportPost, danger: true },
+      ];
   const menuButton = (
     <div className="relative">
       <button data-panel-trigger={post.id} onClick={() => togglePanel("menu")} aria-label="Post options" className="p-2 text-gray-500 hover:text-black dark:hover:text-white rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
@@ -902,9 +906,9 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   if (hidden) return undoHide ? <Toast text="Hidden from your feed" onAction={showPost} onDismiss={() => setUndoHide(false)} /> : null;
 
   return (
-    <div ref={cardRef} className={bare ? "relative w-full flex flex-col" : "relative w-full max-w-[560px] mx-auto bg-white dark:bg-[#000017] border-b-[8px] border-gray-100 dark:border-[#0A084B] md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 flex flex-col"}>
+    <div ref={cardRef} className={bare ? "relative w-full flex flex-col" : "relative w-full max-w-[560px] mx-auto bg-[var(--app-bg)] border-b-[8px] border-[color-mix(in_srgb,var(--app-text)_7%,transparent)] md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 flex flex-col"}>
       {toast && (
-        <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-10 left-1/2 -translate-x-1/2 bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 rounded-full shadow-xl z-[120] text-sm font-semibold anim-pop">
+        <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-10 left-1/2 -translate-x-1/2 toast-pill text-[var(--app-text)] px-5 min-h-[44px] flex items-center rounded-full z-[120] text-sm font-semibold anim-pop">
           {toast}
         </div>
       )}
@@ -1028,7 +1032,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             ref={panelRef}
             data-popover={post.id}
             style={{ ["--pl" as any]: `${panelPos.left}px`, ["--pt" as any]: `${panelPos.top}px` }}
-            className="fixed inset-x-0 bottom-0 h-[56dvh] md:inset-x-auto md:bottom-auto md:left-[var(--pl)] md:top-[var(--pt)] md:w-[380px] md:h-[400px] md:max-h-[66vh] z-[100] bg-white dark:bg-[#0B0B33] rounded-t-2xl md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 shadow-2xl overflow-hidden flex flex-col anim-sheet"
+            className="fixed inset-x-0 bottom-0 h-[56dvh] md:inset-x-auto md:bottom-auto md:left-[var(--pl)] md:top-[var(--pt)] md:w-[380px] md:h-[400px] md:max-h-[66vh] z-[100] bg-white dark:bg-[#0A084B] rounded-t-2xl md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 shadow-2xl overflow-hidden flex flex-col anim-sheet"
           >
             <div data-sheet-handle className="md:hidden shrink-0 h-8 flex items-center justify-center touch-none text-gray-900 dark:text-white" aria-hidden><span className="w-11 h-1.5 rounded-full bg-current opacity-25" /></div>
             <div className="px-4 pb-3 md:py-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between shrink-0">
@@ -1059,7 +1063,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                       </button>
                     )}
                   </div>
-                  <input value={shareQuery} onChange={(e) => setShareQuery(e.target.value)} placeholder="Search people" className="w-full bg-gray-100 dark:bg-[#070729] rounded-xl px-3 py-2 text-sm outline-none mb-2" />
+                  <input value={shareQuery} onChange={(e) => setShareQuery(e.target.value)} placeholder="Search people" className="w-full bg-gray-100 dark:bg-[#0A084B] rounded-xl px-3 py-2 text-sm outline-none mb-2" />
                   {sharePeople.length === 0 ? (
                     <p className="text-center text-gray-500 text-sm mt-6">No people found.</p>
                   ) : sharePeople.map((p) => (
@@ -1154,7 +1158,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                 <div className="px-3 pt-2.5 pb-2.5 border-t border-gray-200 dark:border-gray-800 shrink-0">
                   <form onSubmit={(e) => { submitComment(e, null); setEmojiOpen(false); }} className="flex items-center gap-2.5">
                     <Avatar url={myProfile?.avatar_url} name={myProfile?.username || "Me"} size={34} />
-                    <div className="flex-1 min-w-0 flex items-center h-11 rounded-full bg-gray-100 dark:bg-[#070729] border border-transparent focus-within:border-blue-500 pl-4 pr-1 transition-colors">
+                    <div className="flex-1 min-w-0 flex items-center h-11 rounded-full bg-gray-100 dark:bg-[#0A084B] border border-transparent focus-within:border-blue-500 pl-4 pr-1 transition-colors">
                       <input ref={commentInput} value={newComment} onChange={(e) => setNewComment(e.target.value)} onFocus={() => setEmojiOpen(false)} placeholder="Add a comment..." className="flex-1 min-w-0 bg-transparent text-[16px] focus:outline-none placeholder-gray-500 text-gray-900 dark:text-white" />
                       <button type="button" onClick={() => { setEmojiOpen((o) => !o); if (!emojiOpen) commentInput.current?.blur(); }} aria-label={emojiOpen ? "Hide emoji" : "Add emoji"} aria-pressed={emojiOpen} className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center transition-colors ${emojiOpen ? "text-blue-500 bg-blue-500/10" : "text-gray-500 active:bg-gray-200 dark:active:bg-white/10"}`}>
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -1173,10 +1177,10 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
       {panel === "repostCaption" && (
         <>
           <div onClick={() => setPanel(null)} className="fixed inset-0 bg-black/50 z-[90] anim-fade" />
-          <div data-popover={post.id} className="fixed z-[100] inset-x-3 top-[calc(env(safe-area-inset-top,0px)+4.5rem)] md:inset-x-auto md:left-[calc(50%-210px)] md:top-1/4 md:w-[420px] bg-white dark:bg-[#0B0B33] rounded-2xl shadow-2xl p-4 anim-pop">
+          <div data-popover={post.id} className="fixed z-[100] inset-x-3 top-[calc(env(safe-area-inset-top,0px)+4.5rem)] md:inset-x-auto md:left-[calc(50%-210px)] md:top-1/4 md:w-[420px] bg-white dark:bg-[#0A084B] rounded-2xl shadow-2xl p-4 anim-pop">
             <p className="font-bold text-base mb-1">{myCaption ? "Edit your caption" : "Add a caption"}</p>
             <p className="text-xs text-gray-500 mb-3">{myCaption ? "People see this with your repost." : "You reposted this. Say something about it, or skip."}</p>
-            <textarea value={repostCaption} onChange={(e) => setRepostCaption(e.target.value)} rows={3} maxLength={280} placeholder="Say something about this post..." className="w-full bg-gray-100 dark:bg-[#070729] rounded-2xl p-3 text-[16px] outline-none resize-none" autoFocus />
+            <textarea value={repostCaption} onChange={(e) => setRepostCaption(e.target.value)} rows={3} maxLength={280} placeholder="Say something about this post..." className="w-full bg-gray-100 dark:bg-[#0A084B] rounded-2xl p-3 text-[16px] outline-none resize-none" autoFocus />
             <div className="flex items-center justify-between mt-3">
               <span className="text-[11px] text-gray-400">{repostCaption.length}/280</span>
               <div className="flex gap-2">
@@ -1192,7 +1196,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
         <ActionOverlay
           align="left"
           onClose={() => setRepostMenu(null)}
-          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#12123C] p-3"><p className="font-bold text-sm">{repostMenu.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{repostMenu.caption || "Reposted this"}</p></div>}
+          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#16146A] p-3"><p className="font-bold text-sm">{repostMenu.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{repostMenu.caption || "Reposted this"}</p></div>}
           actions={repostActions(repostMenu).map((a) => ({ ...a, onClick: () => { setRepostMenu(null); a.onClick(); } }))}
         />
       )}
@@ -1206,7 +1210,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
         <ActionOverlay
           align="left"
           onClose={() => setReplyMenu(null)}
-          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#12123C] p-3"><p className="font-bold text-sm">{replyMenu.reply.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{replyMenu.reply.content}</p></div>}
+          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#16146A] p-3"><p className="font-bold text-sm">{replyMenu.reply.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{replyMenu.reply.content}</p></div>}
           actions={replyActions(replyMenu.reply, replyMenu.repost).map((a) => ({ ...a, onClick: () => { setReplyMenu(null); a.onClick(); } }))}
         />
       )}
@@ -1214,7 +1218,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
         <ActionOverlay
           align="left"
           onClose={() => setCommentMenu(null)}
-          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#12123C] p-3"><p className="font-bold text-sm">{commentMenu.comment.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{commentMenu.comment.content}</p></div>}
+          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#16146A] p-3"><p className="font-bold text-sm">{commentMenu.comment.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{commentMenu.comment.content}</p></div>}
           actions={commentActions(commentMenu.comment).map((a) => ({ ...a, onClick: () => { setCommentMenu(null); a.onClick(); } }))}
         />
       )}

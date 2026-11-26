@@ -21,7 +21,7 @@ export default function Toast({ text, actionLabel = "Undo", onAction, onDismiss,
       role="status"
       aria-live="polite"
       style={{ zIndex: z, bottom: nav ? `${nav + lift + 10}px` : `calc(${lift}px + env(safe-area-inset-bottom, 0px) + 12px)` }}
-      className="fixed left-1/2 -translate-x-1/2 flex items-center gap-3 pl-4 pr-1.5 min-h-[44px] rounded-full glass-strong border border-[var(--glass-line)] text-[var(--app-text)] shadow-2xl anim-pop max-w-[92vw] pointer-events-auto"
+      className="fixed left-1/2 -translate-x-1/2 flex items-center gap-3 pl-4 pr-1.5 min-h-[44px] rounded-full toast-pill text-[var(--app-text)] anim-pop max-w-[92vw] pointer-events-auto"
     >
       <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0" />
       <span className="text-[13.5px] font-semibold truncate">{text}</span>

@@ -79,7 +79,7 @@ export default function DropdownSelect({ value, options, onChange, placeholder =
         aria-expanded={open}
         aria-controls={listId}
         aria-label={ariaLabel}
-        className={`w-full min-h-[52px] flex items-center justify-between gap-3 px-5 rounded-full border-2 bg-white dark:bg-[#0B0B33] text-left transition-colors disabled:opacity-50 ${open ? "border-black dark:border-white" : "border-gray-200 dark:border-gray-700 hover:border-gray-400"}`}
+        className={`w-full min-h-[52px] flex items-center justify-between gap-3 px-5 rounded-full border-2 bg-white dark:bg-[#0A084B] text-left transition-colors disabled:opacity-50 ${open ? "border-black dark:border-white" : "border-gray-200 dark:border-gray-700 hover:border-gray-400"}`}
       >
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{selected ? selected.label : <span className="text-gray-500 font-medium">{placeholder}</span>}</span>
         {selected?.right && <span className="text-sm font-bold shrink-0">{selected.right}</span>}
@@ -90,7 +90,7 @@ export default function DropdownSelect({ value, options, onChange, placeholder =
         <ul
           id={listId}
           role="listbox"
-          className={`absolute z-40 left-0 right-0 max-h-72 overflow-y-auto overscroll-contain rounded-3xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#101040] shadow-2xl p-2 anim-pop ${up ? "bottom-full mb-2" : "top-full mt-2"}`}
+          className={`absolute z-40 left-0 right-0 max-h-72 overflow-y-auto overscroll-contain rounded-3xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#16146A] shadow-2xl p-2 anim-pop ${up ? "bottom-full mb-2" : "top-full mt-2"}`}
         >
           {options.map((o, i) => {
             const isSel = o.value === value;

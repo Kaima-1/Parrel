@@ -118,7 +118,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
   const { data, missing } = useLookup(info.kind, info.id);
 
   const radius = "rounded-[22px]";
-  const frame = `block ${radius} overflow-hidden border border-black/10 dark:border-white/10 bg-white dark:bg-[#12123C] text-gray-900 dark:text-gray-100 shadow-sm`;
+  const frame = `block ${radius} overflow-hidden border border-black/10 dark:border-white/10 bg-white dark:bg-[#16146A] text-gray-900 dark:text-gray-100 shadow-sm`;
   const width = fluid ? "w-full" : "w-[250px] max-w-full";
   const muted = "text-gray-500 dark:text-gray-400";
   const gone = (what: string) => <div className={`${frame} ${width} px-4 py-3 text-xs italic ${muted}`}>This {what} is no longer available.</div>;
@@ -147,7 +147,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
         {img ? (
           isVideoUrl(img) ? <video src={img} muted playsInline className="w-full aspect-square object-cover" /> : <img src={img} alt="" loading="lazy" className="w-full aspect-square object-cover" />
         ) : (
-          <div className="mx-3 mb-1 p-3 rounded-xl bg-gray-50 dark:bg-[#0B0B33]"><p className="text-sm line-clamp-5 break-words">{data?.content || "Loading..."}</p></div>
+          <div className="mx-3 mb-1 p-3 rounded-xl bg-gray-50 dark:bg-[#0A084B]"><p className="text-sm line-clamp-5 break-words">{data?.content || "Loading..."}</p></div>
         )}
         <div className={img && data?.content ? "px-3 py-2.5" : "hidden"}>
           {img && data?.content && <p className="text-xs line-clamp-2 break-words">{data.content}</p>}

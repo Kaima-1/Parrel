@@ -64,7 +64,7 @@ export default function FileViewer({ file, onClose, onShare, onGoToMessage, onDe
   const Ico = ({ p }: { p: string }) => <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={p} /></svg>;
 
   return (
-    <div data-viewer className="fixed inset-0 z-[220] bg-[#04042A] text-white flex flex-col anim-fade">
+    <div data-viewer className="fixed inset-0 z-[220] bg-[#0A084B] text-white flex flex-col anim-fade">
       <header className="shrink-0 flex items-center gap-2 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 border-b border-white/10">
         <button onClick={onClose} aria-label="Back" className="w-11 h-11 rounded-full flex items-center justify-center active:bg-white/15"><svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
         <div className="min-w-0 flex-1">
@@ -95,7 +95,7 @@ export default function FileViewer({ file, onClose, onShare, onGoToMessage, onDe
 
       {note && <div className="absolute bottom-28 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-white text-black text-sm font-semibold anim-pop">{note}</div>}
 
-      <div className="shrink-0 border-t border-white/10 bg-[#08082E] px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="shrink-0 border-t border-white/10 bg-[#0A084B] px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="max-w-lg mx-auto flex items-center">
           <a href={file.url} target="_blank" rel="noopener noreferrer" className={btn}><Ico p="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /><span className="text-[11px] font-medium">Open</span></a>
           <button onClick={save} className={btn}><Ico p="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /><span className="text-[11px] font-medium">Save</span></button>

@@ -135,7 +135,7 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
       </div>
 
       {mode === "timer" && <div className="absolute top-0 inset-x-0 z-30 h-1 bg-white/20"><div className="h-full bg-white transition-all duration-1000 ease-linear" style={{ width: `${timerSeconds ? (left / timerSeconds) * 100 : 0}%` }} /></div>}
-      {note && <div className="absolute left-1/2 -translate-x-1/2 px-4 min-h-[40px] flex items-center rounded-full bg-white text-black text-[13.5px] font-semibold z-30 anim-pop shadow-xl" style={{ bottom: !secret && chrome ? (items.length > 1 ? 176 : 112) : 24 }}>{note}</div>}
+      {note && <div className="absolute left-1/2 -translate-x-1/2 px-4 min-h-[40px] flex items-center rounded-full bg-black/55 text-white backdrop-blur-xl border border-white/15 text-[13.5px] font-semibold z-30 anim-pop" style={{ bottom: !secret && chrome ? (items.length > 1 ? 176 : 112) : 24 }}>{note}</div>}
 
       {/* The media */}
       <div

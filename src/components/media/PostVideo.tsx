@@ -72,7 +72,8 @@ export default function PostVideo({ src, onOpen, onMeta }: { src: string; onOpen
         muted
         loop
         playsInline
-        preload="metadata"
+        // Once close to the screen the whole file loads, so the full screen viewer finds it in the browser cache and starts at once
+        preload={near ? "auto" : "metadata"}
         onLoadedMetadata={(e) => onMeta?.(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
         className="absolute inset-0 w-full h-full object-cover"
       />

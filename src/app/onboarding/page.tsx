@@ -61,7 +61,7 @@ export default function Onboarding() {
           <p className="text-gray-500 text-sm">This is how you'll appear on Parrel.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-white dark:bg-[#0B0B33] p-6 md:p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 space-y-5">
+        <form onSubmit={handleSubmit} className="bg-white dark:bg-[#0A084B] p-6 md:p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 space-y-5">
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Username</label>
             <div className="flex rounded-xl shadow-sm">

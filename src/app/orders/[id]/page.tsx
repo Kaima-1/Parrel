@@ -100,7 +100,7 @@ export default function OrderDetailPage() {
   const subtotal = (order.order_items || []).reduce((n: number, i: any) => n + i.unit_price * i.quantity, 0);
   const dateOf = (s: string) => events.filter((e) => e.status === s).slice(-1)[0]?.created_at;
   const fmt = (d?: string) => (d ? new Date(d).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
-  const card = "bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-3xl";
+  const card = "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl";
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
@@ -243,13 +243,13 @@ function DisputeSheet({ orderId, meId, onClose, onDone }: { orderId: string; meI
   };
 
   return (
-    <BottomSheet onClose={onClose} z={270} className="bg-white dark:bg-[#12123C] text-gray-900 dark:text-white" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[440px]">
+    <BottomSheet onClose={onClose} z={270} className="bg-white dark:bg-[#16146A] text-gray-900 dark:text-white" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[440px]">
       <div className="px-5 pt-1 md:pt-5 pb-5 space-y-4">
         <div><h3 className="text-lg font-bold">Report a problem</h3><p className="text-sm text-gray-500">The seller will respond, and an administrator decides if you cannot agree.</p></div>
         <div><label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">What went wrong</label>
           <DropdownSelect value={reason} onChange={setReason} options={DISPUTE_REASONS.map((r) => ({ value: r, label: r }))} /></div>
         <div><label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Details</label>
-          <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={4} placeholder="Tell us what happened" className="w-full bg-white dark:bg-[#070729] border border-gray-300 dark:border-gray-700 rounded-3xl px-4 py-3 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 resize-none" /></div>
+          <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={4} placeholder="Tell us what happened" className="w-full bg-white dark:bg-[#0A084B] border border-gray-300 dark:border-gray-700 rounded-3xl px-4 py-3 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 resize-none" /></div>
         <div><label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Photos (up to 3)</label>
           <input type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 3))} className="text-sm" />
           {files.length > 0 && <p className="text-xs text-gray-500 mt-1">{files.length} photo{files.length === 1 ? "" : "s"} selected</p>}</div>

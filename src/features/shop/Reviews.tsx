@@ -85,7 +85,7 @@ export default function Reviews({ productId, me, isOwner, variantNames }: Props)
   };
 
   const card = (r: any, wide = false) => (
-    <article key={r.id} className={`${wide ? "w-full" : "w-[84%] sm:w-[360px] shrink-0 snap-start"} bg-white dark:bg-[#12123C] rounded-3xl p-4 border border-gray-200 dark:border-gray-800 flex flex-col gap-2 min-w-0`}>
+    <article key={r.id} className={`${wide ? "w-full" : "w-[84%] sm:w-[360px] shrink-0 snap-start"} bg-white dark:bg-[#16146A] rounded-3xl p-4 border border-gray-200 dark:border-gray-800 flex flex-col gap-2 min-w-0`}>
       <div className="flex items-start justify-between gap-3">
         <h4 className="font-bold line-clamp-1">{r.title || (r.user_id === me?.id ? "My review" : "Review")}</h4>
         <span className="text-xs text-gray-500 shrink-0 pt-0.5">{timeAgo(r.created_at)}</span>
@@ -152,10 +152,10 @@ export default function Reviews({ productId, me, isOwner, variantNames }: Props)
       {!isOwner && me && !canReview && !mine && <p className="mt-5 text-sm text-gray-500">Only buyers who received this product can review it.</p>}
 
       {all && (
-        <BottomSheet onClose={() => setAll(false)} z={170} className="bg-gray-50 dark:bg-[#070729] text-gray-900 dark:text-white h-[88dvh] md:h-[80vh]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[520px]">
+        <BottomSheet onClose={() => setAll(false)} z={170} className="bg-gray-50 dark:bg-[#0A084B] text-gray-900 dark:text-white h-[88dvh] md:h-[80vh]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[520px]">
           <div className="px-5 pb-3 shrink-0">
             <div className="flex items-center justify-between"><h3 className="text-xl font-bold">Ratings &amp; Reviews</h3><button onClick={() => setAll(false)} aria-label="Close" className="w-10 h-10 -mr-2 rounded-full text-gray-500 flex items-center justify-center active:bg-gray-200 dark:active:bg-white/10"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg></button></div>
-            <div className="flex gap-2 overflow-x-auto no-scrollbar mt-2">{SORTS.map((s) => <button key={s.key} onClick={() => setSort(s.key)} className={`h-9 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${sort === s.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#12123C] border border-gray-200 dark:border-gray-800"}`}>{s.label}</button>)}</div>
+            <div className="flex gap-2 overflow-x-auto no-scrollbar mt-2">{SORTS.map((s) => <button key={s.key} onClick={() => setSort(s.key)} className={`h-9 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${sort === s.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#16146A] border border-gray-200 dark:border-gray-800"}`}>{s.label}</button>)}</div>
           </div>
           <div data-sheet-scroll className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-3 no-scrollbar">
             {sorted.length === 0 ? <p className="text-center text-gray-500 py-12">No reviews yet.</p> : sorted.map((r) => card(r, true))}
@@ -212,7 +212,7 @@ function WriteReview({ productId, me, existing, variantNames, onClose, onSaved }
   };
 
   return (
-    <BottomSheet onClose={onClose} z={180} className="bg-white dark:bg-[#12123C] text-gray-900 dark:text-white max-h-[92dvh]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[480px]">
+    <BottomSheet onClose={onClose} z={180} className="bg-white dark:bg-[#16146A] text-gray-900 dark:text-white max-h-[92dvh]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[480px]">
       <div className="px-5 pb-2 flex items-center justify-between shrink-0">
         <span className="w-12" aria-hidden />
         <h3 className="font-bold text-lg">{existing ? "Edit Review" : "Write a Review"}</h3>

@@ -63,7 +63,7 @@ export default function StoreContent() {
   const cats = useMemo(() => CATEGORIES.filter((c) => products.some((p) => p.category === c.key)), [products]);
 
   if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
-  if (!store) return <div className="p-8 text-center text-gray-500 min-h-screen bg-white dark:bg-[#000017]">Store not found.</div>;
+  if (!store) return <div className="p-8 text-center text-gray-500 min-h-screen bg-[var(--app-bg)]">Store not found.</div>;
 
   const verified = store.verification_status === "approved";
   const pill = "h-10 px-5 rounded-full text-[14px] font-bold flex items-center justify-center press";
@@ -76,7 +76,7 @@ export default function StoreContent() {
     </div>
   );
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-white dark:bg-[#000017] text-gray-900 dark:text-gray-100 transition-colors">
+    <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
       <main className="flex-1 min-w-0 pb-24 md:pb-8">
         {/* Header: banner, logo, name and what you can do */}
@@ -113,8 +113,8 @@ export default function StoreContent() {
           {store.announcement && <p className="mt-3 rounded-2xl bg-[var(--accent)]/10 text-[var(--accent)] dark:text-pink-200 text-sm px-4 py-3 whitespace-pre-wrap break-words">{store.announcement}</p>}
 
           {/* Tabs glued under the app bar while you scroll, with the item filters on the Items tab */}
-          <div className="mt-3 sticky top-[var(--topbar-h,0px)] md:top-0 transition-[top] duration-300 z-30 -mx-4 px-4 md:mx-0 md:px-0 bg-white/95 dark:bg-[#000017]/95 backdrop-blur-md">
-            <div className="flex border-b border-gray-100 dark:border-[#0A084B]">
+          <div className="mt-3 sticky top-[var(--topbar-h,0px)] md:top-0 transition-[top] duration-300 z-30 -mx-4 px-4 md:mx-0 md:px-0 bg-[color-mix(in_srgb,var(--app-bg)_95%,transparent)] backdrop-blur-md">
+            <div className="flex border-b border-[color-mix(in_srgb,var(--app-text)_7%,transparent)]">
               {([["home", "Home"], ["items", "Items"], ["about", "About"]] as [Tab, string][]).map(([t, label]) => (
                 <button key={t} onClick={() => { haptics.select(); setTab(t); }} className={`flex-1 md:flex-none md:px-8 h-11 text-[15px] font-bold relative ${tab === t ? "text-gray-900 dark:text-white" : "text-gray-400"}`}>
                   {label}{tab === t && <span className="absolute bottom-0 inset-x-6 h-[3px] rounded-full bg-[var(--accent)]" />}

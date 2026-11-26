@@ -25,7 +25,7 @@ export default function PublicProfilePage() {
 
   if (missing) {
     return (
-      <div className="flex flex-col md:flex-row min-h-screen bg-white dark:bg-[#000017] text-gray-900 dark:text-gray-100">
+      <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100">
         <Navbar />
         <main className="flex-1 p-10 text-center text-gray-500">User not found.</main>
       </div>

@@ -200,7 +200,7 @@ export default function ExplorePage() {
 
   // ----- Pieces -----
   const storeCard = (s: any) => (
-    <Link key={s.id} href={`/store/${s.handle}`} className="flex items-center gap-3 p-3.5 bg-white dark:bg-[#0B0B33] rounded-3xl border border-gray-200 dark:border-gray-800 active:scale-[0.98] transition min-w-0">
+    <Link key={s.id} href={`/store/${s.handle}`} className="flex items-center gap-3 p-3.5 bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 active:scale-[0.98] transition min-w-0">
       <div className="w-14 h-14 rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">
         {s.logo_url ? <img src={s.logo_url} alt="" className="w-full h-full object-cover" /> : s.name?.charAt(0)}
       </div>
@@ -245,7 +245,7 @@ export default function ExplorePage() {
       return <ExplorePosts posts={results.posts} tab={page.key as PostTab} emptyText={searching ? `No posts match "${term}".` : "No posts yet."} />;
     }
     if (main === "stores") return results.stores.length ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">{results.stores.map(storeCard)}</div> : empty(searching ? `No stores match "${term}".` : "No stores yet.");
-    return results.users.length ? <div className="bg-white dark:bg-[#0B0B33] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">{results.users.map(personRow)}</div> : empty(searching ? `No people match "${term}".` : "No people yet.");
+    return results.users.length ? <div className="bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">{results.users.map(personRow)}</div> : empty(searching ? `No people match "${term}".` : "No people yet.");
   };
 
   const showSuggestions = focused && !searching;
@@ -268,7 +268,7 @@ export default function ExplorePage() {
               onFocus={() => setFocused(true)}
               onBlur={() => setTimeout(() => setFocused(false), 150)}
               onKeyDown={(e) => { if (e.key === "Enter") { remember(query); (e.target as HTMLInputElement).blur(); } }}
-              className="w-full bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-full pl-12 pr-12 h-12 text-[16px] focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white shadow-sm transition-colors [&::-webkit-search-cancel-button]:hidden"
+              className="w-full bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-full pl-12 pr-12 h-12 text-[16px] focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white shadow-sm transition-colors [&::-webkit-search-cancel-button]:hidden"
             />
             {query && <button onMouseDown={(e) => e.preventDefault()} onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center text-gray-400 active:bg-gray-100 dark:active:bg-white/10"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>}
           </div>
@@ -285,7 +285,7 @@ export default function ExplorePage() {
                   aria-selected={active}
                   aria-label={active && pages[m.key].length > 1 ? `${m.label}, page ${idx + 1} of ${pages[m.key].length}: ${page.label}` : m.label}
                   onClick={() => switchMain(m.key)}
-                  className={`relative h-12 min-w-[84px] px-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${active ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}
+                  className={`relative h-12 min-w-[84px] px-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${active ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}
                 >
                   <span className={`text-sm font-semibold leading-none whitespace-nowrap transition-transform duration-300 ease-out ${active && pages[m.key].length > 1 ? "-translate-y-[5px]" : ""}`}>{m.label}{searching && n > 0 && <span className="ml-1.5 text-xs opacity-60">{n}</span>}</span>
                   <span className={`absolute inset-x-0 bottom-[7px] flex justify-center transition-opacity duration-300 ${active && pages[m.key].length > 1 ? "opacity-100" : "opacity-0"}`}>
@@ -310,7 +310,7 @@ export default function ExplorePage() {
                     role="tab"
                     aria-selected={i === idx}
                     onClick={() => go(i)}
-                    className={`h-9 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-all border ${i === idx ? "bg-blue-500 text-white border-transparent shadow-md shadow-[color:var(--accent)]/25" : "bg-white dark:bg-[#0B0B33] border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600"}`}
+                    className={`h-9 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-all border ${i === idx ? "bg-blue-500 text-white border-transparent shadow-md shadow-[color:var(--accent)]/25" : "bg-white dark:bg-[#0A084B] border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600"}`}
                   >{pg.label}</button>
                 ))}
               </div>
@@ -321,7 +321,7 @@ export default function ExplorePage() {
 
           {/* Recent searches and categories appear when the field is tapped and empty */}
           {showSuggestions && (
-            <div className="absolute left-4 right-4 md:left-1 md:right-1 mt-2 bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-3xl shadow-xl p-3 anim-pop z-50" onMouseDown={(e) => e.preventDefault()}>
+            <div className="absolute left-4 right-4 md:left-1 md:right-1 mt-2 bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl shadow-xl p-3 anim-pop z-50" onMouseDown={(e) => e.preventDefault()}>
               {recent.length > 0 && (
                 <>
                   <div className="flex items-center justify-between px-1 pb-1">
@@ -357,9 +357,9 @@ export default function ExplorePage() {
         {/* Desktop has no swipe, so the pages get arrows */}
         {list.length > 1 && (
           <div className="hidden items-center justify-center gap-3 mt-8">
-            <button onClick={() => go(idx - 1)} disabled={idx === 0} aria-label="Previous page" className="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0B0B33] flex items-center justify-center disabled:opacity-30"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg></button>
+            <button onClick={() => go(idx - 1)} disabled={idx === 0} aria-label="Previous page" className="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] flex items-center justify-center disabled:opacity-30"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg></button>
             <span className="min-w-[160px] text-center text-sm font-semibold">{page.label}</span>
-            <button onClick={() => go(idx + 1)} disabled={idx === list.length - 1} aria-label="Next page" className="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0B0B33] flex items-center justify-center disabled:opacity-30"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 5l7 7-7 7" /></svg></button>
+            <button onClick={() => go(idx + 1)} disabled={idx === list.length - 1} aria-label="Next page" className="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] flex items-center justify-center disabled:opacity-30"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 5l7 7-7 7" /></svg></button>
           </div>
         )}
       </main>

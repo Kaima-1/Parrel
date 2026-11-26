@@ -17,7 +17,7 @@ interface VariantRow { id?: string; name: string; price: string; touched: boolea
 const field = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-[16px]";
 const area = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-3xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-[16px] resize-none";
 const label = "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5 px-1";
-const card = "bg-white dark:bg-[#0B0B33] p-5 rounded-3xl border border-gray-200 dark:border-gray-800 space-y-4";
+const card = "bg-white dark:bg-[#0A084B] p-5 rounded-3xl border border-gray-200 dark:border-gray-800 space-y-4";
 const pill = "h-10 px-4 rounded-full text-sm font-semibold border border-gray-200 dark:border-gray-700 active:bg-gray-100 dark:active:bg-gray-800 whitespace-nowrap";
 const MAX_IMAGES = 8;
 

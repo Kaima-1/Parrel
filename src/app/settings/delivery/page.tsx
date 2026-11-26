@@ -11,7 +11,7 @@ import { addressLabel, cardLabel, detectBrand, formatCardNumber, formatExpiry, i
 
 const field = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500";
 const label = "block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1";
-const card = "bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 md:p-6";
+const card = "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 md:p-6";
 
 export default function DeliverySettingsPage() {
   const supabase = createClient();
@@ -176,7 +176,7 @@ export default function DeliverySettingsPage() {
           </section>
         </div>
       </main>
-      {message && <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-8 left-1/2 -translate-x-1/2 bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 rounded-full shadow-xl z-[120] text-sm font-semibold anim-pop">{message}</div>}
+      {message && <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-8 left-1/2 -translate-x-1/2 toast-pill text-[var(--app-text)] px-5 min-h-[44px] flex items-center rounded-full z-[120] text-sm font-semibold anim-pop">{message}</div>}
     </div>
   );
 }

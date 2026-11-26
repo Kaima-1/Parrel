@@ -107,11 +107,22 @@ export async function setFollow(supabase: any, meId: string, targetId: string, f
     const { error } = await supabase.from("follows").delete().eq("follower_id", meId).eq("following_id", targetId);
     if (error) throw error;
   }
+  // Keep the shared copy in step, so a screen opened right after this one already knows
+  if (followingCache && followingCache.me === meId) {
+    followingCache = { me: meId, ids: follow ? Array.from(new Set([...followingCache.ids, targetId])) : followingCache.ids.filter((id) => id !== targetId) };
+  }
 }
+
+// Who the signed in person follows, kept in memory. Screens that open on top of another (the video preview) read it
+// straight away, so the Follow button never flashes the wrong state while the list loads.
+let followingCache: { me: string; ids: string[] } | null = null;
+export const peekFollowing = () => followingCache;
 
 export async function getFollowingIds(supabase: any, meId: string): Promise<string[]> {
   const { data } = await supabase.from("follows").select("following_id").eq("follower_id", meId);
-  return (data || []).map((f: any) => f.following_id as string);
+  const ids = (data || []).map((f: any) => f.following_id as string);
+  followingCache = { me: meId, ids };
+  return ids;
 }
 
 export async function getOrCreateConversation(supabase: any, meId: string, otherId: string): Promise<string> {

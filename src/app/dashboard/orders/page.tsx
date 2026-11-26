@@ -21,7 +21,7 @@ const TABS = [
   { key: "all", label: "All", match: () => true },
 ];
 
-const input = "w-full bg-white dark:bg-[#070729] border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500";
+const input = "w-full bg-white dark:bg-[#0A084B] border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500";
 
 export default function DashboardOrders() {
   const router = useRouter();
@@ -89,24 +89,24 @@ export default function DashboardOrders() {
           { label: "Need action", value: counts.action },
           { label: "Your share", value: formatPrice(earned) },
         ].map((k) => (
-          <div key={k.label} className="bg-white dark:bg-[#0B0B33] p-3 md:p-4 rounded-3xl border border-gray-200 dark:border-gray-800">
+          <div key={k.label} className="bg-white dark:bg-[#0A084B] p-3 md:p-4 rounded-3xl border border-gray-200 dark:border-gray-800">
             <p className="text-[11px] md:text-xs text-gray-500 uppercase tracking-wider">{k.label}</p>
             <p className="text-lg md:text-2xl font-black mt-1 truncate">{k.value}</p>
           </div>
         ))}
       </div>
 
-      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by order number or customer" className="w-full bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-full px-4 h-11 text-[16px] outline-none focus:ring-2 focus:ring-blue-500" />
+      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by order number or customer" className="w-full bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-full px-4 h-11 text-[16px] outline-none focus:ring-2 focus:ring-blue-500" />
       <div className="flex gap-2 overflow-x-auto no-scrollbar">
         {TABS.map((t) => (
-          <button key={t.key} onClick={() => setTab(t.key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${tab === t.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>
+          <button key={t.key} onClick={() => setTab(t.key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${tab === t.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800"}`}>
             {t.label} <span className="opacity-60">{counts[t.key]}</span>
           </button>
         ))}
       </div>
 
       {visible.length === 0 ? (
-        <div className="bg-white dark:bg-[#0B0B33] p-12 text-center rounded-3xl border border-gray-200 dark:border-gray-800 text-gray-500">{orders.length === 0 ? "No orders yet. Share your store to get your first sale." : "No orders in this list."}</div>
+        <div className="bg-white dark:bg-[#0A084B] p-12 text-center rounded-3xl border border-gray-200 dark:border-gray-800 text-gray-500">{orders.length === 0 ? "No orders yet. Share your store to get your first sale." : "No orders in this list."}</div>
       ) : (
         <div className="space-y-3">
           {visible.map((order) => {
@@ -115,8 +115,8 @@ export default function DashboardOrders() {
             const dispute = (order.disputes || []).find((d: any) => ["open", "seller_responded"].includes(d.status)) || (order.disputes || [])[0];
             const net = order.total - (order.commission_amount || 0);
             return (
-              <div key={order.id} className="bg-white dark:bg-[#0B0B33] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">
-                <button onClick={() => setOpen(isOpen ? null : order.id)} className="w-full p-4 flex items-center gap-3 text-left hover:bg-gray-50 dark:hover:bg-[#101040] transition-colors">
+              <div key={order.id} className="bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+                <button onClick={() => setOpen(isOpen ? null : order.id)} className="w-full p-4 flex items-center gap-3 text-left hover:bg-gray-50 dark:hover:bg-[#16146A] transition-colors">
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-xs text-gray-500">{orderNumber(order)}</p>
                     <p className="font-semibold truncate">{order.profiles?.display_name || "Customer"}</p>
@@ -178,7 +178,7 @@ export default function DashboardOrders() {
                       <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider">Delivery</h4>
                       <p className="font-semibold">{order.profiles?.display_name || "Customer"}</p>
                       <p className="text-gray-500">{order.phone || order.profiles?.phone || "No phone"}</p>
-                      <p className="bg-white dark:bg-[#0B0B33] p-3 rounded-lg border border-gray-100 dark:border-gray-800 break-words">{order.shipping_address || "No address"}</p>
+                      <p className="bg-white dark:bg-[#0A084B] p-3 rounded-lg border border-gray-100 dark:border-gray-800 break-words">{order.shipping_address || "No address"}</p>
                       {order.delivery_zone && <p className="text-xs text-gray-500">Delivery area: {order.delivery_zone}</p>}
                       {order.buyer_id && <Link href={`/chat?sellerId=${order.buyer_id}`} className="block text-center py-2 rounded-lg border border-gray-200 dark:border-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">Message customer</Link>}
                     </div>
@@ -206,7 +206,7 @@ function ActionSheet({ sheet, onClose, onShip, onCancel, onRespond }: { sheet: {
   const [busy, setBusy] = useState(false);
   const wrap = async (fn: () => void | Promise<void>) => { setBusy(true); await fn(); setBusy(false); };
   return (
-    <BottomSheet onClose={onClose} z={270} className="bg-white dark:bg-[#12123C] text-gray-900 dark:text-white" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[420px]">
+    <BottomSheet onClose={onClose} z={270} className="bg-white dark:bg-[#16146A] text-gray-900 dark:text-white" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[420px]">
       <div className="px-5 pt-1 md:pt-5 pb-5 space-y-4">
         {sheet.kind === "ship" && (<>
           <div><h3 className="text-lg font-bold">Mark as shipped</h3><p className="text-sm text-gray-500">Tell the buyer how it was sent, for example the rider name and phone or a courier tracking number.</p></div>
@@ -221,7 +221,7 @@ function ActionSheet({ sheet, onClose, onShip, onCancel, onRespond }: { sheet: {
         </>)}
         {sheet.kind === "respond" && (<>
           <div><h3 className="text-lg font-bold">Respond to the dispute</h3><p className="text-sm text-gray-500">Explain your side. An administrator reads both sides before deciding.</p></div>
-          <textarea value={a} onChange={(e) => setA(e.target.value)} rows={5} placeholder="Your response" className="w-full bg-white dark:bg-[#070729] border border-gray-300 dark:border-gray-700 rounded-3xl px-4 py-3 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
+          <textarea value={a} onChange={(e) => setA(e.target.value)} rows={5} placeholder="Your response" className="w-full bg-white dark:bg-[#0A084B] border border-gray-300 dark:border-gray-700 rounded-3xl px-4 py-3 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
           <button disabled={busy || a.trim().length < 3} onClick={() => wrap(() => onRespond(a))} className="w-full h-12 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold disabled:opacity-40">Send response</button>
         </>)}
         <button onClick={onClose} className="w-full h-11 text-gray-500 font-semibold">Close</button>

@@ -81,15 +81,44 @@ export async function loadMoreVideoPosts(supabase: any, cursor: string | null, s
 }
 
 const viewed = new Set<string>();
-/** Counts a view (once per person per day on the server, and once per page load here) */
+const SEEN_KEY = "seen_posts_v2";
+const seenBefore = (who: string, postId: string) => {
+  try { return !!(JSON.parse(localStorage.getItem(`${SEEN_KEY}:${who}`) || "{}") as Record<string, 1>)[postId]; } catch { return false; }
+};
+const markSeen = (who: string, postId: string) => {
+  try {
+    const k = `${SEEN_KEY}:${who}`;
+    const all = JSON.parse(localStorage.getItem(k) || "{}") as Record<string, 1>;
+    all[postId] = 1;
+    const ids = Object.keys(all);
+    // Keep the list small: the oldest ids are dropped first
+    if (ids.length > 3000) ids.slice(0, ids.length - 3000).forEach((id) => delete all[id]);
+    localStorage.setItem(k, JSON.stringify(all));
+  } catch { /* storage blocked */ }
+};
+
+/**
+ * Counts a view. A post counts once for each person, ever: it is remembered in memory (this page load), on the device
+ * (so scrolling past it again tomorrow sends nothing) and the server keeps one row per person and post.
+ * Signed in people are always counted by account, so a person is never counted once as a guest and again as themselves.
+ */
 export async function recordView(supabase: any, postId: string, me: string | null) {
-  if (viewed.has(postId)) return;
+  if (!postId || viewed.has(postId)) return;
   viewed.add(postId);
   try {
-    let key = localStorage.getItem("viewer_key");
-    if (!key) { key = crypto.randomUUID(); localStorage.setItem("viewer_key", key); }
-    // The session says who is looking, so one person is always counted under one id
-    const { data: sess } = await supabase.auth.getSession();
-    await supabase.rpc("record_post_view", { p_post_id: postId, p_viewer: sess?.session?.user?.id || me || key });
+    // Ask who is looking and wait for the answer. Never fall back to a guest key while a session is still loading.
+    let who = me;
+    if (!who) {
+      const { data: sess } = await supabase.auth.getSession();
+      who = sess?.session?.user?.id || null;
+    }
+    if (!who) {
+      let key = localStorage.getItem("viewer_key");
+      if (!key) { key = crypto.randomUUID(); localStorage.setItem("viewer_key", key); }
+      who = key;
+    }
+    if (seenBefore(who, postId)) return;
+    const { error } = await supabase.rpc("record_post_view", { p_post_id: postId, p_viewer: who });
+    if (!error) markSeen(who, postId);
   } catch { /* a missed view is not worth an error */ }
 }

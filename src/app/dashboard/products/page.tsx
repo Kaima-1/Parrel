@@ -18,7 +18,7 @@ type Filter = "all" | "published" | "draft" | "low" | "out";
 type Sort = "newest" | "oldest" | "price_high" | "price_low" | "stock_low" | "name";
 const DEFAULT_LOW = 5;
 
-const pill = (on: boolean) => `h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${on ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`;
+const pill = (on: boolean) => `h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${on ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`;
 
 export default function DashboardProducts() {
   const router = useRouter();
@@ -143,13 +143,13 @@ export default function DashboardProducts() {
       <div className="flex flex-col md:flex-row justify-between md:items-center gap-3">
         <div><h2 className="text-xl font-bold">Products</h2><p className="text-sm text-gray-500">Catalog, stock, prices and visibility.</p></div>
         <div className="flex gap-2">
-          <Link href="/dashboard/import" className="flex-1 md:flex-none h-11 px-5 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0B0B33] text-sm font-semibold flex items-center justify-center">Import</Link>
+          <Link href="/dashboard/import" className="flex-1 md:flex-none h-11 px-5 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] text-sm font-semibold flex items-center justify-center">Import</Link>
           <Link href="/dashboard/products/new" className="flex-1 md:flex-none h-11 px-5 rounded-full bg-blue-600 text-white text-sm font-semibold flex items-center justify-center active:bg-blue-700">Add product</Link>
         </div>
       </div>
 
       {products.length === 0 ? (
-        <div className="bg-white dark:bg-[#0B0B33] p-10 md:p-16 rounded-3xl border border-gray-200 dark:border-gray-800 text-center">
+        <div className="bg-white dark:bg-[#0A084B] p-10 md:p-16 rounded-3xl border border-gray-200 dark:border-gray-800 text-center">
           <h3 className="text-2xl font-black mb-2">Let&apos;s build your catalog</h3>
           <p className="text-gray-500 mb-6 max-w-md mx-auto">Add your first product with photos, or import an existing catalog.</p>
           <div className="flex flex-col sm:flex-row justify-center gap-3">
@@ -162,13 +162,13 @@ export default function DashboardProducts() {
           {/* Numbers at a glance */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[["Products", String(products.length)], ["Units in stock", stats.units.toLocaleString()], ["Stock value", formatPrice(stats.value)], ["Needs attention", String(counts.low + counts.out)]].map(([k, v]) => (
-              <div key={k} className="bg-white dark:bg-[#0B0B33] rounded-3xl border border-gray-200 dark:border-gray-800 p-4 min-w-0"><p className="text-xs font-semibold text-gray-500">{k}</p><p className="text-xl font-black mt-1 truncate">{v}</p></div>
+              <div key={k} className="bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 p-4 min-w-0"><p className="text-xs font-semibold text-gray-500">{k}</p><p className="text-xl font-black mt-1 truncate">{v}</p></div>
             ))}
           </div>
 
           <div className="flex gap-2">
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, SKU or brand" className="flex-1 min-w-0 bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-full px-5 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500" />
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort" className="h-12 rounded-full px-4 bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 text-sm font-semibold outline-none max-w-[44%]">
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, SKU or brand" className="flex-1 min-w-0 bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-full px-5 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500" />
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort" className="h-12 rounded-full px-4 bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-sm font-semibold outline-none max-w-[44%]">
               <option value="newest">Newest</option><option value="oldest">Oldest</option><option value="name">Name</option>
               <option value="price_high">Price high</option><option value="price_low">Price low</option><option value="stock_low">Stock low</option>
             </select>
@@ -193,7 +193,7 @@ export default function DashboardProducts() {
             </div>
           )}
 
-          <div className="bg-white dark:bg-[#0B0B33] rounded-3xl border border-gray-200 dark:border-gray-800">
+          <div className="bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800">
             <label className="flex items-center gap-3 px-4 h-12 border-b border-gray-100 dark:border-gray-800 text-xs font-semibold text-gray-500 uppercase tracking-wider cursor-pointer">
               <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? [] : visible.map((p) => p.id))} aria-label="Select all" className="w-5 h-5 rounded" />
               <span>{visible.length} product{visible.length === 1 ? "" : "s"}</span>

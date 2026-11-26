@@ -118,7 +118,7 @@ export default function DashboardDiscounts() {
     <div className="space-y-5">
       <div><h2 className="text-xl font-bold">Discount codes</h2><p className="text-sm text-gray-500">Promo codes customers can use at checkout. {active} working of {discounts.length}.</p></div>
 
-      <form onSubmit={create} className="bg-white dark:bg-[#0B0B33] p-5 rounded-3xl border border-gray-200 dark:border-gray-800 space-y-4">
+      <form onSubmit={create} className="bg-white dark:bg-[#0A084B] p-5 rounded-3xl border border-gray-200 dark:border-gray-800 space-y-4">
         <div className="grid gap-4 md:grid-cols-[1fr_180px_140px_auto] items-end">
           <div><label className={lbl}>Code</label><input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} required placeholder="SUMMER10" className={`${field} font-mono`} /></div>
           <div><label className={lbl}>Type</label><select value={type} onChange={(e) => setType(e.target.value)} className={field}><option value="percentage">Percentage (%)</option><option value="fixed">Fixed amount (₦)</option></select></div>
@@ -140,7 +140,7 @@ export default function DashboardDiscounts() {
         )}
       </form>
 
-      <div className="bg-white dark:bg-[#0B0B33] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+      <div className="bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">
         {discounts.length === 0 ? (
           <div className="p-12 text-center text-gray-500 text-sm">No discount codes yet. Create your first code above.</div>
         ) : (
@@ -165,7 +165,7 @@ export default function DashboardDiscounts() {
           </div>
         )}
       </div>
-      {message && <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-8 left-1/2 -translate-x-1/2 bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 rounded-full shadow-xl z-[120] text-sm font-semibold anim-pop">{message}</div>}
+      {message && <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-8 left-1/2 -translate-x-1/2 toast-pill text-[var(--app-text)] px-5 min-h-[44px] flex items-center rounded-full z-[120] text-sm font-semibold anim-pop">{message}</div>}
     </div>
   );
 }

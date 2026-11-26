@@ -31,12 +31,12 @@ export default function EmojiTray({ onPick, onClose, heightClass = "h-[190px]" }
   );
 
   return (
-    <div className={`shrink-0 flex flex-col border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0B0B33] ${heightClass} anim-sheet`}>
+    <div data-keep-open onPointerDown={(e) => e.stopPropagation()} className={`shrink-0 flex flex-col border-t border-[var(--glass-line)] bg-[var(--app-bg)] ${heightClass} anim-sheet`}>
       <div className="shrink-0 flex items-center gap-0.5 px-2 pt-1.5 overflow-x-auto no-scrollbar">
         {groups.map((g) => <button key={g.id} type="button" onClick={() => jump(g.id)} aria-label={g.label} className="w-9 h-8 shrink-0 rounded-full text-lg flex items-center justify-center active:bg-gray-100 dark:active:bg-white/10" style={{ fontFamily: EMOJI_FONT }}>{g.icon}</button>)}
         <button type="button" onClick={onClose} aria-label="Close emoji" className="ml-auto w-9 h-8 shrink-0 rounded-full flex items-center justify-center text-gray-500 active:bg-gray-100 dark:active:bg-white/10"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M19 9l-7 7-7-7" /></svg></button>
       </div>
-      <div ref={scroller} data-sheet-scroll className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] no-scrollbar">
+      <div ref={scroller} data-emoji-scroll className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] no-scrollbar">
         {!ready ? (
           <div className="grid grid-cols-8 gap-1 pt-2">{Array.from({ length: 16 }).map((_, i) => <div key={i} className="skeleton aspect-square rounded-full" />)}</div>
         ) : (

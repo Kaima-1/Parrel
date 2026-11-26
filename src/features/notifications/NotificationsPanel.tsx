@@ -122,7 +122,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
   return (
     <div
       data-notif-panel
-      className="fixed z-[75] bg-[var(--app-bg)] md:bg-white md:dark:bg-[#0B0B33] border-gray-200 dark:border-gray-800 md:border shadow-2xl flex flex-col overflow-hidden
+      className="fixed z-[75] bg-[var(--app-bg)] md:bg-white md:dark:bg-[#0A084B] border-gray-200 dark:border-gray-800 md:border shadow-2xl flex flex-col overflow-hidden
                  inset-0 md:inset-auto md:top-3 md:bottom-3 md:left-[88px] md:w-[400px] md:rounded-2xl anim-side"
     >
       <div className="flex items-center justify-between px-5 pt-[max(1.25rem,calc(env(safe-area-inset-top,0px)+0.75rem))] md:pt-5 pb-3 shrink-0 glass md:bg-transparent">

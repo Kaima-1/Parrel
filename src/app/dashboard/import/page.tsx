@@ -201,7 +201,7 @@ function ImportContent() {
       )}
 
       <div className="flex flex-col md:flex-row md:items-center gap-4 mb-8">
-        <button onClick={() => router.push("/dashboard/products")} className="p-2 bg-white dark:bg-[#0B0B33] rounded-full border border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors self-start">
+        <button onClick={() => router.push("/dashboard/products")} className="p-2 bg-white dark:bg-[#0A084B] rounded-full border border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors self-start">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
         </button>
         <div>
@@ -210,7 +210,7 @@ function ImportContent() {
         </div>
       </div>
 
-      <div className="flex p-1 bg-gray-200/50 dark:bg-[#0B0B33] rounded-xl mb-8 max-w-sm">
+      <div className="flex p-1 bg-gray-200/50 dark:bg-[#0A084B] rounded-xl mb-8 max-w-sm">
         <button onClick={() => setActiveTab("csv")} className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${activeTab === "csv" ? "bg-white dark:bg-black shadow-sm text-black dark:text-white" : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"}`}>
           CSV Upload
         </button>
@@ -220,7 +220,7 @@ function ImportContent() {
       </div>
 
       {activeTab === "csv" && (
-        <div className="bg-white dark:bg-[#0B0B33] rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 p-6 md:p-10 animate-in fade-in duration-300">
+        <div className="bg-white dark:bg-[#0A084B] rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 p-6 md:p-10 animate-in fade-in duration-300">
           <div className="mb-8">
             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">1. Select your current platform</label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -288,7 +288,7 @@ function ImportContent() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white dark:bg-[#0B0B33] p-6 rounded-3xl border border-gray-200 dark:border-gray-800 flex items-center justify-between">
+            <div className="bg-white dark:bg-[#0A084B] p-6 rounded-3xl border border-gray-200 dark:border-gray-800 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-lg">Shopify</h3>
                 <p className="text-xs text-gray-500 mt-1">Sync your entire catalog automatically.</p>
@@ -298,7 +298,7 @@ function ImportContent() {
               </button>
             </div>
 
-            <div className="bg-white dark:bg-[#0B0B33] p-6 rounded-3xl border border-gray-200 dark:border-gray-800 flex items-center justify-between">
+            <div className="bg-white dark:bg-[#0A084B] p-6 rounded-3xl border border-gray-200 dark:border-gray-800 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-lg">WooCommerce</h3>
                 <p className="text-xs text-gray-500 mt-1">Import directly via REST API.</p>

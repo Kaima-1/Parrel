@@ -12,7 +12,7 @@ import { SpeakerIcon } from "@/components/media/PostVideo";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthUser, loginUrl } from "@/lib/auth";
 import { feedOrder, formatCount, FeedPost, getFeedPost, loadMoreVideoPosts, recordView } from "@/lib/mediaFeed";
-import { isVideoUrl, notify, setFollow } from "@/lib/social";
+import { getFollowingIds, isVideoUrl, notify, peekFollowing, setFollow } from "@/lib/social";
 import { applyMute, setViewerOpen, useMuted } from "@/lib/videoPrefs";
 import SeekBar from "@/components/media/SeekBar";
 import CachedImage from "@/components/ui/CachedImage";
@@ -52,6 +52,7 @@ const Ico = {
   check: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
   cross: "M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z",
   next: "M13 5l7 7-7 7M5 5l7 7-7 7",
+  edit: "M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z",
   trash: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16",
 };
 
@@ -82,10 +83,12 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const video = !!current && isVideoUrl(current);
 
   // ----- Who is looking -----
-  const [me, setMe] = useState<string | null>(null);
-  // The follow button only appears once we know who is looking and who they follow, so it never flips from Follow to Following
-  const [ready, setReady] = useState(false);
-  const [following, setFollowing] = useState<string[]>([]);
+  const cachedFollows = useMemo(() => peekFollowing(), []);
+  const [me, setMe] = useState<string | null>(cachedFollows?.me ?? null);
+  // The follow button only appears once we know who is looking and who they follow, so it never flips from Follow to Following.
+  // When the page behind already knows, the answer is there from the very first frame.
+  const [ready, setReady] = useState(!!cachedFollows);
+  const [following, setFollowing] = useState<string[]>(cachedFollows?.ids ?? []);
   const [autoScroll, setAutoScroll] = useState(false);
   const [cleanView, setCleanView] = useState(false);
   const [flagsById, setFlagsById] = useState<Record<string, Flags>>({});
@@ -100,8 +103,8 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       const { data: { user } } = await getAuthUser(supabase);
       if (!user) { setReady(true); return; }
       setMe(user.id);
-      const { data } = await supabase.from("follows").select("following_id").eq("follower_id", user.id);
-      setFollowing((data || []).map((f: any) => f.following_id));
+      const ids = await getFollowingIds(supabase, user.id);
+      setFollowing(ids);
       setReady(true);
     })();
   }, [supabase]);
@@ -411,34 +414,27 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   };
 
   // Press and hold on a video: Playback (this popup only), Interested, Not interested, Report. Your own post offers Share, Copy link and Delete instead.
-  const quickActions: SheetAction[] = [
-    { label: "Playback", icon: Ico.playback, onClick: () => setPanel("playback") },
-    ...(isOwn
-      ? [
-          { label: "Share", icon: Ico.share, onClick: () => setPanel("share") },
-          { label: "Copy link", icon: Ico.link, onClick: copyLink },
-          { label: "Delete post", icon: Ico.trash, danger: true, onClick: remove },
-        ]
-      : [
-          { label: "Interested", icon: Ico.check, onClick: interested },
-          { label: "Not interested", icon: Ico.cross, onClick: notInterested },
-          { label: "Report", icon: Ico.flag, danger: true, onClick: report },
-        ]),
-  ];
-  // The three dot button: the same options, plus Share and Copy link, without Playback
-  const menuActions: SheetAction[] = [
-    ...(isOwn ? [] : [
-      { label: "Interested", icon: Ico.check, onClick: interested },
-      { label: "Not interested", icon: Ico.cross, onClick: notInterested },
-    ]),
-    { label: "Share", icon: Ico.share, onClick: () => setPanel("share") },
-    { label: "Copy link", icon: Ico.link, onClick: copyLink },
-    isOwn ? { label: "Delete post", icon: Ico.trash, danger: true, onClick: remove } : { label: "Report", icon: Ico.flag, danger: true, onClick: report },
-  ];
+  // The same list as the post card's menu, so both always match. Playback is only here, in the preview.
+  const editPost = () => { onClose(); router.push(`/post/${postId}/edit`); };
+  const saveAction: SheetAction = { label: flags.saved ? "Unsave post" : "Save post", icon: Ico.save, onClick: save };
+  const baseActions: SheetAction[] = isOwn
+    ? [
+        { label: "Edit post", icon: Ico.edit, onClick: editPost },
+        saveAction,
+        { label: "Delete post", icon: Ico.trash, danger: true, onClick: remove },
+      ]
+    : [
+        saveAction,
+        { label: "Interested", icon: Ico.check, onClick: interested },
+        { label: "Not interested", icon: Ico.cross, onClick: notInterested },
+        { label: "Report", icon: Ico.flag, danger: true, onClick: report },
+      ];
+  const quickActions: SheetAction[] = [{ label: "Playback", icon: Ico.playback, onClick: () => setPanel("playback") }, ...baseActions];
+  const menuActions: SheetAction[] = baseActions;
   const playbackActions: SheetAction[] = [
-    { label: `Speed: ${rate}x`, hint: "Tap to change how fast it plays", icon: Ico.playback, onClick: () => { setRate((r) => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length]); setPanel("playback"); } },
-    { label: `Auto-scroll: ${autoScroll ? "On" : "Off"}`, hint: "Go to the next video when this one ends", icon: Ico.next, onClick: () => { setAutoScroll((a) => !a); setPanel("playback"); } },
-    { label: "Hide buttons", hint: "See the whole video, tap it to bring them back", icon: Ico.open, onClick: () => { setCleanView(true); setPanelOpen(false); } },
+    { label: `Speed: ${rate}x`, icon: Ico.playback, onClick: () => { setRate((r) => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length]); setPanel("playback"); } },
+    { label: `Auto-scroll: ${autoScroll ? "On" : "Off"}`, icon: Ico.next, onClick: () => { setAutoScroll((a) => !a); setPanel("playback"); } },
+    { label: "Hide buttons", icon: Ico.open, onClick: () => { setCleanView(true); setPanelOpen(false); } },
   ];
   const closeQuick = () => { setPanel(null); if (resumeAfter.current) { resumeAfter.current = false; vEl?.play().catch(() => {}); } };
 
@@ -530,7 +526,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       {video && !cleanView && (
         <>
           <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%]" style={{ background: "linear-gradient(to top, rgba(0,0,23,.82), transparent)" }} />
-          <div data-no-tap className="absolute inset-x-0 px-3.5 text-white" style={{ bottom: "calc(max(2px, env(safe-area-inset-bottom, 0px) - 26px) + 40px)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>
+          <div data-no-tap className="absolute inset-x-0 px-3.5 text-white" style={{ bottom: "calc(max(8px, env(safe-area-inset-bottom, 0px)) + 42px)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>
             <div className="flex items-center gap-2.5 min-h-[40px]">
               <Link href={`/user/${post.author.username}`} onClick={onClose} className="shrink-0"><Avatar url={post.author.avatar_url} name={post.author.username} size={36} ring={false} /></Link>
               <Link href={`/user/${post.author.username}`} onClick={onClose} className="min-w-0 font-extrabold text-[15px] truncate">@{post.author.username || "user"}</Link>
@@ -580,7 +576,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       )}
       {/* The seek bar stays exactly as it was, now glued to the bottom edge with the home bar line below it */}
       {video && (
-        <div data-no-tap className="absolute inset-x-0 bottom-0 px-2.5 pt-1" style={{ paddingBottom: "max(2px, calc(env(safe-area-inset-bottom, 0px) - 26px))" }}>
+        <div data-no-tap className="absolute inset-x-0 bottom-0 px-2.5 pt-1" style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom, 0px))" }}>
           <SeekBar video={vEl} light={false} onDrag={setSeeking} />
         </div>
       )}
@@ -703,6 +699,7 @@ function LayerVideo({ src, active, muted, rate, loopIt, onEnded, onEl, onPlay, o
       // Only the video on screen loads in full. The ones above and below only load their first frame, so they never slow it down.
       preload={active ? "auto" : "metadata"}
       onCanPlayThrough={() => { if (active) setTimeout(() => keepMedia(src, true), 800); }}
+      onCanPlay={(e) => { if (active) { const v = e.currentTarget; v.muted = mutedRef.current; v.play().catch(() => {}); } }}
       onLoadedData={(e) => { onLoaded(); if (active) { const v = e.currentTarget; v.muted = mutedRef.current; v.play().catch((err) => { if (err?.name === "NotAllowedError") { v.muted = true; v.play().catch(() => {}); } }); } }}
       onPlay={() => { if (active) onPlay(); }}
       onPause={() => { if (active) onPause(); }}

@@ -81,7 +81,7 @@ export default function DashboardCustomers() {
           { label: "Repeat buyers", value: repeat },
           { label: "Total spent", value: formatPrice(totalRevenue) },
         ].map((k) => (
-          <div key={k.label} className="bg-white dark:bg-[#0B0B33] p-3 md:p-4 rounded-3xl border border-gray-200 dark:border-gray-800">
+          <div key={k.label} className="bg-white dark:bg-[#0A084B] p-3 md:p-4 rounded-3xl border border-gray-200 dark:border-gray-800">
             <p className="text-[11px] md:text-xs text-gray-500 uppercase tracking-wider">{k.label}</p>
             <p className="text-lg md:text-2xl font-black mt-1 truncate">{k.value}</p>
           </div>
@@ -89,15 +89,15 @@ export default function DashboardCustomers() {
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customers" className="flex-1 bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-full px-4 h-11 text-[16px] outline-none focus:ring-2 focus:ring-blue-500" />
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="bg-white dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 rounded-full px-4 h-11 text-[16px] outline-none sm:w-48">
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customers" className="flex-1 bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-full px-4 h-11 text-[16px] outline-none focus:ring-2 focus:ring-blue-500" />
+        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-full px-4 h-11 text-[16px] outline-none sm:w-48">
           <option value="spent">Top spenders</option>
           <option value="orders">Most orders</option>
           <option value="recent">Most recent</option>
         </select>
       </div>
 
-      <div className="bg-white dark:bg-[#0B0B33] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+      <div className="bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">
         {visible.length === 0 ? (
           <div className="p-12 text-center text-gray-500">{customers.length === 0 ? "No customers yet." : "No customers match."}</div>
         ) : (

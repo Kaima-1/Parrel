@@ -165,7 +165,7 @@ export default function CreatePage() {
     <div className="flex flex-col md:flex-row min-h-[100dvh] bg-white md:bg-gray-100 dark:bg-[#000017]">
       <div className="max-md:hidden contents"><Navbar /></div>
       <main className="flex-1 min-w-0 flex md:items-start md:justify-center md:py-10 md:px-6">
-        <div className="w-full md:max-w-[640px] flex flex-col min-h-[100dvh] md:min-h-[560px] bg-white dark:bg-[#000017] md:rounded-3xl md:border border-gray-200 dark:border-[#0A084B] md:shadow-sm">
+        <div className="w-full md:max-w-[640px] flex flex-col min-h-[100dvh] md:min-h-[560px] bg-[var(--app-bg)] md:rounded-3xl md:border border-gray-200 dark:border-[#0A084B] md:shadow-sm">
           <div className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-12 pt-[env(safe-area-inset-top,0px)] box-content glass md:rounded-t-2xl">
             <button onClick={cancel} aria-label="Back" className="w-10 h-10 -ml-1 flex items-center justify-center active:opacity-50"><Ico d={I.left} className="w-6 h-6" w={2.2} /></button>
             <h1 className="text-[16px] font-bold">New post</h1>

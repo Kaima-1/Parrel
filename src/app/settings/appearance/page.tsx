@@ -11,7 +11,7 @@ type Mode = "light" | "dark";
 // The demo phones paint themselves from these colours directly, so the light phone stays light even while the app is dark
 const PALETTE: Record<Mode, { bg: string; card: string; text: string; muted: string; line: string; accent: string; chip: string; bar: string }> = {
   light: { bg: "#FBF8F1", card: "#FFFDF8", text: "#1D1418", muted: "#7A7068", line: "#E6DFD0", accent: "#5a001e", chip: "#F4EFE3", bar: "rgba(255,253,248,.85)" },
-  dark: { bg: "#000017", card: "#0A084B", text: "#F1EFFA", muted: "#8F8DB3", line: "#15153E", accent: "#D93A70", chip: "#12123C", bar: "rgba(0, 0, 23,.8)" },
+  dark: { bg: "#000017", card: "#0A084B", text: "#F1EFFA", muted: "#8F8DB3", line: "#15153E", accent: "#D93A70", chip: "#16146A", bar: "rgba(0, 0, 23,.8)" },
 };
 
 function MiniPhone({ mode, small = false }: { mode: Mode; small?: boolean }) {

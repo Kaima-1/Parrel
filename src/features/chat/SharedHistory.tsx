@@ -50,7 +50,7 @@ const Icon = ({ d, cls = "w-5 h-5" }: { d: string; cls?: string }) => <svg class
 // A photo or video square. Memoized, so ticking items in select mode never reloads the pictures.
 const MediaTile = memo(function MediaTile({ url, kind }: { url: string; kind: string }) {
   return (
-    <div className="relative aspect-square bg-gray-200 dark:bg-[#0A0A2E] overflow-hidden">
+    <div className="relative aspect-square bg-gray-200 dark:bg-[#0A084B] overflow-hidden">
       {kind === "video"
         ? <><video src={`${url}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /><span className="absolute bottom-1 left-1 w-6 h-6 rounded-full bg-black/60 flex items-center justify-center"><svg className="w-3 h-3 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></>
         : <CachedImage src={url} alt="" draggable={false} className="w-full h-full object-cover" />}
@@ -260,7 +260,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
       ? <video src={`${e.url}#t=0.1`} muted playsInline className="w-[72vw] max-h-[34dvh] object-cover" />
       : <img src={e.url} alt="" className="w-[72vw] max-h-[34dvh] object-cover" />;
     if (tab === "posts" || tab === "products") return <div className="w-[78vw]"><SharedPreview content={e.message.content} fluid /></div>;
-    return <div className="w-[78vw] px-4 py-3 rounded-2xl bg-white dark:bg-[#12123C] text-sm font-semibold break-all">{tab === "links" ? e.url : e.name}</div>;
+    return <div className="w-[78vw] px-4 py-3 rounded-2xl bg-white dark:bg-[#16146A] text-sm font-semibold break-all">{tab === "links" ? e.url : e.name}</div>;
   };
 
   // One tappable item: tap opens (or ticks it while selecting), press and hold shows quick actions.

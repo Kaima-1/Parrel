@@ -833,7 +833,7 @@ function ChatContent() {
     });
     return groups.map(([date, msgs]) => (
       <div key={date} className="space-y-1.5">
-        <div className="flex justify-center my-3"><span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-[#0B0B33] px-3 py-1 rounded-full uppercase tracking-wider">{date}</span></div>
+        <div className="flex justify-center my-3"><span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-[#0A084B] px-3 py-1 rounded-full uppercase tracking-wider">{date}</span></div>
         {msgs.map((m: any) => (
           <MessageBubble
             key={m.id}
@@ -922,7 +922,7 @@ function ChatContent() {
               const story = latestStoryFor(chat.user.id);
               const unread = chat.unreadCount > 0 || chat.isUnread;
               return (
-                <LongPressArea key={chat.conversationId} onClick={() => openChat(chat.user)} onLongPress={() => setChatSheet(chat)} className={`relative flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-[#0B0B33] transition-colors ${selectedUser?.id === chat.user.id ? "bg-gray-50 dark:bg-[#0B0B33]" : ""}`}>
+                <LongPressArea key={chat.conversationId} onClick={() => openChat(chat.user)} onLongPress={() => setChatSheet(chat)} className={`relative flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-[#0A084B] transition-colors ${selectedUser?.id === chat.user.id ? "bg-gray-50 dark:bg-[#0A084B]" : ""}`}>
                   <Avatar url={story ? story.media_url : chat.user.avatar_url} name={chat.user.username} size={52} ring={!!story} userId={chat.user.id} username={chat.user.username} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
@@ -1046,7 +1046,7 @@ function ChatContent() {
               {replyTo && <ReplyBar replyTo={replyTo} who={replyTo.sender_id === user.id ? "yourself" : `@${selectedUser.username}`} onCancel={() => setReplyTo(null)} />}
               <div className="p-3 md:p-4 bg-[var(--app-bg)] border-t border-gray-100 dark:border-gray-800 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 {pending.length > 0 && !recordingVoice && (
-                  <div className="mb-3 p-3 rounded-2xl bg-gray-50 dark:bg-[#0B0B33] anim-pop">
+                  <div className="mb-3 p-3 rounded-2xl bg-gray-50 dark:bg-[#0A084B] anim-pop">
                     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
                       {pendingPreviews.map((p, i) => (
                         <div key={p.url} className="relative w-[72px] h-[72px] rounded-xl overflow-hidden shrink-0 bg-gray-200 dark:bg-gray-800 flex items-center justify-center">
@@ -1070,19 +1070,19 @@ function ChatContent() {
                 ) : (
                   <form onSubmit={sendMessage} className="flex items-center gap-2">
                     {/* One + button opens the media tray: library, camera and files */}
-                    <button type="button" onClick={() => { haptic(6); setAttachMenu(true); }} aria-label="Add media" className="shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90 bg-gray-100 dark:bg-[#12123C] text-gray-700 dark:text-gray-200">
+                    <button type="button" onClick={() => { haptic(6); setAttachMenu(true); }} aria-label="Add media" className="shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-90 bg-gray-100 dark:bg-[#16146A] text-gray-700 dark:text-gray-200">
                       <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 5v14m7-7H5" /></svg>
                     </button>
                     {attachMenu && <MediaTray onFiles={addFiles} onCamera={() => setCameraOpen(true)} onClose={() => setAttachMenu(false)} />}
 
-                    <input type="text" value={newMessage} onChange={(e) => onTyping(e.target.value)} placeholder={pending.length > 0 ? "Add a caption..." : "Message..."} className="flex-1 min-w-0 h-11 px-4 rounded-full bg-gray-100 dark:bg-[#12123C] border border-transparent focus:border-gray-300 dark:focus:border-gray-700 text-[15px] text-gray-900 dark:text-white outline-none placeholder-gray-500 transition-colors" />
+                    <input type="text" value={newMessage} onChange={(e) => onTyping(e.target.value)} placeholder={pending.length > 0 ? "Add a caption..." : "Message..."} className="flex-1 min-w-0 h-11 px-4 rounded-full bg-gray-100 dark:bg-[#16146A] border border-transparent focus:border-gray-300 dark:focus:border-gray-700 text-[15px] text-gray-900 dark:text-white outline-none placeholder-gray-500 transition-colors" />
 
                     {newMessage.trim() || pending.length > 0 ? (
                       <button type="submit" disabled={uploading} aria-label="Send" className="w-11 h-11 rounded-full bg-blue-500 text-white flex items-center justify-center active:scale-90 transition disabled:opacity-50 shrink-0">
                         {uploading ? <span className="text-sm">...</span> : <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>}
                       </button>
                     ) : (
-                      <button type="button" onClick={() => { haptic(10); setRecordingVoice(true); }} aria-label="Record a voice note" className="w-11 h-11 rounded-full bg-gray-100 dark:bg-[#12123C] text-gray-700 dark:text-gray-200 flex items-center justify-center active:scale-90 transition shrink-0">
+                      <button type="button" onClick={() => { haptic(10); setRecordingVoice(true); }} aria-label="Record a voice note" className="w-11 h-11 rounded-full bg-gray-100 dark:bg-[#16146A] text-gray-700 dark:text-gray-200 flex items-center justify-center active:scale-90 transition shrink-0">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-14 0m7 7v3m-4 0h8M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3z" /></svg>
                       </button>
                     )}
@@ -1236,7 +1236,7 @@ function ChatContent() {
 
       {showNewMessageModal && (
         <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 anim-fade" onClick={() => setShowNewMessageModal(false)}>
-          <div className="bg-white dark:bg-[#0B0B33] w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh] anim-pop" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-[#0A084B] w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh] anim-pop" onClick={(e) => e.stopPropagation()}>
             <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between relative">
               <h2 className="font-bold text-lg absolute left-1/2 -translate-x-1/2">New message</h2>
               <button onClick={() => setShowNewMessageModal(false)} aria-label="Close" className="ml-auto text-gray-500 z-10"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>

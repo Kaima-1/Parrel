@@ -81,7 +81,7 @@ export default function CreatePost({ onPostCreated, mode = "post" }: { onPostCre
   };
 
   return (
-    <div className="bg-white dark:bg-[#000017] p-4 md:p-6 rounded-none md:rounded-xl shadow-sm border-b md:border border-gray-200 dark:border-gray-800 mb-0 md:mb-6 transition-colors">
+    <div className="bg-[var(--app-bg)] p-4 md:p-6 rounded-none md:rounded-xl shadow-sm border-b md:border border-gray-200 dark:border-gray-800 mb-0 md:mb-6 transition-colors">
       <form onSubmit={handleSubmit}>
         <textarea
           value={content}

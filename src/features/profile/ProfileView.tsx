@@ -13,7 +13,7 @@ import Avatar from "@/components/ui/Avatar";
 import { useStories } from "@/components/providers/StoriesProvider";
 import ProfileTimeline from "@/features/profile/ProfileTimeline";
 import ChoiceSheet from "@/components/ui/ChoiceSheet";
-import ActionSheet from "@/components/ui/ActionSheet";
+import AnchoredMenu from "@/components/ui/AnchoredMenu";
 import { getFollowingIds, setFollow, uploadMedia } from "@/lib/social";
 import { confirmUnfollow } from "@/lib/confirm";
 import { haptics } from "@/lib/haptics";
@@ -237,7 +237,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   if (!ready) return <AppShellSkeleton><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>;
   if (!profile) {
     return (
-      <div className="flex flex-col md:flex-row min-h-screen bg-white dark:bg-[#000017] text-gray-900 dark:text-gray-100">
+      <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100">
         <Navbar />
         <main className="flex-1 p-10 text-center text-gray-500">User not found.</main>
       </div>
@@ -245,7 +245,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   }
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-white dark:bg-[#000017] text-gray-900 dark:text-gray-100 transition-colors overflow-x-clip">
+    <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-x-clip">
       <Navbar />
       <main className="flex-1 min-w-0 pb-24 md:pb-8">
         <div className="relative">
@@ -258,7 +258,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
             <div className="relative -mt-14 md:-mt-16 mb-4 flex justify-between items-end">
               <div className="relative">
                 <button onClick={() => profileHasStory && openStory(profileId)} className={profileHasStory ? "cursor-pointer" : "cursor-default"} aria-label="View story">
-                  <div className="rounded-full border-4 border-white dark:border-[#000017] bg-white dark:bg-[#000017]">
+                  <div className="rounded-full border-4 border-white dark:border-[#000017] bg-[var(--app-bg)]">
                     <Avatar url={profile.avatar_url} name={profile.username} size={profileHasStory ? 104 : 112} ring={profileHasStory} className="text-4xl" />
                   </div>
                 </button>
@@ -281,7 +281,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                   <>
                     <Link href="/profile/edit" className="px-5 py-2 bg-black dark:bg-white text-white dark:text-black text-sm font-semibold rounded-full hover:opacity-80 transition-opacity">Edit Profile</Link>
                     <input type="file" accept="image/*,video/*" className="hidden" id="story-upload" onChange={addStory} />
-                    <label htmlFor="story-upload" className="px-5 py-2 bg-gray-100 dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 text-sm font-semibold rounded-full cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
+                    <label htmlFor="story-upload" className="px-5 py-2 bg-gray-100 dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-sm font-semibold rounded-full cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
                       {uploading === "story" ? "Posting..." : "Add Story"}
                     </label>
                   </>
@@ -310,15 +310,15 @@ export default function ProfileView({ profileId }: { profileId: string }) {
             <div className="flex flex-wrap gap-3 mb-5">
               {isOwn ? (
                 store && (
-                  <Link href="/dashboard" className="inline-block bg-gray-100 dark:bg-[#0B0B33] px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors border border-gray-200 dark:border-gray-800">Manage Store</Link>
+                  <Link href="/dashboard" className="inline-block bg-gray-100 dark:bg-[#0A084B] px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors border border-gray-200 dark:border-gray-800">Manage Store</Link>
                 )
               ) : (
                 <>
-                  <button onClick={toggleFollow} disabled={busy} className={`px-8 py-2 text-sm font-semibold rounded-xl transition-colors ${isFollowing ? "bg-gray-100 dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800" : "bg-blue-600 text-white hover:bg-blue-700"}`}>
+                  <button onClick={toggleFollow} disabled={busy} className={`px-8 py-2 text-sm font-semibold rounded-xl transition-colors ${isFollowing ? "bg-gray-100 dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800" : "bg-blue-600 text-white hover:bg-blue-700"}`}>
                     {isFollowing ? "Following" : "Follow"}
                   </button>
-                  <Link href={`/chat?sellerId=${profile.id}`} className="px-8 py-2 bg-gray-100 dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 text-sm font-semibold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">Message</Link>
-                  {me && <button onClick={() => setSafetyMenu("main")} aria-label="More actions" className="w-10 py-2 bg-gray-100 dark:bg-[#0B0B33] border border-gray-200 dark:border-gray-800 text-sm font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">···</button>}
+                  <Link href={`/chat?sellerId=${profile.id}`} className="px-8 py-2 bg-gray-100 dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-sm font-semibold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">Message</Link>
+                  {me && <button onClick={() => setSafetyMenu("main")} aria-label="More actions" className="w-10 py-2 bg-gray-100 dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-sm font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">···</button>}
                 </>
               )}
             </div>
@@ -350,7 +350,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
           ) : (
             <>
             {isOwn && tab === "posts" && (
-              <div className="flex justify-center py-4 border-b-[8px] border-gray-100 dark:border-[#0A084B] md:border-b-0">
+              <div className="flex justify-center py-4 border-b-[8px] border-[color-mix(in_srgb,var(--app-text)_7%,transparent)] md:border-b-0">
                 <Link href="/create" className="px-8 h-10 inline-flex items-center rounded-full bg-blue-500 text-white text-[15px] font-bold hover:bg-blue-600 active:scale-95 transition">Post</Link>
               </div>
             )}
@@ -367,11 +367,10 @@ export default function ProfileView({ profileId }: { profileId: string }) {
       </main>
 
       {safetyMenu === "main" && (
-        <ActionSheet
-          title={`@${profile.username}`}
+        <AnchoredMenu
           onClose={() => setSafetyMenu((m) => (m === "main" ? null : m))}
           actions={[
-            { label: "Share profile", hint: "Send this profile to a friend or another app", icon: "M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z", onClick: async () => {
+            { label: "Share profile", icon: "M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z", onClick: async () => {
               const url = `${window.location.origin}/user/${profile.username}`;
               try { if (navigator.share) { await navigator.share({ url, title: `@${profile.username} on Parrel` }); return; } } catch { return; }
               try { await navigator.clipboard.writeText(url); setSafetyNote("Profile link copied."); } catch { setSafetyNote("Could not copy the link."); }
@@ -381,8 +380,8 @@ export default function ProfileView({ profileId }: { profileId: string }) {
               try { await navigator.clipboard.writeText(`${window.location.origin}/user/${profile.username}`); setSafetyNote("Profile link copied."); } catch { setSafetyNote("Could not copy the link."); }
               setTimeout(() => setSafetyNote(""), 2500);
             } },
-            { label: "Report", hint: "Tell us if this account breaks the rules", icon: "M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z", onClick: () => setTimeout(() => setSafetyMenu("report"), 0) },
-            { label: "Block", danger: true, hint: "They can no longer follow, message or comment on your posts", icon: "M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636", onClick: async () => {
+            { label: "Report", icon: "M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z", onClick: () => setTimeout(() => setSafetyMenu("report"), 0) },
+            { label: "Block", danger: true, icon: "M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636", onClick: async () => {
               const { error } = await supabase.rpc("block_user", { p_target: profile.id });
               if (error) { window.alert(error.message); return; }
               router.push("/");
@@ -404,9 +403,9 @@ export default function ProfileView({ profileId }: { profileId: string }) {
           onClose={() => setSafetyMenu(null)}
         />
       )}
-      {safetyNote && <div role="status" className="fixed z-[310] left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 bg-gray-900 dark:bg-white text-white dark:text-black px-5 h-12 rounded-full flex items-center text-sm font-medium shadow-2xl">{safetyNote}</div>}
+      {safetyNote && <div role="status" className="fixed z-[310] left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 toast-pill text-[var(--app-text)] px-5 min-h-[44px] rounded-full flex items-center text-[13.5px] font-semibold anim-pop">{safetyNote}</div>}
       {listType && (
-        <BottomSheet onClose={() => setListType(null)} z={110} className="bg-white dark:bg-[#0B0B33] text-gray-900 dark:text-white max-h-[75dvh]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[448px]">
+        <BottomSheet onClose={() => setListType(null)} z={110} className="bg-white dark:bg-[#0A084B] text-gray-900 dark:text-white max-h-[75dvh]" desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[448px]">
             <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
               <h2 className="font-bold text-lg flex-1 text-center capitalize">{listType}</h2>
               <button onClick={() => setListType(null)} aria-label="Close" className="text-gray-500 p-1">

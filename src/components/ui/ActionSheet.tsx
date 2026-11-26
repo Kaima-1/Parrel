@@ -24,7 +24,7 @@ interface Props {
   plain?: boolean;
 }
 
-/** The universal action sheet: one glass card of options with a line of explanation under each, no Cancel button (tap outside to close). A centered card on desktop. */
+/** The universal action sheet: one glass card of plain options (label and icon only), no Cancel button (tap outside to close). A centered card on desktop. */
 export default function ActionSheet({ title, actions, onClose, z = 400, plain = false }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };

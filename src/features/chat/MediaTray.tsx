@@ -35,7 +35,7 @@ export default function MediaTray({ onFiles, onCamera, onClose }: Props) {
   return (
     <BottomSheet
       onClose={onClose}
-      className="bg-white dark:bg-[#12123C] text-gray-900 dark:text-white border-t md:border border-gray-200 dark:border-gray-800"
+      className="bg-white dark:bg-[#16146A] text-gray-900 dark:text-white border-t md:border border-gray-200 dark:border-gray-800"
       desktopClass="md:left-[calc(5.5rem+380px+1rem)] md:bottom-24 md:top-auto md:w-[340px]"
       dim={false}
     >

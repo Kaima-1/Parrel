@@ -273,7 +273,7 @@ export default function Navbar({ hideTopBar = false }: { hideTopBar?: boolean } 
       <PopRow label="Settings" hint="Account, privacy and notifications" icon={P.settings} onClick={() => go("/settings")} />
       <button type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-pressed={theme === "dark"} className="w-full min-h-[52px] px-4 py-2 rounded-[20px] flex items-center gap-3.5 text-left active:bg-black/[0.06] dark:active:bg-white/[0.09]">
         <svg className="w-[22px] h-[22px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={P.moon} /></svg>
-        <span className="min-w-0 flex-1"><span className="block text-[16px] leading-tight font-semibold">Dark mode</span><span className="block mt-0.5 text-[12.5px] leading-snug font-medium text-gray-500">{theme === "dark" ? "On, tap to switch to light" : "Off, tap to switch to dark"}</span></span>
+        <span className="min-w-0 flex-1 block text-[16px] leading-tight font-semibold">Dark mode</span>
         <span className={`w-10 h-6 rounded-full flex items-center px-0.5 transition-colors shrink-0 ${theme === "dark" ? "bg-[var(--accent)]" : "bg-gray-400/60"}`}><span className={`w-5 h-5 bg-white rounded-full shadow-md transition-transform ${theme === "dark" ? "translate-x-4" : "translate-x-0"}`} /></span>
       </button>
       {!guest && <PopRow label="Switch account" hint="Use another account on this device" icon={P.switch} onClick={() => { setShowMore(false); setAccountSheet("menu"); }} />}
