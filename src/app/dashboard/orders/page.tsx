@@ -42,11 +42,19 @@ export default function DashboardOrders() {
 
     const { data, error } = await supabase
       .from("orders")
-      .select("*, profiles:buyer_id ( display_name, username, phone ), order_items ( id, title, image_url, quantity, unit_price, variant_name ), disputes ( * )")
+      .select("*, order_items ( id, title, image_url, quantity, unit_price, variant_name ), disputes ( * )")
       .eq("store_id", store.id)
       .order("created_at", { ascending: false });
-    if (error) console.error(error);
-    setOrders((data || []).map((o: any) => ({ ...o, profiles: Array.isArray(o.profiles) ? o.profiles[0] : o.profiles })));
+    if (error) { console.error(error); setToast(error.message || "Could not load your orders."); }
+
+    // orders.buyer_id points at auth.users, not profiles, so the buyers are loaded in a second query
+    const buyerIds = Array.from(new Set((data || []).map((o: any) => o.buyer_id).filter(Boolean)));
+    const buyers = new Map<string, any>();
+    if (buyerIds.length > 0) {
+      const { data: people } = await supabase.from("profiles").select("id, display_name, username, phone").in("id", buyerIds);
+      (people || []).forEach((p: any) => buyers.set(p.id, p));
+    }
+    setOrders((data || []).map((o: any) => ({ ...o, profiles: buyers.get(o.buyer_id) || null })));
     setLoading(false);
   }, [router, supabase]);
 
