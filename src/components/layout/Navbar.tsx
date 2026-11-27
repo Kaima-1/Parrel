@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { showToast } from "@/lib/toast";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -213,7 +214,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
       openStory(meId);
     } catch (err) {
       console.error(err);
-      window.alert("Could not post your story. Please try again.");
+      showToast("Could not post your story. Please try again.");
     } finally {
       setUploadingStory(false);
     }
@@ -315,7 +316,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
               </button>
           {/* In <body>, not inside the blurred top bar: a blur inside a blur shows nothing, which made this menu see-through */}
           {showMore && mounted && createPortal(
-            <div className="md:hidden fixed inset-0 z-[300]" data-popup onClick={() => setShowMore(false)}>
+            <div data-more-menu className="md:hidden fixed inset-0 z-[300]" data-popup onClick={() => setShowMore(false)}>
               <div className="absolute inset-0 scrim-plain anim-fade" />
               <div onClick={(e) => e.stopPropagation()} className="absolute top-[calc(env(safe-area-inset-top,0px)+56px)] right-3 w-[232px] max-w-[calc(100vw-1.5rem)] glass-pop rounded-[24px] shadow-2xl p-1.5 anim-pop origin-top-right">
                 {moreRows}

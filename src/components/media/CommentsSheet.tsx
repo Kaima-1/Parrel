@@ -12,6 +12,8 @@ import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { useSheetDrag } from "@/components/ui/BottomSheet";
 
 interface Props {
+  /** The author turned comments off */
+  disabled?: boolean;
   postId: string;
   ownerId?: string;
   me: string | null;
@@ -23,7 +25,7 @@ interface Props {
 const first = (v: any) => (Array.isArray(v) ? v[0] : v);
 
 /** Comments for the full screen viewer: read, reply, like, write. Slides up over the media. */
-export default function CommentsSheet({ postId, ownerId, me, onClose, onCount, onNeedLogin }: Props) {
+export default function CommentsSheet({ disabled = false, postId, ownerId, me, onClose, onCount, onNeedLogin }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -117,6 +119,7 @@ export default function CommentsSheet({ postId, ownerId, me, onClose, onCount, o
             </div>
           ))}
         </div>
+        {disabled ? <p className="shrink-0 text-center text-sm text-gray-500 px-3 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] border-t border-[var(--glass-line)]">Comments are turned off for this post.</p> : (
         <form onSubmit={send} className="shrink-0 border-t border-[var(--glass-line)] px-3 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
           {replyTo && <div className="flex items-center justify-between px-2 pb-1.5 text-xs text-gray-500"><span className="truncate">Replying to @{replyTo.profiles?.username}</span><button type="button" onClick={() => setReplyTo(null)} className="font-semibold press">Cancel</button></div>}
           <div className="flex items-center gap-2">
@@ -124,6 +127,7 @@ export default function CommentsSheet({ postId, ownerId, me, onClose, onCount, o
             <button type="submit" disabled={!text.trim() || busy} className="h-11 px-5 rounded-full bg-blue-500 text-white text-sm font-bold disabled:opacity-40 press">Post</button>
           </div>
         </form>
+        )}
       </div>
     </div>,
     document.body

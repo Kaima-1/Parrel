@@ -4,6 +4,7 @@ import { StoriesProvider } from "@/components/providers/StoriesProvider";
 import NavigationState from "@/components/providers/NavigationState";
 import PwaRegister from "@/components/providers/PwaRegister";
 import ScrollLock from "@/components/providers/ScrollLock";
+import ToastHost from "@/components/ui/ToastHost";
 import ConfirmHost from "@/components/ui/ConfirmHost";
 import CartToastHost from "@/components/ui/CartToastHost";
 import "./globals.css";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ScrollLock />
           <ConfirmHost />
           <CartToastHost />
+          <ToastHost />
         </ThemeProvider>
       </body>
     </html>

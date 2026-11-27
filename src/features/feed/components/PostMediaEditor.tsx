@@ -158,11 +158,11 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
     <div className="fixed inset-0 z-[600] bg-black text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit photo">
       {/* Top: close on the left, the big Next style button on the right */}
       <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between">
-        <button onClick={() => { haptics.tap(); onCancel(); }} aria-label="Cancel" className="w-11 h-11 rounded-full bg-white/12 flex items-center justify-center press">
+        <button onClick={() => { haptics.tap(); onCancel(); }} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/12 flex items-center justify-center press">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
-        <p className="text-[17px] font-extrabold">Edit photo</p>
-        <button onClick={done} disabled={saving || !source} className="h-11 px-6 rounded-full bg-white text-black text-[15px] font-extrabold disabled:opacity-50 press">{saving ? "Saving..." : "Next"}</button>
+        <p className="text-[15px] font-bold">Edit photo</p>
+        <button onClick={done} disabled={saving || !source} className="h-10 px-5 rounded-full bg-white text-black text-[15px] font-bold disabled:opacity-50 press">{saving ? "Saving..." : "Done"}</button>
       </div>
 
       {/* The picture, as large as it can be */}
@@ -218,16 +218,14 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
           </div>
         )}
 
-        {/* Tool strip: dark rounded tiles with the label underneath, like the X editor */}
-        <div className="flex items-start justify-center gap-2.5 px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {/* Tool strip: compact tiles with the icon and label together */}
+        <div className="flex items-center justify-center gap-2 px-3 pt-1 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
           {tools.map((t) => {
             const on = t.k !== "draw" && t.k !== "text" && t.k === tab;
             return (
-              <button key={t.k} disabled={!source} onClick={() => { haptics.select(); if (t.k === "draw" || t.k === "text") openMarkup(); else { setTab(t.k as Tab); setPanel(true); } }} className="flex flex-col items-center gap-1.5 press disabled:opacity-40">
-                <span className={`w-[64px] h-[60px] rounded-2xl flex items-center justify-center ${on ? "bg-white text-black" : "bg-white/10 text-white"}`}>
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={t.d} /></svg>
-                </span>
-                <span className={`text-[13px] font-bold ${on ? "text-white" : "text-white/60"}`}>{t.label}</span>
+              <button key={t.k} disabled={!source} onClick={() => { haptics.select(); if (t.k === "draw" || t.k === "text") openMarkup(); else { setTab(t.k as Tab); setPanel(true); } }} className={`w-[62px] h-[52px] rounded-xl flex flex-col items-center justify-center gap-0.5 press disabled:opacity-40 ${on ? "bg-white text-black" : "bg-white/[0.1] text-white"}`}>
+                <svg className="w-[19px] h-[19px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={t.d} /></svg>
+                <span className="text-[10.5px] font-bold">{t.label}</span>
               </button>
             );
           })}

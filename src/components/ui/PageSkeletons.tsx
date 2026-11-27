@@ -251,7 +251,7 @@ export function StorePageSkeleton() {
           <Skeleton className="w-full h-32 md:h-52 rounded-none mt-1" />
           <div className="max-w-5xl mx-auto px-4 md:px-8">
             <div className="-mt-12 flex items-end gap-3"><SkeletonCircle size={76} className="ring-4 ring-[var(--app-bg)]" /><div className="pb-1.5 space-y-2 flex-1"><Skeleton className="h-5 w-40" /><Skeleton className="h-3 w-20" /></div></div>
-            <div className="mt-3 flex gap-2">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-8 w-24 rounded-full" />)}</div>
+            <div className="mt-3 space-y-2"><Skeleton className="h-3.5 w-[80%]" /><Skeleton className="h-3.5 w-[55%]" /></div>
             <div className="mt-5"><ProductGridSkeleton count={4} /></div>
           </div>
         </div>

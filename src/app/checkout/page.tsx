@@ -1,5 +1,6 @@
 "use client";
 import { getAuthUser } from "@/lib/auth";
+import { showToast } from "@/lib/toast";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -207,7 +208,7 @@ export default function CheckoutPage() {
     localStorage.removeItem("checkout_items");
 
     if (orderIds.length === 0) { setError(failures.join(" | ")); setPlacing(false); return; }
-    if (failures.length > 0) window.alert(`Some items could not be ordered and are still in your cart.\n${failures.join("\n")}`);
+    if (failures.length > 0) showToast(`Some items could not be ordered and are still in your cart. ${failures.join(", ")}`);
 
     // With Paystack on, the orders wait for payment. Send the buyer to pay, and the webhook marks them paid.
     if (mode === "paystack") {
@@ -216,9 +217,9 @@ export default function CheckoutPage() {
         const json = await res.json();
         if (json.url) { window.location.href = json.url; return; }
         if (json.paid) { router.push(`/checkout/return?ref=${checkoutRef}`); return; }
-        window.alert(json.error || "Could not start the payment. Your order is saved, so you can pay from My orders.");
+        showToast(json.error || "Could not start the payment. Your order is saved, so you can pay from My orders.");
       } catch {
-        window.alert("Could not start the payment. Your order is saved, so you can pay from My orders.");
+        showToast("Could not start the payment. Your order is saved, so you can pay from My orders.");
       }
       router.push("/orders");
       return;

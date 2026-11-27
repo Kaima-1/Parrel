@@ -12,20 +12,26 @@ interface Props {
   z?: number;
   /** Dim the page behind it. Off for the desktop card of a tray that should not hide the chat. */
   dim?: boolean;
+  /** Lets the sheet slide up to full height and back (see SheetExpand) */
+  expand?: SheetExpand;
 }
 
 /**
  * Makes a bottom sheet draggable on phones. Mark the grab handle with data-sheet-handle and any scrolling list
  * inside it with data-sheet-scroll. A downward drag from the handle, or from a list that is at its top, closes it.
  */
-export function useSheetDrag(sheet: React.RefObject<HTMLElement | null>, backdrop: React.RefObject<HTMLElement | null>, onClose: () => void, active = true) {
+export interface SheetExpand { expanded: boolean; onExpand: () => void; onCollapse: () => void }
+
+export function useSheetDrag(sheet: React.RefObject<HTMLElement | null>, backdrop: React.RefObject<HTMLElement | null>, onClose: () => void, active = true, expand?: SheetExpand) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const expandRef = useRef(expand);
+  expandRef.current = expand;
   useEffect(() => {
     const el = sheet.current;
     if (!el || !active) return;
     let startY = 0, startT = 0, dy = 0;
-    let dragging = false, eligible = false;
+    let dragging = false, eligible = false, handled = false;
     let scroller: HTMLElement | null = null;
     const phone = () => window.matchMedia("(max-width: 767px)").matches;
 
@@ -38,10 +44,19 @@ export function useSheetDrag(sheet: React.RefObject<HTMLElement | null>, backdro
       startT = Date.now();
       dy = 0;
       dragging = false;
+      handled = false;
     };
     const move = (e: TouchEvent) => {
       if (!eligible) return;
       const y = e.touches[0].clientY - startY;
+      const ex = expandRef.current;
+      if (ex && !dragging) {
+        // Swipe up opens the sheet all the way; a pull down from the top brings it back before it closes
+        if (handled) return;
+        if (!ex.expanded && y < -24) { handled = true; ex.onExpand(); e.preventDefault(); return; }
+        if (ex.expanded && y > 24 && (!scroller || scroller.scrollTop <= 0)) { handled = true; ex.onCollapse(); e.preventDefault(); return; }
+        if (ex.expanded) return;
+      }
       if (!dragging) {
         // Only a downward pull starts a drag, and only when a list inside is at its very top
         if (y > 6 && (!scroller || scroller.scrollTop <= 0)) { dragging = true; el.style.transition = "none"; el.style.animation = "none"; }
@@ -87,10 +102,10 @@ export function useSheetDrag(sheet: React.RefObject<HTMLElement | null>, backdro
 // A sheet that rises from the bottom on phones and is a card on desktop.
 // The grab handle at the top works: drag it down to close. Dragging down from a list that is already scrolled
 // to the top closes it too. Pulling a sheet down never refreshes the page.
-export default function BottomSheet({ onClose, children, className = "", desktopClass = "md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[400px]", z = 150, dim = true }: Props) {
+export default function BottomSheet({ onClose, children, className = "", desktopClass = "md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[400px]", z = 150, dim = true, expand }: Props) {
   const sheet = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
-  useSheetDrag(sheet, backdrop, onClose);
+  useSheetDrag(sheet, backdrop, onClose, true, expand);
 
   return (
     <div data-overlay className="fixed inset-0 touch-nosel overscroll-contain" style={{ zIndex: z }} onClick={onClose}>

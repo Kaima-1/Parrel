@@ -1,5 +1,6 @@
 "use client";
 import BottomSheet from "@/components/ui/BottomSheet";
+import { showToast } from "@/lib/toast";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { ProfileSkeleton, AppShellSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
@@ -383,7 +384,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
             { label: "Report", icon: "M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z", onClick: () => setTimeout(() => setSafetyMenu("report"), 0) },
             { label: "Block", danger: true, icon: "M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636", onClick: async () => {
               const { error } = await supabase.rpc("block_user", { p_target: profile.id });
-              if (error) { window.alert(error.message); return; }
+              if (error) { showToast(error.message); return; }
               router.push("/");
             } },
           ]}

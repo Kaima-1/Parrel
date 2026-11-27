@@ -1,6 +1,7 @@
 "use client";
 
 import { linkify } from "@/lib/linkify";
+import { showToast } from "@/lib/toast";
 import { memo, useEffect, useState } from "react";
 import SharedPreview, { classifyMessage, previewMessage } from "@/features/chat/SharedPreview";
 import { ReplyQuote } from "@/features/chat/ReplyChip";
@@ -140,7 +141,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
 
   const copyText = message.content?.trim() || atts[0]?.url || "";
   const copy = async () => {
-    try { await navigator.clipboard.writeText(copyText); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ }
+    try { await navigator.clipboard.writeText(copyText); showToast("Copied"); } catch { /* ignore */ }
     setPopup(null);
   };
 
@@ -299,7 +300,6 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
         </div>
       )}
 
-      {copied && <span className="text-[11px] text-gray-400 mt-0.5">Copied</span>}
       {saved && <span className="text-[11px] text-gray-400 mt-0.5">{saved === "saving" ? "Saving..." : saved === "saved" ? "Saved" : "Could not save"}</span>}
       {info && <span className="text-[11px] text-gray-400 mt-0.5">{isMe ? `Sent ${time}${message.is_read ? ", seen" : ""}` : `Received ${time}`}</span>}
       {isLastMine && isMe && <span className="text-[11px] text-gray-400 mt-0.5 mr-1">{message.is_read ? "Seen" : "Sent"}</span>}

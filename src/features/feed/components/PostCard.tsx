@@ -764,6 +764,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     <div className="flex items-center gap-2 min-w-0">
       <Link href={`/user/${author.username}`} className="font-extrabold text-[15px] text-gray-900 dark:text-white truncate">@{author.username || "user"}</Link>
       <span className="text-[13px] font-medium text-gray-500 shrink-0">{timeAgo(post.created_at)}</span>
+      {post.location && <span className="text-[13px] font-medium text-gray-500 truncate">· {post.location}</span>}
     </div>
   );
 
@@ -784,7 +785,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                 {flags.liked ? <HeartFilled cls="w-[25px] h-[25px] text-red-500" /> : <HeartOutline cls={icon} sw={2.1} />}
               </span>
             </button>
-            {flags.likes > 0 && <button data-panel-trigger={post.id} onClick={() => togglePanel("likes")} aria-label="See who liked this" className={`${count} -ml-0.5 pr-1 min-h-[40px]`}><span key={flags.likes} className="inline-block anim-count">{formatCount(flags.likes)}</span></button>}
+            {flags.likes > 0 && !(post.hide_like_count && !isOwn) && <button data-panel-trigger={post.id} onClick={() => togglePanel("likes")} aria-label="See who liked this" className={`${count} -ml-0.5 pr-1 min-h-[40px]`}><span key={flags.likes} className="inline-block anim-count">{formatCount(flags.likes)}</span></button>}
           </div>
 
           <button data-panel-trigger={post.id} onClick={() => togglePanel("comments")} aria-label="Comments" className={actionBtn}>
@@ -1155,6 +1156,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             {panel === "comments" && (
               <>
                 <div className="px-3 pt-2.5 pb-2.5 border-t border-gray-200 dark:border-gray-800 shrink-0">
+                  {post.comments_off ? <p className="text-center text-sm text-gray-500 py-2.5">Comments are turned off for this post.</p> : (
                   <form onSubmit={(e) => { submitComment(e, null); setEmojiOpen(false); }} className="flex items-center gap-2.5">
                     <Avatar url={myProfile?.avatar_url} name={myProfile?.username || "Me"} size={34} />
                     <div className="flex-1 min-w-0 flex items-center h-11 rounded-full bg-gray-100 dark:bg-[#0A084B] border border-transparent focus-within:border-blue-500 pl-4 pr-1 transition-colors">
@@ -1165,6 +1167,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                     </div>
                     <button type="submit" disabled={!newComment.trim()} className="h-11 px-4 rounded-full text-blue-500 font-semibold text-sm disabled:opacity-40 active:bg-blue-500/10">Post</button>
                   </form>
+                  )}
                 </div>
                 {emojiOpen && <EmojiTray onClose={() => setEmojiOpen(false)} onPick={(e) => { recordEmoji(e); setNewComment((c) => c + e); }} />}
               </>

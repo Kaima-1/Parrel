@@ -1,5 +1,6 @@
 "use client";
 import { getAuthUser } from "@/lib/auth";
+import { showToast } from "@/lib/toast";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -61,9 +62,9 @@ export default function PricingPage() {
 
     if (!error) {
       setCurrentPlan(plan);
-      alert(`Successfully upgraded to ${plan.name}!`);
+      showToast(`Successfully upgraded to ${plan.name}!`);
     } else {
-      alert("Upgrade failed. Check console.");
+      showToast("Upgrade failed. Please try again.");
       console.error(error);
     }
     setProcessing(false);

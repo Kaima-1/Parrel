@@ -12,9 +12,11 @@ import ShareModal from "@/components/ui/ShareModal";
 import ProductCard from "@/features/shop/ProductCard";
 import { CATEGORIES } from "@/lib/categories";
 import { haptics } from "@/lib/haptics";
+import Stars from "@/components/ui/Stars";
+import Avatar from "@/components/ui/Avatar";
 
 type Sort = "recommended" | "newest" | "price_asc" | "price_desc";
-type Tab = "home" | "items" | "about";
+type Tab = "home" | "items" | "reviews";
 
 export default function StoreContent() {
   const params = useParams();
@@ -28,6 +30,8 @@ export default function StoreContent() {
   const [isOwner, setIsOwner] = useState(false);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("recommended");
+  const [reviews, setReviews] = useState<any[] | null>(null);
+  const productById = useMemo(() => Object.fromEntries(products.map((p: any) => [p.id, p])) as Record<string, any>, [products]);
   const [sharing, setSharing] = useState(false);
   const [cat, setCat] = useState("");
   const [tab, setTab] = useState<Tab>("home");
@@ -61,6 +65,17 @@ export default function StoreContent() {
     return [...list].sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
   }, [products, query, sort, cat]);
   const cats = useMemo(() => CATEGORIES.filter((c) => products.some((p) => p.category === c.key)), [products]);
+
+  // Reviews of everything this store sells, loaded the first time the tab opens
+  useEffect(() => {
+    if (tab !== "reviews" || reviews !== null || loading) return;
+    if (products.length === 0) { setReviews([]); return; }
+    (async () => {
+      const { data } = await supabase.from("product_reviews").select("*, profiles ( id, username, display_name, avatar_url )").in("product_id", products.map((p: any) => p.id)).order("created_at", { ascending: false }).limit(60);
+      setReviews(data || []);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, products, reviews, loading]);
 
   if (loading) return <LoadingGate><StorePageSkeleton /></LoadingGate>;
   if (!store) return <div className="p-8 text-center text-gray-500 min-h-screen bg-[var(--app-bg)]">Store not found.</div>;
@@ -98,7 +113,7 @@ export default function StoreContent() {
           </div>
           <div className="max-w-5xl mx-auto px-3 md:px-8">
             <div className="flex">
-              {([["home", "Home"], ["items", `Items${products.length ? ` ${products.length}` : ""}`], ["about", "About"]] as [Tab, string][]).map(([t, label]) => (
+              {([["home", "Home"], ["items", "Items"], ["reviews", "Reviews"]] as [Tab, string][]).map(([t, label]) => (
                 <button key={t} onClick={() => { haptics.select(); setTab(t); }} className={`flex-1 md:flex-none md:px-8 h-11 text-[15px] font-bold relative ${tab === t ? "text-[var(--app-text)]" : "text-gray-400"}`}>
                   {label}{tab === t && <span className="absolute bottom-0 inset-x-8 h-[3px] rounded-full bg-[var(--accent)]" />}
                 </button>
@@ -124,11 +139,10 @@ export default function StoreContent() {
         </div>
 
         {/* Identity: banner, logo, name, quick facts. It scrolls away under the glued block. */}
-        {tab !== "items" && (
+        {tab === "home" && (
           <>
-            <div className="relative h-32 md:h-52 w-full overflow-hidden" style={{ background: "linear-gradient(135deg, #5a001e, #0A084B)" }}>
+            <div className="relative h-32 md:h-52 w-full overflow-hidden bg-[#5a001e] dark:bg-gradient-to-br dark:from-[#5a001e] dark:to-[#0A084B]">
               {store.banner_url && <img src={store.banner_url} alt="" className="w-full h-full object-cover" />}
-              <div aria-hidden className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[var(--app-bg)] to-transparent" />
             </div>
             <div className="max-w-5xl mx-auto px-4 md:px-8">
               <div className="relative z-10 -mt-12 flex items-end gap-3">
@@ -139,11 +153,7 @@ export default function StoreContent() {
                   <h1 className="text-[20px] md:text-2xl font-black break-words flex items-center gap-1.5 leading-tight">{store.name}{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-[18px] h-[18px] rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3.5} d="M5 13l4 4L19 7" /></svg></span>}</h1>
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2 text-[12.5px] font-semibold">
-                <span className="h-8 px-3 rounded-full bg-black/[0.05] dark:bg-[#0A084B] flex items-center gap-1"><b>{products.length}</b> product{products.length === 1 ? "" : "s"}</span>
-                {cats.length > 0 && <span className="h-8 px-3 rounded-full bg-black/[0.05] dark:bg-[#0A084B] flex items-center gap-1"><b>{cats.length}</b> categor{cats.length === 1 ? "y" : "ies"}</span>}
-                {store.created_at && <span className="h-8 px-3 rounded-full bg-black/[0.05] dark:bg-[#0A084B] flex items-center text-gray-500">Open since {new Date(store.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })}</span>}
-              </div>
+              {store.description && <p className="mt-3 text-[15px] leading-snug text-[var(--app-text)] whitespace-pre-wrap break-words">{store.description}</p>}
               {store.vacation_mode && <p className="mt-3 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 text-sm px-4 py-3">This store is on a break. You can browse, but orders are paused.</p>}
               {store.announcement && <p className="mt-3 rounded-2xl bg-[var(--accent)]/10 text-[var(--accent)] dark:text-pink-200 text-sm px-4 py-3 whitespace-pre-wrap break-words">{store.announcement}</p>}
             </div>
@@ -177,16 +187,39 @@ export default function StoreContent() {
             </div>
           )}
 
-          {tab === "about" && (
-            <div className="pt-4 space-y-3 max-w-2xl">
-              <div className="bg-black/[0.03] dark:bg-[#0A084B]/60 rounded-3xl p-5">
-                <h2 className="font-bold mb-1.5">About {store.name}</h2>
-                <p className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words">{store.description || "This store has not added a description yet."}</p>
-              </div>
-              <div className="bg-black/[0.03] dark:bg-[#0A084B]/60 rounded-3xl overflow-hidden">
-                <Link href="/refund-policy" className="flex items-center justify-between px-5 py-3.5 text-sm font-semibold">Refund policy<span className="text-gray-400">›</span></Link>
-                <Link href="/seller-policy" className="flex items-center justify-between px-5 py-3.5 text-sm font-semibold">Seller policy<span className="text-gray-400">›</span></Link>
-              </div>
+          {tab === "reviews" && (
+            <div className="pt-4 pb-6 max-w-2xl">
+              {reviews === null ? (
+                <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="space-y-2"><div className="flex items-center gap-3"><div className="skeleton w-10 h-10 rounded-full" /><div className="skeleton h-4 w-32" /></div><div className="skeleton h-3.5 w-[85%]" /><div className="skeleton h-3.5 w-[60%]" /></div>)}</div>
+              ) : reviews.length === 0 ? (
+                <p className="text-center text-gray-500 py-12">No reviews yet.</p>
+              ) : (
+                <>
+                  <div className="flex items-center gap-4 pb-4 mb-2 border-b border-[var(--glass-line)]">
+                    <span className="text-[40px] font-black leading-none">{(reviews.reduce((a, r) => a + (r.rating || 0), 0) / reviews.length).toFixed(1)}</span>
+                    <div><Stars value={reviews.reduce((a, r) => a + (r.rating || 0), 0) / reviews.length} size={18} /><p className="text-[13px] text-gray-500 mt-1">{reviews.length} review{reviews.length === 1 ? "" : "s"}</p></div>
+                  </div>
+                  {reviews.map((r) => (
+                    <div key={r.id} className="py-4 border-b border-[var(--glass-line)] last:border-b-0">
+                      <div className="flex items-center gap-3">
+                        <Avatar url={r.profiles?.avatar_url} name={r.profiles?.username} size={36} />
+                        <div className="min-w-0 flex-1"><p className="font-bold text-[14px] truncate">{r.profiles?.display_name || r.profiles?.username || "Customer"}</p><div className="flex items-center gap-2"><Stars value={r.rating || 0} size={13} /><span className="text-[12px] text-gray-500">{new Date(r.created_at).toLocaleDateString()}</span></div></div>
+                      </div>
+                      {r.title && <p className="mt-2 font-bold text-[15px]">{r.title}</p>}
+                      {r.body && <p className="mt-1 text-[14.5px] leading-snug whitespace-pre-wrap break-words">{r.body}</p>}
+                      {Array.isArray(r.media_urls) && r.media_urls.length > 0 && (
+                        <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar">{r.media_urls.map((u: string) => <img key={u} src={u} alt="" className="w-20 h-20 rounded-xl object-cover shrink-0" />)}</div>
+                      )}
+                      {r.product_id && productById[r.product_id] && (
+                        <Link href={`/product/${r.product_id}`} className="mt-2 flex items-center gap-2.5 rounded-xl bg-black/[0.04] dark:bg-[#0A084B] p-2">
+                          <span className="w-10 h-10 rounded-lg overflow-hidden bg-black/10 shrink-0">{productById[r.product_id].image_urls?.[0] && <img src={productById[r.product_id].image_urls[0]} alt="" className="w-full h-full object-cover" />}</span>
+                          <span className="text-[13px] font-semibold truncate">{productById[r.product_id].title}</span>
+                        </Link>
+                      )}
+                    </div>
+                  ))}
+                </>
+              )}
             </div>
           )}
         </div>

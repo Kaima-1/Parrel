@@ -9,7 +9,8 @@ export interface NewProductInput {
   /** Simple variations: one photo each. Names and prices are filled in later in store management. */
   variations?: File[];
 }
-export interface PostProductOptions { productId?: string | null; newProduct?: NewProductInput | null; onProgress?: (fraction: number) => void }
+export interface PostExtras { location?: string; comments_off?: boolean; hide_like_count?: boolean }
+export interface PostProductOptions { productId?: string | null; newProduct?: NewProductInput | null; onProgress?: (fraction: number) => void; extras?: PostExtras }
 
 export async function createPost(supabase: any, userId: string, content: string, files: File[], product: PostProductOptions = {}): Promise<{ id: string }> {
   const urls: string[] = [];
@@ -18,11 +19,17 @@ export async function createPost(supabase: any, userId: string, content: string,
   const tick = () => { doneSteps += 1; product.onProgress?.(Math.min(1, doneSteps / steps)); };
   for (const file of files) { urls.push(await uploadMedia(supabase, userId, file, "post")); tick(); }
 
-  const { data: created, error } = await supabase
-    .from("posts")
-    .insert({ user_id: userId, content: content.trim(), image_urls: urls })
-    .select("id")
-    .single();
+  // Options are only sent when they are set. If the database does not have those columns yet (migration 099), the post still goes out without them.
+  const ex = product.extras || {};
+  const extra: Record<string, any> = {};
+  if (ex.location?.trim()) extra.location = ex.location.trim();
+  if (ex.comments_off) extra.comments_off = true;
+  if (ex.hide_like_count) extra.hide_like_count = true;
+  const base = { user_id: userId, content: content.trim(), image_urls: urls };
+  let { data: created, error } = await supabase.from("posts").insert({ ...base, ...extra }).select("id").single();
+  if (error && Object.keys(extra).length > 0) {
+    ({ data: created, error } = await supabase.from("posts").insert(base).select("id").single());
+  }
   if (error) throw error;
 
   // Attach a product: an existing one from the store, or one created right here (its photo is the first picture of the post)

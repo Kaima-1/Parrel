@@ -1,5 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
+import { showToast } from "@/lib/toast";
 import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
@@ -63,7 +64,7 @@ export default function DashboardAds() {
     setSelectedPost("");
     setIsCreating(false);
     fetchData();
-    alert("Campaign created successfully!");
+    showToast("Campaign created successfully!");
   };
 
   if (loading) return <LoadingGate><DashboardSkeleton /></LoadingGate>;

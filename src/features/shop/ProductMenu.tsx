@@ -20,7 +20,7 @@ interface ProductMenuProps {
   buttonClassName?: string;
 }
 
-const MENU_WIDTH = 264;
+const MENU_WIDTH = 216;
 
 // The three dot quick action menu for a product. Positioned with fixed coordinates so it
 // never gets clipped by a card, a scroll area or the edge of a phone screen.
