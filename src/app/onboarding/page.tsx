@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { FormSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useState, useEffect } from "react";
@@ -51,7 +51,7 @@ export default function Onboarding() {
     }
   };
 
-  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
+  if (loading) return <LoadingGate><FormSkeleton /></LoadingGate>;
 
   return (
     <div className="flex min-h-screen bg-white dark:bg-black transition-colors items-center justify-center p-4">

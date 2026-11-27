@@ -350,7 +350,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
           ) : (
             <>
             {isOwn && tab === "posts" && (
-              <div className="flex justify-center py-4 border-b-[8px] border-[color-mix(in_srgb,var(--app-text)_7%,transparent)] md:border-b-0">
+              <div className="flex justify-center py-4">
                 <Link href="/create" className="px-8 h-10 inline-flex items-center rounded-full bg-blue-500 text-white text-[15px] font-bold hover:bg-blue-600 active:scale-95 transition">Post</Link>
               </div>
             )}

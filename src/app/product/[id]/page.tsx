@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { ProductPageSkeleton } from "@/components/ui/PageSkeletons";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -61,7 +61,7 @@ export default function ProductPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
+  if (loading) return <LoadingGate><ProductPageSkeleton /></LoadingGate>;
   if (!product) return <div className="min-h-screen bg-gray-50 dark:bg-black p-8 text-center text-gray-500">Product not found.</div>;
 
   const images = productImages(product);

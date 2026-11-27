@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { StorePageSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useMemo, useState } from "react";
@@ -62,7 +62,7 @@ export default function StoreContent() {
   }, [products, query, sort, cat]);
   const cats = useMemo(() => CATEGORIES.filter((c) => products.some((p) => p.category === c.key)), [products]);
 
-  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
+  if (loading) return <LoadingGate><StorePageSkeleton /></LoadingGate>;
   if (!store) return <div className="p-8 text-center text-gray-500 min-h-screen bg-[var(--app-bg)]">Store not found.</div>;
 
   const verified = store.verification_status === "approved";
@@ -137,7 +137,6 @@ export default function StoreContent() {
                 </div>
                 <div className="min-w-0 flex-1 pb-1.5">
                   <h1 className="text-[20px] md:text-2xl font-black break-words flex items-center gap-1.5 leading-tight">{store.name}{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-[18px] h-[18px] rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3.5} d="M5 13l4 4L19 7" /></svg></span>}</h1>
-                  <p className="text-gray-500 dark:text-gray-400 text-[13px] font-medium">@{store.handle}</p>
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-2 text-[12.5px] font-semibold">

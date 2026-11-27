@@ -149,7 +149,7 @@ export default function ShareModal({ path = "", text, title = "Share", onClose, 
           );
         })}
       </div>
-      {toast && <div className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-black dark:bg-white text-white dark:text-black px-4 py-2 rounded-full text-sm font-semibold anim-pop">{toast}</div>}
+      {toast && <div className="absolute bottom-6 left-1/2 -translate-x-1/2 toast-pill px-5 min-h-[44px] flex items-center rounded-full text-[13.5px] anim-pop">{toast}</div>}
     </BottomSheet>
   );
 }

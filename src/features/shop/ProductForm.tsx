@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { FormSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useMemo, useState } from "react";
@@ -183,7 +183,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
     }
   };
 
-  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
+  if (loading) return <LoadingGate><FormSkeleton /></LoadingGate>;
 
   const Toggle = ({ on, set, name }: { on: boolean; set: (v: boolean) => void; name: string }) => (
     <button type="button" role="switch" aria-checked={on} aria-label={name} onClick={() => set(!on)} className={`w-12 h-7 shrink-0 rounded-full flex items-center px-1 transition-colors ${on ? "bg-green-500" : "bg-gray-300 dark:bg-gray-600"}`}>

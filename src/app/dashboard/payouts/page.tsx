@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useState } from "react";
@@ -118,7 +118,7 @@ export default function PayoutsPage() {
     setSaving(false);
   };
 
-  if (loading) return <LoadingGate><div className="p-6 max-w-3xl mx-auto"><ListRowsSkeleton rows={5} /></div></LoadingGate>;
+  if (loading) return <LoadingGate><DashboardSkeleton /></LoadingGate>;
 
   const vs = store?.verification_status || "none";
   const hasAccount = !!account?.account_number;

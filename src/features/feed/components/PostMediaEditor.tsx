@@ -144,10 +144,11 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
     fade: "M4 6h16M4 10h16M4 14h12M4 18h8",
     vignette: "M12 12m-3 0a3 3 0 106 0 3 3 0 10-6 0M4 4h16v16H4z",
   };
-  const tools: { k: Tab | "draw"; label: string; d: string }[] = [
-    { k: "filters", label: "Filter", d: "M9 12a3 3 0 106 0 3 3 0 00-6 0zM6 8.5a3 3 0 106 0 3 3 0 00-6 0zM12 8.5a3 3 0 106 0 3 3 0 00-6 0z" },
-    { k: "adjust", label: "Edit", d: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M10 10v4M16 16v4" },
-    { k: "crop", label: "Ratio", d: "M4 8V4h4M20 8V4h-4M4 16v4h4m12-4v4h-4" },
+  const tools: { k: Tab | "draw" | "text"; label: string; d: string }[] = [
+    { k: "adjust", label: "Adjust", d: "M13 10V3L4 14h7v7l9-11h-7z" },
+    { k: "crop", label: "Crop", d: "M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14" },
+    { k: "filters", label: "Filter", d: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M10 10v4M16 16v4" },
+    { k: "text", label: "Text", d: "M4 7V5h16v2M9 19h6M12 5v14" },
     { k: "draw", label: "Draw", d: "M15.2 5.8l3 3M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z" },
   ];
   const [panel, setPanel] = useState(true);
@@ -160,13 +161,13 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
         <button onClick={() => { haptics.tap(); onCancel(); }} aria-label="Cancel" className="w-11 h-11 rounded-full bg-white/12 flex items-center justify-center press">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
-        {dirty && <button onClick={reset} className="h-9 px-4 rounded-full bg-white/12 text-[14px] font-semibold press">Reset</button>}
-        <button onClick={done} disabled={saving || !source} className="h-11 px-6 rounded-full bg-[var(--accent)] text-white text-[15px] font-extrabold disabled:opacity-50 press">{saving ? "Saving..." : "Done"}</button>
+        <p className="text-[17px] font-extrabold">Edit photo</p>
+        <button onClick={done} disabled={saving || !source} className="h-11 px-6 rounded-full bg-white text-black text-[15px] font-extrabold disabled:opacity-50 press">{saving ? "Saving..." : "Next"}</button>
       </div>
 
       {/* The picture, as large as it can be */}
       <div className="flex-1 min-h-0 flex items-center justify-center px-2" onClick={() => setPanel((v) => !v)}>
-        {source ? <canvas ref={canvasRef} className="max-w-full max-h-full rounded-2xl touch-none" onPointerDown={(e) => { if (tab !== "crop" || zoom <= 1) return; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, px: panX, py: panY }; }} onPointerMove={(e) => { const d = drag.current; if (!d || tab !== "crop") return; const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPanX(Math.max(-1, Math.min(1, d.px + ((e.clientX - d.x) / r.width) * 2))); setPanY(Math.max(-1, Math.min(1, d.py + ((e.clientY - d.y) / r.height) * 2))); }} onPointerUp={() => { drag.current = null; }} onClick={(e) => e.stopPropagation()} /> : <div className="skeleton w-48 h-64 rounded-2xl" />}
+        {source ? <canvas ref={canvasRef} className="max-w-full max-h-full rounded-[28px] touch-none" onPointerDown={(e) => { if (tab !== "crop" || zoom <= 1) return; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, px: panX, py: panY }; }} onPointerMove={(e) => { const d = drag.current; if (!d || tab !== "crop") return; const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPanX(Math.max(-1, Math.min(1, d.px + ((e.clientX - d.x) / r.width) * 2))); setPanY(Math.max(-1, Math.min(1, d.py + ((e.clientY - d.y) / r.height) * 2))); }} onPointerUp={() => { drag.current = null; }} onClick={(e) => e.stopPropagation()} /> : <div className="skeleton w-48 h-64 rounded-2xl" />}
       </div>
       {error && <p className="text-center text-sm text-red-400 px-4 pb-1">{error}</p>}
 
@@ -217,14 +218,16 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
           </div>
         )}
 
-        {/* Tool strip: square tiles with an icon and a label */}
-        <div className="flex items-center justify-center gap-2.5 px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {/* Tool strip: dark rounded tiles with the label underneath, like the X editor */}
+        <div className="flex items-start justify-center gap-2.5 px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {tools.map((t) => {
-            const on = t.k !== "draw" && t.k === tab;
+            const on = t.k !== "draw" && t.k !== "text" && t.k === tab;
             return (
-              <button key={t.k} disabled={!source} onClick={() => { haptics.select(); if (t.k === "draw") openMarkup(); else { setTab(t.k as Tab); setPanel(true); } }} className={`w-[72px] h-[64px] rounded-2xl flex flex-col items-center justify-center gap-1 press disabled:opacity-40 ${on ? "bg-white text-black" : "bg-white/[0.1] text-white"}`}>
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={t.d} /></svg>
-                <span className="text-[11px] font-bold">{t.label}</span>
+              <button key={t.k} disabled={!source} onClick={() => { haptics.select(); if (t.k === "draw" || t.k === "text") openMarkup(); else { setTab(t.k as Tab); setPanel(true); } }} className="flex flex-col items-center gap-1.5 press disabled:opacity-40">
+                <span className={`w-[64px] h-[60px] rounded-2xl flex items-center justify-center ${on ? "bg-white text-black" : "bg-white/10 text-white"}`}>
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={t.d} /></svg>
+                </span>
+                <span className={`text-[13px] font-bold ${on ? "text-white" : "text-white/60"}`}>{t.label}</span>
               </button>
             );
           })}

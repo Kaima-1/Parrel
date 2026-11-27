@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { OrderCardsSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useMemo, useState } from "react";
@@ -57,7 +57,7 @@ export default function MyOrdersPage() {
           </div>
 
           {loading ? (
-            <LoadingGate><ListRowsSkeleton rows={4} /></LoadingGate>
+            <LoadingGate><OrderCardsSkeleton /></LoadingGate>
           ) : visible.length === 0 ? (
             <div className="bg-white dark:bg-[#0A084B] p-12 text-center rounded-3xl border border-gray-200 dark:border-gray-800 text-gray-500">
               {orders.length === 0 ? <>You have not ordered anything yet. <Link href="/explore" className="text-blue-500 font-semibold">Start exploring</Link></> : "No orders in this list."}

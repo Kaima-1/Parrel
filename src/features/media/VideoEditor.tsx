@@ -213,9 +213,9 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
   return createPortal(
     <div className="fixed inset-0 z-[620] bg-[#000017] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit video">
       <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between">
-        <button onClick={() => { haptics.tap(); onCancel(); }} disabled={progress !== null} className="h-10 px-3 text-[16px] font-semibold press disabled:opacity-40">Cancel</button>
-        <p className="text-[15px] font-bold">Edit video</p>
-        <button onClick={save} disabled={progress !== null || !duration} className="h-10 px-5 rounded-full bg-white text-black text-[15px] font-bold disabled:opacity-50 press">{progress !== null ? `${Math.round(progress * 100)}%` : "Done"}</button>
+        <button onClick={() => { haptics.tap(); onCancel(); }} disabled={progress !== null} aria-label="Cancel" className="w-11 h-11 rounded-full bg-white/12 flex items-center justify-center press disabled:opacity-40"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg></button>
+        <p className="text-[17px] font-extrabold">{tool === "trim" ? "Trim" : "Edit video"}</p>
+        <button onClick={save} disabled={progress !== null || !duration} className="h-11 px-6 rounded-full bg-white text-black text-[15px] font-extrabold disabled:opacity-50 press">{progress !== null ? `${Math.round(progress * 100)}%` : "Next"}</button>
       </div>
 
       {/* Preview */}
@@ -235,7 +235,7 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
         <div className="flex items-center justify-between text-[12px] tabular-nums text-white/70 mb-1.5">
           <span>{fmtTime(start)}</span><span className="font-bold text-white">{fmtTime(length)}{speed !== 1 ? ` at ${speed}x` : ""}</span><span>{fmtTime(end)}</span>
         </div>
-        <div ref={track} className="relative h-14 rounded-xl select-none touch-none">
+        <div className="rounded-[20px] bg-white p-1.5"><div ref={track} className="relative h-14 rounded-xl select-none touch-none">
           <div className="absolute inset-0 flex rounded-xl overflow-hidden bg-white/10">
             {thumbs.length ? thumbs.map((t, i) => <img key={i} src={t} alt="" draggable={false} className="h-full flex-1 min-w-0 object-cover" />) : <div className="skeleton w-full h-full" />}
           </div>
@@ -245,7 +245,7 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
           <div ref={playhead} className="absolute inset-y-0 w-[2px] bg-white/90 pointer-events-none" style={{ left: "0%" }} />
           <div onPointerDown={drag("start")} role="slider" aria-label="Trim start" className="absolute inset-y-[-4px] w-[22px] -ml-[11px] flex items-center justify-center cursor-ew-resize" style={{ left: `${pctS}%` }}><span className="w-[10px] h-full rounded-md bg-white flex items-center justify-center"><span className="w-[2px] h-5 rounded bg-black/40" /></span></div>
           <div onPointerDown={drag("end")} role="slider" aria-label="Trim end" className="absolute inset-y-[-4px] w-[22px] -ml-[11px] flex items-center justify-center cursor-ew-resize" style={{ left: `${pctE}%` }}><span className="w-[10px] h-full rounded-md bg-white flex items-center justify-center"><span className="w-[2px] h-5 rounded bg-black/40" /></span></div>
-        </div>
+        </div></div>
       </div>
 
       {/* Tools */}
@@ -257,13 +257,14 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
           {tool === "crop" && <div className="flex gap-2 overflow-x-auto no-scrollbar">{ASPECTS.map((a) => <button key={a.label} onClick={() => { haptics.select(); setAspect(a.ratio); }} className={chip(aspect === a.ratio)}>{a.label}</button>)}</div>}
         </div>
         {error && <p className="px-4 pt-1 text-[13px] text-red-400">{error}</p>}
-        <div className="mt-2 px-3 flex items-center justify-between gap-2">
-          <div className="flex gap-1 p-1 rounded-full bg-white/10">
-            {([["trim", "Trim"], ["speed", "Speed"], ["sound", "Sound"], ["crop", "Crop"]] as [Tool, string][]).map(([k, label]) => (
-              <button key={k} onClick={() => { haptics.select(); setTool(k); }} className={`h-9 px-3.5 rounded-full text-[13px] font-bold transition-colors ${tool === k ? "bg-white text-black" : "text-white/80"}`}>{label}</button>
-            ))}
-          </div>
-          <button onClick={() => { haptics.tap(); setStart(0); setEnd(duration); setSpeed(1); setMute(false); setAspect(null); }} disabled={!changed} className="h-9 px-3 text-[13px] font-semibold text-white/80 disabled:opacity-30 press">Reset</button>
+        <div className="mt-2 px-3 flex items-start justify-center gap-3">
+          {([["trim", "Trim", "M6 6a3 3 0 100 6 3 3 0 000-6zM6 12a3 3 0 100 6 3 3 0 000-6zM8.6 8.1L20 18M8.6 15.9L20 6"], ["speed", "Speed", "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"], ["sound", "Sound", "M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"], ["crop", "Crop", "M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14"]] as [Tool, string, string][]).map(([k, label, d]) => (
+            <button key={k} onClick={() => { haptics.select(); setTool(k); }} className="flex flex-col items-center gap-1.5 press">
+              <span className={`w-[78px] h-[68px] rounded-2xl flex items-center justify-center ${tool === k ? "bg-white text-black" : "bg-white/10 text-white"}`}><svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={d} /></svg></span>
+              <span className={`text-[14px] font-bold ${tool === k ? "text-white" : "text-white/60"}`}>{label}</span>
+            </button>
+          ))}
+          {changed && <button onClick={() => { haptics.tap(); setStart(0); setEnd(duration); setSpeed(1); setMute(false); setAspect(null); }} className="flex flex-col items-center gap-1.5 press"><span className="w-[78px] h-[68px] rounded-2xl bg-white/10 flex items-center justify-center text-[14px] font-bold">Reset</span><span className="text-[14px] font-bold text-transparent">.</span></button>}
         </div>
       </div>
     </div>,

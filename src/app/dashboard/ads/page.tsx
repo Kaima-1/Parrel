@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useState, useEffect } from "react";
@@ -66,7 +66,7 @@ export default function DashboardAds() {
     alert("Campaign created successfully!");
   };
 
-  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
+  if (loading) return <LoadingGate><DashboardSkeleton /></LoadingGate>;
 
   return (
     <div className="space-y-8">

@@ -420,11 +420,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const baseActions: SheetAction[] = isOwn
     ? [
         { label: "Edit post", icon: Ico.edit, onClick: editPost },
-        saveAction,
         { label: "Delete post", icon: Ico.trash, danger: true, onClick: remove },
       ]
     : [
-        saveAction,
         ...(followed ? [] : [{ label: "Interested", icon: Ico.check, onClick: interested }]),
         { label: "Not interested", icon: Ico.cross, onClick: notInterested },
         { label: "Report", icon: Ico.flag, danger: true, onClick: report },
@@ -549,26 +547,27 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
               </button>
             )}
             <p className="mt-1 text-[12px] font-medium text-white/70">{formatCount(post.views)} {post.views === 1 ? "view" : "views"}</p>
-            <div className="mt-1 flex items-center justify-between">
-              <button onClick={() => { haptics.tap(); setPanel("comments"); }} aria-label="Comments" className="flex items-center gap-1.5 press h-11 min-w-[44px]">
-                <svg {...iconStroke()} style={{ width: 23, height: 23 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.comment} /></svg>
-                <span className="text-[13px] font-semibold tabular-nums">{formatCount(flags.comments)}</span>
-              </button>
-              <button onClick={repost} aria-label={flags.reposted ? "Undo repost" : "Repost"} aria-pressed={flags.reposted} className="flex items-center gap-1.5 press h-11 min-w-[44px]">
-                <svg {...iconStroke(false, flags.reposted ? "text-green-400" : "")} style={{ width: 23, height: 23 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.repost} /></svg>
-                <span className="text-[13px] font-semibold tabular-nums">{formatCount(flags.reposts)}</span>
-              </button>
-              <button onClick={like} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className="flex items-center gap-1.5 press h-11 min-w-[44px]">
+            {/* Same order as the post card (like, comment, repost, share, then save), drawn as soft pills like X. Spread across the full width on phones, centred and roomy on desktop. */}
+            <div className="mt-2 flex items-center justify-between gap-2 md:gap-4 md:max-w-[560px] md:mx-auto">
+              <button onClick={like} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className="h-11 px-4 rounded-full flex items-center gap-2 press backdrop-blur-md" style={{ background: "rgba(255,255,255,.16)" }}>
                 <span key={popKey} className={`relative inline-flex ${flags.liked && popKey ? "anim-heart" : ""}`}>
-                  <svg {...iconStroke(flags.liked, flags.liked ? "text-red-500" : "")} style={{ width: 23, height: 23 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.heart} /></svg>
+                  <svg {...iconStroke(flags.liked, flags.liked ? "text-red-500" : "")} style={{ width: 22, height: 22 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.heart} /></svg>
                 </span>
-                <span className="text-[13px] font-semibold tabular-nums">{formatCount(flags.likes)}</span>
+                <span className="text-[14px] font-bold tabular-nums">{formatCount(flags.likes)}</span>
               </button>
-              <button onClick={save} aria-label={flags.saved ? "Remove from saved" : "Save"} aria-pressed={flags.saved} className="press h-11 min-w-[44px] flex items-center justify-center">
-                <svg {...iconStroke(flags.saved)} style={{ width: 23, height: 23 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.save} /></svg>
+              <button onClick={() => { haptics.tap(); setPanel("comments"); }} aria-label="Comments" className="h-11 px-4 rounded-full flex items-center gap-2 press backdrop-blur-md" style={{ background: "rgba(255,255,255,.16)" }}>
+                <svg {...iconStroke()} style={{ width: 22, height: 22 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.comment} /></svg>
+                <span className="text-[14px] font-bold tabular-nums">{formatCount(flags.comments)}</span>
               </button>
-              <button onClick={() => { haptics.tap(); setPanel("share"); }} aria-label="Share" className="press h-11 min-w-[44px] flex items-center justify-center">
-                <svg {...iconStroke()} style={{ width: 23, height: 23 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.share} /></svg>
+              <button onClick={repost} aria-label={flags.reposted ? "Undo repost" : "Repost"} aria-pressed={flags.reposted} className="h-11 px-4 rounded-full flex items-center gap-2 press backdrop-blur-md" style={{ background: "rgba(255,255,255,.16)" }}>
+                <svg {...iconStroke(false, flags.reposted ? "text-green-400" : "")} style={{ width: 22, height: 22 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.repost} /></svg>
+                <span className="text-[14px] font-bold tabular-nums">{formatCount(flags.reposts)}</span>
+              </button>
+              <button onClick={() => { haptics.tap(); setPanel("share"); }} aria-label="Share" className="w-11 h-11 rounded-full flex items-center justify-center press backdrop-blur-md" style={{ background: "rgba(255,255,255,.16)" }}>
+                <svg {...iconStroke()} style={{ width: 22, height: 22 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.share} /></svg>
+              </button>
+              <button onClick={save} aria-label={flags.saved ? "Remove from saved" : "Save"} aria-pressed={flags.saved} className="w-11 h-11 rounded-full flex items-center justify-center press backdrop-blur-md" style={{ background: "rgba(255,255,255,.16)" }}>
+                <svg {...iconStroke(flags.saved)} style={{ width: 22, height: 22 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.save} /></svg>
               </button>
             </div>
           </div>
@@ -583,7 +582,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
 
       {/* Toasts sit at the bottom, just above the panel (or on the bottom edge when the panel is hidden), never over the picture */}
       {toast && (
-        <div className="absolute left-1/2 -translate-x-1/2 px-4 min-h-[40px] flex items-center rounded-full text-[13.5px] font-semibold anim-pop shadow-xl z-[5] max-w-[90vw]" style={{ bottom: panelOpen ? panelH + 22 : "calc(env(safe-area-inset-bottom, 0px) + 16px)", background: T.primary, color: T.onPrimary }}>{toast}</div>
+        <div className="absolute left-1/2 -translate-x-1/2 px-5 min-h-[44px] flex items-center rounded-full text-[13.5px] toast-pill anim-pop z-[5] max-w-[90vw]" style={{ bottom: panelOpen ? panelH + 22 : "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}>{toast}</div>
       )}
 
       {panel === "comments" && <CommentsSheet postId={post.id} ownerId={post.userId} me={me} onClose={() => setPanel(null)} onCount={(n) => patch(post.id, { comments: n })} onNeedLogin={needLogin} />}

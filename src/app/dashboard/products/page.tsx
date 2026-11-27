@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -136,7 +136,7 @@ export default function DashboardProducts() {
     { key: "low", label: "Low stock" }, { key: "out", label: "Out of stock" },
   ];
 
-  if (loading) return <LoadingGate><div className="p-6 md:p-8 max-w-3xl mx-auto"><ListRowsSkeleton rows={6} /></div></LoadingGate>;
+  if (loading) return <LoadingGate><DashboardSkeleton /></LoadingGate>;
 
   return (
     <div className="space-y-4">
@@ -253,7 +253,7 @@ export default function DashboardProducts() {
       {bulk === "price" && <ChoiceSheet title="Change prices" message={`For ${selected.length} selected product${selected.length === 1 ? "" : "s"}`} choices={[-30, -20, -10, 10, 20].map((n) => ({ label: `${n > 0 ? "Raise" : "Cut"} by ${Math.abs(n)}%`, onClick: () => bulkPrice(n) }))} onClose={() => setBulk(null)} />}
       {confirmDelete && <ChoiceSheet title={`Delete ${confirmDelete.length} product${confirmDelete.length > 1 ? "s" : ""}?`} message="This cannot be undone." choices={[{ label: "Delete", danger: true, onClick: () => remove(confirmDelete) }]} onClose={() => setConfirmDelete(null)} />}
 
-      {message && <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-8 left-1/2 -translate-x-1/2 h-11 px-5 rounded-full bg-black dark:bg-white text-white dark:text-black shadow-xl z-[120] text-sm font-semibold flex items-center anim-pop">{message}</div>}
+      {message && <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-8 left-1/2 -translate-x-1/2 h-11 px-5 rounded-full toast-pill z-[120] text-[13.5px] flex items-center anim-pop">{message}</div>}
       {sharing && <ShareModal path={`/product/${sharing}`} title="Share product" onClose={() => setSharing(null)} />}
     </div>
   );

@@ -905,7 +905,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   if (hidden) return undoHide ? <Toast text="Hidden from your feed" onAction={showPost} onDismiss={() => setUndoHide(false)} /> : null;
 
   return (
-    <div ref={cardRef} className={bare ? "relative w-full flex flex-col" : "relative w-full max-w-[560px] mx-auto bg-[var(--app-bg)] border-b-[8px] border-[color-mix(in_srgb,var(--app-text)_7%,transparent)] md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 flex flex-col"}>
+    <div ref={cardRef} className={bare ? "relative w-full flex flex-col" : "relative w-full max-w-[560px] mx-auto bg-[var(--app-bg)] md:border md:border-gray-200 md:dark:border-gray-800 md:rounded-2xl md:mb-4 flex flex-col"}>
       {toast && (
         <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-10 left-1/2 -translate-x-1/2 toast-pill text-[var(--app-text)] px-5 min-h-[44px] flex items-center rounded-full z-[120] text-sm font-semibold anim-pop">
           {toast}

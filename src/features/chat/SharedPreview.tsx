@@ -176,7 +176,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
     return (
       <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
         <div className="w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 flex items-center justify-center font-bold text-gray-400">{data?.logo_url ? <img src={data.logo_url} alt="" className="w-full h-full object-cover" /> : data?.name?.charAt(0)}</div>
-        <div className="min-w-0 flex-1"><p className="text-sm font-bold truncate">{data?.name || "Store"}</p><p className={`text-xs ${muted}`}>@{info.id}</p><p className="text-[11px] font-semibold text-blue-500">Visit store</p></div>
+        <div className="min-w-0 flex-1"><p className="text-sm font-bold truncate">{data?.name || "Store"}</p><p className="text-[11px] font-semibold text-blue-500">Visit store</p></div>
       </Link>
     );
   }
