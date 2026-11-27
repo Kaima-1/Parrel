@@ -17,6 +17,7 @@ const INDEX: { label: string; hint: string; href: string }[] = [
   { label: "Data and privacy", hint: "export download delete account", href: "/settings/data" },
   { label: "Billing & Plans", hint: "subscription pricing", href: "/pricing" },
   { label: "Appearance", hint: "theme dark light system colour", href: "/settings/appearance" },
+  { label: "Help and feedback", hint: "support contact question bug report idea", href: "/settings/help" },
   { label: "Terms of service", hint: "legal policy", href: "/terms" },
   { label: "Privacy policy", hint: "legal data", href: "/privacy" },
   { label: "Community guidelines", hint: "rules conduct", href: "/guidelines" },
@@ -164,7 +165,7 @@ export default function SettingsPage() {
           <div>
             <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 px-1">Policies</h2>
             <div className="bg-white dark:bg-[#0A084B] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
-              {[["/terms", "Terms of service"], ["/privacy", "Privacy policy"], ["/guidelines", "Community guidelines"], ["/refund-policy", "Refund policy"], ["/seller-policy", "Seller policy"]].map(([href, label], i, all) => (
+              {[["/settings/help", "Help and feedback"], ["/terms", "Terms of service"], ["/privacy", "Privacy policy"], ["/guidelines", "Community guidelines"], ["/refund-policy", "Refund policy"], ["/seller-policy", "Seller policy"]].map(([href, label], i, all) => (
                 <Link key={href} href={href} className={`flex items-center justify-between p-4 active:bg-gray-50 dark:active:bg-gray-800 transition-colors ${i < all.length - 1 ? "border-b border-gray-100 dark:border-gray-800" : ""}`}>
                   <p className="font-semibold">{label}</p>
                   <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>

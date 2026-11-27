@@ -13,7 +13,7 @@ import { formatPrice } from "@/lib/format";
 import { uploadMedia } from "@/lib/social";
 import { DISPUTE_LABEL, STATUS_BADGE, STATUS_LABEL, orderNumber } from "@/lib/orders";
 
-const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Reports", "Users", "Orders", "Payouts", "Adverts", "Settings", "Audit"] as const;
+const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Products", "Reports", "Feedback", "Users", "Orders", "Payouts", "Adverts", "Settings", "Audit"] as const;
 type Tab = (typeof TABS)[number];
 
 const card = "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4";
@@ -57,7 +57,9 @@ export default function AdminPage() {
           {tab === "Disputes" && <Disputes supabase={supabase} say={say} />}
           {tab === "Refunds" && <Refunds supabase={supabase} say={say} />}
           {tab === "Stores" && <Stores supabase={supabase} say={say} />}
+          {tab === "Products" && <Products supabase={supabase} say={say} />}
           {tab === "Reports" && <Reports supabase={supabase} say={say} />}
+          {tab === "Feedback" && <Feedback supabase={supabase} say={say} />}
           {tab === "Users" && <Users supabase={supabase} say={say} />}
           {tab === "Orders" && <Orders supabase={supabase} />}
           {tab === "Payouts" && <Payouts supabase={supabase} />}
@@ -356,4 +358,54 @@ function Audit({ supabase }: { supabase: any }) {
   if (!rows) return <Loading />;
   if (rows.length === 0) return <Empty text="No admin actions yet." />;
   return <div className="space-y-2">{rows.map((a: any) => <div key={a.id} className={card}><p className="font-semibold text-sm">{a.action} <span className="text-gray-500 font-normal">· {a.target_type} {a.target_id}</span></p><p className="text-xs text-gray-500">{new Date(a.created_at).toLocaleString()}{a.details?.note ? ` · ${a.details.note}` : ""}</p></div>)}</div>;
+}
+
+function Products({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
+  const [q, setQ] = useState("");
+  const [rows, reload] = useRows(async () => {
+    let query = supabase.from("products").select("id, title, published, admin_hidden, admin_hidden_note, created_at, stores ( name, handle )").order("created_at", { ascending: false }).limit(50);
+    if (q.trim()) query = query.ilike("title", `%${q.trim().replace(/[%,]/g, " ")}%`);
+    return (await query).data || [];
+  }, [q]);
+  const [note, setNote] = useState<Record<string, string>>({});
+  const set = async (id: string, hidden: boolean) => { const { error } = await supabase.rpc("admin_set_product_hidden", { p_product: id, p_hidden: hidden, p_note: note[id] || null }); say(error, hidden ? "Product hidden." : "Product restored."); reload(); };
+  return (<div className="space-y-3">
+    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products by title" className="w-full h-11 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px] outline-none" />
+    {!rows ? <Loading /> : rows.length === 0 ? <Empty text="No products found." /> : rows.map((p: any) => {
+      const store: any = Array.isArray(p.stores) ? p.stores[0] : p.stores;
+      return (<div key={p.id} className={card}>
+        <div className="flex justify-between gap-3"><div className="min-w-0"><Link href={`/product/${p.id}`} className="font-bold truncate block">{p.title}</Link><p className="text-xs text-gray-500 truncate">{store?.name || "Unknown store"}</p></div>
+          <span className={`self-start px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${p.admin_hidden ? "bg-red-100 text-red-700" : p.published ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"}`}>{p.admin_hidden ? "Hidden by admin" : p.published ? "Published" : "Draft"}</span></div>
+        {p.admin_hidden_note && <p className="text-xs text-gray-500 mt-2">Note: {p.admin_hidden_note}</p>}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {!p.admin_hidden && <input value={note[p.id] || ""} onChange={(e) => setNote((n) => ({ ...n, [p.id]: e.target.value }))} placeholder="Reason (optional)" className="flex-1 min-w-[160px] h-10 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-sm outline-none" />}
+          {p.admin_hidden ? <button className={dark} onClick={() => set(p.id, false)}>Restore</button> : <button className={danger} onClick={() => set(p.id, true)}>Hide</button>}
+        </div>
+      </div>);
+    })}
+  </div>);
+}
+
+function Feedback({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
+  const [rows, reload] = useRows(async () => {
+    const { data } = await supabase.from("feedback").select("*").order("created_at", { ascending: false }).limit(60);
+    const ids = Array.from(new Set((data || []).map((f: any) => f.user_id)));
+    const people = new Map<string, any>();
+    if (ids.length) { const { data: ps } = await supabase.from("profiles").select("id, username, display_name").in("id", ids); (ps || []).forEach((p: any) => people.set(p.id, p)); }
+    return (data || []).map((f: any) => ({ ...f, person: people.get(f.user_id) || null }));
+  });
+  const [reply, setReply] = useState<Record<string, string>>({});
+  const act = async (id: string, status: string) => { const { error } = await supabase.rpc("admin_update_feedback", { p_id: id, p_status: status, p_reply: reply[id] || null }); say(error, status === "resolved" ? "Answered." : "Saved."); reload(); };
+  if (!rows) return <Loading />;
+  if (rows.length === 0) return <Empty text="No messages yet." />;
+  const order: Record<string, number> = { new: 0, read: 1, resolved: 2 };
+  return <div className="space-y-3">{[...rows].sort((a: any, b: any) => order[a.status] - order[b.status]).map((f: any) => (
+    <div key={f.id} className={card}>
+      <div className="flex justify-between gap-3 text-xs text-gray-500"><span className="font-bold uppercase tracking-wider">{f.kind} from @{f.person?.username || "unknown"}</span><span>{new Date(f.created_at).toLocaleString()}</span></div>
+      <p className="text-sm mt-2 whitespace-pre-wrap break-words">{f.message}</p>
+      {f.admin_reply && <p className="text-sm mt-2 rounded-xl bg-gray-50 dark:bg-black/30 p-3 whitespace-pre-wrap break-words">Reply: {f.admin_reply}</p>}
+      <textarea value={reply[f.id] || ""} onChange={(e) => setReply((r) => ({ ...r, [f.id]: e.target.value }))} rows={2} placeholder="Write a reply the person will see in Help and feedback" className="mt-3 w-full rounded-2xl border border-gray-300 dark:border-gray-700 bg-transparent p-3 text-sm outline-none" />
+      <div className="mt-2 flex gap-2">{f.status === "new" && <button className={line} onClick={() => act(f.id, "read")}>Mark seen</button>}<button className={dark} onClick={() => act(f.id, "resolved")}>{reply[f.id]?.trim() ? "Send reply" : "Mark answered"}</button></div>
+    </div>
+  ))}</div>;
 }
