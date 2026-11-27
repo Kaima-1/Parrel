@@ -4,7 +4,6 @@ import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
@@ -29,13 +28,21 @@ export default function DashboardCustomers() {
 
       const { data } = await supabase
         .from("orders")
-        .select(`buyer_id, total, created_at, profiles:buyer_id ( display_name, phone, username, avatar_url ), order_items!inner ( products!inner ( store_id ) )`)
-        .eq("order_items.products.store_id", store.id)
-        .eq("status", "paid");
+        .select("buyer_id, total, created_at")
+        .eq("store_id", store.id)
+        .in("status", ["paid", "packed", "shipped", "delivered", "completed"]);
+
+      // orders.buyer_id points at auth.users, not profiles, so the buyers are loaded in a second query
+      const buyerIds = Array.from(new Set((data || []).map((o: any) => o.buyer_id).filter(Boolean)));
+      const people = new Map<string, any>();
+      if (buyerIds.length > 0) {
+        const { data: rows } = await supabase.from("profiles").select("id, display_name, phone, username, avatar_url").in("id", buyerIds);
+        (rows || []).forEach((r: any) => people.set(r.id, r));
+      }
 
       const map = new Map<string, any>();
       (data || []).forEach((order: any) => {
-        const buyer: any = Array.isArray(order.profiles) ? order.profiles[0] : order.profiles;
+        const buyer: any = people.get(order.buyer_id);
         if (!buyer) return;
         const existing = map.get(order.buyer_id);
         if (existing) {
@@ -111,7 +118,6 @@ export default function DashboardCustomers() {
                 <div className="flex items-center gap-5 text-sm">
                   <div><p className="text-xs text-gray-500 uppercase tracking-wider">Orders</p><p className="font-semibold">{c.orderCount}</p></div>
                   <div><p className="text-xs text-gray-500 uppercase tracking-wider">Spent</p><p className="font-bold text-green-600 dark:text-green-400">{formatPrice(c.totalSpent)}</p></div>
-                  <Link href={`/chat?sellerId=${c.id}`} className="ml-auto md:ml-2 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">Message</Link>
                 </div>
               </div>
             ))}

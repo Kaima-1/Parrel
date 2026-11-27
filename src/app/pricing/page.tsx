@@ -30,14 +30,10 @@ export default function PricingPage() {
       const { data: plansData } = await supabase.from("plans").select("*").order("price", { ascending: true });
       if (plansData) setPlans(plansData);
 
-      // Fetch user's current subscription
-      const { data: subData } = await supabase.from("user_subscriptions").select(`*, plans(*)`).eq("user_id", user.id).single();
-      if (subData) setCurrentPlan(subData.plans);
-      else {
-        // If no subscription, default to Free plan
-        const freePlan = plansData?.find(p => p.name === "Free");
-        if (freePlan) setCurrentPlan(freePlan);
-      }
+      // The current plan comes from the database, which knows when a paid period has ended
+      const { data: usage } = await supabase.rpc("my_plan_usage");
+      const active = plansData?.find((p: any) => p.name?.toLowerCase() === String(usage?.plan || "Free").toLowerCase());
+      if (active) setCurrentPlan(active);
 
       setLoading(false);
     };
@@ -48,26 +44,15 @@ export default function PricingPage() {
     if (plan.name === "Free" || processing) return;
     setProcessing(true);
 
-    // MOCK PAYMENT PROCESSING
-    // In Phase 5, this is where we integrate Paystack. 
-    // For now, we simulate a successful payment and update the database.
-    await new Promise(resolve => setTimeout(resolve, 1500)); 
-
-    const { error } = await supabase.from("user_subscriptions").upsert({
-      user_id: user.id,
-      plan_id: plan.id,
-      status: "active",
-      updated_at: new Date().toISOString()
-    }, { onConflict: "user_id" });
-
-    if (!error) {
-      setCurrentPlan(plan);
-      showToast(`Successfully upgraded to ${plan.name}!`);
-    } else {
-      showToast("Upgrade failed. Please try again.");
-      console.error(error);
+    try {
+      const res = await fetch("/api/subscriptions/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ planId: plan.id }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.url) throw new Error(json.error || "Could not start the payment.");
+      window.location.href = json.url;
+    } catch (err: any) {
+      showToast(err?.message || "Could not start the payment. Please try again.");
+      setProcessing(false);
     }
-    setProcessing(false);
   };
 
   if (loading) return null;

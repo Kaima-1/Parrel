@@ -139,7 +139,6 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
           <PopRow label="Share" onClick={() => { setOpen(false); setSharing(true); }} />
           {!soldOut && context === "card" && <PopRow label={hasVariants ? "Choose options" : "Add to cart"} onClick={addToCart} />}
           {!soldOut && context === "page" && <PopRow label="Add to cart" onClick={addToCart} />}
-          {ownerId && !isOwn && <PopRow label="Message seller" onClick={() => router.push(`/chat?sellerId=${ownerId}`)} />}
           {product.stores?.handle && <PopRow label="Visit store" onClick={() => router.push(`/store/${product.stores.handle}`)} />}
           <PopRow label="Copy link" onClick={copyLink} />
           {isOwn && <PopRow label="Edit product" hint="Change photos, price and details" onClick={() => router.push(`/dashboard/products/${product.id}/edit`)} />}

@@ -205,7 +205,6 @@ export default function ProductPage() {
                     <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">{product.stores?.logo_url ? <img src={product.stores.logo_url} alt="" className="w-full h-full object-cover" /> : product.stores?.name?.charAt(0)}</div>
                     <span className="font-semibold truncate">{product.stores?.name}</span>
                   </Link>
-                  {!isMine && <button onClick={() => router.push(`/chat?sellerId=${product.stores?.owner_id}`)} className="mt-2 h-9 px-4 -ml-1 rounded-full text-sm font-semibold text-blue-600 dark:text-blue-400 active:bg-blue-500/10">Message seller</button>}
                 </div>
               </div>
             </div>

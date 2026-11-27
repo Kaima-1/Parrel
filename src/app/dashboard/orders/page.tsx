@@ -5,7 +5,6 @@ import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import BottomSheet from "@/components/ui/BottomSheet";
@@ -188,7 +187,6 @@ export default function DashboardOrders() {
                       <p className="text-gray-500">{order.phone || order.profiles?.phone || "No phone"}</p>
                       <p className="bg-white dark:bg-[#0A084B] p-3 rounded-lg border border-gray-100 dark:border-gray-800 break-words">{order.shipping_address || "No address"}</p>
                       {order.delivery_zone && <p className="text-xs text-gray-500">Delivery area: {order.delivery_zone}</p>}
-                      {order.buyer_id && <Link href={`/chat?sellerId=${order.buyer_id}`} className="block text-center py-2 rounded-lg border border-gray-200 dark:border-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">Message customer</Link>}
                     </div>
                   </div>
                 )}

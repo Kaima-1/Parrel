@@ -152,7 +152,6 @@ export default function OrderDetailPage() {
                 <button onClick={() => setDisputing(true)} className="h-11 px-6 rounded-full border border-gray-300 dark:border-gray-700 font-semibold text-sm">Report a problem</button>
               )}
               {buyerCanCancel(status) && <button onClick={() => setConfirm("cancel")} disabled={busy} className="h-11 px-6 rounded-full border border-red-300 text-red-500 font-semibold text-sm disabled:opacity-50">Cancel order</button>}
-              {order.stores?.owner_id && <Link href={`/chat?sellerId=${order.stores.owner_id}`} className="h-11 px-6 rounded-full border border-gray-300 dark:border-gray-700 font-semibold text-sm flex items-center">Message seller</Link>}
             </div>
           </div>
 

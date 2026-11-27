@@ -26,9 +26,22 @@ export async function POST(req: Request) {
   try {
     if (event.event === "charge.success") {
       if (data.currency && data.currency !== "NGN") return NextResponse.json({ ok: true, ignored: "currency" });
-      const { data: result, error } = await svc.rpc("mark_checkout_paid", { p_ref: data.reference, p_amount: data.amount, p_provider_id: String(data.id ?? ""), p_raw: data });
+      const planCode = data.plan?.plan_code || null;
+      const isSubscription = data.metadata?.kind === "subscription" || !!planCode;
+      const { data: result, error } = isSubscription
+        ? await svc.rpc("record_subscription_charge", { p_ref: data.reference, p_amount: data.amount, p_provider_id: String(data.id ?? ""), p_plan_code: planCode, p_email: data.customer?.email ?? null, p_raw: data })
+        : await svc.rpc("mark_checkout_paid", { p_ref: data.reference, p_amount: data.amount, p_provider_id: String(data.id ?? ""), p_raw: data });
       if (error) throw error;
       if (result && result.ok === false) console.error("Paystack webhook not applied:", result);
+    } else if (event.event === "subscription.create") {
+      const { error } = await svc.rpc("save_subscription_code", { p_email: data.customer?.email ?? null, p_plan_code: data.plan?.plan_code ?? null, p_code: data.subscription_code, p_token: data.email_token ?? null });
+      if (error) throw error;
+    } else if (event.event === "subscription.disable" || event.event === "subscription.not_renew") {
+      const { error } = await svc.rpc("end_subscription", { p_code: data.subscription_code, p_mode: event.event === "subscription.disable" ? "disable" : "not_renew" });
+      if (error) throw error;
+    } else if (event.event === "invoice.payment_failed") {
+      const { error } = await svc.rpc("end_subscription", { p_code: data.subscription?.subscription_code, p_mode: "failed" });
+      if (error) throw error;
     } else if (event.event === "transfer.success") {
       await svc.rpc("mark_payout_result", { p_reference: data.reference, p_success: true, p_transfer_code: data.transfer_code ?? null, p_reason: null });
     } else if (event.event === "transfer.failed" || event.event === "transfer.reversed") {
