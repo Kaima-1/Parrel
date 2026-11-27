@@ -86,6 +86,8 @@ function Overview({ supabase }: { supabase: any }) {
   const [o, setO] = useState<any>(null);
   const [err, setErr] = useState("");
   useEffect(() => { supabase.rpc("admin_overview").then(({ data, error }: any) => { if (error) setErr(error.message); else setO(data); }); }, [supabase]);
+  const [weeks, setWeeks] = useState<any[] | null>(null);
+  useEffect(() => { supabase.rpc("admin_weekly_metrics", { p_weeks: 8 }).then(({ data }: any) => setWeeks(data || [])); }, [supabase]);
   if (err) return <p className="text-red-500">{err}</p>;
   if (!o) return <Loading />;
   const tiles = [
@@ -105,6 +107,24 @@ function Overview({ supabase }: { supabase: any }) {
           <div><p className="text-gray-500">Refunded to buyers</p><p className="font-bold">{formatPrice(o.cash_out_refunds)}</p></div>
           <div><p className="text-gray-500">Paid out to sellers</p><p className="font-bold">{formatPrice(o.cash_out_payouts)}</p></div>
         </div>
+      </div>
+      <div className={card}>
+        <h3 className="font-bold mb-1">Weekly numbers</h3>
+        <p className="text-sm text-gray-500 mb-3">Check these every Friday. Day 7 return is the share of people who joined that week and did something again a week or more later.</p>
+        {!weeks ? <Loading /> : (
+          <div className="overflow-x-auto no-scrollbar">
+            <table className="w-full text-sm whitespace-nowrap">
+              <thead><tr className="text-left text-[11px] uppercase tracking-wider text-gray-500">{["Week of", "Sign ups", "Stores", "Products", "Orders", "Repeat buyers", "Posts", "Messages", "Day 7 return"].map((h) => <th key={h} className="py-2 pr-4 font-bold">{h}</th>)}</tr></thead>
+              <tbody>{[...weeks].reverse().map((w: any) => (
+                <tr key={w.week} className="border-t border-gray-100 dark:border-gray-800">
+                  <td className="py-2 pr-4 font-semibold">{new Date(w.week).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</td>
+                  <td className="pr-4">{w.signups}</td><td className="pr-4">{w.stores}</td><td className="pr-4">{w.products}</td><td className="pr-4">{w.orders}</td><td className="pr-4">{w.repeat_buyers}</td><td className="pr-4">{w.posts}</td><td className="pr-4">{w.messages}</td>
+                  <td className="pr-4">{w.cohort > 0 ? `${Math.round((w.returned / w.cohort) * 100)}% (${w.returned} of ${w.cohort})` : "Too early"}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
