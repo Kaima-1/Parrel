@@ -98,25 +98,21 @@ const markSeen = (who: string, postId: string) => {
 };
 
 /**
- * Counts a view. A post counts once for each person, ever: it is remembered in memory (this page load), on the device
- * (so scrolling past it again tomorrow sends nothing) and the server keeps one row per person and post.
- * Signed in people are always counted by account, so a person is never counted once as a guest and again as themselves.
+ * Counts a view. A post counts once for each signed in person, ever: it is remembered in memory (this page load), on the device
+ * (so scrolling past it again tomorrow sends nothing) and the server keeps one row per account and post.
+ * Guests are not counted.
  */
 export async function recordView(supabase: any, postId: string, me: string | null) {
   if (!postId || viewed.has(postId)) return;
-  viewed.add(postId);
   try {
-    // Ask who is looking and wait for the answer. Never fall back to a guest key while a session is still loading.
+    // Only signed in people are counted. A guest is never counted, so a post cannot show more views than there are people.
     let who = me;
     if (!who) {
       const { data: sess } = await supabase.auth.getSession();
       who = sess?.session?.user?.id || null;
     }
-    if (!who) {
-      let key = localStorage.getItem("viewer_key");
-      if (!key) { key = crypto.randomUUID(); localStorage.setItem("viewer_key", key); }
-      who = key;
-    }
+    if (!who) return;
+    viewed.add(postId);
     if (seenBefore(who, postId)) return;
     const { error } = await supabase.rpc("record_post_view", { p_post_id: postId, p_viewer: who });
     if (!error) markSeen(who, postId);
