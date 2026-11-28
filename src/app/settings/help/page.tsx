@@ -31,6 +31,10 @@ export default function HelpSettings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const about = new URLSearchParams(window.location.search).get("about");
+    if (about) setMessage(`${about.slice(0, 80)}: `);
+  }, []);
 
   const send = async () => {
     const text = message.trim();

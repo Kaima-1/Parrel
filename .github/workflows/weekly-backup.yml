@@ -1,0 +1,31 @@
+name: Weekly database backup
+
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump the database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          docker run --rm postgres:17 pg_dump "$SUPABASE_DB_URL" --no-owner --no-privileges > parrel-backup.sql
+          test -s parrel-backup.sql
+
+      - name: Encrypt the dump
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 -o parrel-backup.sql.gpg parrel-backup.sql
+          rm parrel-backup.sql
+
+      - name: Keep the encrypted backup for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: parrel-backup-${{ github.run_number }}
+          path: parrel-backup.sql.gpg
+          retention-days: 30

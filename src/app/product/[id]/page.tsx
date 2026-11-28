@@ -14,6 +14,7 @@ import ProductImage from "@/components/ui/ProductImage";
 import ProductMenu from "@/features/shop/ProductMenu";
 import ProductCard from "@/features/shop/ProductCard";
 import Reviews from "@/features/shop/Reviews";
+import ProductPosts from "@/features/shop/ProductPosts";
 import { addToLocalCart, readCart } from "@/lib/cart";
 import { formatPrice, productImages } from "@/lib/format";
 import { categoryLabel } from "@/lib/categories";
@@ -242,6 +243,8 @@ export default function ProductPage() {
               )}
             </div>
           </section>
+
+          <ProductPosts productId={id} />
 
           <div className="mt-8 px-4 md:px-0"><Reviews productId={id} me={me} isOwner={isMine} variantNames={variants.map((v) => v.name)} /></div>
 

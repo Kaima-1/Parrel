@@ -187,6 +187,7 @@ export default function DashboardOrders() {
                       <p className="text-gray-500">{order.phone || order.profiles?.phone || "No phone"}</p>
                       <p className="bg-white dark:bg-[#0A084B] p-3 rounded-lg border border-gray-100 dark:border-gray-800 break-words">{order.shipping_address || "No address"}</p>
                       {order.delivery_zone && <p className="text-xs text-gray-500">Delivery area: {order.delivery_zone}</p>}
+                      <a href={`/settings/help?about=${encodeURIComponent(`Order ${orderNumber(order)}`)}`} className="inline-block pt-1 text-xs font-bold text-blue-500">Problem with this order? Contact Parrel support</a>
                     </div>
                   </div>
                 )}

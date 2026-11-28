@@ -88,6 +88,8 @@ function Overview({ supabase }: { supabase: any }) {
   useEffect(() => { supabase.rpc("admin_overview").then(({ data, error }: any) => { if (error) setErr(error.message); else setO(data); }); }, [supabase]);
   const [weeks, setWeeks] = useState<any[] | null>(null);
   useEffect(() => { supabase.rpc("admin_weekly_metrics", { p_weeks: 8 }).then(({ data }: any) => setWeeks(data || [])); }, [supabase]);
+  const [usage, setUsage] = useState<any>(null);
+  useEffect(() => { supabase.rpc("admin_usage").then(({ data }: any) => setUsage(data || null)); }, [supabase]);
   if (err) return <p className="text-red-500">{err}</p>;
   if (!o) return <Loading />;
   const tiles = [
@@ -108,6 +110,22 @@ function Overview({ supabase }: { supabase: any }) {
           <div><p className="text-gray-500">Paid out to sellers</p><p className="font-bold">{formatPrice(o.cash_out_payouts)}</p></div>
         </div>
       </div>
+      {usage && (() => {
+        const MB = 1024 * 1024;
+        const gauges = [["Database", usage.db_bytes, 500 * MB, "500 MB"], ["Stored files in Supabase", usage.files_bytes, 1024 * MB, "1 GB"]] as [string, number, number, string][];
+        return (
+          <div className={card}>
+            <h3 className="font-bold mb-1">Free plan usage</h3>
+            <p className="text-sm text-gray-500 mb-3">Upgrade before a bar reaches the end. Amber means 70 percent used, red means 90 percent.</p>
+            <div className="space-y-3">{gauges.map(([label, used, max, maxLabel]) => {
+              const pct = Math.min(100, Math.round((used / max) * 100));
+              return (<div key={label}><div className="flex justify-between text-sm mb-1"><span className="font-semibold">{label}</span><span className="text-gray-500">{(used / MB).toFixed(1)} MB of {maxLabel} ({pct}%)</span></div>
+                <div className="h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden"><div className={`h-full rounded-full ${pct >= 90 ? "bg-red-500" : pct >= 70 ? "bg-amber-500" : "bg-green-500"}`} style={{ width: `${Math.max(pct, 2)}%` }} /></div></div>);
+            })}</div>
+            {(usage.tables || []).length > 0 && <div className="mt-4 overflow-x-auto no-scrollbar"><table className="w-full text-sm whitespace-nowrap"><thead><tr className="text-left text-[11px] uppercase tracking-wider text-gray-500"><th className="py-1 pr-4">Biggest tables</th><th className="pr-4">Rows</th><th>Size</th></tr></thead><tbody>{usage.tables.map((t: any) => <tr key={t.name} className="border-t border-gray-100 dark:border-gray-800"><td className="py-1.5 pr-4 font-mono text-xs">{t.name}</td><td className="pr-4">{Number(t.rows).toLocaleString()}</td><td>{(t.bytes / MB).toFixed(1)} MB</td></tr>)}</tbody></table></div>}
+          </div>
+        );
+      })()}
       <div className={card}>
         <h3 className="font-bold mb-1">Weekly numbers</h3>
         <p className="text-sm text-gray-500 mb-3">Check these every Friday. Day 7 return is the share of people who joined that week and did something again a week or more later.</p>

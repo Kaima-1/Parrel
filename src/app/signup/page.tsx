@@ -38,7 +38,7 @@ export default function SignUp() {
     }
 
     try {
-      const { error } = await supabase.auth.signUp({ email, password });
+      const { error } = await supabase.auth.signUp({ email, password, options: { data: { accepted_terms_at: new Date().toISOString(), accepted_terms_version: "2026-11" } } });
       if (error) throw error;
       const next = new URLSearchParams(window.location.search).get("next") || "/";
       router.push(`/onboarding?next=${encodeURIComponent(next)}`);

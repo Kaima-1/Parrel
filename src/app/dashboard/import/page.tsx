@@ -5,6 +5,7 @@ import { useState, useRef, Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import Papa from "papaparse";
+import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, toCsv, validateImportRow } from "@/lib/importRules";
 
 function ImportContent() {
   const [activeTab, setActiveTab] = useState<"csv" | "api">("csv");
@@ -16,6 +17,7 @@ function ImportContent() {
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
+  const [result, setResult] = useState<null | { added: number; updated: number; skipped: number; failed: number; failures: { row: number; title: string; reason: string }[] }>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // API State
@@ -34,41 +36,46 @@ function ImportContent() {
         setError("Please select a valid CSV file.");
         return;
       }
+      if (selectedFile.size > MAX_IMPORT_BYTES) {
+        setError("This file is larger than 10 MB. Split it into smaller files and import them one after the other.");
+        return;
+      }
       setFile(selectedFile);
+      setResult(null);
       setError("");
     }
   };
 
   // Extracts product data AND SKU depending on platform
   const extractProductData = (row: any) => {
-    let title = "", price = 0, stock = 0, description = "", images: string[] = [], sku = "";
+    let title: any = "", price: any = "", stock: any = "", description: any = "", images: string[] = [], sku: any = "";
 
     if (platform === "shopify") {
       title = row['Title'];
       sku = row['Variant SKU'] || row['SKU'] || "";
-      price = parseFloat(row['Variant Price'] || row['Price'] || "0");
-      stock = parseInt(row['Variant Inventory Qty'] || row['Stock'] || "0");
+      price = row['Variant Price'] || row['Price'] || "";
+      stock = row['Variant Inventory Qty'] || row['Stock'] || "";
       description = row['Body (HTML)'] || row['Description'] || "";
       if (row['Image Src']) images.push(row['Image Src']);
     } else if (platform === "woocommerce") {
       title = row['Name'];
       sku = row['SKU'] || "";
-      price = parseFloat(row['Regular price'] || row['Price'] || "0");
-      stock = parseInt(row['Stock'] || "0");
+      price = row['Regular price'] || row['Price'] || "";
+      stock = row['Stock'] || "";
       description = row['Description'] || "";
       if (row['Images']) images = row['Images'].split(',').map((s: string) => s.trim());
     } else if (platform === "etsy") {
       title = row['Title'];
       sku = row['SKU'] || "";
-      price = parseFloat(row['Price'] || "0");
-      stock = parseInt(row['Quantity'] || "0");
+      price = row['Price'] || "";
+      stock = row['Quantity'] || "";
       description = row['Description'] || "";
       if (row['Image1']) images.push(row['Image1']);
     } else {
       title = row['title'] || row['Title'] || row['Name'];
       sku = row['sku'] || row['SKU'] || "";
-      price = parseFloat(row['price'] || row['Price'] || "0");
-      stock = parseInt(row['stock'] || row['Stock'] || "0");
+      price = row['price'] || row['Price'] || "";
+      stock = row['stock'] || row['Stock'] || "";
       description = row['description'] || row['Description'] || "";
       if (row['image_url']) images.push(row['image_url']);
     }
@@ -106,9 +113,11 @@ function ImportContent() {
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
-        if (results.errors.length > 0) return setError(`CSV Error: ${results.errors[0].message}`);
+        if (results.errors.length > 0) { setIsUploading(false); return setError(`CSV Error: ${results.errors[0].message}`); }
         const rows = results.data as any[];
-        
+        if (rows.length === 0) { setIsUploading(false); return setError("This file has no products in it."); }
+        if (rows.length > MAX_IMPORT_ROWS) { setIsUploading(false); return setError(`This file has ${rows.length} rows. The limit is ${MAX_IMPORT_ROWS} rows at a time, so please split it.`); }
+
         const { data: jobData } = await supabase.from("import_jobs").insert({
           store_id: storeData.id, file_name: file.name, total_rows: rows.length, status: "processing", source_platform: platform
         }).select().single();
@@ -116,12 +125,19 @@ function ImportContent() {
         let successCount = 0;
         let skippedCount = 0;
         let updatedCount = 0;
+        const failures: { row: number; title: string; reason: string }[] = [];
         const processedInThisFile = new Set();
 
         for (let i = 0; i < rows.length; i++) {
-          const data = extractProductData(rows[i]);
-          if (!data.title || isNaN(data.price)) continue;
-          
+          const raw = extractProductData(rows[i]);
+          const line = i + 2; // the header is line 1
+          // Shopify exports one extra line per image or variant with no title. Those belong to the product above, so they are not errors.
+          if (platform === "shopify" && !String(raw.title ?? "").trim()) continue;
+
+          const check = validateImportRow(raw);
+          if (!check.ok) { failures.push({ row: line, title: String(raw.title ?? ""), reason: check.reason }); continue; }
+          const data = check.row;
+
           // Prevent duplicates within the same CSV file
           const fileIdentifier = data.sku || data.title.toLowerCase();
           if (processedInThisFile.has(fileIdentifier)) {
@@ -142,11 +158,11 @@ function ImportContent() {
             store_id: storeData.id,
             title: data.title,
             sku: data.sku || null,
-            price: Math.round(data.price * 100),
-            stock: isNaN(data.stock) ? 0 : data.stock,
+            price: data.priceKobo,
+            stock: data.stock,
             description: data.description,
             image_urls: data.images,
-            published: false 
+            published: false
           };
 
           if (existingId) {
@@ -156,32 +172,45 @@ function ImportContent() {
               continue; // Skip entirely
             } else if (duplicateStrategy === "update") {
               // Update stock, price, and description of the existing product
-              await supabase.from("products").update({
+              const { error: upErr } = await supabase.from("products").update({
                 price: productPayload.price,
                 stock: productPayload.stock,
                 description: productPayload.description
               }).eq("id", existingId);
-              updatedCount++;
+              if (upErr) failures.push({ row: line, title: data.title, reason: upErr.message });
+              else updatedCount++;
             }
           } else {
             // Insert New Product
-            const { error } = await supabase.from("products").insert(productPayload);
-            if (!error) successCount++;
+            const { error: insErr } = await supabase.from("products").insert(productPayload);
+            if (insErr) failures.push({ row: line, title: data.title, reason: insErr.message });
+            else successCount++;
           }
-          
+
           setProgress(`Processed ${i + 1} of ${rows.length}...`);
         }
 
-        await supabase.from("import_jobs").update({ 
-          status: "completed", 
-          processed_rows: successCount + updatedCount 
+        await supabase.from("import_jobs").update({
+          status: failures.length > 0 && successCount + updatedCount === 0 ? "failed" : "completed",
+          processed_rows: successCount + updatedCount
         }).eq("id", jobData?.id);
 
-        setProgress(`Import complete! Added: ${successCount} | Updated: ${updatedCount} | Skipped: ${skippedCount}`);
-        setTimeout(() => router.push("/dashboard/products"), 3000);
+        setResult({ added: successCount, updated: updatedCount, skipped: skippedCount, failed: failures.length, failures });
+        setProgress("");
+        setIsUploading(false);
+        setFile(null);
       }
     });
   };
+
+  const downloadFile = (name: string, text: string) => {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const downloadErrors = () => result && downloadFile("parrel-import-errors.csv", toCsv(["Line in your file", "Title", "Why it was not imported"], result.failures.map((f) => [f.row, f.title, f.reason])));
+  const downloadTemplate = () => downloadFile("parrel-import-template.csv", toCsv(["title", "sku", "price", "stock", "description", "image_url"], [["Ankara dress", "AD-001", "15000", "4", "Soft cotton Ankara dress", "https://example.com/dress.jpg"]]));
 
   const handleApiConnect = (provider: string) => {
     setApiConnecting(provider);
@@ -249,6 +278,24 @@ function ImportContent() {
 
           <div>
             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">3. Upload your CSV</label>
+            {result && (
+              <div className="bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-gray-800 p-4 rounded-xl mb-4 space-y-3">
+                <p className="font-bold">Import finished</p>
+                <div className="grid grid-cols-4 gap-2 text-center text-sm">
+                  {[["Added", result.added], ["Updated", result.updated], ["Skipped", result.skipped], ["Failed", result.failed]].map(([l, n]) => (
+                    <div key={l as string} className="bg-white dark:bg-[#0A084B] rounded-lg py-2"><p className="text-xl font-black">{n as number}</p><p className="text-[11px] uppercase tracking-wider text-gray-500">{l}</p></div>
+                  ))}
+                </div>
+                <p className="text-xs text-gray-500">Added products are drafts. Add a category and an image to each one, then publish them from the Products page.</p>
+                {result.failed > 0 && (
+                  <div className="space-y-2">
+                    <ul className="text-xs text-gray-600 dark:text-gray-300 space-y-1 max-h-32 overflow-y-auto">{result.failures.slice(0, 8).map((f, i) => <li key={i}>Line {f.row}{f.title ? ` (${f.title})` : ""}: {f.reason}</li>)}{result.failed > 8 && <li>and {result.failed - 8} more in the error file.</li>}</ul>
+                    <button onClick={downloadErrors} className="h-9 px-4 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold">Download error file</button>
+                  </div>
+                )}
+                <button onClick={() => router.push("/dashboard/products")} className="h-10 px-5 rounded-full bg-black text-white dark:bg-white dark:text-black text-sm font-bold">Go to products</button>
+              </div>
+            )}
             {error && <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-4 rounded-xl text-sm mb-4">{error}</div>}
             
             {isUploading ? (
@@ -269,6 +316,7 @@ function ImportContent() {
                     <div>
                       <p className="text-gray-600 dark:text-gray-300 font-medium mb-1">Click to select a CSV file</p>
                       <p className="text-gray-400 text-xs">Export your products from {platform} to get started.</p>
+                      <p className="text-gray-400 text-xs mt-1">Up to 2,000 rows and 10 MB per file. <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); downloadTemplate(); }} className="underline font-semibold">Download a template</span></p>
                     </div>
                   )}
                 </div>

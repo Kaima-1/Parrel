@@ -151,6 +151,7 @@ export default function OrderDetailPage() {
               {buyerCanDispute(status, order.completed_at) && !dispute?.status?.startsWith?.("resolved") && !(dispute && ["open", "seller_responded"].includes(dispute.status)) && (
                 <button onClick={() => setDisputing(true)} className="h-11 px-6 rounded-full border border-gray-300 dark:border-gray-700 font-semibold text-sm">Report a problem</button>
               )}
+              <Link href={`/settings/help?about=${encodeURIComponent(`Order ${orderNumber(order)}`)}`} className="h-11 px-6 rounded-full border border-gray-300 dark:border-gray-700 font-semibold text-sm flex items-center">Get help with this order</Link>
               {buyerCanCancel(status) && <button onClick={() => setConfirm("cancel")} disabled={busy} className="h-11 px-6 rounded-full border border-red-300 text-red-500 font-semibold text-sm disabled:opacity-50">Cancel order</button>}
             </div>
           </div>
