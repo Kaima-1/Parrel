@@ -1,11 +1,14 @@
 "use client";
 import { getAuthUser } from "@/lib/auth";
 
-import { useState, useRef, Suspense } from "react";
+import { useState, useRef, useMemo, Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import Papa from "papaparse";
 import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, toCsv, validateImportRow } from "@/lib/importRules";
+
+const GENERIC_FIELDS = [["title", "Title"], ["sku", "SKU"], ["price", "Price"], ["stock", "Stock"], ["description", "Description"], ["image_url", "Image link"]] as const;
+const GUESS: Record<string, string[]> = { title: ["title", "name", "product name", "product"], sku: ["sku", "variant sku", "code"], price: ["price", "regular price", "variant price", "amount"], stock: ["stock", "quantity", "qty", "inventory"], description: ["description", "body (html)", "details"], image_url: ["image_url", "image", "image src", "images", "image link", "photo"] };
 
 function ImportContent() {
   const [activeTab, setActiveTab] = useState<"csv" | "api">("csv");
@@ -18,6 +21,9 @@ function ImportContent() {
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const [result, setResult] = useState<null | { added: number; updated: number; skipped: number; failed: number; failures: { row: number; title: string; reason: string }[] }>(null);
+  const [parsed, setParsed] = useState<null | { rows: any[]; headers: string[] }>(null);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
+  const [rights, setRights] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // API State
@@ -41,6 +47,8 @@ function ImportContent() {
         return;
       }
       setFile(selectedFile);
+      setParsed(null);
+      setRights(false);
       setResult(null);
       setError("");
     }
@@ -72,18 +80,57 @@ function ImportContent() {
       description = row['Description'] || "";
       if (row['Image1']) images.push(row['Image1']);
     } else {
-      title = row['title'] || row['Title'] || row['Name'];
-      sku = row['sku'] || row['SKU'] || "";
-      price = row['price'] || row['Price'] || "";
-      stock = row['stock'] || row['Stock'] || "";
-      description = row['description'] || row['Description'] || "";
-      if (row['image_url']) images.push(row['image_url']);
+      const g = (k: string) => (mapping[k] ? row[mapping[k]] : "");
+      title = g("title");
+      sku = g("sku");
+      price = g("price");
+      stock = g("stock");
+      description = g("description");
+      if (g("image_url")) images = String(g("image_url")).split(/[,|\n]/).map((x: string) => x.trim()).filter(Boolean);
     }
     return { title, sku, price, stock, description, images };
   };
 
-  const processImport = async () => {
+  // Step 1: read the file and show what will happen, before anything is saved
+  const checkFile = () => {
     if (!file) return;
+    setError("");
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: (results) => {
+        if (results.errors.length > 0) return setError(`CSV Error: ${results.errors[0].message}`);
+        const rows = results.data as any[];
+        if (rows.length === 0) return setError("This file has no products in it.");
+        if (rows.length > MAX_IMPORT_ROWS) return setError(`This file has ${rows.length} rows. The limit is ${MAX_IMPORT_ROWS} rows at a time, so please split it.`);
+        const headers = (results.meta.fields || []).filter(Boolean) as string[];
+        const guessed: Record<string, string> = {};
+        for (const [key] of GENERIC_FIELDS) guessed[key] = headers.find((h) => GUESS[key].includes(h.trim().toLowerCase())) || "";
+        setMapping(guessed);
+        setParsed({ rows, headers });
+      },
+    });
+  };
+
+  // What the preview table shows. It is recalculated whenever the platform or the column choices change.
+  const checks = useMemo(() => {
+    if (!parsed) return [];
+    return parsed.rows.map((r, i) => {
+      const raw = extractProductData(r);
+      if (platform === "shopify" && !String(raw.title ?? "").trim()) return { line: i + 2, skip: true as const, title: "", price: "", ok: true, reason: "", warnings: [] as string[] };
+      const c = validateImportRow(raw);
+      return c.ok
+        ? { line: i + 2, skip: false as const, title: c.row.title, price: String(c.row.priceKobo / 100), ok: true, reason: "", warnings: c.row.warnings }
+        : { line: i + 2, skip: false as const, title: String(raw.title ?? ""), price: "", ok: false, reason: c.reason, warnings: [] as string[] };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parsed, platform, mapping]);
+  const readyCount = checks.filter((c) => !c.skip && c.ok).length;
+  const errorCount = checks.filter((c) => !c.skip && !c.ok).length;
+  const warnCount = checks.filter((c) => !c.skip && c.ok && c.warnings.length > 0).length;
+
+  const processImport = async () => {
+    if (!file || !parsed || !rights) return;
     setIsUploading(true);
     setError("");
     setProgress("Reading file...");
@@ -109,10 +156,9 @@ function ImportContent() {
       existingTitleMap.set(p.title.toLowerCase(), p.id);
     });
 
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      complete: async (results) => {
+    {
+      {
+        const results = { data: parsed.rows as any[], errors: [] as any[] };
         if (results.errors.length > 0) { setIsUploading(false); return setError(`CSV Error: ${results.errors[0].message}`); }
         const rows = results.data as any[];
         if (rows.length === 0) { setIsUploading(false); return setError("This file has no products in it."); }
@@ -199,8 +245,10 @@ function ImportContent() {
         setProgress("");
         setIsUploading(false);
         setFile(null);
+        setParsed(null);
+        setRights(false);
       }
-    });
+    }
   };
 
   const downloadFile = (name: string, text: string) => {
@@ -254,7 +302,7 @@ function ImportContent() {
             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">1. Select your current platform</label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {['shopify', 'woocommerce', 'etsy', 'generic'].map((p) => (
-                <button key={p} onClick={() => setPlatform(p)} className={`py-3 px-2 rounded-xl text-sm font-semibold capitalize border-2 transition-all ${platform === p ? 'border-black dark:border-white bg-gray-50 dark:bg-gray-800' : 'border-gray-200 dark:border-gray-800 text-gray-500 hover:border-gray-300 dark:hover:border-gray-700'}`}>
+                <button key={p} onClick={() => { setPlatform(p); setParsed(null); }} className={`py-3 px-2 rounded-xl text-sm font-semibold capitalize border-2 transition-all ${platform === p ? 'border-black dark:border-white bg-gray-50 dark:bg-gray-800' : 'border-gray-200 dark:border-gray-800 text-gray-500 hover:border-gray-300 dark:hover:border-gray-700'}`}>
                   {p}
                 </button>
               ))}
@@ -320,9 +368,55 @@ function ImportContent() {
                     </div>
                   )}
                 </div>
-                <button onClick={processImport} disabled={!file} className="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors">
-                  Start Import
-                </button>
+                {!parsed ? (
+                  <button onClick={checkFile} disabled={!file} className="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors">
+                    Check file
+                  </button>
+                ) : (
+                  <div className="space-y-4">
+                    {platform === "generic" && (
+                      <div className="rounded-2xl border border-gray-200 dark:border-gray-800 p-4">
+                        <p className="font-bold text-sm mb-1">Match your columns</p>
+                        <p className="text-xs text-gray-500 mb-3">We guessed from your column names. Change any that look wrong.</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {GENERIC_FIELDS.map(([key, label]) => (
+                            <label key={key} className="text-xs font-semibold text-gray-600 dark:text-gray-300">{label}{key === "title" || key === "price" ? " (required)" : ""}
+                              <select value={mapping[key] || ""} onChange={(e) => setMapping((m) => ({ ...m, [key]: e.target.value }))} className="mt-1 w-full h-10 rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent px-2 text-sm font-normal">
+                                <option value="">Not in my file</option>
+                                {parsed.headers.map((h) => <option key={h} value={h}>{h}</option>)}
+                              </select>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-3 gap-2 text-center text-sm">
+                      {[["Ready", readyCount, "text-green-600"], ["Errors", errorCount, "text-red-500"], ["Warnings", warnCount, "text-amber-600"]].map(([l, n, c]) => (
+                        <div key={l as string} className="bg-gray-50 dark:bg-black/30 rounded-lg py-2"><p className={`text-xl font-black ${c}`}>{n as number}</p><p className="text-[11px] uppercase tracking-wider text-gray-500">{l}</p></div>
+                      ))}
+                    </div>
+                    <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
+                      <table className="w-full text-xs whitespace-nowrap">
+                        <thead><tr className="text-left uppercase tracking-wider text-gray-500 bg-gray-50 dark:bg-black/30"><th className="p-2">Line</th><th className="p-2">Title</th><th className="p-2">Price</th><th className="p-2">Check</th></tr></thead>
+                        <tbody>{checks.filter((c) => !c.skip).slice(0, 15).map((c) => (
+                          <tr key={c.line} className="border-t border-gray-100 dark:border-gray-800">
+                            <td className="p-2">{c.line}</td><td className="p-2 max-w-[180px] truncate">{c.title || "No title"}</td><td className="p-2">{c.price}</td>
+                            <td className={`p-2 ${c.ok ? (c.warnings.length ? "text-amber-600" : "text-green-600") : "text-red-500"}`}>{c.ok ? (c.warnings[0] || "Ready") : c.reason}</td>
+                          </tr>
+                        ))}</tbody>
+                      </table>
+                    </div>
+                    {readyCount + errorCount > 15 && <p className="text-xs text-gray-500">Showing the first 15 products. Rows with errors are skipped and listed in the error file after the import.</p>}
+                    <label className="flex items-start gap-2 text-sm cursor-pointer">
+                      <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-1 w-4 h-4" />
+                      <span>I own the rights to these products and images, and they follow the community guidelines and seller policy.</span>
+                    </label>
+                    <button onClick={processImport} disabled={!rights || readyCount === 0} className="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors">
+                      Import {readyCount} product{readyCount === 1 ? "" : "s"}
+                    </button>
+                    <button onClick={() => { setParsed(null); setRights(false); }} className="w-full text-sm font-semibold text-gray-500">Choose different settings or file</button>
+                  </div>
+                )}
               </div>
             )}
           </div>

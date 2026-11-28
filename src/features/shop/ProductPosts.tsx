@@ -14,12 +14,12 @@ export default function ProductPosts({ productId }: { productId: string }) {
       const supabase = createClient();
       const { data } = await supabase
         .from("post_products")
-        .select("post_id, posts ( id, content, image_urls, created_at )")
+        .select("post_id, verified_purchase, posts ( id, content, image_urls, created_at )")
         .eq("product_id", productId)
         .limit(24);
       if (!live) return;
       const list = (data || [])
-        .map((r: any) => (Array.isArray(r.posts) ? r.posts[0] : r.posts))
+        .map((r: any) => { const p = Array.isArray(r.posts) ? r.posts[0] : r.posts; return p ? { ...p, verified: !!r.verified_purchase } : null; })
         .filter(Boolean)
         .sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at)))
         .slice(0, 6);
@@ -39,6 +39,7 @@ export default function ProductPosts({ productId }: { productId: string }) {
             <Link key={p.id} href={`/post/${p.id}`} className="relative aspect-square rounded-xl overflow-hidden bg-gray-100 dark:bg-[#0A084B] flex items-center justify-center">
               {first ? (isVideoUrl(first) ? <video src={first} muted playsInline preload="metadata" className="w-full h-full object-cover" /> : <img src={first} alt="" loading="lazy" className="w-full h-full object-cover" />)
                 : <span className="p-2 text-xs text-gray-500 line-clamp-4 break-words">{p.content}</span>}
+              {p.verified && <span className="absolute left-1 bottom-1 rounded-full bg-green-600 text-white text-[10px] font-bold px-2 py-0.5">Verified purchase</span>}
             </Link>
           );
         })}

@@ -178,7 +178,7 @@ export default function OrderDetailPage() {
                     <p className="font-semibold text-sm line-clamp-2">{i.title || "Product"}</p>
                     {i.variant_name && <p className="text-xs text-gray-500">{i.variant_name}</p>}
                     <p className="text-xs text-gray-500 mt-0.5">Qty {i.quantity}</p>
-                    {buyerCanReview(status) && i.product_id && <Link href={`/product/${i.product_id}#reviews`} className="inline-block mt-2 text-xs font-bold text-blue-500">Write a review</Link>}
+                    {buyerCanReview(status) && i.product_id && <span className="flex flex-wrap gap-x-4"><Link href={`/product/${i.product_id}#reviews`} className="inline-block mt-2 text-xs font-bold text-blue-500">Write a review</Link><Link href={`/review-post?product=${i.product_id}`} className="inline-block mt-2 text-xs font-bold text-blue-500">Share a review post</Link></span>}
                   </div>
                   <p className="font-bold text-sm shrink-0">{formatPrice(i.unit_price * i.quantity)}</p>
                 </div>

@@ -33,7 +33,7 @@ export default function DashboardProducts() {
   const [selected, setSelected] = useState<string[]>([]);
   const [sharing, setSharing] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
-  const [bulk, setBulk] = useState<null | "category" | "price">(null);
+  const [bulk, setBulk] = useState<null | "category" | "price" | "stock">(null);
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
@@ -120,6 +120,17 @@ export default function DashboardProducts() {
     setMessage("Prices updated");
     await load();
   };
+  const bulkStock = async (mode: "zero" | "add5" | "add10" | "set10") => {
+    const ids = selected; setSelected([]); setBulk(null);
+    let skipped = 0;
+    for (const p of products.filter((x) => ids.includes(x.id))) {
+      if (p.product_variants?.length > 0) { skipped++; continue; }
+      const next = mode === "zero" ? 0 : mode === "set10" ? 10 : (p.stock || 0) + (mode === "add5" ? 5 : 10);
+      await supabase.from("products").update({ stock: next }).eq("id", p.id);
+    }
+    setMessage(skipped > 0 ? `Stock updated. ${skipped} with variations skipped, change those one by one.` : "Stock updated");
+    await load();
+  };
   const duplicate = async (p: any) => {
     const { id, created_at, updated_at, product_variants, rating_avg, rating_count, ...rest } = p;
     const { data: copy, error } = await supabase.from("products").insert({ ...rest, title: `${p.title} (copy)`, published: false }).select("id").single();
@@ -188,6 +199,7 @@ export default function DashboardProducts() {
               <button onClick={() => bulkPublish(false)} className="h-9 px-3 rounded-full text-sm font-semibold">Drafts</button>
               <button onClick={() => setBulk("category")} className="h-9 px-3 rounded-full text-sm font-semibold">Category</button>
               <button onClick={() => setBulk("price")} className="h-9 px-3 rounded-full text-sm font-semibold">Price</button>
+              <button onClick={() => setBulk("stock")} className="h-9 px-3 rounded-full text-sm font-semibold">Stock</button>
               <button onClick={() => setConfirmDelete(selected)} className="h-9 px-3 rounded-full text-sm font-semibold text-red-600">Delete</button>
               <button onClick={() => setSelected([])} className="h-9 px-3 rounded-full text-sm text-gray-500">Clear</button>
             </div>
@@ -251,6 +263,7 @@ export default function DashboardProducts() {
 
       {bulk === "category" && <ChoiceSheet title="Move to a category" choices={CATEGORIES.map((c) => ({ label: c.label, onClick: () => bulkCategory(c.key) }))} onClose={() => setBulk(null)} />}
       {bulk === "price" && <ChoiceSheet title="Change prices" message={`For ${selected.length} selected product${selected.length === 1 ? "" : "s"}`} choices={[-30, -20, -10, 10, 20].map((n) => ({ label: `${n > 0 ? "Raise" : "Cut"} by ${Math.abs(n)}%`, onClick: () => bulkPrice(n) }))} onClose={() => setBulk(null)} />}
+      {bulk === "stock" && <ChoiceSheet title="Change stock" message={`For ${selected.length} selected product${selected.length === 1 ? "" : "s"}. Products with variations are skipped.`} choices={[{ label: "Add 5 to each", onClick: () => bulkStock("add5") }, { label: "Add 10 to each", onClick: () => bulkStock("add10") }, { label: "Set each to 10", onClick: () => bulkStock("set10") }, { label: "Mark out of stock", onClick: () => bulkStock("zero") }]} onClose={() => setBulk(null)} />}
       {confirmDelete && <ChoiceSheet title={`Delete ${confirmDelete.length} product${confirmDelete.length > 1 ? "s" : ""}?`} message="This cannot be undone." choices={[{ label: "Delete", danger: true, onClick: () => remove(confirmDelete) }]} onClose={() => setConfirmDelete(null)} />}
 
       {message && <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-8 left-1/2 -translate-x-1/2 h-11 px-5 rounded-full toast-pill z-[120] text-[13.5px] flex items-center anim-pop">{message}</div>}
