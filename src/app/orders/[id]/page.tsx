@@ -6,6 +6,7 @@ import { getAuthUser } from "@/lib/auth";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { addToLocalCart } from "@/lib/cart";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import ProductImage from "@/components/ui/ProductImage";
@@ -40,7 +41,7 @@ export default function OrderDetailPage() {
     setMe(user);
     const { data } = await supabase
       .from("orders")
-      .select("*, stores:store_id ( id, name, handle, owner_id ), order_items ( id, product_id, title, image_url, quantity, unit_price, variant_name )")
+      .select("*, stores:store_id ( id, name, handle, owner_id ), order_items ( id, product_id, variant_id, title, image_url, quantity, unit_price, variant_name )")
       .eq("id", id)
       .maybeSingle();
     if (!data || data.buyer_id !== user.id) { setOrder(null); setLoading(false); return; }
@@ -97,6 +98,18 @@ export default function OrderDetailPage() {
   const status: string = order.status;
   const stepIndex = TIMELINE.indexOf(status as any);
   const off = ["cancelled", "refund_requested", "refunded"].includes(status);
+  const buyAgain = () => {
+    for (const i of order.order_items || []) {
+      if (!i.product_id) continue;
+      addToLocalCart({
+        product: { id: i.product_id, title: i.title || "Product", price: i.unit_price, image_url: i.image_url },
+        variant: i.variant_id ? { id: i.variant_id, name: i.variant_name || "", price: i.unit_price, image_url: i.image_url } : null,
+        quantity: i.quantity,
+        silent: true,
+      });
+    }
+    router.push("/cart");
+  };
   const subtotal = (order.order_items || []).reduce((n: number, i: any) => n + i.unit_price * i.quantity, 0);
   const dateOf = (s: string) => events.filter((e) => e.status === s).slice(-1)[0]?.created_at;
   const fmt = (d?: string) => (d ? new Date(d).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
@@ -150,6 +163,9 @@ export default function OrderDetailPage() {
               {buyerCanComplete(status) && <button onClick={() => setConfirm("complete")} disabled={busy} className="h-11 px-6 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold text-sm disabled:opacity-50">Everything is fine, complete order</button>}
               {buyerCanDispute(status, order.completed_at) && !dispute?.status?.startsWith?.("resolved") && !(dispute && ["open", "seller_responded"].includes(dispute.status)) && (
                 <button onClick={() => setDisputing(true)} className="h-11 px-6 rounded-full border border-gray-300 dark:border-gray-700 font-semibold text-sm">Report a problem</button>
+              )}
+              {(status === "delivered" || status === "completed") && (
+                <button onClick={buyAgain} className="h-11 px-6 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold text-sm">Buy again</button>
               )}
               <Link href={`/settings/help?about=${encodeURIComponent(`Order ${orderNumber(order)}`)}`} className="h-11 px-6 rounded-full border border-gray-300 dark:border-gray-700 font-semibold text-sm flex items-center">Get help with this order</Link>
               {buyerCanCancel(status) && <button onClick={() => setConfirm("cancel")} disabled={busy} className="h-11 px-6 rounded-full border border-red-300 text-red-500 font-semibold text-sm disabled:opacity-50">Cancel order</button>}

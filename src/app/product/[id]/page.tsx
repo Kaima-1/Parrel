@@ -15,6 +15,7 @@ import ProductMenu from "@/features/shop/ProductMenu";
 import ProductCard from "@/features/shop/ProductCard";
 import Reviews from "@/features/shop/Reviews";
 import ProductPosts from "@/features/shop/ProductPosts";
+import NotifyMe from "@/features/shop/NotifyMe";
 import { addToLocalCart, readCart } from "@/lib/cart";
 import { formatPrice, productImages } from "@/lib/format";
 import { categoryLabel } from "@/lib/categories";
@@ -187,6 +188,8 @@ export default function ProductPage() {
                 {qtyBox}
                 <span className={`h-8 px-3.5 rounded-full text-sm font-semibold flex items-center ${stock > 0 ? (stock <= lowAt ? "bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400" : "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400") : "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"}`}>{stock > 0 ? (stock <= lowAt ? `Only ${stock} left` : "In stock") : "Out of stock"}</span>
               </div>
+
+              {stock <= 0 && !away && !isMine && <NotifyMe productId={id} me={me} />}
 
               <div className="hidden md:grid grid-cols-2 gap-3 mt-6">
                 <button onClick={addToCart} disabled={!canBuy} className={`h-13 py-3.5 rounded-full font-bold border-2 transition-colors disabled:opacity-40 ${added ? "bg-green-600 border-green-600 text-white" : "border-black dark:border-white hover:bg-gray-100 dark:hover:bg-gray-900"}`}>{added ? "Added to cart" : "Add to cart"}</button>

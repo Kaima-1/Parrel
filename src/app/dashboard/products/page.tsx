@@ -229,7 +229,8 @@ export default function DashboardProducts() {
                         <Link href={`/dashboard/products/${p.id}/edit`} className="font-bold truncate block">{p.title}</Link>
                         <p className="text-sm text-gray-500 truncate">{formatPrice(p.price)}{p.category ? ` · ${categoryLabel(p.category)}` : ""}</p>
                         <div className="flex items-center gap-2 mt-1 flex-wrap">
-                          <span className={`h-5 px-2 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center ${p.published ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"}`}>{p.published ? "Published" : "Draft"}</span>
+                          <span className={`h-5 px-2 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center ${p.published ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"}`}>{p.admin_hidden ? "Hidden by Parrel" : p.published ? "Published" : "Draft"}</span>
+                          {p.admin_hidden && <Link href={`/settings/help?about=${encodeURIComponent(`Hidden product ${p.title}`)}`} className="text-xs font-bold text-blue-500">{p.admin_hidden_note ? `${p.admin_hidden_note}. ` : ""}Ask for a review</Link>}
                           {hasVariants
                             ? <span className={`text-xs ${stockTone}`}>{stock} across {p.product_variants.length}</span>
                             : <label className={`flex items-center gap-1.5 text-xs ${stockTone}`}>Stock
