@@ -10,10 +10,11 @@ import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import Toast from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/format";
+import { confirmAsk } from "@/lib/confirm";
 import { uploadMedia } from "@/lib/social";
 import { DISPUTE_LABEL, STATUS_BADGE, STATUS_LABEL, orderNumber } from "@/lib/orders";
 
-const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Products", "Reports", "Feedback", "Errors", "Users", "Orders", "Payouts", "Adverts", "Settings", "Audit"] as const;
+const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Products", "Reports", "Feedback", "Errors", "Announce", "Users", "Orders", "Payouts", "Adverts", "Settings", "Audit"] as const;
 type Tab = (typeof TABS)[number];
 
 const card = "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4";
@@ -61,6 +62,7 @@ export default function AdminPage() {
           {tab === "Reports" && <Reports supabase={supabase} say={say} />}
           {tab === "Feedback" && <Feedback supabase={supabase} say={say} />}
           {tab === "Errors" && <Errors supabase={supabase} say={say} />}
+          {tab === "Announce" && <Announce supabase={supabase} say={say} />}
           {tab === "Users" && <Users supabase={supabase} say={say} />}
           {tab === "Orders" && <Orders supabase={supabase} />}
           {tab === "Payouts" && <Payouts supabase={supabase} />}
@@ -89,6 +91,12 @@ function Overview({ supabase }: { supabase: any }) {
   useEffect(() => { supabase.rpc("admin_overview").then(({ data, error }: any) => { if (error) setErr(error.message); else setO(data); }); }, [supabase]);
   const [weeks, setWeeks] = useState<any[] | null>(null);
   useEffect(() => { supabase.rpc("admin_weekly_metrics", { p_weeks: 8 }).then(({ data }: any) => setWeeks(data || [])); }, [supabase]);
+  const [queues, setQueues] = useState<any>(null);
+  const [referrers, setReferrers] = useState<any[]>([]);
+  useEffect(() => {
+    supabase.rpc("admin_queue_health").then(({ data }: any) => setQueues(data || null));
+    supabase.rpc("admin_top_referrers", { p_limit: 5 }).then(({ data }: any) => setReferrers(data || []));
+  }, [supabase]);
   const [usage, setUsage] = useState<any>(null);
   useEffect(() => { supabase.rpc("admin_usage").then(({ data }: any) => setUsage(data || null)); }, [supabase]);
   if (err) return <p className="text-red-500">{err}</p>;
@@ -127,6 +135,23 @@ function Overview({ supabase }: { supabase: any }) {
           </div>
         );
       })()}
+      {queues && (
+        <div className={card}>
+          <h3 className="font-bold mb-1">Background jobs</h3>
+          <p className="text-sm text-gray-500 mb-3">These should stay near zero. If a number keeps growing, the 10 minute maintenance job is not running, or emails are not set up.</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+            {[["Emails waiting", queues.emails_waiting], ["Files to delete", queues.files_waiting], ["Open errors", queues.open_errors], ["Last weekly summary", queues.last_digest ? new Date(queues.last_digest).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "Not yet"]].map(([l, v]) => (
+              <div key={l as string}><p className="text-gray-500">{l as string}</p><p className="font-bold text-lg">{v as any}</p></div>
+            ))}
+          </div>
+        </div>
+      )}
+      {referrers.length > 0 && (
+        <div className={card}>
+          <h3 className="font-bold mb-2">Top referrers</h3>
+          <div className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">{referrers.map((r: any) => <div key={r.username} className="py-2 flex justify-between"><span className="font-semibold">@{r.username}</span><span className="text-gray-500">{r.joined} joined</span></div>)}</div>
+        </div>
+      )}
       <div className={card}>
         <h3 className="font-bold mb-1">Weekly numbers</h3>
         <p className="text-sm text-gray-500 mb-3">Check these every Friday. Day 7 return is the share of people who joined that week and did something again a week or more later.</p>
@@ -470,5 +495,30 @@ function Errors({ supabase, say }: { supabase: any; say: (e: any, good: string) 
         <div className="mt-3">{showResolved ? <button className={line} onClick={() => resolve(e.id, false)}>Reopen</button> : <button className={dark} onClick={() => resolve(e.id, true)}>Mark fixed</button>}</div>
       </div>
     ))}
+  </div>);
+}
+
+function Announce({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
+  const [message, setMessage] = useState("");
+  const [link, setLink] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [past, reload] = useRows(async () => (await supabase.from("broadcasts").select("id, message, link, recipients, sent_at").order("sent_at", { ascending: false }).limit(10)).data || []);
+  const send = async () => {
+    if (!(await confirmAsk({ title: "Send to everyone?", body: "Every person on Parrel gets this in their notifications. It cannot be taken back.", confirmLabel: "Send announcement", danger: true }))) return;
+    setBusy(true);
+    const { data, error } = await supabase.rpc("admin_broadcast", { p_message: message, p_link: link });
+    setBusy(false);
+    say(error, `Sent to ${data} people.`);
+    if (!error) { setMessage(""); setLink(""); reload(); }
+  };
+  return (<div className="space-y-4">
+    <div className={card}>
+      <h3 className="font-bold mb-1">Announcement</h3>
+      <p className="text-sm text-gray-500 mb-3">Shown in every person's notifications. It is not emailed. One announcement every 30 minutes at most.</p>
+      <textarea value={message} onChange={(e) => setMessage(e.target.value.slice(0, 200))} rows={3} placeholder="For example: New feature, you can now save products with the heart button." className="w-full rounded-2xl border border-gray-300 dark:border-gray-700 bg-transparent p-3 text-[16px] outline-none" />
+      <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Link inside Parrel (optional), for example /explore" className="mt-2 w-full h-11 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px] outline-none" />
+      <div className="mt-3 flex items-center justify-between"><span className="text-xs text-gray-500">{message.length} of 200</span><button className={dark} disabled={busy || message.trim().length < 5} onClick={send}>{busy ? "Sending" : "Send to everyone"}</button></div>
+    </div>
+    {past && past.length > 0 && <div className={card}><h3 className="font-bold mb-2">Sent before</h3><div className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">{past.map((b: any) => <div key={b.id} className="py-2"><p className="break-words">{b.message}</p><p className="text-xs text-gray-500">{new Date(b.sent_at).toLocaleString()} to {b.recipients} people{b.link ? `, link ${b.link}` : ""}</p></div>)}</div></div>}
   </div>);
 }

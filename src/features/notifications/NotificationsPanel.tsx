@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
 import { getFollowingIds, setFollow } from "@/lib/social";
 import { timeAgo } from "@/lib/time";
+import { groupNotifications } from "@/lib/notificationGroups";
 import { confirmUnfollow } from "@/lib/confirm";
 
 const TEXT: Record<string, string> = {
@@ -89,7 +90,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
   const grouped = useMemo(() => {
     const map: Record<string, any[]> = {};
     for (const n of visible) (map[sectionOf(n)] = map[sectionOf(n)] || []).push(n);
-    return ORDER.filter((k) => map[k]).map((k) => ({ title: k, rows: map[k] }));
+    return ORDER.filter((k) => map[k]).map((k) => ({ title: k, rows: groupNotifications(map[k]) }));
   }, [visible]);
 
   const go = (n: any) => {
@@ -165,7 +166,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
                       <Avatar url={n.actor?.avatar_url} name={n.actor?.username} size={44} userId={n.actor?.id} username={n.actor?.username} />
                     )}
                     <button onClick={() => go(n)} className="flex-1 min-w-0 text-left text-sm">
-                      {system ? <span>{n.message}</span> : <><span className="font-bold">{n.actor?.username || "Someone"}</span> {TEXT[n.type] || "interacted with you."}</>}{" "}
+                      {system ? <span>{n.message}</span> : <><span className="font-bold">{n.actor?.username || "Someone"}</span>{n.members.length > 1 && <>{n.members.length === 2 ? " and " : ", "}<span className="font-bold">{n.members[1].actor?.username || "someone"}</span>{n.members.length > 2 && ` and ${n.members.length - 2} other${n.members.length - 2 === 1 ? "" : "s"}`}</>} {TEXT[n.type] || "interacted with you."}</>}{" "}
                       <span className="text-gray-500">{timeAgo(n.created_at)}</span>
                     </button>
                     {n.type === "follow" && n.actor?.id ? (

@@ -8,6 +8,7 @@ import ToastHost from "@/components/ui/ToastHost";
 import ConfirmHost from "@/components/ui/ConfirmHost";
 import CartToastHost from "@/components/ui/CartToastHost";
 import ErrorReporter from "@/components/system/ErrorReporter";
+import ReferralClaim from "@/components/system/ReferralClaim";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <CartToastHost />
           <ToastHost />
           <ErrorReporter />
+          <ReferralClaim />
         </ThemeProvider>
       </body>
     </html>
