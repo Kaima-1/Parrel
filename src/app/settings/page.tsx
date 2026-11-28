@@ -13,6 +13,7 @@ const INDEX: { label: string; hint: string; href: string }[] = [
   { label: "Privacy & Security", hint: "private blocked two factor password", href: "/settings/privacy" },
   { label: "Delivery and payment", hint: "address phone card checkout", href: "/settings/delivery" },
   { label: "My orders", hint: "purchases tracking refund", href: "/orders" },
+  { label: "Saved products", hint: "wishlist saved favourites price drop", href: "/saved" },
   { label: "Notifications", hint: "push alerts email sound", href: "/settings/notifications" },
   { label: "Data and privacy", hint: "export download delete account", href: "/settings/data" },
   { label: "Billing & Plans", hint: "subscription pricing", href: "/pricing" },
@@ -122,6 +123,10 @@ export default function SettingsPage() {
               )}
               <Link href="/orders" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
                 <div className="flex items-center gap-4"><svg className="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg><div><p className="font-semibold">My orders</p><p className="text-xs text-gray-500">Track purchases, confirm delivery, report problems</p></div></div>
+                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+              </Link>
+              <Link href="/saved" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
+                <div className="flex items-center gap-4"><svg className="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg><div><p className="font-semibold">Saved products</p><p className="text-sm text-gray-500">Your wishlist and price drop alerts</p></div></div>
                 <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
               </Link>
               <Link href="/settings/notifications" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">

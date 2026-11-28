@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Toast from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/format";
+import { toCsv } from "@/lib/importRules";
 import { DISPUTE_LABEL, STATUS_BADGE, STATUS_LABEL, orderNumber, sellerCanCancel, sellerCanPack, sellerCanShip, transitionOrder } from "@/lib/orders";
 
 const TABS = [
@@ -84,11 +85,28 @@ export default function DashboardOrders() {
     });
   }, [orders, tab, search]);
 
+  const exportOrders = () => {
+    const rows = orders.map((o: any) => [
+      orderNumber(o), new Date(o.created_at).toLocaleDateString(), STATUS_LABEL[o.status] || o.status,
+      o.profiles?.display_name || "", o.phone || o.profiles?.phone || "",
+      (o.order_items || []).map((i: any) => `${i.title || "Product"} x${i.quantity}`).join("; "),
+      o.total / 100, (o.shipping_fee || 0) / 100, (o.commission_amount || 0) / 100, (o.total - (o.commission_amount || 0)) / 100,
+    ]);
+    const csv = toCsv(["Order", "Date", "Status", "Customer", "Phone", "Items", "Total (NGN)", "Delivery (NGN)", "Commission (NGN)", "You receive (NGN)"], rows);
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `parrel-orders-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   if (loading) return <LoadingGate><DashboardSkeleton /></LoadingGate>;
 
   return (
     <div className="space-y-5">
-      <div><h2 className="text-xl font-bold">Orders</h2><p className="text-sm text-gray-500">Pack, ship and track every order. You are paid after the buyer receives it.</p></div>
+      <div className="flex items-start justify-between gap-3">
+        <div><h2 className="text-xl font-bold">Orders</h2><p className="text-sm text-gray-500">Pack, ship and track every order. You are paid after the buyer receives it.</p></div>
+        <button onClick={exportOrders} disabled={orders.length === 0} className="h-10 px-4 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold shrink-0 disabled:opacity-40">Export CSV</button>
+      </div>
 
       <div className="grid grid-cols-3 gap-3">
         {[
@@ -155,6 +173,7 @@ export default function DashboardOrders() {
                       {(order.tracking_text || order.tracking_url) && <p className="text-sm text-gray-500 break-words">Tracking: {order.tracking_text} {order.tracking_url}</p>}
 
                       <div className="flex flex-wrap gap-2 pt-2">
+                        {order.status !== "pending_payment" && order.status !== "cancelled" && <a href={`/orders/${order.id}/print`} target="_blank" rel="noopener noreferrer" className="h-10 px-5 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold flex items-center">Packing slip</a>}
                         {sellerCanPack(order.status) && <button onClick={() => act(order.id, "packed")} className="h-10 px-5 rounded-full bg-purple-600 text-white text-sm font-bold">Mark packed</button>}
                         {sellerCanShip(order.status) && <button onClick={() => setSheet({ kind: "ship", order })} className="h-10 px-5 rounded-full bg-black dark:bg-white text-white dark:text-black text-sm font-bold">Mark shipped</button>}
                         {sellerCanCancel(order.status) && <button onClick={() => setSheet({ kind: "cancel", order })} className="h-10 px-5 rounded-full border border-red-300 text-red-500 text-sm font-semibold">Cancel order</button>}

@@ -16,6 +16,8 @@ import ProductCard from "@/features/shop/ProductCard";
 import Reviews from "@/features/shop/Reviews";
 import ProductPosts from "@/features/shop/ProductPosts";
 import NotifyMe from "@/features/shop/NotifyMe";
+import SaveProduct from "@/features/shop/SaveProduct";
+import RecentlyViewed from "@/features/shop/RecentlyViewed";
 import { addToLocalCart, readCart } from "@/lib/cart";
 import { formatPrice, productImages } from "@/lib/format";
 import { categoryLabel } from "@/lib/categories";
@@ -148,6 +150,7 @@ export default function ProductPage() {
                   <h1 className="text-2xl md:text-3xl font-black mt-1 break-words leading-tight">{product.title}</h1>
                   {product.brand && <p className="text-sm text-gray-500 mt-1">{product.brand}</p>}
                 </div>
+                <SaveProduct productId={id} me={me} />
                 <ProductMenu product={product} context="page" variant={variant} onAddToCart={addToCart} buttonClassName="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] flex items-center justify-center active:bg-gray-100 dark:active:bg-gray-800" />
               </div>
 
@@ -248,6 +251,8 @@ export default function ProductPage() {
           </section>
 
           <ProductPosts productId={id} />
+
+          <RecentlyViewed product={product} />
 
           <div className="mt-8 px-4 md:px-0"><Reviews productId={id} me={me} isOwner={isMine} variantNames={variants.map((v) => v.name)} /></div>
 

@@ -164,6 +164,7 @@ export default function OrderDetailPage() {
               {buyerCanDispute(status, order.completed_at) && !dispute?.status?.startsWith?.("resolved") && !(dispute && ["open", "seller_responded"].includes(dispute.status)) && (
                 <button onClick={() => setDisputing(true)} className="h-11 px-6 rounded-full border border-gray-300 dark:border-gray-700 font-semibold text-sm">Report a problem</button>
               )}
+              {status !== "pending_payment" && <Link href={`/orders/${order.id}/print`} className="h-11 px-6 rounded-full border border-gray-300 dark:border-gray-700 font-semibold text-sm flex items-center">Receipt</Link>}
               {(status === "delivered" || status === "completed") && (
                 <button onClick={buyAgain} className="h-11 px-6 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold text-sm">Buy again</button>
               )}
