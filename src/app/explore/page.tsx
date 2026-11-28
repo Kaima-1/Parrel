@@ -74,6 +74,14 @@ export default function ExplorePage() {
   const [dir, setDir] = useState<"l" | "r" | "">("");
   const [flash, setFlash] = useState<{ text: string; n: number } | null>(null);
 
+  const [trending, setTrending] = useState<string[]>([]);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) { setQuery(q.slice(0, 80)); setMain("posts"); }
+    supabase.rpc("trending_hashtags", { p_limit: 10 }).then(({ data }: any) => setTrending((data || []).map((r: any) => r.tag)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const term = clean(query);
   const words = useMemo(() => term.toLowerCase().split(/\s+/).filter(Boolean), [term]);
   const searching = words.length > 0;
@@ -330,6 +338,14 @@ export default function ExplorePage() {
                   </div>
                   <div className="flex flex-wrap gap-2 pb-3">
                     {recent.map((r) => <button key={r} onClick={() => setQuery(r)} className="h-9 px-4 rounded-full bg-gray-100 dark:bg-white/10 text-sm font-medium">{r}</button>)}
+                  </div>
+                </>
+              )}
+              {trending.length > 0 && (
+                <>
+                  <p className="text-xs font-bold uppercase tracking-wide text-gray-500 px-1 pb-1.5">Trending this week</p>
+                  <div className="flex flex-wrap gap-2 pb-3">
+                    {trending.map((t) => <button key={t} onClick={() => { setMain("posts"); setQuery(`#${t}`); setFocused(false); window.scrollTo({ top: 0 }); }} className="h-9 px-4 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-sm font-semibold">#{t}</button>)}
                   </div>
                 </>
               )}

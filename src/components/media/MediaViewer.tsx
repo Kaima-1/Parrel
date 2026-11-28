@@ -1,5 +1,6 @@
 "use client";
 
+import RichCaption from "@/components/ui/RichCaption";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -555,7 +556,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
             </div>
             {post.content && (
               <button onClick={() => setCapOpen((o) => !o)} className="mt-1.5 block w-full text-left">
-                <p className={`text-[14px] leading-snug break-words whitespace-pre-wrap ${capOpen ? "max-h-[30dvh] overflow-y-auto" : "line-clamp-2"}`}>{post.content}</p>
+                <p className={`text-[14px] leading-snug break-words whitespace-pre-wrap ${capOpen ? "max-h-[30dvh] overflow-y-auto" : "line-clamp-2"}`}><RichCaption text={post.content} /></p>
               </button>
             )}
             <p className="mt-1 text-[12px] font-medium text-white/70">{formatCount(post.views)} {post.views === 1 ? "view" : "views"}</p>

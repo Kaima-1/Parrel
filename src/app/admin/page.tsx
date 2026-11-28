@@ -13,7 +13,7 @@ import { formatPrice } from "@/lib/format";
 import { uploadMedia } from "@/lib/social";
 import { DISPUTE_LABEL, STATUS_BADGE, STATUS_LABEL, orderNumber } from "@/lib/orders";
 
-const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Products", "Reports", "Feedback", "Users", "Orders", "Payouts", "Adverts", "Settings", "Audit"] as const;
+const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Products", "Reports", "Feedback", "Errors", "Users", "Orders", "Payouts", "Adverts", "Settings", "Audit"] as const;
 type Tab = (typeof TABS)[number];
 
 const card = "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4";
@@ -60,6 +60,7 @@ export default function AdminPage() {
           {tab === "Products" && <Products supabase={supabase} say={say} />}
           {tab === "Reports" && <Reports supabase={supabase} say={say} />}
           {tab === "Feedback" && <Feedback supabase={supabase} say={say} />}
+          {tab === "Errors" && <Errors supabase={supabase} say={say} />}
           {tab === "Users" && <Users supabase={supabase} say={say} />}
           {tab === "Orders" && <Orders supabase={supabase} />}
           {tab === "Payouts" && <Payouts supabase={supabase} />}
@@ -446,4 +447,28 @@ function Feedback({ supabase, say }: { supabase: any; say: (e: any, good: string
       <div className="mt-2 flex gap-2">{f.status === "new" && <button className={line} onClick={() => act(f.id, "read")}>Mark seen</button>}<button className={dark} onClick={() => act(f.id, "resolved")}>{reply[f.id]?.trim() ? "Send reply" : "Mark answered"}</button></div>
     </div>
   ))}</div>;
+}
+
+function Errors({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
+  const [showResolved, setShowResolved] = useState(false);
+  const [rows, reload] = useRows(async () => {
+    const { data } = await supabase.from("client_errors").select("*").eq("resolved", showResolved).order("last_seen", { ascending: false }).limit(100);
+    return data || [];
+  }, [showResolved]);
+  const resolve = async (id: string, value: boolean) => { const { error } = await supabase.from("client_errors").update({ resolved: value }).eq("id", id); say(error, value ? "Marked fixed." : "Reopened."); reload(); };
+  return (<div className="space-y-3">
+    <div className="flex gap-2">
+      <button className={!showResolved ? dark : line} onClick={() => setShowResolved(false)}>Open</button>
+      <button className={showResolved ? dark : line} onClick={() => setShowResolved(true)}>Fixed</button>
+    </div>
+    {!rows ? <Loading /> : rows.length === 0 ? <Empty text={showResolved ? "Nothing marked fixed yet." : "No errors. Good."} /> : rows.map((e: any) => (
+      <div key={e.id} className={card}>
+        <div className="flex justify-between gap-3 text-xs text-gray-500"><span className="font-bold">{e.count} time{e.count === 1 ? "" : "s"}</span><span>Last seen {new Date(e.last_seen).toLocaleString()}</span></div>
+        <p className="text-sm font-semibold mt-1 break-words">{e.message}</p>
+        <p className="text-xs text-gray-500 mt-0.5 break-all">{e.url || "unknown page"}</p>
+        {e.stack && <details className="mt-2"><summary className="text-xs font-semibold text-blue-500 cursor-pointer">Details</summary><pre className="mt-1 text-[11px] whitespace-pre-wrap break-all bg-gray-50 dark:bg-black/30 rounded-xl p-2">{e.stack}{"\n\n"}{e.user_agent}</pre></details>}
+        <div className="mt-3">{showResolved ? <button className={line} onClick={() => resolve(e.id, false)}>Reopen</button> : <button className={dark} onClick={() => resolve(e.id, true)}>Mark fixed</button>}</div>
+      </div>
+    ))}
+  </div>);
 }

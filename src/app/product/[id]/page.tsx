@@ -46,7 +46,7 @@ export default function ProductPage() {
     (async () => {
       const { data: { user } } = await getAuthUser(supabase);
       setMe(user);
-      const { data } = await supabase.from("products").select("*, stores ( id, name, handle, owner_id, logo_url, description, vacation_mode, return_policy ), product_variants (*)").eq("id", id).maybeSingle();
+      const { data } = await supabase.from("products").select("*, stores ( id, name, handle, owner_id, logo_url, description, vacation_mode, return_policy, size_guide ), product_variants (*)").eq("id", id).maybeSingle();
       if (!data) return setLoading(false);
       const store = Array.isArray(data.stores) ? data.stores[0] : data.stores;
       setProduct({ ...data, stores: store });
@@ -244,6 +244,12 @@ export default function ProductPage() {
                     </div>
                   )}
                   <p className="text-xs text-gray-500 mt-3">Delivery is charged per store at checkout. Contact the seller for delivery times.</p>
+                  {product.stores?.size_guide && (
+                    <details className="mt-5 group">
+                      <summary className="text-sm font-bold cursor-pointer list-none flex items-center justify-between">Size guide<span className="text-gray-400 group-open:rotate-180 transition-transform">&#9662;</span></summary>
+                      <pre className="mt-2 text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words font-mono bg-gray-50 dark:bg-black/30 rounded-2xl p-3">{product.stores.size_guide}</pre>
+                    </details>
+                  )}
                   {product.stores?.return_policy && <div className="mt-5"><p className="text-sm font-bold mb-1">Returns</p><p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">{product.stores.return_policy}</p></div>}
                 </div>
               )}

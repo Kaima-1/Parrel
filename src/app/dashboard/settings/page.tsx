@@ -18,6 +18,7 @@ export default function StoreSettings() {
   const [bannerUrl, setBannerUrl] = useState("");
   const [published, setPublished] = useState(true);
   const [announcement, setAnnouncement] = useState("");
+  const [sizeGuide, setSizeGuide] = useState("");
   const [returnPolicy, setReturnPolicy] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [vacation, setVacation] = useState(false);
@@ -46,6 +47,7 @@ export default function StoreSettings() {
       setPublished(data.published !== false);
       setAnnouncement(data.announcement || "");
       setReturnPolicy(data.return_policy || "");
+      setSizeGuide(data.size_guide || "");
       setContactPhone(data.contact_phone || "");
       setVacation(!!data.vacation_mode);
       setStoreId(data.id);
@@ -72,7 +74,7 @@ export default function StoreSettings() {
       const { error } = await supabase.from("stores").update({
         name, handle: handle.toLowerCase().replace(/\s+/g, ''), description,
         logo_url: logoUrl || null, banner_url: bannerUrl || null, published,
-        announcement: announcement.trim() || null, return_policy: returnPolicy.trim() || null, contact_phone: contactPhone.trim() || null, vacation_mode: vacation,
+        announcement: announcement.trim() || null, size_guide: sizeGuide.trim() || null, return_policy: returnPolicy.trim() || null, contact_phone: contactPhone.trim() || null, vacation_mode: vacation,
       }).eq("id", storeId);
       if (error) { setSaving(false); setMessage(error.code === "23505" ? "That handle is already taken." : "Could not save. Run the latest SQL (072) first, then try again."); return; }
     } else {
@@ -165,6 +167,11 @@ export default function StoreSettings() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Return and refund policy</label>
                 <textarea value={returnPolicy} onChange={(e) => setReturnPolicy(e.target.value)} rows={3} placeholder="Shown on every product under Delivery and returns" className="w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-3xl px-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none resize-none" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Size guide</label>
+                <textarea value={sizeGuide} onChange={(e) => setSizeGuide(e.target.value.slice(0, 2000))} rows={5} placeholder={"One size on each line, for example:\nS  |  Chest 36 in  |  Waist 30 in\nM  |  Chest 38 in  |  Waist 32 in"} className="w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-3xl px-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none resize-none font-mono text-sm" />
+                <p className="text-xs text-gray-500 mt-1">Shoppers see this as a Size guide on your products.</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Contact phone</label>

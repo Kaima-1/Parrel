@@ -1,4 +1,5 @@
 "use client";
+import RichCaption from "@/components/ui/RichCaption";
 import { useSheetDrag } from "@/components/ui/BottomSheet";
 
 import { useEffect, useRef, useState } from "react";
@@ -922,7 +923,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
           </div>
           {post.content && (
             <div className="px-4 pb-3 text-[17px] leading-snug font-medium text-gray-900 dark:text-gray-50">
-              <p className={`whitespace-pre-wrap break-words ${captionOpen ? "" : "line-clamp-2"}`}>{post.content}</p>
+              <p className={`whitespace-pre-wrap break-words ${captionOpen ? "" : "line-clamp-2"}`}><RichCaption text={post.content} /></p>
               {!captionOpen && ((post.content || "").length > 220 || ((post.content || "").match(/\n/g) || []).length > 3) && <button onClick={() => setCaptionOpen(true)} className="text-gray-500 font-semibold">more</button>}
             </div>
           )}
@@ -1004,13 +1005,13 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                   <span className="text-sm font-bold truncate">@{author.username}</span>
                   <span className="text-xs text-gray-500 shrink-0">{timeAgo(post.created_at)}</span>
                 </div>
-                <p className="text-[15px] whitespace-pre-wrap break-words line-clamp-6">{post.content}</p>
+                <p className="text-[15px] whitespace-pre-wrap break-words line-clamp-6"><RichCaption text={post.content} /></p>
               </Link>
             </div>
           ) : (
             post.content && (
               <div className="px-4 pt-1 pb-3 text-[17px] leading-snug font-medium text-gray-900 dark:text-gray-50">
-                <p className={`whitespace-pre-wrap break-words ${captionOpen ? "" : "line-clamp-6"}`}>{post.content}</p>
+                <p className={`whitespace-pre-wrap break-words ${captionOpen ? "" : "line-clamp-6"}`}><RichCaption text={post.content} /></p>
                 {!captionOpen && ((post.content || "").length > 220 || ((post.content || "").match(/\n/g) || []).length > 3) && <button onClick={() => setCaptionOpen(true)} className="text-gray-500 font-semibold text-sm">Show more</button>}
               </div>
             )
