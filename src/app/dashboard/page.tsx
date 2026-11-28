@@ -50,11 +50,7 @@ export default function DashboardOverview() {
       const { data: kpiData } = await supabase.rpc("get_seller_kpis", { seller_id: user.id });
       if (kpiData) setKpis(kpiData);
 
-      // 2. Fetch Daily Sales
-      const { data: dailySales } = await supabase.rpc("get_daily_sales", { seller_id: user.id });
-      if (dailySales) {
-        setSalesData(dailySales.map((d: any) => ({ ...d, total_amount: d.total_amount / 100 })));
-      }
+      // 2. Daily sales are loaded by the effect below, so the 7 or 30 day choice can change them
 
       // 3. Fetch Top Products
       const { data: topProds } = await supabase.rpc("get_top_products", { seller_id: user.id });
@@ -64,6 +60,16 @@ export default function DashboardOverview() {
     };
     fetchAnalytics();
   }, [router, supabase]);
+
+  const [range, setRange] = useState<7 | 30>(7);
+  useEffect(() => {
+    let live = true;
+    supabase.rpc("seller_sales_range", { p_days: range }).then(({ data }: any) => {
+      if (!live || !data) return;
+      setSalesData(data.map((d: any) => ({ sale_date: new Date(d.day).toLocaleDateString(undefined, { day: "numeric", month: "short" }), total_amount: d.revenue / 100, orders: d.orders })));
+    });
+    return () => { live = false; };
+  }, [range, supabase]);
 
   const aov = kpis.orders > 0 ? (kpis.revenue / kpis.orders) / 100 : 0;
 
@@ -153,9 +159,14 @@ export default function DashboardOverview() {
         
         {/* Revenue Chart */}
         <div className="bg-white dark:bg-[#0A084B] p-4 md:p-6 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
-          <h3 className="font-bold text-sm md:text-base mb-4 text-gray-900 dark:text-white">Revenue Trend (7 Days)</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-bold text-sm md:text-base text-gray-900 dark:text-white">Revenue Trend ({range} Days)</h3>
+            <div className="flex rounded-full border border-gray-200 dark:border-gray-700 p-0.5 text-xs font-semibold">
+              {([7, 30] as const).map((d) => <button key={d} onClick={() => setRange(d)} className={`px-3 h-7 rounded-full ${range === d ? "bg-black text-white dark:bg-white dark:text-black" : "text-gray-500"}`}>{d} days</button>)}
+            </div>
+          </div>
           <div className="h-56 md:h-72 w-full">
-            {salesData.length === 0 ? (
+            {salesData.every((d: any) => !d.total_amount) ? (
               <div className="flex h-full items-center justify-center text-sm text-gray-500">No sales yet.</div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">

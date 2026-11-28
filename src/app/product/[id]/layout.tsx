@@ -1,0 +1,47 @@
+import { cache } from "react";
+import type { Metadata } from "next";
+import { clip, firstImage, jsonLd, pageMeta, publicClient } from "@/lib/server/seo";
+
+const getProduct = cache(async (id: string) => {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const { data } = await publicClient().from("products").select("*").eq("id", id).eq("published", true).maybeSingle();
+  if (!data) return null;
+  const { data: store } = await publicClient().from("stores").select("name").eq("id", data.store_id).maybeSingle();
+  return { ...data, store_name: store?.name || "" };
+});
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const p = await getProduct((await params).id);
+  if (!p) return {};
+  const price = `₦${(p.price / 100).toLocaleString("en-NG")}`;
+  return pageMeta({
+    title: `${p.title} | Parrel`,
+    description: `${price}${p.store_name ? ` from ${p.store_name}` : ""}. ${clip(p.description, 140)}`,
+    image: firstImage(p.image_urls),
+  });
+}
+
+export default async function ProductLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
+  const p = await getProduct((await params).id);
+  return (
+    <>
+      {p && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLd({
+              "@context": "https://schema.org",
+              "@type": "Product",
+              name: p.title,
+              description: clip(p.description, 300) || undefined,
+              image: (p.image_urls || []).filter(Boolean).slice(0, 4),
+              ...(p.sku ? { sku: p.sku } : {}),
+              offers: { "@type": "Offer", priceCurrency: "NGN", price: (p.price / 100).toFixed(2), availability: (p.stock ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" },
+            }),
+          }}
+        />
+      )}
+      {children}
+    </>
+  );
+}
