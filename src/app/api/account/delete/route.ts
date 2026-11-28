@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { serviceClient, serviceConfigured } from "@/lib/server/service";
+import { deleteUserFiles } from "@/lib/server/files";
 
 /** Permanently deletes the signed in account. Refused while an order is still in progress. */
 export async function POST() {
@@ -22,6 +23,8 @@ export async function POST() {
   }
   const { error } = await serviceClient().auth.admin.deleteUser(user.id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  // The account is gone, so remove its uploads too. A storage problem must not undo a deletion that already happened.
+  await deleteUserFiles(user.id).catch(() => {});
   await supabase.auth.signOut();
   return NextResponse.json({ ok: true });
 }
