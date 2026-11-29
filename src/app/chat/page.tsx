@@ -151,6 +151,7 @@ function ChatContent() {
   const roomChannel = useRef<any>(null);
   const typingTimer = useRef<any>(null);
   const lastTypingSent = useRef(0);
+  const inboxChannel = useRef<any>(null);
   const convRef = useRef<string | null>(null);
   const messagesRef = useRef<any[]>([]);
   const activeChatsRef = useRef<any[]>([]);
@@ -428,7 +429,10 @@ function ChatContent() {
         if (status === "SUBSCRIBED") await channel.track({ at: new Date().toISOString() });
       });
     roomChannel.current = channel;
-    return () => { clearTimeout(typingTimer.current); supabase.removeChannel(channel); roomChannel.current = null; setOtherOnline(false); };
+    const inbox = supabase.channel(`inbox:${selectedUser.id}`);
+    inbox.subscribe();
+    inboxChannel.current = inbox;
+    return () => { clearTimeout(typingTimer.current); supabase.removeChannel(channel); roomChannel.current = null; supabase.removeChannel(inbox); inboxChannel.current = null; setOtherOnline(false); };
   }, [conversationId, user, selectedUser, supabase, markRead]);
 
   // ---------- Scrolling ----------
@@ -561,6 +565,7 @@ function ChatContent() {
       return false;
     }
     roomChannel.current?.send({ type: "broadcast", event: "msg", payload: { id, row } });
+    inboxChannel.current?.send({ type: "broadcast", event: "msg", payload: { from: user.id } });
     refreshChats(user.id);
     return true;
   };
@@ -650,11 +655,19 @@ function ChatContent() {
     setViewer({ items: m.attachments, start: 0, mode: m.view_mode, timerSeconds: m.timer_seconds });
   };
 
+  useEffect(() => {
+    if (!recordingVoice) return;
+    const ping = () => inboxChannel.current?.send({ type: "broadcast", event: "voice", payload: { from: user?.id } });
+    ping();
+    const t = setInterval(ping, 2000);
+    return () => clearInterval(t);
+  }, [recordingVoice, user]);
   const onTyping = (value: string) => {
     setNewMessage(value);
     if (Date.now() - lastTypingSent.current > 2000) {
       lastTypingSent.current = Date.now();
       roomChannel.current?.send({ type: "broadcast", event: "typing", payload: {} });
+      inboxChannel.current?.send({ type: "broadcast", event: "typing", payload: { from: user?.id } });
     }
   };
 

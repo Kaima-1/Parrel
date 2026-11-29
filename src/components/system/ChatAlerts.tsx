@@ -1,0 +1,98 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { getAuthUser } from "@/lib/auth";
+import { haptic } from "@/lib/haptics";
+import Avatar from "@/components/ui/Avatar";
+
+type Note = { id: number; from: string; name: string; avatar: string | null; text: string };
+type Who = { name: string; avatar: string | null; muted: boolean; at: number };
+
+/** Listens on this person's inbox channel. Shows a short banner when someone is typing or recording a voice note (any page except Chats),
+ *  and tells the nav bar to re-check the unread dot when a message arrives. */
+export default function ChatAlerts() {
+  const supabase = createClient();
+  const router = useRouter();
+  const pathname = usePathname();
+  const inChat = pathname.startsWith("/chat");
+  const inChatRef = useRef(inChat);
+  const [uid, setUid] = useState<string | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
+  const [shown, setShown] = useState(false);
+  const who = useRef(new Map<string, Who>());
+  const quietUntil = useRef(new Map<string, number>());
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startY = useRef<number | null>(null);
+
+  useEffect(() => { inChatRef.current = inChat; if (inChat) hide(0); }, [inChat]);
+
+  useEffect(() => {
+    let off = false;
+    const load = () => getAuthUser(supabase).then(({ data }) => { if (!off) setUid(data.user?.id || null); });
+    load();
+    const { data: sub } = supabase.auth.onAuthStateChange(() => load());
+    return () => { off = true; sub.subscription.unsubscribe(); };
+  }, [supabase]);
+
+  function hide(delay = 250) {
+    if (timer.current) clearTimeout(timer.current);
+    setShown(false);
+    setTimeout(() => setNote(null), delay);
+  }
+
+  useEffect(() => {
+    if (!uid) return;
+    const lookup = async (id: string): Promise<Who | null> => {
+      const hit = who.current.get(id);
+      if (hit && Date.now() - hit.at < 60_000) return hit;
+      const [{ data: p }, { data: s }] = await Promise.all([
+        supabase.from("profiles").select("username, avatar_url").eq("id", id).maybeSingle(),
+        supabase.from("chat_settings").select("is_muted").eq("user_id", uid).eq("other_user_id", id).maybeSingle(),
+      ]);
+      if (!p) return null;
+      const w = { name: p.username, avatar: p.avatar_url || null, muted: !!s?.is_muted, at: Date.now() };
+      who.current.set(id, w);
+      return w;
+    };
+    const onLive = async (kind: "typing" | "voice", from?: string) => {
+      if (!from || from === uid || inChatRef.current) return;
+      if ((quietUntil.current.get(from) || 0) > Date.now()) return;
+      const w = await lookup(from);
+      if (!w || w.muted || inChatRef.current) return;
+      quietUntil.current.set(from, Date.now() + 20_000);
+      setNote({ id: Date.now(), from, name: w.name, avatar: w.avatar, text: kind === "voice" ? "is recording a voice note ..." : "is typing ..." });
+      requestAnimationFrame(() => setShown(true));
+      haptic(8);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => hide(), 3200);
+    };
+    const channel = supabase.channel(`inbox:${uid}`);
+    channel
+      .on("broadcast", { event: "typing" }, ({ payload }: any) => onLive("typing", payload?.from))
+      .on("broadcast", { event: "voice" }, ({ payload }: any) => onLive("voice", payload?.from))
+      .on("broadcast", { event: "msg" }, () => window.dispatchEvent(new Event("parrel:chat-refresh")))
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [uid, supabase]);
+
+  if (!note || inChat) return null;
+  return (
+    <div className="fixed inset-x-0 top-0 z-[1000] flex justify-center px-3 pointer-events-none" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}>
+      <button
+        key={note.id}
+        onClick={() => { hide(); router.push(`/chat?with=${note.from}`); }}
+        onTouchStart={(e) => { startY.current = e.touches[0].clientY; }}
+        onTouchEnd={(e) => { if (startY.current !== null && startY.current - e.changedTouches[0].clientY > 20) hide(); startY.current = null; }}
+        className={`pointer-events-auto w-full max-w-md flex items-center gap-3 text-left rounded-full border border-black/10 dark:border-white/10 bg-white/90 dark:bg-[#0b0b2e]/90 backdrop-blur-xl shadow-xl pl-2 pr-5 py-2 transition-all duration-200 ${shown ? "translate-y-0 opacity-100" : "-translate-y-6 opacity-0"}`}
+      >
+        <Avatar url={note.avatar} name={note.name} size={40} />
+        <span className="min-w-0">
+          <span className="block text-sm font-bold text-gray-900 dark:text-white truncate">{note.name}</span>
+          <span className="block text-sm text-gray-500 dark:text-gray-400 truncate">{note.text}</span>
+        </span>
+      </button>
+    </div>
+  );
+}

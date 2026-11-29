@@ -34,6 +34,7 @@ export default function DashboardProducts() {
   const [selected, setSelected] = useState<string[]>([]);
   const [sharing, setSharing] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [menuUp, setMenuUp] = useState(false);
   const [bulk, setBulk] = useState<null | "category" | "price" | "stock">(null);
   const [message, setMessage] = useState("");
 
@@ -248,11 +249,11 @@ export default function DashboardProducts() {
                         </div>
                       </div>
                       <div data-row-menu className="relative shrink-0">
-                        <button onClick={() => setMenuFor(menuFor === p.id ? null : p.id)} aria-label="Product actions" className="w-11 h-11 rounded-full flex items-center justify-center text-gray-500 active:bg-gray-100 dark:active:bg-gray-800">
+                        <button onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const below = window.innerHeight - r.bottom; setMenuUp(below < 400 && r.top > below); setMenuFor(menuFor === p.id ? null : p.id); }} aria-label="Product actions" className="w-11 h-11 rounded-full flex items-center justify-center text-gray-500 active:bg-gray-100 dark:active:bg-gray-800">
                           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
                         </button>
                         {menuFor === p.id && (
-                          <div className={`absolute right-0 top-full mt-1 w-52 ${MENU_CARD} z-50 anim-pop`}>
+                          <div className={`absolute right-0 ${menuUp ? "bottom-full mb-1" : "top-full mt-1"} w-52 ${MENU_CARD} z-40 anim-pop`}>
                             <PopRow label="Edit" hint="Change photos, price and details" onClick={() => router.push(`/dashboard/products/${p.id}/edit`)} />
                             <PopRow label={p.published ? "Move to drafts" : "Publish"} hint={p.published ? "Hide it from your store until you publish again" : "Show it in your store"} onClick={() => { setMenuFor(null); togglePublish(p); }} />
                             <PopRow label="View in store" hint="See it the way customers do" onClick={() => router.push(`/product/${p.id}`)} />

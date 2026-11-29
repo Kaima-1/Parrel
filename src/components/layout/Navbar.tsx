@@ -80,6 +80,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   useHistoryLayer(showNotifs, () => setShowNotifs(false));
   const [createMode, setCreateMode] = useState<CreateMode | null>(null);
   const [unreadCount, setUnreadCount] = useState(navCache.unread);
+  const [chatUnread, setChatUnread] = useState(false);
   const [hasStore, setHasStore] = useState<boolean | null>(navCache.hasStore);
   const [uploadingStory, setUploadingStory] = useState(false);
   const [meId, setMeId] = useState<string | null>(navCache.meId);
@@ -171,6 +172,24 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
     setShowNotifs(false);
     return () => { cancelled = true; };
   }, [pathname, supabase]);
+
+  // Red dot on the Chats icon while there are unread messages
+  useEffect(() => {
+    if (!meId) { setChatUnread(false); return; }
+    let off = false;
+    const check = async () => {
+      const [{ count: a }, { count: b }] = await Promise.all([
+        supabase.from("messages").select("id", { count: "exact", head: true }).neq("sender_id", meId).eq("is_read", false),
+        supabase.from("chat_settings").select("other_user_id", { count: "exact", head: true }).eq("user_id", meId).eq("is_unread", true),
+      ]);
+      if (!off) setChatUnread((a || 0) + (b || 0) > 0);
+    };
+    const onVis = () => { if (document.visibilityState === "visible") check(); };
+    check();
+    window.addEventListener("parrel:chat-refresh", check);
+    document.addEventListener("visibilitychange", onVis);
+    return () => { off = true; window.removeEventListener("parrel:chat-refresh", check); document.removeEventListener("visibilitychange", onVis); };
+  }, [meId, pathname, supabase]);
 
   // Click outside collapses every popup
   useEffect(() => {
@@ -340,7 +359,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
           const on = isActive(l.href);
           return (
             <Link key={l.href} href={l.href} prefetch onClick={(e) => goTab(e, l.href)} aria-label={l.label} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full select-none ${on ? "text-[var(--accent)]" : "text-gray-400"}`}>
-              <span className="w-7 h-7 flex items-center justify-center"><Icon name={l.icon} filled={on} /></span>
+              <span className="relative w-7 h-7 flex items-center justify-center"><Icon name={l.icon} filled={on} />{l.href === "/chat" && chatUnread && <span className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-[#FBF8F1] dark:ring-[#000017]" />}</span>
               <span className={`text-[10px] leading-none ${on ? "font-bold" : "font-medium"}`}>{l.label === "Messages" ? "Chats" : l.label}</span>
             </Link>
           );
@@ -370,7 +389,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
 
           {[NAV.messages, NAV.cart].map((l) => (
             <Link key={l.href} href={l.href} prefetch className={linkClass(pathname === l.href)}>
-              <Icon name={l.icon} className="w-6 h-6 shrink-0" filled={pathname === l.href} />
+              <span className="relative shrink-0"><Icon name={l.icon} className="w-6 h-6" filled={pathname === l.href} />{l.href === "/chat" && chatUnread && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-500" />}</span>
               {expanded && <span className="truncate">{l.label}</span>}
             </Link>
           ))}
