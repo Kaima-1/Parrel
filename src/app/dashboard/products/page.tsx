@@ -5,6 +5,7 @@ import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { toCsv } from "@/lib/importRules";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import ShareModal from "@/components/ui/ShareModal";
@@ -120,6 +121,13 @@ export default function DashboardProducts() {
     setMessage("Prices updated");
     await load();
   };
+  const exportProducts = () => {
+    const rows = products.map((p: any) => [p.title, p.sku || "", (p.price || 0) / 100, p.stock ?? 0, categoryLabel(p.category) || p.category || "", p.admin_hidden ? "Hidden by Parrel" : p.published ? "Published" : "Draft", p.description || "", (p.image_urls || []).join(" | ")]);
+    const url = URL.createObjectURL(new Blob([toCsv(["Title", "SKU", "Price (NGN)", "Stock", "Category", "Status", "Description", "Pictures"], rows)], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `parrel-products-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   const bulkStock = async (mode: "zero" | "add5" | "add10" | "set10") => {
     const ids = selected; setSelected([]); setBulk(null);
     let skipped = 0;
@@ -154,6 +162,7 @@ export default function DashboardProducts() {
       <div className="flex flex-col md:flex-row justify-between md:items-center gap-3">
         <div><h2 className="text-xl font-bold">Products</h2><p className="text-sm text-gray-500">Catalog, stock, prices and visibility.</p></div>
         <div className="flex gap-2">
+          <button onClick={exportProducts} disabled={products.length === 0} className="flex-1 md:flex-none h-11 px-5 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] text-sm font-semibold disabled:opacity-40">Export</button>
           <Link href="/dashboard/import" className="flex-1 md:flex-none h-11 px-5 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] text-sm font-semibold flex items-center justify-center">Import</Link>
           <Link href="/dashboard/products/new" className="flex-1 md:flex-none h-11 px-5 rounded-full bg-blue-600 text-white text-sm font-semibold flex items-center justify-center active:bg-blue-700">Add product</Link>
         </div>

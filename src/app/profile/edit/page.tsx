@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import { uploadMedia } from "@/lib/social";
+import { checkUsername } from "@/lib/validators";
 
 const inputClass =
   "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500 outline-none text-gray-900 dark:text-white transition-colors";
@@ -64,13 +65,15 @@ export default function EditProfilePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userId) return;
+    const check = checkUsername(username);
+    if (!check.ok) return setError(check.message);
     setSaving(true);
     setError("");
     const { error: saveError } = await supabase
       .from("profiles")
       .update({
         display_name: displayName.trim(),
-        username: username.toLowerCase().replace(/\s+/g, ""),
+        username: username.trim().toLowerCase(),
         bio: bio.trim(),
         avatar_url: avatarUrl || null,
         banner_url: bannerUrl || null,

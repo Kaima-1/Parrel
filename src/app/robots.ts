@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function robots(): MetadataRoute.Robots {
   const base = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/api/", "/admin", "/dashboard", "/checkout", "/orders", "/settings", "/chat"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/api/", "/auth/", "/admin", "/dashboard", "/checkout", "/cart", "/orders", "/settings", "/chat", "/saved", "/create", "/review-post", "/onboarding", "/forgot-password", "/reset-password", "/profile/edit"] }],
     sitemap: `${base}/sitemap.xml`,
   };
 }

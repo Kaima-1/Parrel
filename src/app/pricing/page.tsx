@@ -30,29 +30,24 @@ export default function PricingPage() {
       const { data: plansData } = await supabase.from("plans").select("*").order("price", { ascending: true });
       if (plansData) setPlans(plansData);
 
-      // The current plan comes from the database, which knows when a paid period has ended
-      const { data: usage } = await supabase.rpc("my_plan_usage");
-      const active = plansData?.find((p: any) => p.name?.toLowerCase() === String(usage?.plan || "Free").toLowerCase());
-      if (active) setCurrentPlan(active);
+      // Fetch user's current subscription
+      const { data: subData } = await supabase.from("user_subscriptions").select(`*, plans(*)`).eq("user_id", user.id).single();
+      if (subData) setCurrentPlan(subData.plans);
+      else {
+        // If no subscription, default to Free plan
+        const freePlan = plansData?.find(p => p.name === "Free");
+        if (freePlan) setCurrentPlan(freePlan);
+      }
 
       setLoading(false);
     };
     fetchData();
   }, [router, supabase]);
 
-  const handleUpgrade = async (plan: any) => {
-    if (plan.name === "Free" || processing) return;
-    setProcessing(true);
-
-    try {
-      const res = await fetch("/api/subscriptions/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ planId: plan.id }) });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.url) throw new Error(json.error || "Could not start the payment.");
-      window.location.href = json.url;
-    } catch (err: any) {
-      showToast(err?.message || "Could not start the payment. Please try again.");
-      setProcessing(false);
-    }
+  // Paid plans are not open yet. Nothing is written here, so nobody can give themselves a plan from the browser.
+  const handleUpgrade = (plan: any) => {
+    if (plan.name === "Free") return;
+    showToast("Paid plans are not open yet. Everything is free while Parrel is in beta.");
   };
 
   if (loading) return null;
@@ -103,7 +98,7 @@ export default function PricingPage() {
                   disabled={isCurrent || processing}
                   className={`w-full py-3 rounded-xl font-bold transition-colors ${isCurrent ? 'bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500 cursor-not-allowed' : isPopular ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-black dark:bg-white text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200'}`}
                 >
-                  {isCurrent ? "Current Plan" : processing ? "Processing..." : "Upgrade Now"}
+                  {isCurrent ? "Current Plan" : "Coming soon"}
                 </button>
               </div>
             );

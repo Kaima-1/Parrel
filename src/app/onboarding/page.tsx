@@ -6,6 +6,7 @@ import { getAuthUser } from "@/lib/auth";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { checkUsername } from "@/lib/validators";
 
 export default function Onboarding() {
   const [username, setUsername] = useState("");
@@ -34,16 +35,19 @@ export default function Onboarding() {
     setSaving(true);
     setMessage("");
 
+    const check = checkUsername(username);
+    if (!check.ok) { setMessage(check.message); setSaving(false); return; }
+
     const { data: { user } } = await getAuthUser(supabase);
     if (!user) return;
 
     const { error } = await supabase
       .from("profiles")
-      .update({ username: username, display_name: displayName })
+      .update({ username: username.trim().toLowerCase(), display_name: displayName.trim() })
       .eq("id", user.id);
 
     if (error) {
-      setMessage(`Error: ${error.message} (Username might be taken)`);
+      setMessage(error.code === "23505" ? "That username is already taken. Try another." : error.message || "Could not save. Please try again.");
       setSaving(false);
     } else {
       const raw = new URLSearchParams(window.location.search).get("next") || "/";

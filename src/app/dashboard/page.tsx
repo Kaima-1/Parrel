@@ -2,6 +2,7 @@
 import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useState } from "react";
+import StoreLinkCard from "@/features/dashboard/StoreLinkCard";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -85,6 +86,7 @@ export default function DashboardOverview() {
 
   return (
     <div className="space-y-4 md:space-y-6">
+      {store?.handle && <StoreLinkCard handle={store.handle} published={!!store.published} />}
       {(todo.toPack > 0 || todo.toShip > 0 || todo.disputes > 0 || todo.balance > 0) && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[

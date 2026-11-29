@@ -19,6 +19,7 @@ const INDEX: { label: string; hint: string; href: string }[] = [
   { label: "Data and privacy", hint: "export download delete account", href: "/settings/data" },
   { label: "Billing & Plans", hint: "subscription pricing", href: "/pricing" },
   { label: "Appearance", hint: "theme dark light system colour", href: "/settings/appearance" },
+  { label: "Help centre", hint: "faq questions answers how to", href: "/help" },
   { label: "Help and feedback", hint: "support contact question bug report idea", href: "/settings/help" },
   { label: "Terms of service", hint: "legal policy", href: "/terms" },
   { label: "Privacy policy", hint: "legal data", href: "/privacy" },

@@ -4,9 +4,9 @@ Keep this file open when something goes wrong. It covers the checks to run weekl
 
 ## Weekly checks (Friday)
 
-1. Open the admin console, Overview. Read the Weekly numbers table and the Free plan usage card.
+1. Open the admin console, Overview. Read the Setup status list, the Security check, the Background jobs card, the Weekly numbers table and the Free plan usage card. Anything marked with an exclamation mark or a growing number needs a look.
 2. If the database or stored files bar is amber, plan an upgrade. If it is red, act the same day.
-3. Open the Feedback tab and answer every new message.
+3. Open the Feedback tab and answer every new message. Open the Errors tab and mark fixed errors as fixed.
 4. Open the Reports and Disputes tabs and clear anything older than two days.
 5. In GitHub, Actions, confirm the Weekly database backup ran this week.
 
@@ -56,3 +56,10 @@ Check that the profile, store and order counts match the live project. A backup 
 ## Incident log
 
 Add one line per Level 2 or Level 3 incident: date, what happened, cause, fix, what was added to stop it happening again.
+
+## Related guides
+
+* `docs/ENVIRONMENT.md`: every setting the app reads.
+* `docs/AUTH_SETUP.md`: sign in, email and password reset setup in Supabase.
+* `docs/DATABASE.md`: the order the SQL files run in.
+* `docs/BETA_TEST_CHECKLIST.md`: what to test after each release.

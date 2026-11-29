@@ -1,3 +1,4 @@
+import { retry } from "./retry";
 // Shared helpers for the social features (follows, notifications, uploads, chat).
 // Every function takes the Supabase client so it stays easy to test and reuse.
 
@@ -66,12 +67,15 @@ export async function uploadMedia(supabase: any, userId: string, file: File, pre
   });
   if (res.ok) {
     const { uploadUrl, publicUrl } = await res.json();
-    if (onProgress) {
-      await putWithProgress(uploadUrl, upload, { "Content-Type": contentType, "Cache-Control": cache }, onProgress);
-    } else {
-      const put = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": contentType, "Cache-Control": cache }, body: upload });
-      if (!put.ok) throw new Error("Upload failed. Please try again.");
-    }
+    // A weak network drops some uploads, so each one is tried up to 3 times before the person sees an error
+    await retry(async () => {
+      if (onProgress) {
+        await putWithProgress(uploadUrl, upload, { "Content-Type": contentType, "Cache-Control": cache }, onProgress);
+      } else {
+        const put = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": contentType, "Cache-Control": cache }, body: upload });
+        if (!put.ok) throw new Error("Upload failed. Please try again.");
+      }
+    });
     onProgress?.(1);
     return publicUrl as string;
   }

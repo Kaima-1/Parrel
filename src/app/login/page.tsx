@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import GoogleButton from "@/components/ui/GoogleButton";
+import PasswordField from "@/components/ui/PasswordField";
+import { friendlyAuthError } from "@/lib/validators";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -12,16 +14,28 @@ export default function Login() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [needsConfirm, setNeedsConfirm] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [lockLeft, setLockLeft] = useState(0);
   const router = useRouter();
 
   const supabase = createClient();
 
   useEffect(() => { setMounted(true); }, []);
 
+  // After 5 wrong tries the form pauses for 30 seconds. It slows down someone guessing passwords, and it is kind to people who keep mistyping.
+  useEffect(() => {
+    if (lockLeft <= 0) return;
+    const t = setTimeout(() => setLockLeft((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [lockLeft]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (lockLeft > 0) return;
     setLoading(true);
     setMessage("");
+    setNeedsConfirm(false);
 
     try {
       const { data: { user }, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -41,10 +55,22 @@ export default function Login() {
         }
       }
     } catch (err: any) {
-      setMessage(err.message || "Failed to fetch. Please check your connection.");
+      setNeedsConfirm(/not confirmed/i.test(err?.message || ""));
+      if (/invalid login/i.test(err?.message || "")) {
+        const fails = Number(sessionStorage.getItem("parrel:login-fails") || "0") + 1;
+        sessionStorage.setItem("parrel:login-fails", String(fails));
+        if (fails >= 5) { sessionStorage.setItem("parrel:login-fails", "0"); setLockLeft(30); }
+      }
+      setMessage(friendlyAuthError(err?.message));
     } finally {
       setLoading(false);
     }
+  };
+
+  const resend = async () => {
+    const { error } = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
+    if (error) return setMessage(friendlyAuthError(error.message));
+    setResent(true);
   };
 
   if (!mounted) return null;
@@ -86,29 +112,27 @@ export default function Login() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="w-full bg-gray-50 dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-black dark:focus:ring-white outline-none transition-all"
-                placeholder="••••••••"
-              />
+              <PasswordField label="Password" value={password} onChange={setPassword} />
+              <div className="mt-2 text-right"><Link href="/forgot-password" className="text-xs font-semibold text-gray-500 hover:underline">Forgot password?</Link></div>
             </div>
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || lockLeft > 0}
               className="w-full bg-black dark:bg-white text-white dark:text-black py-3.5 rounded-xl font-bold hover:bg-gray-800 dark:hover:bg-gray-200 transition-colors disabled:opacity-50 mt-2"
             >
-              {loading ? "Logging in..." : "Log In"}
+              {lockLeft > 0 ? `Try again in ${lockLeft}s` : loading ? "Logging in..." : "Log In"}
             </button>
           </form>
 
           {message && (
             <div className="mt-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/50 rounded-xl text-red-600 dark:text-red-400 text-sm text-center font-medium">
               {message}
+              {needsConfirm && (
+                <div className="mt-3">
+                  {resent ? <span className="text-green-700 dark:text-green-400">A new email is on its way.</span> : <button type="button" onClick={resend} className="font-bold underline">Send the confirmation email again</button>}
+                </div>
+              )}
             </div>
           )}
 

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
 import { formatPrice } from "@/lib/format";
+import { toCsv } from "@/lib/importRules";
 
 type Sort = "spent" | "orders" | "recent";
 
@@ -73,6 +74,13 @@ export default function DashboardCustomers() {
     return [...list].sort((a, b) => sort === "orders" ? b.orderCount - a.orderCount : sort === "recent" ? b.lastOrder.localeCompare(a.lastOrder) : b.totalSpent - a.totalSpent);
   }, [customers, search, sort]);
 
+  const exportCustomers = () => {
+    const rows = visible.map((c: any) => [c.name, c.username ? `@${c.username}` : "", c.orderCount, c.totalSpent / 100, new Date(c.lastOrder).toLocaleDateString()]);
+    const url = URL.createObjectURL(new Blob([toCsv(["Customer", "Username", "Orders", "Total spent (NGN)", "Last order"], rows)], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `parrel-customers-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   const totalRevenue = customers.reduce((n, c) => n + c.totalSpent, 0);
   const repeat = customers.filter((c) => c.orderCount > 1).length;
 
@@ -80,7 +88,7 @@ export default function DashboardCustomers() {
 
   return (
     <div className="space-y-5">
-      <div><h2 className="text-xl font-bold">Customers</h2><p className="text-sm text-gray-500">People who bought from your store.</p></div>
+      <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-bold">Customers</h2><p className="text-sm text-gray-500">People who bought from your store.</p></div><button onClick={exportCustomers} disabled={customers.length === 0} className="h-10 px-4 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold shrink-0 disabled:opacity-40">Export CSV</button></div>
 
       <div className="grid grid-cols-3 gap-3">
         {[

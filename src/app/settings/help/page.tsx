@@ -2,6 +2,7 @@
 import { getAuthUser } from "@/lib/auth";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import Toast from "@/components/ui/Toast";
@@ -61,6 +62,7 @@ export default function HelpSettings() {
         </div>
         <div className="max-w-2xl mx-auto p-4 mt-4 space-y-5">
           <div className={`${box} space-y-3`}>
+            <p className="text-sm"><Link href="/help" className="font-semibold text-blue-500">Read the Help centre</Link> for quick answers about orders, refunds, selling and your account.</p>
             <p className="text-sm text-gray-500">Write to the Parrel team. Buyers and sellers do not message each other directly, so if something goes wrong with an order, tell us here and we will sort it out.</p>
             <div className="flex flex-wrap gap-2">
               {KINDS.map((k) => (

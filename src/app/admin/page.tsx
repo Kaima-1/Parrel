@@ -11,6 +11,7 @@ import Navbar from "@/components/layout/Navbar";
 import Toast from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/format";
 import { confirmAsk } from "@/lib/confirm";
+import { toCsv } from "@/lib/importRules";
 import { uploadMedia } from "@/lib/social";
 import { DISPUTE_LABEL, STATUS_BADGE, STATUS_LABEL, orderNumber } from "@/lib/orders";
 
@@ -82,6 +83,13 @@ function useRows<T = any>(fetcher: () => Promise<T[]>, deps: any[] = []) {
   useEffect(() => { reload(); }, [reload]);
   return [rows, reload] as const;
 }
+/** Saves what is on screen as a spreadsheet file. Every cell is cleaned, so it is safe to open in Excel. */
+function downloadCsv(name: string, headers: string[], rows: unknown[][]) {
+  const url = URL.createObjectURL(new Blob([toCsv(headers, rows)], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 const Empty = ({ text }: { text: string }) => <div className={`${card} text-center text-gray-500 py-10`}>{text}</div>;
 const Loading = () => <ListRowsSkeleton rows={3} />;
 
@@ -91,6 +99,12 @@ function Overview({ supabase }: { supabase: any }) {
   useEffect(() => { supabase.rpc("admin_overview").then(({ data, error }: any) => { if (error) setErr(error.message); else setO(data); }); }, [supabase]);
   const [weeks, setWeeks] = useState<any[] | null>(null);
   useEffect(() => { supabase.rpc("admin_weekly_metrics", { p_weeks: 8 }).then(({ data }: any) => setWeeks(data || [])); }, [supabase]);
+  const [security, setSecurity] = useState<any>(null);
+  const [setup, setSetup] = useState<any[] | null>(null);
+  useEffect(() => {
+    supabase.rpc("admin_security_report").then(({ data }: any) => setSecurity(data || null));
+    fetch("/api/admin/config-status").then((r) => (r.ok ? r.json() : null)).then((j) => setSetup(j?.items || null)).catch(() => {});
+  }, [supabase]);
   const [queues, setQueues] = useState<any>(null);
   const [referrers, setReferrers] = useState<any[]>([]);
   useEffect(() => {
@@ -132,6 +146,42 @@ function Overview({ supabase }: { supabase: any }) {
                 <div className="h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden"><div className={`h-full rounded-full ${pct >= 90 ? "bg-red-500" : pct >= 70 ? "bg-amber-500" : "bg-green-500"}`} style={{ width: `${Math.max(pct, 2)}%` }} /></div></div>);
             })}</div>
             {(usage.tables || []).length > 0 && <div className="mt-4 overflow-x-auto no-scrollbar"><table className="w-full text-sm whitespace-nowrap"><thead><tr className="text-left text-[11px] uppercase tracking-wider text-gray-500"><th className="py-1 pr-4">Biggest tables</th><th className="pr-4">Rows</th><th>Size</th></tr></thead><tbody>{usage.tables.map((t: any) => <tr key={t.name} className="border-t border-gray-100 dark:border-gray-800"><td className="py-1.5 pr-4 font-mono text-xs">{t.name}</td><td className="pr-4">{Number(t.rows).toLocaleString()}</td><td>{(t.bytes / MB).toFixed(1)} MB</td></tr>)}</tbody></table></div>}
+          </div>
+        );
+      })()}
+      {setup && (
+        <div className={card}>
+          <h3 className="font-bold mb-1">Setup status</h3>
+          <p className="text-sm text-gray-500 mb-3">A tick means the setting is filled in. This only shows yes or no, never the secret itself.</p>
+          <div className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
+            {setup.map((i: any) => (
+              <div key={i.key} className="py-2 flex items-start gap-3">
+                <span className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${i.ok ? "bg-green-500 text-white" : "bg-orange-500 text-white"}`}>{i.ok ? "✓" : "!"}</span>
+                <div className="min-w-0"><p className="font-semibold">{i.label}</p>{!i.ok && <p className="text-xs text-gray-500">{i.why}</p>}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {security && (() => {
+        const groups: [string, string, string[]][] = [
+          ["Tables with row security off", "Anyone with the public key could read or change these. Turn security on and add rules.", security.tables_without_rls || []],
+          ["Functions a signed out visitor can run", "These run with owner rights. Close any that are not meant to be public.", security.open_functions || []],
+          ["Tables a signed out visitor can write to", "Signed out visitors should not need to write anywhere.", security.anon_can_write || []],
+          ["Write rules that let everyone through", "A rule that is always true allows every row. Check each one is on purpose.", (security.open_write_policies || []).map((p: any) => `${p.table}: ${p.policy} (${p.command})`)],
+        ];
+        const total = groups.reduce((n, g) => n + g[2].length, 0);
+        return (
+          <div className={card}>
+            <h3 className="font-bold mb-1">Security check</h3>
+            <p className="text-sm text-gray-500 mb-3">{total === 0 ? "Nothing to fix right now." : `${total} item${total === 1 ? "" : "s"} to look at. Some may be on purpose.`}</p>
+            <div className="space-y-2">{groups.filter((g) => g[2].length > 0).map(([title, why, items]) => (
+              <details key={title} className="rounded-xl border border-gray-200 dark:border-gray-800 px-3 py-2">
+                <summary className="cursor-pointer text-sm font-semibold">{title} ({items.length})</summary>
+                <p className="text-xs text-gray-500 mt-1">{why}</p>
+                <p className="text-xs font-mono mt-2 break-words">{items.join(", ")}</p>
+              </details>
+            ))}</div>
           </div>
         );
       })()}
@@ -268,6 +318,12 @@ function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) =
     if (q.trim()) query = query.or(`username.ilike.%${q.trim()}%,display_name.ilike.%${q.trim()}%`);
     return (await query).data || [];
   }, [q]);
+  const [emails, setEmails] = useState<Record<string, string>>({});
+  const showEmail = async (id: string) => {
+    const { data, error } = await supabase.rpc("admin_get_user_email", { p_user: id });
+    if (error) return say(error, "");
+    setEmails((e) => ({ ...e, [id]: data || "No email on file" }));
+  };
   const act = async (id: string, action: string) => {
     const note = action === "warn" || action === "ban" || action === "suspend" ? window.prompt("Reason (the person may see this)") : "";
     if (note === null) return;
@@ -275,11 +331,14 @@ function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) =
     say(error, "Done."); reload();
   };
   return (<div className="space-y-3">
-    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] px-4 text-[16px]" />
+    <div className="flex gap-2">
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="flex-1 min-w-0 w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] px-4 text-[16px]" />
+      <button className={line} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-users", ["Username", "Name", "Admin", "Banned", "Joined"], (rows || []).map((u: any) => [u.username, u.display_name, u.is_admin ? "yes" : "", u.banned ? "yes" : "", new Date(u.created_at).toLocaleDateString()]))}>Export CSV</button>
+    </div>
     {!rows ? <Loading /> : rows.map((u: any) => {
       const suspended = u.suspended_until && new Date(u.suspended_until) > new Date();
       return (<div key={u.id} className={`${card} flex items-center justify-between gap-3 flex-wrap`}>
-        <div className="min-w-0"><Link href={`/user/${u.username}`} className="font-bold truncate">{u.display_name || u.username}</Link><p className="text-xs text-gray-500">@{u.username}{u.is_admin ? " · admin" : ""}{u.banned ? " · banned" : ""}{suspended ? " · suspended" : ""}</p></div>
+        <div className="min-w-0"><Link href={`/user/${u.username}`} className="font-bold truncate">{u.display_name || u.username}</Link><p className="text-xs text-gray-500">@{u.username}{u.is_admin ? " · admin" : ""}{u.banned ? " · banned" : ""}{suspended ? " · suspended" : ""}</p>{emails[u.id] ? <p className="text-xs font-mono break-all">{emails[u.id]}</p> : <button className="text-xs font-semibold text-blue-500" onClick={() => showEmail(u.id)}>Show email</button>}</div>
         {!u.is_admin && <div className="flex gap-2 flex-wrap"><button className={line} onClick={() => act(u.id, "warn")}>Warn</button>{u.banned || suspended ? <button className={dark} onClick={() => act(u.id, "restore")}>Restore</button> : <><button className={line} onClick={() => act(u.id, "suspend")}>Suspend 7d</button><button className={danger} onClick={() => act(u.id, "ban")}>Ban</button></>}</div>}
       </div>);
     })}
@@ -294,7 +353,10 @@ function Orders({ supabase }: { supabase: any }) {
     return (await query).data || [];
   }, [q]);
   return (<div className="space-y-3">
-    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order number" className="w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] px-4 text-[16px]" />
+    <div className="flex gap-2">
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order number" className="flex-1 min-w-0 w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] px-4 text-[16px]" />
+      <button className={line} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-orders", ["Order", "Store", "Status", "Total (NGN)", "Date"], (rows || []).map((o: any) => { const st = Array.isArray(o.stores) ? o.stores[0] : o.stores; return [orderNumber(o), st?.name, STATUS_LABEL[o.status] || o.status, o.total / 100, new Date(o.created_at).toLocaleDateString()]; }))}>Export CSV</button>
+    </div>
     {!rows ? <Loading /> : rows.map((o: any) => {
       const store = Array.isArray(o.stores) ? o.stores[0] : o.stores;
       return <div key={o.id} className={`${card} flex items-center justify-between gap-3`}><div className="min-w-0"><p className="font-mono text-xs text-gray-500">{orderNumber(o)}</p><p className="font-semibold truncate">{store?.name}</p><p className="text-xs text-gray-500">{new Date(o.created_at).toLocaleString()}</p></div><div className="text-right shrink-0"><p className="font-bold">{formatPrice(o.total)}</p><span className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${STATUS_BADGE[o.status] || ""}`}>{STATUS_LABEL[o.status] || o.status}</span></div></div>;
@@ -482,9 +544,10 @@ function Errors({ supabase, say }: { supabase: any; say: (e: any, good: string) 
   }, [showResolved]);
   const resolve = async (id: string, value: boolean) => { const { error } = await supabase.from("client_errors").update({ resolved: value }).eq("id", id); say(error, value ? "Marked fixed." : "Reopened."); reload(); };
   return (<div className="space-y-3">
-    <div className="flex gap-2">
+    <div className="flex gap-2 flex-wrap">
       <button className={!showResolved ? dark : line} onClick={() => setShowResolved(false)}>Open</button>
       <button className={showResolved ? dark : line} onClick={() => setShowResolved(true)}>Fixed</button>
+      <button className={line} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-errors", ["Message", "Page", "Times", "Last seen"], (rows || []).map((e: any) => [e.message, e.url, e.count, new Date(e.last_seen).toLocaleString()]))}>Export CSV</button>
     </div>
     {!rows ? <Loading /> : rows.length === 0 ? <Empty text={showResolved ? "Nothing marked fixed yet." : "No errors. Good."} /> : rows.map((e: any) => (
       <div key={e.id} className={card}>
@@ -501,12 +564,14 @@ function Errors({ supabase, say }: { supabase: any; say: (e: any, good: string) 
 function Announce({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
   const [message, setMessage] = useState("");
   const [link, setLink] = useState("");
+  const [audience, setAudience] = useState("all");
+  const [banner, setBanner] = useState("");
   const [busy, setBusy] = useState(false);
   const [past, reload] = useRows(async () => (await supabase.from("broadcasts").select("id, message, link, recipients, sent_at").order("sent_at", { ascending: false }).limit(10)).data || []);
   const send = async () => {
-    if (!(await confirmAsk({ title: "Send to everyone?", body: "Every person on Parrel gets this in their notifications. It cannot be taken back.", confirmLabel: "Send announcement", danger: true }))) return;
+    if (!(await confirmAsk({ title: "Send to everyone?", body: `${audience === "all" ? "Every person on Parrel" : audience === "sellers" ? "Every seller" : "Every buyer (people without a store)"} gets this in their notifications. It cannot be taken back.`, confirmLabel: "Send announcement", danger: true }))) return;
     setBusy(true);
-    const { data, error } = await supabase.rpc("admin_broadcast", { p_message: message, p_link: link });
+    const { data, error } = await supabase.rpc("admin_broadcast", { p_message: message, p_link: link, p_audience: audience });
     setBusy(false);
     say(error, `Sent to ${data} people.`);
     if (!error) { setMessage(""); setLink(""); reload(); }
@@ -517,7 +582,16 @@ function Announce({ supabase, say }: { supabase: any; say: (e: any, good: string
       <p className="text-sm text-gray-500 mb-3">Shown in every person's notifications. It is not emailed. One announcement every 30 minutes at most.</p>
       <textarea value={message} onChange={(e) => setMessage(e.target.value.slice(0, 200))} rows={3} placeholder="For example: New feature, you can now save products with the heart button." className="w-full rounded-2xl border border-gray-300 dark:border-gray-700 bg-transparent p-3 text-[16px] outline-none" />
       <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Link inside Parrel (optional), for example /explore" className="mt-2 w-full h-11 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px] outline-none" />
+      <select value={audience} onChange={(e) => setAudience(e.target.value)} className="mt-2 w-full h-11 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px] outline-none">
+        <option value="all">Everyone</option><option value="sellers">Sellers only</option><option value="buyers">Buyers only (no store)</option>
+      </select>
       <div className="mt-3 flex items-center justify-between"><span className="text-xs text-gray-500">{message.length} of 200</span><button className={dark} disabled={busy || message.trim().length < 5} onClick={send}>{busy ? "Sending" : "Send to everyone"}</button></div>
+    </div>
+    <div className={card}>
+      <h3 className="font-bold mb-1">Site banner</h3>
+      <p className="text-sm text-gray-500 mb-3">A yellow bar at the top of every page, for example "Parrel will be down for a short update tonight at 11pm". People can dismiss it. Leave it empty to remove it.</p>
+      <input value={banner} onChange={(e) => setBanner(e.target.value.slice(0, 160))} placeholder="Message for the banner" className="w-full h-11 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px] outline-none" />
+      <div className="mt-3 flex gap-2"><button className={dark} onClick={async () => { const { error } = await supabase.rpc("admin_set_setting", { p_key: "site_notice", p_value: banner.trim() }); say(error, banner.trim() ? "Banner is live." : "Banner removed."); }}>{banner.trim() ? "Show banner" : "Remove banner"}</button></div>
     </div>
     {past && past.length > 0 && <div className={card}><h3 className="font-bold mb-2">Sent before</h3><div className="divide-y divide-gray-100 dark:divide-gray-800 text-sm">{past.map((b: any) => <div key={b.id} className="py-2"><p className="break-words">{b.message}</p><p className="text-xs text-gray-500">{new Date(b.sent_at).toLocaleString()} to {b.recipients} people{b.link ? `, link ${b.link}` : ""}</p></div>)}</div></div>}
   </div>);

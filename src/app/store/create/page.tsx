@@ -4,6 +4,7 @@ import { getAuthUser } from "@/lib/auth";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { checkUsername } from "@/lib/validators";
 
 export default function CreateStore() {
   const [name, setName] = useState("");
@@ -33,6 +34,10 @@ export default function CreateStore() {
     setLoading(true);
     setMessage("");
 
+    const check = checkUsername(handle);
+    if (!check.ok) { setMessage(`Store link: ${check.message}`); setLoading(false); return; }
+    if (name.trim().length < 2) { setMessage("Please enter your store name."); setLoading(false); return; }
+
     const { data: { user } } = await getAuthUser(supabase);
     if (!user) {
       router.push("/login");
@@ -41,14 +46,14 @@ export default function CreateStore() {
 
     const { error } = await supabase.from("stores").insert({
       owner_id: user.id,
-      name: name,
-      handle: handle.toLowerCase().replace(/\s+/g, ''),
+      name: name.trim(),
+      handle: handle.trim().toLowerCase(),
       description: description,
       published: true, 
     });
 
     if (error) {
-      setMessage(`Error: ${error.message} (Handle might be taken)`);
+      setMessage(error.code === "23505" ? "That store link is already taken. Try another." : error.message || "Could not open your store. Please try again.");
       setLoading(false);
     } else {
       // REDIRECT TO IMPORT PAGE WITH A SUCCESS FLAG

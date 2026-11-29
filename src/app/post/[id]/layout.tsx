@@ -13,6 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     title: `${who} on Parrel`,
     description: clip(post.content, 180) || `See this post by ${who} on Parrel.`,
     image: firstImage(post.image_urls),
+    path: `/post/${id}`,
   });
 }
 

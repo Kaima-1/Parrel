@@ -10,6 +10,7 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
     title: `${p.display_name || p.username} (@${p.username}) | Parrel`,
     description: clip(p.bio, 180) || `Follow @${p.username} on Parrel.`,
     image: p.avatar_url || null,
+    path: `/user/${p.username}`,
   });
 }
 

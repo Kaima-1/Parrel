@@ -37,6 +37,12 @@ export default function AccountSettings() {
     if (!error) setType(next);
   };
 
+  const signOutEverywhere = async () => {
+    if (!(await confirmAsk({ title: "Log out of all devices?", body: "You will be logged out here and on every phone or computer where you are signed in.", confirmLabel: "Log out everywhere", danger: true }))) return;
+    await supabase.auth.signOut({ scope: "global" });
+    window.location.href = "/login";
+  };
+
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-100 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
@@ -61,6 +67,17 @@ export default function AccountSettings() {
               <p className="font-semibold">Edit Profile</p>
               <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
             </Link>
+            <Link href="/settings/account/password" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
+              <div><p className="font-semibold">Change password</p><p className="text-xs text-gray-500">Choose a new password for logging in</p></div>
+              <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+            </Link>
+            <Link href="/settings/account/email" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
+              <div><p className="font-semibold">Change email</p><p className="text-xs text-gray-500">Use a different email address</p></div>
+              <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+            </Link>
+            <button onClick={signOutEverywhere} className="w-full flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors text-left">
+              <div><p className="font-semibold">Log out of all devices</p><p className="text-xs text-gray-500">Ends every session, including this one</p></div>
+            </button>
             <Link href="/settings/data" className="w-full flex items-center justify-between p-4 text-red-600 active:bg-red-50 dark:active:bg-red-900/20 transition-colors text-left">
               <p className="font-semibold">Delete Account</p>
             </Link>

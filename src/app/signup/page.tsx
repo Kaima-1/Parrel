@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import GoogleButton from "@/components/ui/GoogleButton";
+import PasswordField from "@/components/ui/PasswordField";
+import { checkPassword, friendlyAuthError, isValidEmail } from "@/lib/validators";
 
 export default function SignUp() {
   const [email, setEmail] = useState("");
@@ -31,6 +33,18 @@ export default function SignUp() {
       return;
     }
 
+    if (!isValidEmail(email)) {
+      setMessage("Please enter a valid email address.");
+      setLoading(false);
+      return;
+    }
+
+    if (!checkPassword(password).ok) {
+      setMessage("Choose a stronger password: at least 8 characters and not a common one.");
+      setLoading(false);
+      return;
+    }
+
     if (password !== confirmPassword) {
       setMessage("Passwords do not match.");
       setLoading(false);
@@ -43,7 +57,7 @@ export default function SignUp() {
       const next = new URLSearchParams(window.location.search).get("next") || "/";
       router.push(`/onboarding?next=${encodeURIComponent(next)}`);
     } catch (err: any) {
-      setMessage(err.message || "Failed to fetch. Check your connection.");
+      setMessage(friendlyAuthError(err?.message));
     } finally {
       setLoading(false);
     }
@@ -77,26 +91,10 @@ export default function SignUp() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="w-full bg-gray-50 dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-black dark:focus:ring-white outline-none transition-all"
-                placeholder="••••••••"
-              />
+              <PasswordField label="Password" value={password} onChange={setPassword} autoComplete="new-password" showStrength />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Confirm Password</label>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                className="w-full bg-gray-50 dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-black dark:focus:ring-white outline-none transition-all"
-                placeholder="••••••••"
-              />
+              <PasswordField label="Confirm Password" value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" />
             </div>
 
             <label className="flex items-start gap-3 text-sm text-gray-600 dark:text-gray-400 pt-2">

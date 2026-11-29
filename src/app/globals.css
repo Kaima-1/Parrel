@@ -472,3 +472,10 @@ html.light .toast-pill, :root:not(.dark) .toast-pill { background: rgba(10, 8, 7
 
 /* Chat rooms, details pages and full screen viewers cover the whole screen: no bottom nav there */
 html.layer-open .app-bottom-nav { display: none !important; }
+
+
+/* Accessibility: people who ask their phone for less motion get calm screens, and keyboard users can see where they are */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+a:focus-visible, button:focus-visible, [role="button"]:focus-visible, summary:focus-visible { outline: 2px solid var(--accent, #5a001e); outline-offset: 2px; }

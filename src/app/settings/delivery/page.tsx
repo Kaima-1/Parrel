@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import { addressLabel, cardLabel, detectBrand, formatCardNumber, formatExpiry, isValidCardNumber, onlyDigits, parseExpiry } from "@/lib/payment";
+import { normalizeNgPhone } from "@/lib/validators";
 
 const field = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500";
 const label = "block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1";
@@ -62,9 +63,10 @@ export default function DeliverySettingsPage() {
 
   const savePhone = async () => {
     if (!userId) return;
-    const digits = onlyDigits(phone);
-    if (digits.length < 7) return setMessage("Enter a valid phone number.");
-    const { error } = await supabase.from("profiles").update({ phone: phone.trim() }).eq("id", userId);
+    const normalized = normalizeNgPhone(phone);
+    if (!normalized) return setMessage("Enter a Nigerian mobile number, like 0803 123 4567.");
+    const { error } = await supabase.from("profiles").update({ phone: normalized }).eq("id", userId);
+    if (!error) setPhone(normalized);
     setMessage(error ? "Could not save your phone number. Run the latest SQL (069) first." : "Phone number saved");
   };
 

@@ -9,9 +9,16 @@ import ConfirmHost from "@/components/ui/ConfirmHost";
 import CartToastHost from "@/components/ui/CartToastHost";
 import ErrorReporter from "@/components/system/ErrorReporter";
 import ReferralClaim from "@/components/system/ReferralClaim";
+import ConnectionBanner from "@/components/system/ConnectionBanner";
+import SiteNotice from "@/components/system/SiteNotice";
 import "./globals.css";
 
+const originOf = (u?: string) => { try { return u ? new URL(u).origin : null; } catch { return null; } };
+const API_ORIGIN = originOf(process.env.NEXT_PUBLIC_SUPABASE_URL);
+const FILES_ORIGIN = originOf(process.env.R2_PUBLIC_URL);
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: "Parrel",
   description: "Social Commerce Platform",
   applicationName: "Parrel",
@@ -36,6 +43,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Opens the connection to the database and the picture storage early, so the first screen loads sooner on a slow network */}
+        {API_ORIGIN && <link rel="preconnect" href={API_ORIGIN} crossOrigin="" />}
+        {FILES_ORIGIN && <link rel="preconnect" href={FILES_ORIGIN} crossOrigin="" />}
         {/* Applies the saved theme before the first paint, so there is no flash of the wrong colours */}
         <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("ui-theme")||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.add(d?"dark":"light");r.style.colorScheme=d?"dark":"light";}catch(e){}` }} />
       </head>
@@ -50,6 +60,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ToastHost />
           <ErrorReporter />
           <ReferralClaim />
+          <ConnectionBanner />
+          <SiteNotice />
         </ThemeProvider>
       </body>
     </html>

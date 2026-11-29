@@ -127,7 +127,7 @@ export default function OrderDetailPage() {
           <div className={`${card} p-5`}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="text-2xl font-black">Order {orderNumber(order)}</h1>
+                <h1 className="text-2xl font-black flex items-center gap-2 flex-wrap">Order {orderNumber(order)}<button onClick={() => { navigator.clipboard?.writeText(orderNumber(order)).then(() => setToast("Order number copied")).catch(() => {}); }} aria-label="Copy order number" className="text-xs font-semibold text-blue-500 border border-blue-500/40 rounded-full px-2.5 py-0.5">Copy</button></h1>
                 <p className="text-sm text-gray-500">Placed {new Date(order.created_at).toLocaleDateString()} · {order.stores?.name}</p>
               </div>
               <span className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 ${STATUS_BADGE[status] || ""}`}>{STATUS_LABEL[status] || status}</span>

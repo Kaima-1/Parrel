@@ -12,6 +12,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/terms`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${base}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${base}/guidelines`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${base}/help`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${base}/showcase`, changeFrequency: "daily", priority: 0.6 },
+    { url: `${base}/refund-policy`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${base}/seller-policy`, changeFrequency: "yearly", priority: 0.2 },
   ];
   try {
     const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);

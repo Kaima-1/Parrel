@@ -39,9 +39,13 @@ export default function DataSettings() {
         pick("profiles", "id"), pick("posts", "user_id"), pick("comments", "user_id"), pick("orders", "buyer_id"),
         pick("saved_addresses", "user_id"), pick("product_reviews", "user_id"), pick("follows", "follower_id"), pick("messages", "sender_id"),
       ]);
+      const [likes, saved_posts, saved_products, stock_alerts, feedback, invited_by, invited, followers, stores, notification_settings] = await Promise.all([
+        pick("likes", "user_id"), pick("saves", "user_id"), pick("product_saves", "user_id"), pick("stock_alerts", "user_id"), pick("feedback", "user_id"),
+        pick("referrals", "referred_id"), pick("referrals", "referrer_id"), pick("follows", "following_id"), pick("stores", "owner_id"), pick("notification_settings", "user_id"),
+      ]);
       const orderIds = orders.map((o: any) => o.id);
       const items = orderIds.length ? (await supabase.from("order_items").select("*").in("order_id", orderIds)).data || [] : [];
-      const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), profile: profile[0] || null, posts, comments, orders, order_items: items, saved_addresses, reviews, following: follows, messages_sent: messages }, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), profile: profile[0] || null, posts, comments, orders, order_items: items, saved_addresses, reviews, following: follows, followers, messages_sent: messages, likes, saved_posts, saved_products, stock_alerts, support_messages: feedback, invited_by, people_i_invited: invited, stores, notification_settings }, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = "parrel-my-data.json";
