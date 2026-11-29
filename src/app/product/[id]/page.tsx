@@ -17,6 +17,7 @@ import Reviews from "@/features/shop/Reviews";
 import ProductPosts from "@/features/shop/ProductPosts";
 import NotifyMe from "@/features/shop/NotifyMe";
 import SaveProduct from "@/features/shop/SaveProduct";
+import ProductQuestions from "@/features/shop/ProductQuestions";
 import RecentlyViewed from "@/features/shop/RecentlyViewed";
 import { addToLocalCart, readCart } from "@/lib/cart";
 import { formatPrice, productImages } from "@/lib/format";
@@ -261,6 +262,8 @@ export default function ProductPage() {
           <RecentlyViewed product={product} />
 
           <div className="mt-8 px-4 md:px-0"><Reviews productId={id} me={me} isOwner={isMine} variantNames={variants.map((v) => v.name)} /></div>
+
+          <ProductQuestions productId={id} me={me} isOwner={isMine} />
 
           {related.length > 0 && (
             <section className="mt-10 px-4 md:px-0">

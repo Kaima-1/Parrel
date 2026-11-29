@@ -16,6 +16,7 @@ const SECTIONS: { title: string; items: { q: string; a: string }[] }[] = [
       { q: "Where is my order?", a: "Open Settings, then My orders, and tap the order. You see its stage and, once the seller ships it, the delivery details they added. You also get a notification at every stage." },
       { q: "What if my order does not arrive or is not what I ordered?", a: "Open the order and tap the option to report a problem, or use Get help with this order. The money is held safely until you confirm delivery, so you are protected while we sort it out." },
       { q: "Can I cancel an order?", a: "You can cancel until the seller starts packing it. Open the order and tap Cancel. After that, use the report option on the order." },
+      { q: "Can I ask the seller a question before I buy?", a: "Yes. Scroll down on the product page to Questions and answers, type your question and tap Ask. The seller answers there, so other shoppers can read it too, and you get a notice when it is answered. You need to be signed in." },
       { q: "How do refunds work?", a: "If a refund is agreed, it goes back to the card you paid with. How long it takes to show depends on your bank. Read the Refund policy for the details." },
     ],
   },
@@ -26,7 +27,9 @@ const SECTIONS: { title: string; items: { q: string; a: string }[] }[] = [
       { q: "How do I add products?", a: "In your dashboard open Products and tap Add product. You can add up to 10 pictures, sizes and options, and set the price and stock. To add many at once, use Import with a CSV file." },
       { q: "How and when do I get paid?", a: "When a buyer pays, the money is held. After the order is delivered and confirmed, or after the confirmation period passes with no problem, it moves to your balance and you can request a payout to your bank account. Read the Seller policy for the details." },
       { q: "How do I ship an order?", a: "Open Orders in your dashboard. Tap Mark as packed, print the packing slip if you like, hand the parcel to your courier, then tap Mark as shipped and add the courier name or tracking link." },
-      { q: "Why can I not message a buyer directly?", a: "Buyers and sellers do not message each other on Parrel. This protects both sides. Everything about an order is shown on the order itself, and our team helps if something goes wrong." },
+      { q: "How do I answer questions and reply to reviews?", a: "Open Questions in your dashboard to see what shoppers asked, waiting ones first, and tap Answer. To reply to a review, open your product, find the review and tap Reply. Your replies are public. You can also add a private note to any order, which only you can see." },
+      { q: "Will I know when a product is running low?", a: "Yes. You get a notice when a product reaches its low stock number and again when it sells out. Set the low stock number when you edit the product." },
+      { q: "Why can I not message a buyer directly?", a: "Buyers and sellers do not message each other on Parrel. This protects both sides. Everything about an order is shown on the order itself, and our team helps if something goes wrong. Questions about a product are different: shoppers ask them in public on the product page, and the seller answers there." },
     ],
   },
   {

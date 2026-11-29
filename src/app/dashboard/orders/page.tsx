@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Toast from "@/components/ui/Toast";
+import OrderNote from "@/features/dashboard/OrderNote";
 import { formatPrice } from "@/lib/format";
 import { toCsv } from "@/lib/importRules";
 import { DISPUTE_LABEL, STATUS_BADGE, STATUS_LABEL, orderNumber, sellerCanCancel, sellerCanPack, sellerCanShip, transitionOrder } from "@/lib/orders";
@@ -171,6 +172,8 @@ export default function DashboardOrders() {
                       </div>
 
                       {(order.tracking_text || order.tracking_url) && <p className="text-sm text-gray-500 break-words">Tracking: {order.tracking_text} {order.tracking_url}</p>}
+
+                      <OrderNote orderId={order.id} />
 
                       <div className="flex flex-wrap gap-2 pt-2">
                         {order.status !== "pending_payment" && order.status !== "cancelled" && <a href={`/orders/${order.id}/print`} target="_blank" rel="noopener noreferrer" className="h-10 px-5 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold flex items-center">Packing slip</a>}
