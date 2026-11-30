@@ -93,11 +93,20 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
     return ORDER.filter((k) => map[k]).map((k) => ({ title: k, rows: groupNotifications(map[k]) }));
   }, [visible]);
 
-  const go = (n: any) => {
+  // The panel takes its own history step off when it closes. Going to the page before that finishes made the page get undone,
+  // so on a phone the page is opened only after that step is gone.
+  const goAfterLayer = (target: string) => {
+    if (!window.matchMedia("(max-width: 767px)").matches) { onClose(); router.push(target); return; }
+    let done = false;
+    const run = () => { if (done) return; done = true; window.removeEventListener("popstate", run); router.push(target); };
+    window.addEventListener("popstate", run);
+    setTimeout(run, 400);
     onClose();
+  };
+  const go = (n: any) => {
     // Order, payout and dispute notifications carry their own message and link
-    if (n.link) return router.push(n.link);
-    router.push(n.type === "follow" || !n.post_id ? `/user/${n.actor?.username}` : `/post/${n.post_id}`);
+    if (n.link) return goAfterLayer(n.link);
+    goAfterLayer(n.type === "follow" || !n.post_id ? `/user/${n.actor?.username}` : `/post/${n.post_id}`);
   };
 
   const toggleFollow = async (targetId: string, name?: string) => {
@@ -174,7 +183,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
                         {following.includes(n.actor.id) ? "Following" : "Follow back"}
                       </button>
                     ) : thumb ? (
-                      <Link href={`/post/${n.post_id}`} onClick={onClose} className="shrink-0">
+                      <Link href={`/post/${n.post_id}`} onClick={(e) => { e.preventDefault(); goAfterLayer(`/post/${n.post_id}`); }} className="shrink-0">
                         <img src={thumb} alt="" className="w-11 h-11 rounded-lg object-cover" />
                       </Link>
                     ) : null}

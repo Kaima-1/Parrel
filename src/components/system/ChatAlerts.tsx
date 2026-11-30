@@ -36,6 +36,38 @@ export default function ChatAlerts() {
 
   useEffect(() => { inChatRef.current = inChat; if (inChat) hide(0); }, [inChat]);
 
+  // Tapping a push alert: the service worker sends the page to open, and leaves a short-lived note when the app was closed
+  useEffect(() => {
+    let last = { url: "", at: 0 };
+    const go = (url?: string) => {
+      if (!url || !url.startsWith("/")) return;
+      if (url === location.pathname + location.search) return;
+      if (last.url === url && Date.now() - last.at < 3000) return;
+      last = { url, at: Date.now() };
+      router.push(url);
+    };
+    const take = async () => {
+      try {
+        const c = await caches.open("parrel-open");
+        const r = await c.match("/__open");
+        if (!r) return;
+        await c.delete("/__open");
+        const d = await r.json();
+        if (Date.now() - d.at < 60_000) go(d.url);
+      } catch { /* no cache here */ }
+    };
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type !== "parrel:open") return;
+      go(e.data.url);
+      caches.open("parrel-open").then((c) => c.delete("/__open")).catch(() => {});
+    };
+    const onVis = () => { if (document.visibilityState === "visible") take(); };
+    take();
+    navigator.serviceWorker?.addEventListener("message", onMsg);
+    document.addEventListener("visibilitychange", onVis);
+    return () => { navigator.serviceWorker?.removeEventListener("message", onMsg); document.removeEventListener("visibilitychange", onVis); };
+  }, [router]);
+
   useEffect(() => {
     let off = false;
     const load = () => getAuthUser(supabase).then(({ data }) => { if (!off) setUid(data.user?.id || null); });
