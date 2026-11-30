@@ -2,8 +2,7 @@
 
 const CSS = `
 @keyframes pv-dot{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-4px);opacity:1}}
-@keyframes pv-bar{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
-@keyframes pv-rec{0%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}100%{box-shadow:0 0 0 8px rgba(239,68,68,0)}}
+@keyframes pv-bar{0%,100%{transform:scaleY(.25);opacity:.5}50%{transform:scaleY(1);opacity:1}}
 `;
 
 /** Three bouncing dots, in the colour of the surrounding text. */
@@ -19,23 +18,22 @@ export function TypingDots({ size = "sm" }: { size?: "sm" | "md" }) {
   );
 }
 
-const BARS = [0.9, 0.65, 1.1, 0.75, 1, 0.7, 1.05, 0.8, 0.95, 0.68, 1.02];
+const BARS = [0.9, 0.7, 1.05, 0.8, 0.95, 0.75];
 
-/** Voice note animation: a pulsing red record dot and a live-looking waveform. */
-export function VoiceWave() {
+/** Voice note: same height and colour as the typing dots, about one dot longer, bars rising and falling like a waveform. */
+export function VoiceWave({ size = "sm" }: { size?: "sm" | "md" }) {
+  const w = size === "md" ? "w-[4px]" : "w-[3px]";
   return (
-    <span className="inline-flex items-center gap-2 align-middle" role="img" aria-label="recording a voice note">
+    <span className="inline-flex items-center gap-[3px] align-middle h-4" role="img" aria-label="recording a voice note">
       <style>{CSS}</style>
-      <span className="w-2.5 h-2.5 rounded-full bg-red-500" style={{ animation: "pv-rec 1.2s infinite ease-out" }} />
-      <span className="inline-flex items-center gap-[3px] h-5">
-        {BARS.map((s, i) => (
-          <span
-            key={i}
-            className="w-[3px] h-full rounded-full bg-gradient-to-t from-[#5a001e] to-red-400"
-            style={{ animation: `pv-bar ${s}s ${-i * 0.11}s infinite ease-in-out` }}
-          />
-        ))}
-      </span>
+      {BARS.map((s, i) => (
+        <span key={i} className={`${w} h-full rounded-full bg-current`} style={{ animation: `pv-bar ${s}s ${-i * 0.13}s infinite ease-in-out` }} />
+      ))}
     </span>
   );
+}
+
+/** Whatever the other person is doing right now. */
+export function LiveDots({ voice, size = "sm" }: { voice?: boolean; size?: "sm" | "md" }) {
+  return voice ? <VoiceWave size={size} /> : <TypingDots size={size} />;
 }

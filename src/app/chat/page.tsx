@@ -28,7 +28,7 @@ import PostMediaEditor from "@/features/feed/components/PostMediaEditor";
 import PopRow from "@/components/ui/PopRow";
 import OutboxBubble, { OutboxItem } from "@/features/chat/OutboxBubble";
 import VoiceRecorder from "@/features/chat/media/VoiceRecorder";
-import { TypingDots } from "@/components/ui/TypingDots";
+import { LiveDots } from "@/components/ui/TypingDots";
 import ViewModePicker from "@/features/chat/media/ViewModePicker";
 import { Attachment, ViewMode, blobToFile, formatBytes, kindFromFile } from "@/features/chat/media/types";
 import { haptic } from "@/lib/haptics";
@@ -135,6 +135,7 @@ function ChatContent() {
   const [fileView, setFileView] = useState<Attachment | null>(null);
   const pendingDeletes = useRef<Map<string, { timer: any; commit: () => void }>>(new Map());
   const [otherTyping, setOtherTyping] = useState(false);
+  const [otherVoice, setOtherVoice] = useState(false);
   const [otherOnline, setOtherOnline] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -400,7 +401,14 @@ function ChatContent() {
     if (!conversationId || !user || !selectedUser) return;
     const channel = supabase.channel(`room:${conversationId}`, { config: { presence: { key: user.id } } });
     channel
+      .on("broadcast", { event: "voice" }, () => {
+        setOtherTyping(true);
+        setOtherVoice(true);
+        clearTimeout(typingTimer.current);
+        typingTimer.current = setTimeout(() => { setOtherTyping(false); setOtherVoice(false); }, 3000);
+      })
       .on("broadcast", { event: "typing" }, () => {
+        setOtherVoice(false);
         setOtherTyping(true);
         clearTimeout(typingTimer.current);
         typingTimer.current = setTimeout(() => setOtherTyping(false), 3000);
@@ -658,7 +666,10 @@ function ChatContent() {
 
   useEffect(() => {
     if (!recordingVoice) return;
-    const ping = () => inboxChannel.current?.send({ type: "broadcast", event: "voice", payload: { from: user?.id } });
+    const ping = () => {
+      inboxChannel.current?.send({ type: "broadcast", event: "voice", payload: { from: user?.id } });
+      roomChannel.current?.send({ type: "broadcast", event: "voice", payload: {} });
+    };
     ping();
     const early = setTimeout(ping, 800);
     const t = setInterval(ping, 2000);
@@ -1017,7 +1028,7 @@ function ChatContent() {
                   </div>
                   <button data-details-trigger onClick={() => setShowDetails((v) => !v)} aria-label="Conversation details" className="min-w-0 text-left press">
                     <h3 className="font-bold text-sm md:text-base leading-tight truncate">{selectedUser.display_name}</h3>
-                    {(otherTyping || otherOnline) && <p className={`text-xs truncate ${otherTyping ? "text-blue-500 font-semibold" : "text-gray-500"}`}>{otherTyping ? <TypingDots /> : "Active now"}</p>}
+                    {(otherTyping || otherOnline) && <p className={`text-xs truncate ${otherTyping ? "text-blue-500 font-semibold" : "text-gray-500"}`}>{otherTyping ? <LiveDots voice={otherVoice} /> : "Active now"}</p>}
                   </button>
                 </div>
               </div>
@@ -1033,7 +1044,7 @@ function ChatContent() {
                     {outbox.filter((o) => o.conversationId === conversationId).map((o) => <OutboxBubble key={o.id} item={o} onRetry={() => retryOutbox(o.id)} onRemove={() => removeOutbox(o.id)} />)}
                   </div>
                 )}
-                      {otherTyping && <div className="flex"><span className="px-4 py-2.5 rounded-2xl bg-[#EFE9DB] dark:bg-[#191947] text-gray-500 text-sm anim-fade"><TypingDots size="md" /></span></div>}
+                      {otherTyping && <div className="flex"><span className="px-4 py-2.5 rounded-2xl bg-[#EFE9DB] dark:bg-[#191947] text-gray-500 text-sm anim-fade"><LiveDots voice={otherVoice} size="md" /></span></div>}
                     </>
                   )}
                   <div ref={bottomRef} />
@@ -1129,7 +1140,7 @@ function ChatContent() {
                     <div className="rounded-full p-1 bg-[var(--app-bg)]"><Avatar url={selectedStory ? selectedStory.media_url : selectedUser.avatar_url} name={selectedUser.username} size={92} ring={!!selectedStory} userId={selectedUser.id} username={selectedUser.username} className="text-3xl" /></div>
                     <p className="font-black text-xl mt-2 break-words max-w-full">{selectedUser.display_name}</p>
                     <p className="text-sm text-gray-500">@{selectedUser.username}</p>
-                    {(otherOnline || otherTyping) && <span className="mt-2 inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-green-500/12 text-green-600 dark:text-green-400 text-xs font-bold"><span className="w-1.5 h-1.5 rounded-full bg-green-500" />{otherTyping ? <TypingDots /> : "Active now"}</span>}
+                    {(otherOnline || otherTyping) && <span className="mt-2 inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-green-500/12 text-green-600 dark:text-green-400 text-xs font-bold"><span className="w-1.5 h-1.5 rounded-full bg-green-500" />{otherTyping ? <LiveDots voice={otherVoice} /> : "Active now"}</span>}
                   </div>
                 </div>
 

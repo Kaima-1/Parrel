@@ -130,7 +130,7 @@ export default function ChatAlerts() {
             <span className="text-[13px] text-gray-400 shrink-0">now</span>
           </span>
           <span className="block mt-1 text-gray-500 dark:text-gray-400 h-5">
-            {note.kind === "voice" ? <VoiceWave /> : <TypingDots size="md" />}
+            {note.kind === "voice" ? <VoiceWave size="md" /> : <TypingDots size="md" />}
           </span>
         </span>
       </button>
