@@ -953,7 +953,7 @@ function ChatContent() {
                   <Avatar url={story ? story.media_url : chat.user.avatar_url} name={chat.user.username} size={52} ring={!!story} userId={chat.user.id} username={chat.user.username} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className={`truncate ${unread ? "font-bold" : "font-medium"}`}>{chat.user.username}</p>
+                      <p className={`truncate ${unread ? "font-bold" : "font-medium"}`}>{chat.user.display_name || chat.user.username}</p>
                       {chat.isPinned && <span className="text-[10px] text-gray-400">PINNED</span>}
                       {chat.isMuted && <span className="text-[10px] text-gray-400">MUTED</span>}
                       {chat.lastMessage && <span className="ml-auto text-[11px] text-gray-400 shrink-0">{formatTime(chat.lastMessage.created_at)}</span>}

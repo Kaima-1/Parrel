@@ -82,11 +82,11 @@ export default function ChatAlerts() {
       const hit = who.current.get(id);
       if (hit && Date.now() - hit.at < 60_000) return hit;
       const [{ data: p }, { data: s }] = await Promise.all([
-        supabase.from("profiles").select("username, avatar_url").eq("id", id).maybeSingle(),
+        supabase.from("profiles").select("username, display_name, avatar_url").eq("id", id).maybeSingle(),
         supabase.from("chat_settings").select("is_muted").eq("user_id", uid).eq("other_user_id", id).maybeSingle(),
       ]);
       if (!p) return null;
-      const w = { name: p.username, avatar: p.avatar_url || null, muted: !!s?.is_muted, at: Date.now() };
+      const w = { name: p.display_name || p.username, avatar: p.avatar_url || null, muted: !!s?.is_muted, at: Date.now() };
       who.current.set(id, w);
       return w;
     };
