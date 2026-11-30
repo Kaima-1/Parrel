@@ -109,6 +109,7 @@ export default function ChatAlerts() {
       .on("broadcast", { event: "typing" }, ({ payload }: any) => onLive("typing", payload?.from))
       .on("broadcast", { event: "voice" }, ({ payload }: any) => onLive("voice", payload?.from))
       .on("broadcast", { event: "msg" }, () => window.dispatchEvent(new Event("parrel:chat-refresh")))
+      .on("broadcast", { event: "del" }, () => window.dispatchEvent(new Event("parrel:chat-refresh")))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [uid, supabase]);

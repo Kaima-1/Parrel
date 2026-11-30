@@ -129,6 +129,7 @@ function ChatContent() {
   useEffect(() => { if (hasVideo && pendingMode === "timer") setPendingMode("keep"); }, [hasVideo, pendingMode]);
   const [forwardMsg, setForwardMsg] = useState<any>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [peerHidden, setPeerHidden] = useState<Set<string>>(new Set());
   const [deleteAsk, setDeleteAsk] = useState<any[] | null>(null);
   const [chatDeleteAsk, setChatDeleteAsk] = useState<any>(null);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
@@ -396,6 +397,14 @@ function ChatContent() {
     return () => { supabase.removeChannel(channel); };
   }, [user, supabase, refreshChats, loadReactions, markRead]);
 
+  // Other pages tell the chat list when a message arrives or is deleted
+  useEffect(() => {
+    if (!user) return;
+    const on = () => refreshChats(user.id);
+    window.addEventListener("parrel:chat-refresh", on);
+    return () => window.removeEventListener("parrel:chat-refresh", on);
+  }, [user, refreshChats]);
+
   // ---------- Typing indicator and online status ----------
   useEffect(() => {
     if (!conversationId || !user || !selectedUser) return;
@@ -432,6 +441,17 @@ function ChatContent() {
         }
         setMessages((prev) => (prev.some((x) => x.id === row.id) ? prev.map((x) => (x.id === row.id ? row : x)) : [...prev, row]));
         if (row.sender_id !== user.id) markRead(row.conversation_id, user.id);
+      })
+      .on("broadcast", { event: "del" }, ({ payload }: any) => {
+        // The other person deleted for everyone: it disappears here at once. Undo brings it back, final removes it for good.
+        const ids: string[] = payload?.ids || [];
+        if (payload?.from !== selectedUser.id || ids.length === 0) return;
+        if (payload.undo) { setPeerHidden((prev) => { const n = new Set(prev); ids.forEach((i) => n.delete(i)); return n; }); return; }
+        setPeerHidden((prev) => new Set([...prev, ...ids]));
+        if (payload.final) {
+          setMessages((prev) => prev.filter((x) => !(ids.includes(x.id) && x.sender_id === selectedUser.id)));
+          window.dispatchEvent(new Event("parrel:chat-refresh"));
+        }
       })
       .on("presence", { event: "sync" }, () => setOtherOnline(Object.keys(channel.presenceState()).includes(selectedUser.id)))
       .subscribe(async (status: string) => {
@@ -693,6 +713,8 @@ function ChatContent() {
     haptic(10);
     setHidden((prev) => new Set([...prev, ...ids]));
     if (scope === "me") saveHiddenLocal(user.id, ids);
+    const tell = (extra: object) => { if (scope === "everyone") roomChannel.current?.send({ type: "broadcast", event: "del", payload: { ids, from: user.id, ...extra } }); };
+    tell({});
 
     const commit = async () => {
       pendingDeletes.current.delete(key);
@@ -705,6 +727,8 @@ function ChatContent() {
           return;
         }
         setMessages((prev) => prev.filter((x) => !ids.includes(x.id)));
+        tell({ final: true });
+        inboxChannel.current?.send({ type: "broadcast", event: "del", payload: { from: user.id } });
         refreshChats(user.id);
       } else {
         supabase.from("hidden_messages").upsert(ids.map((id) => ({ user_id: user.id, message_id: id }))).then(() => {});
@@ -719,6 +743,7 @@ function ChatContent() {
         pendingDeletes.current.delete(key);
         setHidden((prev) => { const n = new Set(prev); ids.forEach((i) => n.delete(i)); return n; });
         if (scope === "me") removeHiddenLocal(user.id, ids);
+        tell({ undo: true });
         setToast(null);
       },
     });
@@ -815,7 +840,7 @@ function ChatContent() {
   // ---------- Derived ----------
   const formatTime = (d: string) => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   // Messages this person deleted for themselves are left out everywhere
-  const visible = useMemo(() => messages.filter((m) => !hidden.has(m.id)), [messages, hidden]);
+  const visible = useMemo(() => messages.filter((m) => !hidden.has(m.id) && !peerHidden.has(m.id)), [messages, hidden, peerHidden]);
   const personName = (id: string) => (user && id === user.id ? "You" : selectedUser?.display_name || selectedUser?.username || "Contact");
   const metaFor = (m: any) => ({ messageId: m.id, senderName: personName(m.sender_id), at: m.created_at, mine: !!user && m.sender_id === user.id });
   // Every photo and video in the chat, oldest first, so the viewer can move through all of them
