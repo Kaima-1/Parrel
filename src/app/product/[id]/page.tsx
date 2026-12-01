@@ -151,8 +151,10 @@ export default function ProductPage() {
                   <h1 className="text-2xl md:text-3xl font-black mt-1 break-words leading-tight">{product.title}</h1>
                   {product.brand && <p className="text-sm text-gray-500 mt-1">{product.brand}</p>}
                 </div>
+                <div className="flex items-center gap-2 shrink-0">
                 <SaveProduct productId={id} me={me} />
                 <ProductMenu product={product} context="page" variant={variant} onAddToCart={addToCart} buttonClassName="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] flex items-center justify-center active:bg-gray-100 dark:active:bg-gray-800" />
+                </div>
               </div>
 
               <a href="#reviews" className="inline-flex items-center gap-2 mt-3 min-h-[32px]">

@@ -18,6 +18,7 @@ import AnchoredMenu from "@/components/ui/AnchoredMenu";
 import { getFollowingIds, setFollow, uploadMedia } from "@/lib/social";
 import { confirmUnfollow } from "@/lib/confirm";
 import { haptics } from "@/lib/haptics";
+import { cachedProfile, cacheProfile } from "@/lib/profileCache";
 
 type TabKey = "posts" | "reposts" | "saved" | "tagged";
 
@@ -29,7 +30,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const [me, setMe] = useState<any>(null);
   const [safetyMenu, setSafetyMenu] = useState<null | "main" | "report">(null);
   const [safetyNote, setSafetyNote] = useState("");
-  const [profile, setProfile] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(() => cachedProfile(profileId));
   const [posts, setPosts] = useState<any[]>([]);
   const [store, setStore] = useState<any>(null);
   const [counts, setCounts] = useState({ followers: 0, following: 0 });
@@ -63,6 +64,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
 
     const { data: profileData } = await supabase.from("profiles").select("*").eq("id", profileId).maybeSingle();
     setProfile(profileData);
+    cacheProfile(profileData);
     if (!profileData) return setReady(true);
 
     const { data: postsData } = await supabase

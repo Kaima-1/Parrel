@@ -37,8 +37,8 @@ export default function ConfirmHost() {
       <div className="relative w-full max-w-[320px] anim-sheet-calm md:anim-pop" onClick={(e) => e.stopPropagation()}>
         <div className="glass-pop rounded-[26px] p-1.5 shadow-2xl">
           <div className="px-5 pt-4 pb-2.5 text-center">
-            <p className="text-[13px] font-semibold text-gray-500">{req.title}</p>
-            {req.body && <p className="mt-0.5 text-[13px] leading-snug text-gray-500">{req.body}</p>}
+            <p className="text-[17px] font-bold leading-snug text-[var(--app-text)]">{req.title}</p>
+            {req.body && <p className="mt-1 text-[14px] leading-snug text-gray-600 dark:text-gray-300">{req.body}</p>}
           </div>
           <PopRow label={req.confirmLabel || "OK"} hint={req.confirmHint} danger={req.danger} center onClick={() => answer(true)} />
         </div>

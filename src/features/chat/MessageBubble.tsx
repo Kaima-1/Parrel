@@ -21,6 +21,7 @@ import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
 import { MENU_CARD } from "@/components/ui/menuStyles";
 import PopRow from "@/components/ui/PopRow";
 import type { OverlayAction } from "@/components/ui/ActionOverlay";
+import { formatSentAt } from "@/lib/dayLabel";
 
 export { QUICK_REACTIONS };
 
@@ -153,7 +154,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
   }, {});
 
   const bubble = isMe ? "bg-[var(--bubble-me)] text-white" : "bg-[#EFE9DB] dark:bg-[#16146A] text-black dark:text-white";
-  const time = new Date(message.created_at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const time = formatSentAt(message.created_at);
 
   // One list of options for the press and hold sheet on phones and the three dot menu on desktop (WhatsApp style).
   // Save is offered for photos, videos, voice notes and files, never for a view once or timed photo.
@@ -282,6 +283,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
 
       {sheet && (
         <ActionOverlay
+          meta={time}
           align={isMe ? "right" : "left"}
           onClose={() => setSheet(false)}
           onReact={(e) => { haptic(8); onReact(e); setSheet(false); }}

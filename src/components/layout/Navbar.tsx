@@ -17,6 +17,7 @@ import AccountSheet, { AccountSync } from "@/components/layout/AccountSheet";
 import { haptics } from "@/lib/haptics";
 import { useIsDark } from "@/hooks/useIsDark";
 import PopRow from "@/components/ui/PopRow";
+import { useKeyboardOpen } from "@/hooks/useVisualViewport";
 
 const ICONS = {
   shop: "M3 9l1.6-5h14.8L21 9M3 9v11h18V9M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M9.5 20v-5h5v5",
@@ -71,6 +72,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   const [isHovered, setIsHovered] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const keyboardOpen = useKeyboardOpen();
   useEffect(() => setMounted(true), []);
   const [showCreate, setShowCreate] = useState(false);
   const lpTimer = useRef<any>(null);
@@ -353,7 +355,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
 
       {/* Mobile bottom bar: Shop, Feed, Chats, Profile. Same height and position on every page. */}
       {/* Drawn straight into <body>: no page container (a chat room, a scroller, a filter) can ever move it off the real bottom edge */}
-      {mounted && !hideBottom && createPortal(
+      {mounted && !hideBottom && !keyboardOpen && createPortal(
       <div data-bottom-nav className="app-bottom-nav md:hidden glass border-t z-50 flex justify-around items-stretch pb-[env(safe-area-inset-bottom)]">
         {[NAV.shop, NAV.feed, NAV.messages, NAV.profile].map((l) => {
           const on = isActive(l.href);

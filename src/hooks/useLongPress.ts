@@ -8,7 +8,9 @@ interface Options {
   ms?: number;
 }
 
-const isCoarse = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+// An iPad that asks for the desktop site reports a fine pointer, so the last real touch is remembered as well
+let lastTouchAt = 0;
+const isCoarse = () => typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || Date.now() - lastTouchAt < 1500);
 
 /**
  * Press and hold for phones. While a finger is down the whole page is marked as "pressing" so the browser
@@ -55,6 +57,7 @@ export function useLongPress({ onLongPress, ms = 450 }: Options) {
     ref,
     onPointerDown: (e: React.PointerEvent) => {
       if (e.pointerType === "mouse") return;
+      lastTouchAt = Date.now();
       start.current = { x: e.clientX, y: e.clientY };
       fired.current = false;
       root().classList.add("is-pressing");

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Attachment, formatBytes } from "@/features/chat/media/types";
 import { downloadFile } from "@/lib/download";
+import { formatSentAt } from "@/lib/dayLabel";
 
 interface Props {
   file: Attachment;
@@ -58,7 +59,7 @@ export default function FileViewer({ file, onClose, onShare, onGoToMessage, onDe
     setNote(r === "failed" ? "Could not save" : r === "shared" ? "" : "Saved");
     setTimeout(() => setNote(""), 1800);
   };
-  const when = meta ? new Date(meta.at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  const when = meta ? formatSentAt(meta.at) : "";
 
   const btn = "flex-1 flex flex-col items-center gap-1 py-2 min-h-[56px] active:opacity-60";
   const Ico = ({ p }: { p: string }) => <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={p} /></svg>;

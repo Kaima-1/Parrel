@@ -8,6 +8,9 @@ import GoogleButton from "@/components/ui/GoogleButton";
 import PasswordField from "@/components/ui/PasswordField";
 import { checkPassword, friendlyAuthError, isValidEmail } from "@/lib/validators";
 
+// Google sign in needs a verified domain. Set NEXT_PUBLIC_GOOGLE_AUTH=1 once it is switched on in Supabase, and the button appears.
+const GOOGLE_ON = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
+
 export default function SignUp() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -75,8 +78,12 @@ export default function SignUp() {
             <p className="text-gray-500 text-sm mt-1">Start selling and socializing today.</p>
           </div>
 
-          <GoogleButton label="Sign up with Google" />
-          <div className="flex items-center gap-3 my-6 text-xs text-gray-400 uppercase tracking-wider"><span className="flex-1 h-px bg-gray-200 dark:bg-gray-800" />or<span className="flex-1 h-px bg-gray-200 dark:bg-gray-800" /></div>
+          {GOOGLE_ON && (
+            <>
+            <GoogleButton label="Sign up with Google" />
+            <div className="flex items-center gap-3 my-6 text-xs text-gray-400 uppercase tracking-wider"><span className="flex-1 h-px bg-gray-200 dark:bg-gray-800" />or<span className="flex-1 h-px bg-gray-200 dark:bg-gray-800" /></div>
+            </>
+          )}
 
           <form onSubmit={handleSignUp} className="space-y-4">
             <div>

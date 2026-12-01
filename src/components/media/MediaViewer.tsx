@@ -22,6 +22,9 @@ import { keepMedia, useLocalSrc, warmMedia } from "@/lib/mediaCache";
 import { haptics } from "@/lib/haptics";
 import { confirmAsk, confirmUnfollow } from "@/lib/confirm";
 
+const SPEAKER_ON = "M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z";
+const SPEAKER_OFF = "M11 5L6 9H2v6h4l5 4V5zM17 9l4 4m0-4l-4 4";
+
 interface Props { startPostId: string; startIndex: number; onClose: () => void }
 
 const SPEEDS = [1, 1.5, 2, 0.5];
@@ -68,6 +71,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const muted = useMuted();
+  useEffect(() => { applyMute(null, false); }, []);
 
   // ----- Which posts, in which order -----
   const [seq, setSeq] = useState<string[]>(() => {
@@ -146,26 +150,29 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     cursor.current = times[0] ?? null;
   }, []);
 
-  const more = useCallback(async () => {
-    if (loadingMore.current) return;
+  const more = useCallback(async (): Promise<number> => {
+    if (loadingMore.current) return 0;
     loadingMore.current = true;
+    let added = 0;
     try {
       if (!exhausted.current) {
         const res = await loadMoreVideoPosts(supabase, cursor.current, known.current);
         cursor.current = res.cursor;
         if (res.cursor === null) exhausted.current = true;
-        if (res.ids.length) { res.ids.forEach((id) => known.current.add(id)); setSeq((s) => [...s, ...res.ids]); }
-        else if (exhausted.current && initialVideoIds.current.length > 1) setSeq((s) => [...s, ...initialVideoIds.current]);
+        if (res.ids.length) { res.ids.forEach((id) => known.current.add(id)); added = res.ids.length; setSeq((s) => [...s, ...res.ids]); }
+        else if (exhausted.current && initialVideoIds.current.length > 1) { added = initialVideoIds.current.length; setSeq((s) => [...s, ...initialVideoIds.current]); }
       } else if (initialVideoIds.current.length > 1) {
         // Everything has been shown once: begin again, so scrolling never stops
+        added = initialVideoIds.current.length;
         setSeq((s) => [...s, ...initialVideoIds.current]);
       }
     } finally {
       loadingMore.current = false;
     }
+    return added;
   }, [supabase]);
 
-  useEffect(() => { if (video && pos >= seq.length - 3) more(); }, [video, pos, seq.length, more]);
+  useEffect(() => { if (video && pos >= seq.length - 4) more(); }, [video, pos, seq.length, more]);
 
   const firstVideoIndex = (id: string) => Math.max(0, (getFeedPost(id)?.urls || []).findIndex(isVideoUrl));
   const goMedia = useCallback((dir: 1 | -1) => {
@@ -243,7 +250,12 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     if (settle) return;
     const next = pos + dir;
     if (next < 0) return onClose();
-    if (next >= seq.length) { more(); return; }
+    if (next >= seq.length) {
+      // At the end of what is loaded: fetch more, snap back, and carry on if something arrived
+      setDrag({ x: 0, y: 0 });
+      more().then((n) => { if (n > 0) setTimeout(() => goPostRef.current?.(dir), 60); });
+      return;
+    }
     haptics.select();
     setDrag({ x: 0, y: 0 });
     setSettle(dir);
@@ -251,12 +263,15 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pos, seq, more, onClose, settle]);
 
+  const goPostRef = useRef<((d: 1 | -1) => void) | null>(null);
+  goPostRef.current = goPost;
+
   // Holding a finger on a video pauses it and opens quick options (like Instagram reels). Letting go without a menu resumes.
   const holdTimer = useRef<any>(null);
   const held = useRef(false);
   const resumeAfter = useRef(false);
   const down = (e: React.PointerEvent) => {
-    if (settle) return;
+    if (settle || panel) return;
     start.current = { x: e.clientX, y: e.clientY };
     axis.current = null;
     held.current = false;
@@ -271,13 +286,12 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
         setPanel("quick");
       }, 420);
     }
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   };
   const move = (e: React.PointerEvent) => {
     if (!start.current) return;
     const dx = e.clientX - start.current.x;
     const dy = e.clientY - start.current.y;
-    if (!axis.current && Math.max(Math.abs(dx), Math.abs(dy)) > 8) { axis.current = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; clearTimeout(holdTimer.current); }
+    if (!axis.current && Math.max(Math.abs(dx), Math.abs(dy)) > 8) { axis.current = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; clearTimeout(holdTimer.current); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* the finger already left */ } }
     if (axis.current === "x") setDrag({ x: urls.length > 1 ? dx : dx * 0.25, y: 0 });
     else if (axis.current === "y") setDrag({ x: 0, y: video && !(pos === 0 && dy > 0) ? dy : dy * 0.5 });
   };
@@ -448,7 +462,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const playbackActions: SheetAction[] = [
     { label: `Speed: ${rate}x`, icon: Ico.playback, onClick: () => { setRate((r) => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length]); setPanel("playback"); } },
     { label: `Auto-scroll: ${autoScroll ? "On" : "Off"}`, icon: Ico.next, onClick: () => { setAutoScroll((a) => !a); setPanel("playback"); } },
-    { label: muted ? "Sound: Off" : "Sound: On", icon: Ico.playback, onClick: () => { toggleMute(); setPanel("playback"); } },
+    { label: muted ? "Unmute" : "Mute", icon: muted ? SPEAKER_ON : SPEAKER_OFF, onClick: () => { toggleMute(); setPanel("playback"); } },
     { label: "Hide buttons", icon: Ico.open, onClick: () => { setCleanView(true); setPanelOpen(false); } },
   ];
   const closeQuick = () => { setPanel(null); if (resumeAfter.current) { resumeAfter.current = false; vEl?.play().catch(() => {}); } };
@@ -473,9 +487,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const slots = [pos - 1, pos, pos + 1].filter((i) => i >= 0 && i < seq.length);
 
   return createPortal(
-    <div className="fixed inset-0 z-[300] select-none anim-fade" style={{ opacity: dragFade, background: T.bg, color: T.fg }} onWheel={wheel}>
+    <div className="fixed inset-0 z-[300] select-none anim-fade" style={{ opacity: dragFade, background: T.bg, color: T.fg, touchAction: "none" }} onWheel={wheel} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {/* Stage: the current video with the previous and next one waiting just above and below it */}
-      <div className="absolute inset-0 overflow-hidden" style={{ touchAction: "none" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <div className="absolute inset-0 overflow-hidden" style={{ touchAction: "none" }}>
         {slots.map((i) => {
           const id = seq[i];
           const p = getFeedPost(id);
@@ -512,7 +526,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       )}
 
       {/* Top: close, position, mute. Stays when the panel is hidden, so there is always a way out. */}
-      <div data-no-tap className={`absolute top-0 inset-x-0 px-4 pb-5 flex items-center justify-between pointer-events-none transition-opacity ${cleanView ? "opacity-0" : "opacity-100"}`} style={{ paddingTop: frameTop > 40 ? frameTop + 12 : "max(0.9rem, env(safe-area-inset-top, 0px))", background: panelOpen ? `linear-gradient(to bottom, ${T.fade}, transparent)` : "transparent" }}>
+      <div data-no-tap className={`absolute top-0 inset-x-0 px-4 pb-5 flex items-center justify-between pointer-events-none transition-opacity ${cleanView ? "opacity-0" : "opacity-100"}`} style={{ paddingTop: "max(0.9rem, env(safe-area-inset-top, 0px))", background: panelOpen ? `linear-gradient(to bottom, ${T.fade}, transparent)` : "transparent" }}>
         <button onClick={() => { haptics.tap(); onClose(); }} aria-label="Close" className="pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center press" style={round}>
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
         </button>

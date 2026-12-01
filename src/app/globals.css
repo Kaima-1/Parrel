@@ -409,12 +409,13 @@ html.layer-open, html.layer-open body { overflow: hidden; }
    ===================================================================== */
 /* Glass popups: the page shows through, blurred. No divider lines anywhere, rows are separated by space. */
 .glass-pop {
-  background: color-mix(in srgb, var(--app-bg) 62%, transparent);
+  color: var(--app-text);
+  background: color-mix(in srgb, var(--app-bg) 92%, transparent);
   -webkit-backdrop-filter: saturate(1.9) blur(34px);
   backdrop-filter: saturate(1.9) blur(34px);
   border: 1px solid var(--glass-line);
 }
-.dark .glass-pop { background: color-mix(in srgb, #0A084B 58%, rgba(0, 0, 23, 0.5)); }
+.dark .glass-pop { background: color-mix(in srgb, #0A084B 70%, rgba(0, 0, 23, 0.5)); }
 .pop-row:active { opacity: 1; }
 
 /* Phones: no scrollbar is ever drawn */

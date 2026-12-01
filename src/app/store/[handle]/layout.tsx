@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   return pageMeta({
     title: `${s.name} (@${s.handle}) | Parrel`,
     description: clip(s.description, 180) || `Shop ${s.name} on Parrel.`,
-    image: s.banner_url || s.logo_url || null,
+    image: s.logo_url || s.banner_url || null,
     path: `/store/${s.handle}`,
   });
 }

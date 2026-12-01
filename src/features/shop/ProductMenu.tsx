@@ -103,11 +103,19 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
 
   const needLogin = () => { setOpen(false); router.push(loginUrl()); };
 
-  const addToCart = () => {
+  const addToCart = async () => {
     setOpen(false);
     if (onAddToCart) return onAddToCart();
-    if (hasVariants) return router.push(path);
-    addToLocalCart({ product, variant });
+    if (!hasVariants) { addToLocalCart({ product, variant }); return; }
+    // A product with options is added with its first option that is in stock (the one shown on the cover). The buyer can change it in the cart.
+    let list: any[] = product.product_variants || [];
+    if (!list[0]?.name) {
+      const { data } = await supabase.from("product_variants").select("*").eq("product_id", product.id);
+      if (data?.length) list = data;
+    }
+    const pick = list.find((v) => (v.stock ?? 0) > 0) || list[0];
+    if (!pick || (pick.stock ?? 0) <= 0) { setToast("This product is sold out."); return; }
+    addToLocalCart({ product, variant: pick });
   };
 
   const report = async () => {
@@ -137,7 +145,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
       {open && typeof document !== "undefined" && createPortal(
         <div ref={menuRef} data-product-menu-pop={product.id} style={{ top: pos.top, left: pos.left, width: MENU_WIDTH, maxHeight: pos.maxH, overflowY: "auto", visibility: pos.maxH === undefined ? "hidden" : "visible" }} className={`fixed ${MENU_CARD} !overflow-y-auto z-[140] anim-pop`}>
           <PopRow label="Share" onClick={() => { setOpen(false); setSharing(true); }} />
-          {!soldOut && context === "card" && <PopRow label={hasVariants ? "Choose options" : "Add to cart"} onClick={addToCart} />}
+          {!soldOut && context === "card" && <PopRow label="Add to cart" onClick={addToCart} />}
           {!soldOut && context === "page" && <PopRow label="Add to cart" onClick={addToCart} />}
           {product.stores?.handle && <PopRow label="Visit store" onClick={() => router.push(`/store/${product.stores.handle}`)} />}
           <PopRow label="Copy link" onClick={copyLink} />

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import VideoPlayer from "@/features/chat/media/VideoPlayer";
 import { Attachment, ViewMode } from "@/features/chat/media/types";
 import { downloadFile } from "@/lib/download";
+import { formatSentAt } from "@/lib/dayLabel";
 
 interface Props {
   items: Attachment[];
@@ -17,6 +18,8 @@ interface Props {
   onShare?: (item: Attachment) => void;
   onReply?: (messageId: string) => void;
   onDelete?: (messageId: string) => void;
+  /** A plain viewer: no menu, no download, no share. Used for review photos. */
+  simple?: boolean;
 }
 
 const Ico = ({ d, cls = "w-6 h-6" }: { d: string; cls?: string }) => (
@@ -36,7 +39,7 @@ const PATH = {
 // Full screen viewer for photos and videos. Top: who sent it and when. Middle: the media, swipe sideways to move on,
 // swipe down to close, double tap to zoom, single tap to hide the controls. Bottom: every photo in the chat, then actions.
 // View once and timer media close themselves and cannot be saved or shared.
-export default function MediaViewer({ items, start = 0, mode = "keep", timerSeconds, onClose, onGoToMessage, onAllMedia, onShare, onReply, onDelete }: Props) {
+export default function MediaViewer({ items, start = 0, mode = "keep", timerSeconds, onClose, onGoToMessage, onAllMedia, onShare, onReply, onDelete, simple = false }: Props) {
   const [index, setIndex] = useState(start);
   const [zoom, setZoom] = useState(false);
   const [chrome, setChrome] = useState(true);
@@ -89,7 +92,7 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
 
   if (!item) return null;
 
-  const when = meta ? new Date(meta.at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  const when = meta ? formatSentAt(meta.at) : "";
   const action = (label: string, d: string, fn: () => void, danger = false) => (
     <button onClick={fn} className={`flex-1 flex flex-col items-center gap-1 py-2 min-h-[56px] active:opacity-60 ${danger ? "text-red-400" : "text-white"}`}>
       <Ico d={d} />
@@ -108,11 +111,11 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
           ) : (
             <>
               <p className="font-semibold leading-tight truncate">{meta ? (meta.mine ? "You" : meta.senderName) : "Photo"}</p>
-              {when && <p className="text-xs text-white/70 truncate">{when}{items.length > 1 ? ` · ${index + 1} of ${items.length}` : ""}</p>}
+              {(when || simple) && <p className="text-xs text-white/70 truncate">{simple ? (items.length > 1 ? `${index + 1} of ${items.length}` : "") : when}{!simple && items.length > 1 ? ` · ${index + 1} of ${items.length}` : ""}</p>}
             </>
           )}
         </div>
-        {!secret && (
+        {!secret && !simple && (
           <div className="relative">
             <button onClick={() => setMenu((m) => !m)} aria-label="More" className="w-11 h-11 rounded-full flex items-center justify-center active:bg-white/15"><Ico d={PATH.more} cls="w-6 h-6" /></button>
             {menu && (

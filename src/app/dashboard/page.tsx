@@ -2,7 +2,6 @@
 import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useState } from "react";
-import StoreLinkCard from "@/features/dashboard/StoreLinkCard";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -86,7 +85,6 @@ export default function DashboardOverview() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      {store?.handle && <StoreLinkCard handle={store.handle} published={!!store.published} />}
       {(todo.toPack > 0 || todo.toShip > 0 || todo.disputes > 0 || todo.balance > 0) && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
@@ -106,7 +104,6 @@ export default function DashboardOverview() {
         <div><h2 className="text-xl md:text-2xl font-black">Welcome back</h2><p className="text-sm text-gray-500">Here is how {store?.name} is doing.</p></div>
         <div className="flex flex-wrap gap-2">
           <Link href="/dashboard/products/new" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">Add product</Link>
-          <Link href={`/store/${store?.handle}`} className="px-4 py-2 rounded-xl bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">View storefront</Link>
           <button onClick={() => setSharing(true)} className="px-4 py-2 rounded-xl bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">Share store</button>
         </div>
       </div>

@@ -166,7 +166,7 @@ export default function Reviews({ productId, me, isOwner, variantNames }: Props)
       )}
 
       {writing && me && <WriteReview productId={productId} me={me} existing={mine} variantNames={variantNames} onClose={() => setWriting(false)} onSaved={() => { setWriting(false); load(); }} />}
-      {viewer && <MediaViewer items={viewer.items} start={viewer.start} onClose={() => setViewer(null)} />}
+      {viewer && <MediaViewer simple items={viewer.items} start={viewer.start} onClose={() => setViewer(null)} />}
     </section>
   );
 }

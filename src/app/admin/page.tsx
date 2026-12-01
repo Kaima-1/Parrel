@@ -49,10 +49,10 @@ export default function AdminPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 p-4 md:p-8 pb-28 md:pb-8">
+      <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 max-w-6xl mx-auto w-full">
         <div className="max-w-5xl mx-auto">
           <h1 className="text-2xl md:text-3xl font-black mb-4">Admin console</h1>
-          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5 sticky top-0 z-30 py-2 -mx-4 px-4 md:mx-0 md:px-0 bg-gray-50/95 dark:bg-black/95 backdrop-blur">
             {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${tab === t ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800"}`}>{t}</button>)}
           </div>
           {tab === "Overview" && <Overview supabase={supabase} />}

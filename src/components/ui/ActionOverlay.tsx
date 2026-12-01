@@ -26,12 +26,14 @@ interface Props {
   /** Shows the emoji reaction row (with a + button for any emoji from the keyboard) */
   onReact?: (emoji: string) => void;
   onClose: () => void;
+  /** A small line above the menu, for example when a message was sent */
+  meta?: string;
 }
 
 // Press and hold popup for phones: blurred background, the pressed item lifted up, reactions and a menu
 const EMOJI_STACK = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
-export default function ActionOverlay({ preview, align = "left", actions, onReact, onClose }: Props) {
+export default function ActionOverlay({ preview, align = "left", actions, onReact, onClose, meta }: Props) {
   const [library, setLibrary] = useState(false);
   const { suggested } = useEmojiSuggestions(6);
   const react = (emoji: string) => { recordEmoji(emoji); onReact?.(emoji); };
@@ -50,11 +52,11 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
 
   return (
     <>
-    <div data-overlay className="fixed inset-0 z-[230] md:hidden touch-nosel" onClick={closeOnBackground}>
+    <div data-overlay className="fixed inset-0 z-[230] touch-nosel" onClick={closeOnBackground}>
       <div className="absolute inset-0 bg-black/45 backdrop-blur-md anim-fade pointer-events-none" />
       {/* Scrolls when everything does not fit, and centers when it does, so no action is ever cut off */}
       <div className="absolute inset-0 overflow-y-auto overscroll-contain" onClick={closeOnBackground}>
-        <div className={`min-h-full flex flex-col justify-center gap-3 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] ${side}`} onClick={closeOnBackground}>
+        <div className={`min-h-full flex flex-col justify-center gap-3 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] md:max-w-xl md:mx-auto md:w-full ${side}`} onClick={closeOnBackground}>
           {onReact && (
             <div className="max-w-full anim-pop">
               <div className="flex items-center gap-1 px-2 py-1.5 rounded-full glass-pop shadow-xl">
@@ -71,6 +73,7 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
 
           {/* Same card as the product menu, so every quick action menu in the app looks alike */}
           <div className={`w-[250px] max-w-full ${MENU_CARD} anim-pop shrink-0`}>
+            {meta && <p className="px-4 pt-2.5 pb-1 text-xs font-medium text-gray-500 dark:text-gray-400">{meta}</p>}
             {actions.map((a) => (
               <PopRow key={a.label} label={a.label} hint={a.hint} icon={a.icon} danger={a.danger} onClick={a.onClick} />
             ))}
