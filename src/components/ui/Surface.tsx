@@ -45,7 +45,7 @@ interface RowProps {
 export function Row({ icon, label, hint, href, onClick, danger = false, plain = false, right }: RowProps) {
   const body = (
     <>
-      {icon && <span className={`ui-tile ${danger ? "ui-tile-danger" : ""}`}><Icon d={icon} className="w-[22px] h-[22px]" /></span>}
+      {icon && <span className={`ui-tile ${danger ? "ui-tile-danger" : ""}`}><Icon d={icon} /></span>}
       <span className="min-w-0 flex-1">
         <span className={`block text-[15.5px] font-semibold leading-tight truncate ${danger ? "text-red-500" : ""}`}>{label}</span>
         {hint && <span className="block text-[12.5px] text-gray-500 mt-0.5 truncate">{hint}</span>}
@@ -60,12 +60,15 @@ export function Row({ icon, label, hint, href, onClick, danger = false, plain = 
 }
 
 /** The big number tile used on the dashboard and admin overview */
-export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; icon?: string; tone?: "good" | "warn" | "bad" }) {
+export function Stat({ label, value, hint, icon, tone }: { label: string; value: ReactNode; hint?: ReactNode; icon?: string; tone?: "good" | "warn" | "bad" }) {
   const color = tone === "good" ? "text-emerald-500" : tone === "warn" ? "text-amber-500" : tone === "bad" ? "text-red-500" : "";
   return (
     <div className="ui-card-sm ui-stat min-w-0">
-      <p className="text-[11.5px] font-bold uppercase tracking-[0.08em] text-gray-500 truncate">{label}</p>
-      <p className={`mt-1.5 text-[28px] leading-none font-black tracking-tight truncate ${color}`}>{value}</p>
+      <div className="flex items-center gap-2 text-gray-500">
+        {icon && <span className="ui-tile !w-8 !h-8 !rounded-[10px]"><Icon d={icon} className="w-4 h-4" /></span>}
+        <p className="text-[12.5px] font-semibold truncate">{label}</p>
+      </div>
+      <p className={`mt-2 text-[26px] leading-none font-black tracking-tight truncate ${color}`}>{value}</p>
       {hint && <p className="mt-1.5 text-[12px] text-gray-500 truncate">{hint}</p>}
     </div>
   );

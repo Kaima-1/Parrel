@@ -203,7 +203,7 @@ export default function DashboardProducts() {
           </div>
 
           {selected.length > 0 && (
-            <div className="sticky top-[calc(var(--topbar-h,53px)+7.5rem)] md:top-2 z-30 flex flex-wrap items-center gap-2 bg-blue-50/80 dark:bg-[#10223d]/90 backdrop-blur border-y border-blue-100 dark:border-blue-900/50 px-1 py-2.5 anim-pop">
+            <div className="sticky top-[calc(var(--topbar-h,53px)+7.5rem)] md:top-2 z-30 flex flex-wrap items-center gap-2 bg-blue-50 dark:bg-[#10223d] border border-blue-100 dark:border-blue-900/50 rounded-none px-4 py-2.5 anim-pop">
               <span className="text-sm font-semibold mr-auto">{selected.length} selected</span>
               <button onClick={() => bulkPublish(true)} className="h-9 px-3 rounded-full text-sm font-semibold text-blue-700 dark:text-blue-300">Publish</button>
               <button onClick={() => bulkPublish(false)} className="h-9 px-3 rounded-full text-sm font-semibold">Drafts</button>
@@ -254,12 +254,12 @@ export default function DashboardProducts() {
                         </button>
                         {menuFor === p.id && (
                           <div className={`absolute right-0 ${menuUp ? "bottom-full mb-1" : "top-full mt-1"} w-52 ${MENU_CARD} z-40 anim-pop`}>
-                            <PopRow noIcon label="Edit" hint="Change photos, price and details" onClick={() => router.push(`/dashboard/products/${p.id}/edit`)} />
-                            <PopRow noIcon label={p.published ? "Move to drafts" : "Publish"} hint={p.published ? "Hide it from your store until you publish again" : "Show it in your store"} onClick={() => { setMenuFor(null); togglePublish(p); }} />
-                            <PopRow noIcon label="View in store" hint="See it the way customers do" onClick={() => router.push(`/product/${p.id}`)} />
-                            {p.published && <PopRow noIcon label="Share" onClick={() => { setMenuFor(null); setSharing(p.id); }} />}
-                            <PopRow noIcon label="Duplicate" hint="Make a copy you can change" onClick={() => { setMenuFor(null); duplicate(p); }} />
-                            <PopRow noIcon label="Delete" hint="This product will be deleted" danger onClick={() => { setMenuFor(null); setConfirmDelete([p.id]); }} />
+                            <PopRow label="Edit" hint="Change photos, price and details" onClick={() => router.push(`/dashboard/products/${p.id}/edit`)} />
+                            <PopRow label={p.published ? "Move to drafts" : "Publish"} hint={p.published ? "Hide it from your store until you publish again" : "Show it in your store"} onClick={() => { setMenuFor(null); togglePublish(p); }} />
+                            <PopRow label="View in store" hint="See it the way customers do" onClick={() => router.push(`/product/${p.id}`)} />
+                            {p.published && <PopRow label="Share" onClick={() => { setMenuFor(null); setSharing(p.id); }} />}
+                            <PopRow label="Duplicate" hint="Make a copy you can change" onClick={() => { setMenuFor(null); duplicate(p); }} />
+                            <PopRow label="Delete" hint="This product will be deleted" danger onClick={() => { setMenuFor(null); setConfirmDelete([p.id]); }} />
                           </div>
                         )}
                       </div>

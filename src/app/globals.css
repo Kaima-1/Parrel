@@ -309,7 +309,7 @@ textarea.field { height: auto; border-radius: 1.25rem; padding: .75rem 1rem; }
 @media (min-width: 768px) { .vv-fixed { position: relative; top: auto; height: 100dvh; } }
 
 /* Page scroll is locked while a full screen layer is open */
-html.layer-open, html.layer-open body { overflow: hidden; }
+html.layer-open, html.layer-open body, html.page-locked, html.page-locked body { overflow: hidden; }
 
 /* Video seek bar: thumb grows while dragging */
 .seek-track { touch-action: none; }
@@ -515,30 +515,35 @@ a:focus-visible, button:focus-visible, [role="button"]:focus-visible, summary:fo
   background-repeat: no-repeat;
 }
 
-/* Sections: no boxes. Information sits straight on the page, separated by a hairline, like a printed statement. */
+/* Cards: big soft corners, blurred glass, hairline edge, gentle depth */
 .ui-card, .ui-card-sm {
-  background: transparent; border: 0; border-top: 1px solid var(--card-edge); border-radius: 0; box-shadow: none;
-  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: var(--card-bg);
+  border: 1px solid var(--card-edge);
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
-.ui-card.ui-card, .ui-card-sm.ui-card-sm { padding-left: 0; padding-right: 0; border-radius: 0; }
-.ui-inset { border-radius: 0; background: transparent; border-left: 2px solid var(--accent); padding-left: 12px; }
+.ui-card { border-radius: 28px; }
+.ui-card-sm { border-radius: 22px; }
+.ui-inset { border-radius: 18px; background: var(--inset-bg); }
+@media (min-width: 768px) { .ui-card { border-radius: 32px; } }
 
 /* A row inside a card: icon tile, text, chevron. The divider starts after the tile. */
 .ui-row {
-  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 10px 0; text-align: left;
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 10px 16px; text-align: left;
   transition: background-color 0.15s ease;
 }
 .ui-row + .ui-row {
   background-image: linear-gradient(var(--card-edge), var(--card-edge));
-  background-size: calc(100% - 42px) 1px; background-repeat: no-repeat; background-position: right top;
+  background-size: calc(100% - 70px) 1px; background-repeat: no-repeat; background-position: right top;
 }
 @media (hover: hover) { a.ui-row:hover, button.ui-row:hover { background-color: color-mix(in srgb, var(--accent) 6%, transparent); } }
 a.ui-row:active, button.ui-row:active { background-color: color-mix(in srgb, var(--accent) 11%, transparent); }
 .ui-tile {
-  width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-  background: transparent; color: var(--accent);
+  width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--tile-bg); color: var(--accent);
 }
-.ui-tile-danger { color: #ef4444; }
+.ui-tile-danger { background: rgba(239, 68, 68, 0.12); color: #ef4444; }
 
 /* Sticky page header: blurred glass, no hard line */
 .ui-header {
@@ -552,10 +557,11 @@ a.ui-row:active, button.ui-row:active { background-color: color-mix(in srgb, var
 /* Section captions and the hero card */
 .ui-caption { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.55; padding: 0 6px; margin-bottom: 8px; }
 .ui-hero {
-  position: relative; overflow: hidden; border-radius: 0; color: #fff; margin-inline: -16px; padding-inline: 16px;
+  position: relative; overflow: hidden; border-radius: 30px; color: #fff;
   background: radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, 0.18), transparent 55%), linear-gradient(135deg, var(--hero-a), var(--hero-b));
+  box-shadow: 0 22px 44px -24px rgba(90, 0, 30, 0.7);
 }
-@media (min-width: 768px) { .ui-hero { margin-inline: -28px; padding-inline: 28px; } }
+.ui-hero::after { content: ""; position: absolute; right: -40px; bottom: -60px; width: 190px; height: 190px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); pointer-events: none; }
 .ui-hero-chip { background: rgba(255, 255, 255, 0.16); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 9999px; }
 
 /* Buttons and fields */
@@ -580,7 +586,7 @@ a.ui-row:active, button.ui-row:active { background-color: color-mix(in srgb, var
 .ui-field:focus { box-shadow: 0 0 0 2px var(--accent); background: transparent; }
 
 /* Stat tiles and the segmented tab bar */
-.ui-stat { padding: 14px 0; }
+.ui-stat { border-radius: 24px; padding: 16px; }
 .ui-seg { display: flex; gap: 6px; padding: 5px; border-radius: 9999px; background: var(--inset-bg); overflow-x: auto; scrollbar-width: none; }
 .ui-seg::-webkit-scrollbar { display: none; }
 .ui-seg-item { flex-shrink: 0; height: 38px; padding: 0 16px; border-radius: 9999px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
@@ -603,9 +609,24 @@ a.ui-row:active, button.ui-row:active { background-color: color-mix(in srgb, var
 .ui-glass { background: var(--card-bg); border: 1px solid var(--card-edge); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 @media (prefers-reduced-transparency: reduce) { .ui-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--app-bg); } }
 
-/* Search bars everywhere: a pill that lights up with a pink ring and a blue cursor when tapped */
-input[placeholder^="Search" i] { border-radius: 9999px; caret-color: #3b82f6; transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease; }
-input[placeholder^="Search" i]:focus {
-  outline: none !important; border-color: #E0527F !important; box-shadow: 0 0 0 1px #E0527F !important; background-color: #fff !important;
+/* ---------- Flat, editorial layout (replaces the rounded blobs) ----------
+   Information sits in square blurred glass panels with hairline edges and dividers. Only buttons, inputs and pills are rounded. */
+.ui-page .ui-card, .ui-page .ui-card-sm, .ui-page .ui-inset, .ui-page .ui-hero,
+.ui-page .ui-glass:not(.rounded-full):not(input):not(select):not(textarea):not(button) { border-radius: 0; }
+.ui-page .ui-card, .ui-page .ui-card-sm { box-shadow: none; border-left: 0; border-right: 0; }
+@media (min-width: 768px) { .ui-page .ui-card, .ui-page .ui-card-sm { border-left: 1px solid var(--card-edge); border-right: 1px solid var(--card-edge); } }
+.ui-page .ui-hero { box-shadow: none; }
+.ui-page .ui-hero::after { display: none; }
+.ui-page .ui-tile { border-radius: 10px; }
+.ui-page .ui-seg-item.on, .ui-page .ui-seg-item[aria-current="page"] { box-shadow: none; }
+
+/* Numbers in one panel, split by hairlines, instead of one box each */
+.ui-page .ui-stats { border-top: 1px solid var(--card-edge); border-left: 1px solid var(--card-edge); background: var(--card-bg); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.ui-page .ui-stats > * { border-radius: 0; box-shadow: none; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; border-right: 1px solid var(--card-edge); border-bottom: 1px solid var(--card-edge); }
+
+/* Tapping any search box: the same bright accent ring everywhere */
+input[type="search"]:focus, input[type="search"]:focus-visible,
+input[placeholder^="Search" i]:focus, input[placeholder^="Search" i]:focus-visible {
+  outline: none !important; box-shadow: 0 0 0 2px var(--accent) !important; border-color: transparent !important;
 }
-.dark input[placeholder^="Search" i]:focus { background-color: #00000F !important; }
+input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }

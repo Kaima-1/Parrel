@@ -96,12 +96,12 @@ function ChatContent() {
   const [newMessage, setNewMessage] = useState("");
   const [replyTo, setReplyTo] = useState<any>(null);
   const [sendError, setSendError] = useState("");
+  // Messages that were refused (restricted words or a chat ban) stay on screen with a red alert and a grey notice, like Instagram
+  const [refused, setRefused] = useState<{ id: string; text: string; kind: "words" | "ban"; conversationId: string }[]>([]);
   const [uploading, setUploading] = useState(false);
   // Media on its way: shown in the chat straight away with a progress ring, and kept (with Retry) if it does not go through
   const [outbox, setOutbox] = useState<(OutboxItem & { mode: ViewMode; seconds: number; done: (Attachment | null)[]; conversationId: string })[]>([]);
   const cancelledOutbox = useRef<Set<string>>(new Set());
-  // Messages the server refused for a rule (a restricted word, or a temporary chat ban). They stay in the thread with a red mark and a notice, like Instagram.
-  const [blocked, setBlocked] = useState<{ id: string; conversationId: string; content: string; reason: "word" | "ban"; at: string }[]>([]);
   const [showEmoji, setShowEmoji] = useState(false);
   const [viewer, setViewer] = useState<{ items: Attachment[]; start: number; mode: ViewMode; timerSeconds?: number | null } | null>(null);
   const [pending, setPending] = useState<File[]>([]);
@@ -150,7 +150,7 @@ function ChatContent() {
   const [quickMenu, setQuickMenu] = useState<string | null>(null);
   const [chatSheet, setChatSheet] = useState<any | null>(null);
   // Only an open room follows the keyboard. The list keeps the normal page height, so the bottom bar sits where it does on every other page.
-  useVisualViewport(!!selectedUser);
+  useVisualViewport(true, !!selectedUser);
   useHistoryLayer(!!selectedUser && showDetails, () => setShowDetails(false));
 
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -536,7 +536,7 @@ function ChatContent() {
   useEffect(() => {
     const el = scrollerRef.current;
     if (el && outbox.length > 0) requestAnimationFrame(() => el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }));
-  }, [outbox.length, blocked.length]);
+  }, [outbox.length]);
   useEffect(() => {
     const el = scrollerRef.current;
     if (otherTyping && el && nearBottom.current) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
@@ -593,13 +593,13 @@ function ChatContent() {
     if (error) {
       console.error(error);
       setMessages((prev) => prev.filter((m) => m.id !== id));
-      const ruleBlock = /CHAT_RESTRICTED/.test(error.message) ? "ban" : /not allowed on Parrel/i.test(error.message) ? "word" : null;
-      if (ruleBlock) {
-        setBlocked((list) => [...list, { id, conversationId, content, reason: ruleBlock, at: row.created_at }]);
-        haptic(20);
-        return true;
+      const kind = error.message.includes("CHAT_BANNED_RECIPIENT") ? null : error.message.includes("CHAT_BANNED") ? "ban" : error.message.includes("not allowed on Parrel") ? "words" : null;
+      if (kind) {
+        setRefused((r) => [...r, { id, text: content, kind, conversationId }]);
+        setSendError("");
+        return false;
       }
-      setSendError(error.message.includes("attachments") || error.message.includes("view_mode") ? "Run the latest SQL (070) to send media, voice notes and files." : "Message not sent. Please try again.");
+      setSendError(error.message.includes("CHAT_BANNED_RECIPIENT") ? "This person cannot receive messages right now." : error.message.includes("attachments") || error.message.includes("view_mode") ? "Run the latest SQL (070) to send media, voice notes and files." : "Message not sent. Please try again.");
       return false;
     }
     roomChannel.current?.send({ type: "broadcast", event: "msg", payload: { id, row } });
@@ -941,10 +941,10 @@ function ChatContent() {
   const sharedPhotos = messages.filter((m) => classifyMessage(m.content).kind === "image").slice(-9).reverse();
 
   return (
-    <div className={`${selectedUser ? "vv-fixed overflow-hidden" : "max-md:min-h-[100dvh] md:vv-fixed md:overflow-hidden"} flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors`}>
+    <div className={`vv-fixed flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-hidden`}>
       <div className={selectedUser ? "max-md:hidden md:contents" : "contents"}><Navbar hideBottom={!!selectedUser} /></div>
 
-      <div className={`flex-1 min-h-0 min-w-0 flex ${selectedUser ? "overflow-hidden" : "md:overflow-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0"}`}>
+      <div className={`flex-1 min-h-0 min-w-0 flex overflow-hidden ${selectedUser ? "" : "pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0"}`}>
         {/* ===== Conversation list ===== */}
         <div className={`w-full md:w-[380px] shrink-0 min-h-0 bg-[var(--app-bg)] border-r border-gray-200 dark:border-gray-800 flex-col ${selectedUser ? "hidden md:flex" : "flex"}`}>
           <div className="p-4 flex items-center justify-between">
@@ -978,7 +978,7 @@ function ChatContent() {
             <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-black/[0.05] dark:bg-[#0A084B] border border-transparent rounded-full px-4 h-10 text-sm focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
           </div>
 
-          <div className="flex-1 min-h-0 md:overflow-y-auto overflow-x-hidden no-scrollbar pb-24">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar pb-24">
             {!chatsLoaded && <LoadingGate delay={150}><ChatListSkeleton /></LoadingGate>}
             {chatsLoaded && filteredChats.length === 0 && <p className="text-center text-gray-500 text-sm py-10">No conversations yet.</p>}
             {filteredChats.map((chat) => {
@@ -1080,24 +1080,22 @@ function ChatContent() {
                     {outbox.filter((o) => o.conversationId === conversationId).map((o) => <OutboxBubble key={o.id} item={o} onRetry={() => retryOutbox(o.id)} onRemove={() => removeOutbox(o.id)} />)}
                   </div>
                 )}
-                      {blocked.filter((b) => b.conversationId === conversationId).map((b, i, all) => (
-                        <div key={b.id} className="space-y-3">
-                          <div className="flex items-center justify-end gap-2.5">
-                            <svg className="w-6 h-6 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-label="Not sent"><circle cx="12" cy="12" r="9.5" strokeWidth={2} /><path strokeLinecap="round" strokeWidth={2.4} d="M12 7.5v5.5M12 16.4v.1" /></svg>
-                            <p className="max-w-[78%] rounded-[22px] bg-blue-600 text-white px-4 py-2.5 text-[16px] font-medium whitespace-pre-wrap break-words">{b.content}</p>
-                          </div>
-                          {i === all.length - 1 && (
-                            <p className="mx-auto max-w-[88%] rounded-2xl bg-gray-200/70 dark:bg-white/10 px-5 py-4 text-center text-[15px] leading-snug text-gray-600 dark:text-gray-300">
-                              {b.reason === "ban"
-                                ? "Due to multiple Community Guideline violations, you’re temporarily prevented from sending messages. View details in your app notifications."
-                                : "This message wasn’t sent because it contains words that aren’t allowed on Parrel. Please follow the Community Guidelines."}
-                            </p>
-                          )}
-                        </div>
-                      ))}
                       {otherTyping && <div className="flex"><span className="px-4 py-2.5 rounded-2xl bg-[#EFE9DB] dark:bg-[#191947] text-gray-500 text-sm anim-fade"><LiveDots voice={otherVoice} size="md" /></span></div>}
                     </>
                   )}
+                  {refused.filter((r) => r.conversationId === conversationId).map((r) => (
+                    <div key={r.id} className="px-4 mt-2 flex flex-col items-end gap-2" role="alert">
+                      <div className="flex items-center gap-2 max-w-[85%]">
+                        <span aria-hidden className="shrink-0 w-7 h-7 rounded-full border-2 border-red-500 text-red-500 flex items-center justify-center text-[15px] font-black leading-none">!</span>
+                        <div className="bg-blue-600 text-white px-4 py-2.5 rounded-[22px] text-[15px] break-words whitespace-pre-wrap">{r.text}</div>
+                      </div>
+                      <p className="self-center w-full max-w-sm text-center text-[13.5px] leading-snug rounded-2xl px-4 py-3 bg-black/[0.06] dark:bg-white/10 text-gray-600 dark:text-gray-300 ui-glass">
+                        {r.kind === "ban"
+                          ? <>Due to multiple Community Guideline violations, you&rsquo;re temporarily prevented from sending and receiving messages. <Link href="/notifications" className="font-semibold underline">View details in your app notifications.</Link></>
+                          : <>This message wasn&rsquo;t sent because it contains words that aren&rsquo;t allowed on Parrel. Please edit it and try again. <Link href="/guidelines" className="font-semibold underline">Community Guidelines</Link></>}
+                      </p>
+                    </div>
+                  ))}
                   <div ref={bottomRef} />
                   </div>
                 </div>
