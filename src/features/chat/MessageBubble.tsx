@@ -9,7 +9,7 @@ import { useSwipeReply } from "@/hooks/useSwipeReply";
 import CachedImage from "@/components/ui/CachedImage";
 import ActionOverlay from "@/components/ui/ActionOverlay";
 import AudioPlayer from "@/features/chat/media/AudioPlayer";
-import { Attachment, QUICK_REACTIONS, formatBytes } from "@/features/chat/media/types";
+import { Attachment, QUICK_REACTIONS, formatBytes, clampRatio, bubbleWidth } from "@/features/chat/media/types";
 import dynamic from "next/dynamic";
 // The emoji library and its list of emoji only download when it is first opened
 const EmojiLibrary = dynamic(() => import("@/components/ui/EmojiLibrary"), { ssr: false });
@@ -75,10 +75,12 @@ function MediaGrid({ items, onOpen }: { items: Attachment[]; onOpen: (index: num
   const shown = items.slice(0, 4);
   const extra = items.length - 4;
   const cols = items.length === 1 ? "grid-cols-1" : "grid-cols-2";
+  // A single photo or video keeps the shape it had while uploading (its width and height ratio is saved when it is sent)
+  const shaped = items.length === 1 && !!items[0].ratio;
   return (
-    <div className={`grid ${cols} gap-0.5 rounded-[22px] overflow-hidden border border-black/10 dark:border-white/10 w-[250px] md:w-[290px] max-w-full`}>
+    <div className={`grid ${cols} gap-0.5 rounded-[22px] overflow-hidden border border-black/10 dark:border-white/10 ${shaped ? "max-w-[78vw]" : "w-[250px] md:w-[290px] max-w-full"}`} style={shaped ? { width: bubbleWidth(items[0].ratio) } : undefined}>
       {shown.map((a, i) => (
-        <button key={a.url} onClick={() => onOpen(i)} className={`relative overflow-hidden bg-gray-200 dark:bg-gray-800 ${items.length === 1 ? "aspect-[4/5]" : "aspect-square"} ${items.length === 3 && i === 0 ? "col-span-2 !aspect-[2/1]" : ""}`}>
+        <button key={a.url} onClick={() => onOpen(i)} style={shaped ? { aspectRatio: clampRatio(a.ratio) } : undefined} className={`relative overflow-hidden bg-gray-200 dark:bg-gray-800 ${items.length === 1 ? (shaped ? "" : "aspect-[4/5]") : "aspect-square"} ${items.length === 3 && i === 0 ? "col-span-2 !aspect-[2/1]" : ""}`}>
           {a.kind === "video" ? (
             <>
               <video src={`${a.url}#t=0.1`} preload="metadata" muted playsInline className="absolute inset-0 w-full h-full object-cover" />

@@ -390,6 +390,9 @@ html.layer-open, html.layer-open body { overflow: hidden; }
 /* Nav bar: one height on every page, sitting on the real bottom edge */
 .app-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; transform: translateZ(0); }
 
+.app-bottom-nav { transition: transform 0.15s ease; }
+.app-bottom-nav.nav-away { transform: translateY(110%); pointer-events: none; }
+
 /* Keyboard open on a phone: the bars hide instead of floating over the page */
 @media (max-width: 767px) {
   html[data-kb="1"] .app-bottom-nav { transform: translateY(110%); transition: transform 0.15s ease; }

@@ -30,7 +30,7 @@ import OutboxBubble, { OutboxItem } from "@/features/chat/OutboxBubble";
 import VoiceRecorder from "@/features/chat/media/VoiceRecorder";
 import { LiveDots } from "@/components/ui/TypingDots";
 import ViewModePicker from "@/features/chat/media/ViewModePicker";
-import { Attachment, ViewMode, blobToFile, formatBytes, kindFromFile } from "@/features/chat/media/types";
+import { Attachment, ViewMode, blobToFile, formatBytes, kindFromFile, measureRatio } from "@/features/chat/media/types";
 import { haptic } from "@/lib/haptics";
 import { useVisualViewport } from "@/hooks/useVisualViewport";
 import { useHistoryLayer } from "@/hooks/useHistoryLayer";
@@ -630,7 +630,7 @@ function ChatContent() {
         if (done[i]) continue; // already uploaded on an earlier try
         const f = item.files[i];
         const url = await uploadMedia(supabase, user.id, f, "chat", (p) => patch((o) => ({ ...o, progress: o.progress.map((x, idx) => (idx === i ? p : x)) })));
-        done[i] = item.voiceSeconds !== undefined ? { url, kind: "audio", mime: f.type, duration: item.voiceSeconds } as Attachment : { url, kind: kindFromFile(f, f.name), name: f.name, size: f.size, mime: f.type };
+        done[i] = item.voiceSeconds !== undefined ? { url, kind: "audio", mime: f.type, duration: item.voiceSeconds } as Attachment : { url, kind: kindFromFile(f, f.name), name: f.name, size: f.size, mime: f.type, ratio: await measureRatio(f) };
         patch((o) => ({ ...o, done: [...done] }));
       }
       if (cancelledOutbox.current.has(item.id)) return;

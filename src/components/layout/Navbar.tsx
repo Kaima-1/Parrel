@@ -150,6 +150,24 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
     return () => { vv.removeEventListener("resize", check); root.removeAttribute("data-kb"); };
   }, []);
 
+  // iPhones sometimes leave the page nudged upward after the keyboard closes, which lifts the fixed bottom bar above the screen edge.
+  // Whenever the keyboard is not open, put the page back at the top so the bar always sits on the real bottom.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const settle = () => {
+      if (document.documentElement.hasAttribute("data-kb")) return;
+      if (window.scrollY !== 0 || (vv && vv.offsetTop !== 0)) window.scrollTo(0, 0);
+    };
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    const later = () => { timers.forEach(clearTimeout); timers = [80, 250, 600].map((ms) => setTimeout(settle, ms)); };
+    window.addEventListener("focusout", later);
+    vv?.addEventListener("resize", later);
+    vv?.addEventListener("scroll", settle);
+    window.addEventListener("pageshow", later);
+    later();
+    return () => { timers.forEach(clearTimeout); window.removeEventListener("focusout", later); vv?.removeEventListener("resize", later); vv?.removeEventListener("scroll", settle); window.removeEventListener("pageshow", later); };
+  }, [pathname]);
+
   // Unread badge: refresh on navigation
   useEffect(() => {
     let cancelled = false;
@@ -355,8 +373,8 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
 
       {/* Mobile bottom bar: Shop, Feed, Chats, Profile. Same height and position on every page. */}
       {/* Drawn straight into <body>: no page container (a chat room, a scroller, a filter) can ever move it off the real bottom edge */}
-      {mounted && !hideBottom && !keyboardOpen && createPortal(
-      <div data-bottom-nav className="app-bottom-nav md:hidden glass border-t z-50 flex justify-around items-stretch pb-[env(safe-area-inset-bottom)]">
+      {mounted && !hideBottom && createPortal(
+      <div data-bottom-nav className={`app-bottom-nav md:hidden glass border-t z-50 flex justify-around items-stretch pb-[env(safe-area-inset-bottom)] ${keyboardOpen ? "nav-away" : ""}`}>
         {[NAV.shop, NAV.feed, NAV.messages, NAV.profile].map((l) => {
           const on = isActive(l.href);
           return (
