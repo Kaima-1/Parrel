@@ -158,6 +158,7 @@ export default function SettingsPage() {
             </>
           )}
         </div>
+        <p className="text-center text-[11px] text-gray-500 pt-6">Parrel build scroll-fix-2</p>
       </main>
       {sheet && <AccountSheet mode={sheet} onClose={() => setSheet(null)} />}
     </div>

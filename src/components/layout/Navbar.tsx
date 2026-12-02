@@ -119,6 +119,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   // Phones: the top bar is glued to the top edge and never slides away
   useEffect(() => {
     let last = window.scrollY;
+    let shown = false; // the bar never hides, so this is applied once instead of on every scroll event
     const onScroll = () => {
       const y = window.scrollY;
       const delta = y - last;
@@ -126,7 +127,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
       const inset = "env(safe-area-inset-top, 0px)";
       const setH = (hidden: boolean) => document.documentElement.style.setProperty("--topbar-h", hidden ? inset : `calc(53px + ${inset})`);
       // The top bar stays put now. Hiding it made the search bar and tabs under it lag behind and leave a gap.
-      if (delta !== 0) { setBarHidden(false); setH(false); }
+      if (delta !== 0 && !shown) { shown = true; setBarHidden(false); setH(false); }
       last = y;
     };
     window.addEventListener("scroll", onScroll, { passive: true });

@@ -509,12 +509,10 @@ a:focus-visible, button:focus-visible, [role="button"]:focus-visible, summary:fo
 }
 
 /* The page: ivory or midnight with two soft colour glows that the glass cards blur */
-.ui-page { position: relative; isolation: isolate; background-color: var(--app-bg); color: var(--app-text); }
-.ui-page::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(60% 38% at 8% -4%, var(--glow-a), transparent 72%),
-    radial-gradient(48% 34% at 100% 14%, var(--glow-b), transparent 70%);
+.ui-page {
+  position: relative; background-color: var(--app-bg); color: var(--app-text);
+  background-image: radial-gradient(60% 38% at 8% -4%, var(--glow-a), transparent 72%), radial-gradient(48% 34% at 100% 14%, var(--glow-b), transparent 70%);
+  background-repeat: no-repeat;
 }
 
 /* Cards: big soft corners, blurred glass, hairline edge, gentle depth */
@@ -522,8 +520,8 @@ a:focus-visible, button:focus-visible, [role="button"]:focus-visible, summary:fo
   background: var(--card-bg);
   border: 1px solid var(--card-edge);
   box-shadow: var(--card-shadow);
-  -webkit-backdrop-filter: saturate(1.5) blur(22px);
-  backdrop-filter: saturate(1.5) blur(22px);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 .ui-card { border-radius: 28px; }
 .ui-card-sm { border-radius: 22px; }
