@@ -68,6 +68,8 @@ const EXTRA = {
 };
 
 const RULES: [RegExp, string][] = [
+  [/move to draft|unpublish|hide from store/i, P.eyeOff],
+  [/^publish$|^publish /i, P.eye],
   [/unfollow|stop following/i, EXTRA.unfollow],
   [/\bfollow/i, EXTRA.follow],
   [/^unmute$|sound on|turn sound on/i, EXTRA.speakerOn],
