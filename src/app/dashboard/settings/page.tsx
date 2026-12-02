@@ -128,7 +128,7 @@ export default function StoreSettings() {
     <div className="space-y-8">
       <div className="max-w-2xl">
         <h2 className="text-xl font-bold mb-6">{storeId ? "Store Settings" : "Create Your Store"}</h2>
-        <form onSubmit={handleSaveStore} className="bg-white dark:bg-[#0A084B] rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
+        <form onSubmit={handleSaveStore} className="overflow-hidden panel">
           <div className="relative">
             <div className="h-32 bg-gradient-to-r from-gray-800 to-gray-900 overflow-hidden">{bannerUrl && <img src={bannerUrl} alt="" className="w-full h-full object-cover" />}</div>
             <label className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md text-white text-xs font-semibold cursor-pointer hover:bg-black/70">
@@ -202,7 +202,7 @@ export default function StoreSettings() {
           <h2 className="text-xl font-bold mb-4">Delivery Zones</h2>
           <p className="text-sm text-gray-500 mb-4">Add shipping locations and fees for your customers.</p>
           
-          <div className="bg-white dark:bg-[#0A084B] p-6 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 space-y-4 mb-4">
+          <div className="p-6 space-y-4 mb-4 panel">
             {zones.map(zone => (
               <div key={zone.id} className="flex justify-between items-center p-3 bg-gray-50 dark:bg-black/50 rounded-xl border border-gray-100 dark:border-gray-800">
                 <div>

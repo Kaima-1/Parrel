@@ -15,7 +15,7 @@ export default function StoreLinkCard({ handle, published }: { handle: string; p
     copy();
   };
   return (
-    <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4 md:p-5 flex flex-wrap items-center gap-3">
+    <div className="p-4 md:p-5 flex flex-wrap items-center gap-3 panel">
       <div className="min-w-0 flex-1">
         <p className="text-xs uppercase tracking-wider font-bold text-gray-500">Your store link</p>
         <p className="font-mono text-sm truncate">/store/{handle}</p>

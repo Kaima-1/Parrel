@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import Toast from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/format";
 
-const card = "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-2xl p-5";
+const card = "p-5 panel";
 
 function Meter({ label, used, limit }: { label: string; used: number; limit: number | null }) {
   const pct = limit === null ? 0 : limit === 0 ? 100 : Math.min(100, Math.round((used / limit) * 100));
