@@ -1,12 +1,12 @@
 "use client";
 import { getAuthUser } from "@/lib/auth";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import AccountSheet from "@/components/layout/AccountSheet";
 import Avatar from "@/components/ui/Avatar";
-import { Group, Row, Icon, Card } from "@/components/ui/Surface";
+import { Group, Row, Icon } from "@/components/ui/Surface";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -28,10 +28,17 @@ const I = {
   swap: "M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4",
   out: "M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1",
   search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z",
+  chart: "M3 3v18h18M7 14l4-4 3 3 5-6",
+  info: "M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
   store: "M3 9l1.5-5h15L21 9M3 9v10a1 1 0 001 1h16a1 1 0 001-1V9M3 9h18M9 20v-6h6v6",
 };
 
 const INDEX: { label: string; hint: string; href: string }[] = [
+  { label: "Creator insights", hint: "posts audience followers", href: "/insights" },
+  { label: "Manage store", hint: "sales orders customers products dashboard", href: "/dashboard" },
+  { label: "About", hint: "policies terms privacy guidelines refund seller licenses", href: "/settings/about" },
+  { label: "Ad preferences", hint: "promotions ads", href: "/settings/ads" },
+  { label: "Edit profile", hint: "name photo username bio", href: "/profile/edit" },
   { label: "Account", hint: "email password username", href: "/settings/account" },
   { label: "Privacy & Security", hint: "private blocked two factor password", href: "/settings/privacy" },
   { label: "Delivery and payment", hint: "address phone card checkout", href: "/settings/delivery" },
@@ -51,6 +58,8 @@ const INDEX: { label: string; hint: string; href: string }[] = [
   { label: "Seller policy", hint: "store selling rules", href: "/seller-policy" },
 ];
 
+const CACHE = "parrel_settings_me";
+
 export default function SettingsPage() {
   const [q, setQ] = useState("");
   const found = useMemo(() => {
@@ -58,40 +67,42 @@ export default function SettingsPage() {
     return t ? INDEX.filter((r) => `${r.label} ${r.hint}`.toLowerCase().includes(t)) : [];
   }, [q]);
   const [user, setUser] = useState<any>(null);
+  // The profile card is remembered between visits, so it never flashes an email address or a blank page before the name arrives
   const [profile, setProfile] = useState<any>(null);
-  const [mounted, setMounted] = useState(false);
+  useLayoutEffect(() => {
+    try { const c = JSON.parse(sessionStorage.getItem(CACHE) || "null"); if (c) setProfile(c); } catch {}
+  }, []);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [hasStore, setHasStore] = useState(false);
   const [sheet, setSheet] = useState<null | "menu" | "logout">(null);
   const router = useRouter();
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
-    setMounted(true);
-    const getUser = async () => {
+    (async () => {
       const { data: { user } } = await getAuthUser(supabase);
       if (!user) { router.push("/login"); return; }
       setUser(user);
-      const [{ data: admin }, { data: prof }] = await Promise.all([
+      const [{ data: admin }, { data: prof }, { data: st }] = await Promise.all([
         supabase.rpc("is_admin"),
         supabase.from("profiles").select("username, display_name, avatar_url").eq("id", user.id).maybeSingle(),
+        supabase.from("stores").select("id").eq("owner_id", user.id).maybeSingle(),
       ]);
       setIsAdmin(!!admin);
-      setProfile(prof);
-    };
-    getUser();
+      setHasStore(!!st);
+      if (prof) { setProfile(prof); try { sessionStorage.setItem(CACHE, JSON.stringify(prof)); } catch {} }
+    })();
   }, [router, supabase]);
 
-  if (!mounted || !user) return null;
   const searching = q.trim().length > 0;
-  const shownName = profile?.display_name || profile?.username || user.email;
+  const shownName = profile?.display_name || profile?.username || "";
 
   return (
     <div className="ui-page flex flex-col md:flex-row min-h-screen">
       <Navbar hideTopBar />
       <main className="flex-1 min-w-0 pb-28 md:pb-10">
-        {/* Glued under the status bar so it never jumps while scrolling */}
         <div className="ui-header sticky top-0 z-40 pt-[calc(env(safe-area-inset-top,0px)+12px)] md:pt-[18px]">
-          <div className="ui-wrap ui-wrap-wide !px-0">
+          <div className="ui-wrap !px-0 md:!max-w-[680px]">
             <h1 className="text-[22px] md:text-[26px] font-extrabold tracking-tight leading-tight">Settings</h1>
             <div className="relative mt-2.5">
               <Icon d={I.search} className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" stroke={2} />
@@ -100,65 +111,60 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="ui-wrap ui-wrap-wide pt-6 space-y-5">
+        <div className="ui-wrap !px-0 md:!px-7 md:!max-w-[680px] pt-4">
           {searching ? (
             <Group title="Results">
               {found.length === 0 ? <p className="p-5 text-sm text-gray-500">No settings match &ldquo;{q.trim()}&rdquo;.</p> : found.map((r) => <Row key={r.href} label={r.label} href={r.href} />)}
             </Group>
           ) : (
             <>
-              <Link href={profile?.username ? `/user/${profile.username}` : "/profile"} className="ui-hero flex items-center gap-4 p-4 md:p-5 active:scale-[0.99] transition-transform">
-                <Avatar url={profile?.avatar_url} name={profile?.username || user.email} size={64} ring={false} className="ring-2 ring-white/30" />
-                <div className="min-w-0 flex-1 relative z-10">
-                  <p className="text-[19px] font-extrabold leading-tight truncate">{shownName}</p>
-                  <p className="text-[13px] opacity-80 truncate">{user.email}</p>
-                  <span className="ui-hero-chip inline-flex items-center h-7 px-3 mt-2 text-[12px] font-semibold">View profile</span>
-                </div>
-                <Icon d="M9 5l7 7-7 7" className="w-5 h-5 opacity-80 relative z-10" stroke={2} />
-              </Link>
-
-              <div className="md:grid md:grid-cols-2 md:gap-5 space-y-5 md:space-y-0 items-start">
-                <div className="space-y-5">
-                  <Group title="Your account">
-                    <Row icon={I.user} label="Account" hint={user.email} href="/settings/account" />
-                    <Row icon={I.lock} label="Privacy & Security" href="/settings/privacy" />
-                    <Row icon={I.card} label="Delivery and payment" hint="Phone, addresses and cards for checkout" href="/settings/delivery" />
-                    {isAdmin && <Row icon={I.shield} label="Admin console" hint="Manage Parrel" href="/admin" />}
-                  </Group>
-                  <Group title="Shopping">
-                    <Row icon={I.box} label="My orders" hint="Track, review and request refunds" href="/orders" />
-                    <Row icon={I.heart} label="Saved products" href="/saved" />
-                    <Row icon={I.card} label="Billing & Plans" hint="Manage your subscription" href="/pricing" />
-                  </Group>
-                  <Group title="Community">
-                    <Row icon={I.invite} label="Invite friends" hint="Share your link" href="/settings/invite" />
-                    <Row icon={I.bell} label="Notifications" href="/settings/notifications" />
-                    <Row icon={I.data} label="Data and privacy" hint="Export your data or delete your account" href="/settings/data" />
-                  </Group>
-                </div>
-                <div className="space-y-5">
-                  <Group title="App preferences">
-                    <Row icon={I.palette} label="Appearance" hint="Light, Dark, System" href="/settings/appearance" />
-                  </Group>
-                  <Group title="Support">
-                    <Row icon={I.help} label="Help centre" hint="Answers to common questions" href="/help" />
-                    <Row icon={I.chat} label="Help and feedback" hint="Contact us, report a bug, share an idea" href="/settings/help" />
-                  </Group>
-                  <Group title="Policies">
-                    {[["/terms", "Terms of service"], ["/privacy", "Privacy policy"], ["/guidelines", "Community guidelines"], ["/refund-policy", "Refund policy"], ["/seller-policy", "Seller policy"]].map(([href, label]) => (
-                      <Row key={href} icon={I.doc} label={label} href={href} />
-                    ))}
-                  </Group>
-                  <Card>
-                    <Row icon={I.swap} label="Switch account" onClick={() => setSheet("menu")} plain />
-                    <Row icon={I.out} label="Log out" onClick={() => setSheet("logout")} danger plain />
-                  </Card>
+              <div className="px-4 md:px-0 mb-4">
+                <div className="ui-hero flex items-center gap-4 p-4 md:p-5">
+                  <Avatar url={profile?.avatar_url} name={profile?.username || "?"} size={64} ring={false} className="ring-2 ring-white/30" />
+                  <div className="min-w-0 flex-1 relative z-10">
+                    {shownName ? <p className="text-[19px] font-extrabold leading-tight truncate">{shownName}</p> : <span className="block h-5 w-32 rounded-full bg-white/25 animate-pulse" />}
+                    <p className="text-[13px] opacity-80 truncate">{profile?.username ? `@${profile.username}` : "\u00a0"}</p>
+                    <Link href="/settings/account" className="ui-hero-chip inline-flex items-center h-8 px-4 mt-2.5 text-[13px] font-semibold active:scale-95 transition-transform">Manage account</Link>
+                  </div>
                 </div>
               </div>
+
+              <Group title="Your account">
+                <Row icon={I.user} label="Account" hint="Edit profile, password, security, subscriptions" href="/settings/account" />
+                <Row icon={I.lock} label="Privacy and security" hint="Who can see and message you" href="/settings/privacy" />
+                <Row icon={I.card} label="Delivery and payment" hint="Phone, addresses and cards for checkout" href="/settings/delivery" />
+                {isAdmin && <Row icon={I.shield} label="Admin console" hint="Manage Parrel" href="/admin" />}
+              </Group>
+              <Group title="Insights and tools">
+                <Row icon={I.chart} label="Creator insights" hint="How your posts and audience are doing" href="/insights" />
+                {hasStore && <Row icon={I.store} label="Manage store" hint="Sales, orders, customers and products" href="/dashboard" />}
+              </Group>
+              <Group title="Shopping">
+                <Row icon={I.box} label="My orders" hint="Track, review and request refunds" href="/orders" />
+                <Row icon={I.heart} label="Saved products" href="/saved" />
+                <Row icon={I.card} label="Billing and plans" hint="Manage your subscription" href="/pricing" />
+              </Group>
+              <Group title="Community">
+                <Row icon={I.invite} label="Invite friends" hint="Share your link" href="/settings/invite" />
+                <Row icon={I.bell} label="Notifications" href="/settings/notifications" />
+                <Row icon={I.data} label="Your data" hint="Export your data or delete your account" href="/settings/data" />
+              </Group>
+              <Group title="App">
+                <Row icon={I.palette} label="Appearance" hint="Light, Dark, System" href="/settings/appearance" />
+              </Group>
+              <Group title="Support and about">
+                <Row icon={I.help} label="Help centre" hint="Answers to common questions" href="/help" />
+                <Row icon={I.chat} label="Help and feedback" hint="Contact us, report a bug, share an idea" href="/settings/help" />
+                <Row icon={I.info} label="About" hint="Policies, terms and account information" href="/settings/about" />
+              </Group>
+              <Group title="Login">
+                <Row icon={I.swap} label="Switch account" onClick={() => setSheet("menu")} plain />
+                <Row icon={I.out} label="Log out" onClick={() => setSheet("logout")} danger plain />
+              </Group>
             </>
           )}
+          <p className="text-center text-[11px] text-gray-500 py-6">Parrel build ig-redesign-1</p>
         </div>
-        <p className="text-center text-[11px] text-gray-500 pt-6">Parrel build scroll-fix-2</p>
       </main>
       {sheet && <AccountSheet mode={sheet} onClose={() => setSheet(null)} />}
     </div>

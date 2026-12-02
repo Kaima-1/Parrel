@@ -120,7 +120,7 @@ export default function DeliverySettingsPage() {
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen ui-page transition-colors">
-      <Navbar />
+      <Navbar hideTopBar />
       <main className="flex-1 min-w-0 p-4 md:p-8 pb-28 md:pb-8">
         <div className="max-w-2xl mx-auto space-y-5">
           <div className="flex items-center gap-3">

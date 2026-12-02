@@ -609,24 +609,39 @@ a.ui-row:active, button.ui-row:active { background-color: color-mix(in srgb, var
 .ui-glass { background: var(--card-bg); border: 1px solid var(--card-edge); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 @media (prefers-reduced-transparency: reduce) { .ui-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--app-bg); } }
 
-/* ---------- Flat, editorial layout (replaces the rounded blobs) ----------
-   Information sits in square blurred glass panels with hairline edges and dividers. Only buttons, inputs and pills are rounded. */
-.ui-page .ui-card, .ui-page .ui-card-sm, .ui-page .ui-inset, .ui-page .ui-hero,
-.ui-page .ui-glass:not(.rounded-full):not(input):not(select):not(textarea):not(button) { border-radius: 0; }
-.ui-page .ui-card, .ui-page .ui-card-sm { box-shadow: none; border-left: 0; border-right: 0; }
-@media (min-width: 768px) { .ui-page .ui-card, .ui-page .ui-card-sm { border-left: 1px solid var(--card-edge); border-right: 1px solid var(--card-edge); } }
-.ui-page .ui-hero { box-shadow: none; }
-.ui-page .ui-hero::after { display: none; }
-.ui-page .ui-tile { border-radius: 10px; }
-.ui-page .ui-seg-item.on, .ui-page .ui-seg-item[aria-current="page"] { box-shadow: none; }
-
-/* Numbers in one panel, split by hairlines, instead of one box each */
-.ui-page .ui-stats { border-top: 1px solid var(--card-edge); border-left: 1px solid var(--card-edge); background: var(--card-bg); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-.ui-page .ui-stats > * { border-radius: 0; box-shadow: none; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; border-right: 1px solid var(--card-edge); border-bottom: 1px solid var(--card-edge); }
-
 /* Tapping any search box: the same bright accent ring everywhere */
 input[type="search"]:focus, input[type="search"]:focus-visible,
 input[placeholder^="Search" i]:focus, input[placeholder^="Search" i]:focus-visible {
   outline: none !important; box-shadow: 0 0 0 2px var(--accent) !important; border-color: transparent !important;
 }
 input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+/* =====================================================================
+   Lists and insight panels (Settings, About, Orders, dashboards)
+   Lists are plain rows on the page with a soft band between sections.
+   Numbers live in rounded panels made of rounded tiles, with pill bars and a gradient line.
+   ===================================================================== */
+:root { --band: rgba(90, 0, 30, 0.055); --tilefill: rgba(90, 0, 30, 0.06); --panel: rgba(255, 253, 248, 0.7); --bar: rgba(90, 0, 30, 0.09); }
+.dark { --band: rgba(255, 255, 255, 0.045); --tilefill: rgba(255, 255, 255, 0.075); --panel: rgba(10, 8, 75, 0.42); --bar: rgba(255, 255, 255, 0.09); }
+
+.ui-list { padding: 4px 0 6px; }
+.ui-list + .ui-list { border-top: 10px solid var(--band); }
+.ui-list-title { font-size: 14px; font-weight: 700; padding: 14px 16px 4px; color: var(--app-muted, #8a8a99); }
+.ui-list .ui-row { border-radius: 0; background-image: none !important; padding-inline: 16px; }
+.ui-list .ui-row + .ui-row { background-image: none; }
+@media (min-width: 768px) {
+  .ui-list { background: var(--card-bg); border: 1px solid var(--card-edge); border-radius: 28px; margin-bottom: 16px; overflow: hidden; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .ui-list + .ui-list { border-top: 1px solid var(--card-edge); }
+}
+
+.ui-panel { border-radius: 28px; padding: 18px; background: var(--panel); border: 1px solid var(--card-edge); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.ui-panel-title { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+.ui-tilecard { border-radius: 22px; padding: 16px; background: var(--tilefill); min-width: 0; }
+.ui-tilecard.on { box-shadow: 0 0 0 2px var(--accent) inset; }
+.ui-bar { height: 12px; border-radius: 9999px; background: var(--bar); overflow: hidden; display: flex; }
+.ui-bar > i { display: block; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); min-width: 4px; }
+.ui-chip { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 9999px; font-size: 14px; font-weight: 600; border: 1px solid var(--card-edge); white-space: nowrap; flex-shrink: 0; }
+.ui-chip.on { background: var(--tilefill); border-color: transparent; }
+.ui-scroll-x { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.ui-scroll-x::-webkit-scrollbar { display: none; }
+.ui-scroll-x > * { scroll-snap-align: start; flex-shrink: 0; }

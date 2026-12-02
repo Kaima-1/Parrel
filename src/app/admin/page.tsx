@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Panel, Tile } from "@/components/ui/Surface";
 import Navbar from "@/components/layout/Navbar";
 import Toast from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/format";
@@ -120,15 +121,22 @@ function Overview({ supabase }: { supabase: any }) {
   useEffect(() => { supabase.rpc("admin_usage").then(({ data }: any) => setUsage(data || null)); }, [supabase]);
   if (err) return <p className="text-red-500">{err}</p>;
   if (!o) return <Loading />;
-  const tiles = [
-    ["Users", o.users], ["Stores", o.stores], ["Live products", o.products], ["Orders", o.orders],
-    ["Paid orders (30 days)", o.paid_orders_30d], ["Sales (30 days)", formatPrice(o.gmv_30d)], ["Commission earned", formatPrice(o.commission_earned)],
-    ["Open disputes", o.open_disputes], ["Pending refunds", o.pending_refunds], ["Stores awaiting verification", o.pending_verifications],
-    ["Payouts in progress", o.queued_payouts], ["Owed to sellers", formatPrice(o.unpaid_balance)],
-  ];
+  const attention: [string, any, boolean][] = [["Open disputes", o.open_disputes, o.open_disputes > 0], ["Pending refunds", o.pending_refunds, o.pending_refunds > 0], ["Stores awaiting verification", o.pending_verifications, o.pending_verifications > 0], ["Payouts in progress", o.queued_payouts, false]];
   return (
     <div className="space-y-4">
-      <div className="ui-stats grid grid-cols-2 md:grid-cols-4">{tiles.map(([l, v]) => <div key={l as string} className={card}><p className="text-[11px] text-gray-500 uppercase tracking-wider">{l}</p><p className="text-xl font-black mt-1 truncate">{v as any}</p></div>)}</div>
+      <Panel title="Needs attention">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{attention.map(([l, v, hot]) => <Tile key={l} label={l} value={v ?? 0} tone={hot ? "bad" : undefined} className={hot ? "on" : ""} />)}</div>
+      </Panel>
+      <Panel title="Platform">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Tile label="Users" value={o.users} /><Tile label="Stores" value={o.stores} /><Tile label="Live products" value={o.products} /><Tile label="Orders" value={o.orders} />
+        </div>
+      </Panel>
+      <Panel title="Money" right={<span className="text-[12.5px] text-gray-500">Last 30 days</span>}>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Tile label="Paid orders" value={o.paid_orders_30d} /><Tile label="Sales" value={formatPrice(o.gmv_30d)} /><Tile label="Commission earned" value={formatPrice(o.commission_earned)} /><Tile label="Owed to sellers" value={formatPrice(o.unpaid_balance)} sub="Right now" />
+        </div>
+      </Panel>
       <div className={card}>
         <h3 className="font-bold mb-2">Money check</h3>
         <p className="text-sm text-gray-500 mb-3">Compare these with the Paystack dashboard every week. They should match.</p>

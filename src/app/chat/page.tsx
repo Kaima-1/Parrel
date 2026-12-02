@@ -1091,7 +1091,7 @@ function ChatContent() {
                       </div>
                       <p className="self-center w-full max-w-sm text-center text-[13.5px] leading-snug rounded-2xl px-4 py-3 bg-black/[0.06] dark:bg-white/10 text-gray-600 dark:text-gray-300 ui-glass">
                         {r.kind === "ban"
-                          ? <>Due to multiple Community Guideline violations, you&rsquo;re temporarily prevented from sending and receiving messages. <Link href="/notifications" className="font-semibold underline">View details in your app notifications.</Link></>
+                          ? <>Due to multiple Community Guideline violations, you&rsquo;re temporarily prevented from sending and receiving messages. View details in your app notifications.</>
                           : <>This message wasn&rsquo;t sent because it contains words that aren&rsquo;t allowed on Parrel. Please edit it and try again. <Link href="/guidelines" className="font-semibold underline">Community Guidelines</Link></>}
                       </p>
                     </div>

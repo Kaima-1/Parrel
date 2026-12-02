@@ -183,7 +183,7 @@ export default function DashboardOrders() {
                       </div>
 
                       {dispute && (
-                        <div className="mt-2 rounded-none border border-orange-300 dark:border-orange-900 bg-orange-50 dark:bg-orange-900/10 p-3 text-sm space-y-1">
+                        <div className="mt-2 rounded-2xl border border-orange-300 dark:border-orange-900 bg-orange-50 dark:bg-orange-900/10 p-3 text-sm space-y-1">
                           <p className="text-xs font-bold uppercase tracking-wider text-orange-600">Dispute: {DISPUTE_LABEL[dispute.status]}</p>
                           <p><span className="font-semibold">Reason:</span> {dispute.reason}</p>
                           {dispute.details && <p className="whitespace-pre-wrap break-words">{dispute.details}</p>}
@@ -203,7 +203,7 @@ export default function DashboardOrders() {
                         </div>
                       )}
                     </div>
-                    <div className="bg-gray-50 dark:bg-black/30 p-4 rounded-none space-y-2 text-sm">
+                    <div className="bg-gray-50 dark:bg-black/30 p-4 rounded-2xl space-y-2 text-sm">
                       <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider">Delivery</h4>
                       <p className="font-semibold">{order.profiles?.display_name || "Customer"}</p>
                       <p className="text-gray-500">{order.phone || order.profiles?.phone || "No phone"}</p>

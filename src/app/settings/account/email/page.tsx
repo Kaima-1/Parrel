@@ -31,7 +31,7 @@ export default function ChangeEmail() {
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen ui-page">
-      <Navbar />
+      <Navbar hideTopBar />
       <main className="flex-1 pb-24 md:pb-8">
         <div className="ui-header sticky top-[var(--topbar-h,53px)] md:top-0 z-40 flex items-center gap-3">
           <button onClick={() => router.back()} aria-label="Back" className="p-1"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
@@ -40,7 +40,7 @@ export default function ChangeEmail() {
         <div className="max-w-md mx-auto p-4 mt-4 space-y-4">
           <p className="text-sm text-gray-500">Your email now: <span className="font-semibold text-gray-900 dark:text-gray-100">{current || "..."}</span></p>
           {sent ? (
-            <div className="rounded-none border border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-900/20 p-4 text-sm text-green-800 dark:text-green-300">We sent a confirmation link to <span className="font-semibold">{email.trim()}</span>. Open it to finish the change. You may also get a message at your old address, and you may need to confirm there too. Until then your old email keeps working.</div>
+            <div className="rounded-2xl border border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-900/20 p-4 text-sm text-green-800 dark:text-green-300">We sent a confirmation link to <span className="font-semibold">{email.trim()}</span>. Open it to finish the change. You may also get a message at your old address, and you may need to confirm there too. Until then your old email keeps working.</div>
           ) : (
             <form onSubmit={submit} className="space-y-4">
               <div>
@@ -48,7 +48,7 @@ export default function ChangeEmail() {
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" placeholder="you@example.com" className="w-full ui-field !rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-black dark:focus:ring-white outline-none" />
               </div>
               <button type="submit" disabled={busy} className="w-full ui-btn py-3.5 font-bold disabled:opacity-50">{busy ? "Sending..." : "Send confirmation link"}</button>
-              {error && <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/50 rounded-none text-red-600 dark:text-red-400 text-sm text-center font-medium">{error}</div>}
+              {error && <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/50 rounded-2xl text-red-600 dark:text-red-400 text-sm text-center font-medium">{error}</div>}
             </form>
           )}
         </div>

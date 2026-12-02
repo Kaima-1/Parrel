@@ -31,7 +31,7 @@ export default function ChangePassword() {
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen ui-page">
-      <Navbar />
+      <Navbar hideTopBar />
       <main className="flex-1 pb-24 md:pb-8">
         <div className="ui-header sticky top-[var(--topbar-h,53px)] md:top-0 z-40 flex items-center gap-3">
           <button onClick={() => router.back()} aria-label="Back" className="p-1"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
@@ -42,7 +42,7 @@ export default function ChangePassword() {
           <PasswordField label="New password" value={password} onChange={setPassword} autoComplete="new-password" showStrength />
           <PasswordField label="Confirm new password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
           <button type="submit" disabled={busy} className="w-full ui-btn py-3.5 font-bold disabled:opacity-50">{busy ? "Saving..." : "Save new password"}</button>
-          {error && <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/50 rounded-none text-red-600 dark:text-red-400 text-sm text-center font-medium">{error}</div>}
+          {error && <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/50 rounded-2xl text-red-600 dark:text-red-400 text-sm text-center font-medium">{error}</div>}
         </form>
       </main>
       {toast && <Toast text={toast} onDismiss={() => setToast("")} />}

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ShareModal from "@/components/ui/ShareModal";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
+import { BarRow, Panel, Spark, Tile, Icon } from "@/components/ui/Surface";
 
 export default function DashboardOverview() {
   const [kpis, setKpis] = useState({ revenue: 0, orders: 0, customers: 0, low_stock: 0 });
@@ -73,7 +73,8 @@ export default function DashboardOverview() {
 
   const aov = kpis.orders > 0 ? (kpis.revenue / kpis.orders) / 100 : 0;
 
-  if (loading) return <div className="animate-pulse space-y-4"><div className="h-24 bg-gray-200 dark:bg-gray-800 rounded-none w-full"></div></div>;
+  const [metric, setMetric] = useState<"revenue" | "orders">("revenue");
+  if (loading) return <div className="animate-pulse space-y-4"><div className="h-40 bg-black/10 dark:bg-white/10 rounded-[28px]"></div><div className="h-64 bg-black/10 dark:bg-white/10 rounded-[28px]"></div></div>;
 
   const checklist = [
     { label: "Add your store logo and banner", done: !!(store?.logo_url || store?.banner_url), href: "/dashboard/settings" },
@@ -83,132 +84,109 @@ export default function DashboardOverview() {
   ];
   const doneCount = checklist.filter((c) => c.done).length;
 
+  const money = (kobo: number) => `\u20a6${(kobo / 100).toLocaleString()}`;
+  const series = salesData.map((d: any) => (metric === "revenue" ? d.total_amount : d.orders) || 0);
+  const periodRevenue = salesData.reduce((t: number, d: any) => t + (d.total_amount || 0), 0);
+  const periodOrders = salesData.reduce((t: number, d: any) => t + (d.orders || 0), 0);
+  const maxSold = Math.max(1, ...topProducts.map((p: any) => p.total_sold || 0));
+  const urgent = todo.toPack + todo.toShip + todo.disputes;
+  const TOOLS: { name: string; href: string; icon: string; note?: string }[] = [
+    { name: "Orders", href: "/dashboard/orders", icon: "M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4", note: urgent ? `${urgent} to handle` : undefined },
+    { name: "Products", href: "/dashboard/products", icon: "M4 6h16M4 12h16M4 18h7", note: kpis.low_stock ? `${kpis.low_stock} low` : undefined },
+    { name: "Customers", href: "/dashboard/customers", icon: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" },
+    { name: "Reviews", href: "/dashboard/reviews", icon: "M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" },
+    { name: "Payouts", href: "/dashboard/payouts", icon: "M3 10h18M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z", note: todo.balance ? money(todo.balance) : undefined },
+    { name: "Discounts", href: "/dashboard/discounts", icon: "M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" },
+    { name: "Marketing", href: "/dashboard/ads", icon: "M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" },
+    { name: "Import", href: "/dashboard/import", icon: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" },
+    { name: "Plan", href: "/dashboard/plan", icon: "M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" },
+  ];
+
   return (
-    <div className="space-y-4 md:space-y-6">
-      {(todo.toPack > 0 || todo.toShip > 0 || todo.disputes > 0 || todo.balance > 0) && (
-        <div className="ui-stats grid grid-cols-2 md:grid-cols-4">
-          {[
-            { n: todo.toPack, label: "Paid orders to pack", href: "/dashboard/orders", hot: todo.toPack > 0 },
-            { n: todo.toShip, label: "Packed, ready to ship", href: "/dashboard/orders", hot: todo.toShip > 0 },
-            { n: todo.disputes, label: "Refund requests", href: "/dashboard/orders", hot: todo.disputes > 0 },
-            { n: `₦${(todo.balance / 100).toLocaleString()}`, label: "Available to withdraw", href: "/dashboard/payouts", hot: false },
-          ].map((t) => (
-            <Link key={t.label} href={t.href} className={`p-4 rounded-3xl border transition-colors ${t.hot ? "bg-orange-50 dark:bg-orange-900/10 border-orange-300 dark:border-orange-900" : "ui-glass"}`}>
-              <p className="text-xl font-black truncate">{t.n}</p>
-              <p className="text-xs text-gray-500">{t.label}</p>
-            </Link>
-          ))}
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight leading-tight">Welcome back</h2>
+          <p className="text-[13.5px] text-gray-500 truncate">Here is how {store?.name || "your store"} is doing.</p>
         </div>
-      )}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div><h2 className="text-xl md:text-2xl font-black">Welcome back</h2><p className="text-sm text-gray-500">Here is how {store?.name} is doing.</p></div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/dashboard/products/new" className="px-4 py-2 ui-btn text-sm font-semibold">Add product</Link>
-          <button onClick={() => setSharing(true)} className="px-4 py-2 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800 ui-card-sm">Share store</button>
+        <div className="flex gap-2 shrink-0">
+          <Link href="/dashboard/products/new" className="ui-btn h-10 px-5 text-sm">Add product</Link>
+          <button onClick={() => setSharing(true)} className="ui-btn-ghost h-10 px-4 text-sm hidden sm:inline-flex">Share store</button>
         </div>
       </div>
 
-      {doneCount < checklist.length && (
-        <div className="p-5 ui-card">
-          <div className="flex items-center justify-between mb-3"><h3 className="font-bold">Get your store ready</h3><span className="text-xs font-semibold text-gray-500">{doneCount} of {checklist.length}</span></div>
-          <div className="h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 mb-4 overflow-hidden"><div className="h-full bg-green-500 transition-all" style={{ width: `${(doneCount / checklist.length) * 100}%` }} /></div>
-          <div className="space-y-2">
-            {checklist.map((c) => (
-              <Link key={c.label} href={c.href} className="flex items-center gap-3 text-sm hover:opacity-80">
-                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] shrink-0 ${c.done ? "bg-green-500 text-white" : "border-2 border-gray-300 dark:border-gray-600"}`}>{c.done ? "✓" : ""}</span>
-                <span className={c.done ? "line-through text-gray-400" : "font-medium"}>{c.label}</span>
+      {(urgent > 0 || todo.balance > 0) && (
+        <Panel title="Needs you">
+          <div className="ui-scroll-x -mx-1 px-1 pb-1">
+            {[
+              { n: todo.toPack, label: "Paid orders to pack", href: "/dashboard/orders", hot: todo.toPack > 0 },
+              { n: todo.toShip, label: "Packed, ready to ship", href: "/dashboard/orders", hot: todo.toShip > 0 },
+              { n: todo.disputes, label: "Refund requests", href: "/dashboard/orders", hot: todo.disputes > 0 },
+              { n: money(todo.balance), label: "Available to withdraw", href: "/dashboard/payouts", hot: false },
+            ].map((t) => (
+              <Link key={t.label} href={t.href} className={`ui-tilecard w-[148px] md:w-auto md:flex-1 active:scale-[0.98] transition-transform ${t.hot ? "on" : ""}`}>
+                <p className="text-[24px] leading-none font-extrabold tracking-tight truncate">{t.n}</p>
+                <p className="mt-2 text-[12.5px] text-gray-500 leading-snug">{t.label}</p>
               </Link>
             ))}
           </div>
-        </div>
+        </Panel>
       )}
 
-      {/* KPI Cards - Tight Grid for Mobile */}
-      <div className="ui-stats grid grid-cols-2 md:grid-cols-4">
-        <div className="p-3 md:p-5 ui-card">
-          <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Revenue</h3>
-          <p className="text-lg md:text-2xl font-black truncate">₦{(kpis.revenue / 100).toLocaleString()}</p>
-        </div>
-        <div className="p-3 md:p-5 ui-card">
-          <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Orders</h3>
-          <p className="text-lg md:text-2xl font-black">{kpis.orders}</p>
-        </div>
-        <div className="p-3 md:p-5 ui-card">
-          <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Customers</h3>
-          <p className="text-lg md:text-2xl font-black">{kpis.customers}</p>
-        </div>
-        <div className="p-3 md:p-5 ui-card">
-          <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Avg Order</h3>
-          <p className="text-lg md:text-2xl font-black truncate">₦{aov.toLocaleString()}</p>
-        </div>
-      </div>
+      {doneCount < checklist.length && (
+        <Panel title="Finish setting up" right={<span className="text-[13px] text-gray-500">{doneCount} of {checklist.length}</span>}>
+          <div className="ui-bar mb-3"><i style={{ width: `${(doneCount / checklist.length) * 100}%` }} /></div>
+          {checklist.map((c) => (
+            <Link key={c.label} href={c.href} className="flex items-center gap-3 py-2.5 text-[15px] active:opacity-60">
+              <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[12px] shrink-0 ${c.done ? "bg-emerald-500 text-white" : "border-2 border-gray-300 dark:border-gray-600"}`}>{c.done ? "\u2713" : ""}</span>
+              <span className={c.done ? "line-through text-gray-400" : "font-semibold"}>{c.label}</span>
+            </Link>
+          ))}
+        </Panel>
+      )}
 
-      {/* Alert Bar */}
+      <Panel title="Summary" right={
+        <div className="ui-seg" role="tablist" aria-label="Period">
+          {([7, 30] as const).map((d) => <button key={d} role="tab" aria-selected={range === d} onClick={() => setRange(d)} className={`ui-seg-item !h-8 !px-3 text-[13px] ${range === d ? "on" : "text-gray-600 dark:text-gray-300"}`}>{d} days</button>)}
+        </div>}>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Tile label="Revenue" value={`\u20a6${periodRevenue.toLocaleString()}`} sub={`Last ${range} days`} on={metric === "revenue"} onClick={() => setMetric("revenue")} />
+          <Tile label="Orders" value={periodOrders} sub={`Last ${range} days`} on={metric === "orders"} onClick={() => setMetric("orders")} />
+          <Tile label="Customers" value={kpis.customers} sub="All time" />
+          <Tile label="Average order" value={`\u20a6${aov.toLocaleString()}`} sub="All time" />
+        </div>
+        <div className="mt-5">
+          {salesData.length && series.some((v: number) => v > 0)
+            ? <Spark data={series} labels={[salesData[0]?.sale_date || "", salesData[salesData.length - 1]?.sale_date || ""]} height={150} />
+            : <p className="py-10 text-center text-sm text-gray-500">No sales in this period yet.</p>}
+        </div>
+      </Panel>
+
       {kpis.low_stock > 0 && (
-        <Link href="/dashboard/products" className="block bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-900/50 p-3 rounded-none">
-          <p className="text-sm font-medium text-orange-800 dark:text-orange-300 flex items-center gap-2">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-            You have {kpis.low_stock} product(s) running low on stock. Click to review.
-          </p>
+        <Link href="/dashboard/products" className="ui-tilecard on flex items-center gap-3 active:opacity-70">
+          <Icon d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" className="w-6 h-6 text-amber-500 shrink-0" />
+          <span className="text-[14.5px] font-semibold">{kpis.low_stock} product{kpis.low_stock > 1 ? "s are" : " is"} running low on stock</span>
         </Link>
       )}
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-        
-        {/* Revenue Chart */}
-        <div className="p-4 md:p-6 ui-card">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-bold text-sm md:text-base text-gray-900 dark:text-white">Revenue Trend ({range} Days)</h3>
-            <div className="flex rounded-full border border-gray-200 dark:border-gray-700 p-0.5 text-xs font-semibold">
-              {([7, 30] as const).map((d) => <button key={d} onClick={() => setRange(d)} className={`px-3 h-7 rounded-full ${range === d ? "ui-btn" : "text-gray-500"}`}>{d} days</button>)}
-            </div>
-          </div>
-          <div className="h-56 md:h-72 w-full">
-            {salesData.every((d: any) => !d.total_amount) ? (
-              <div className="flex h-full items-center justify-center text-sm text-gray-500">No sales yet.</div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={salesData} margin={{ top: 5, right: 0, bottom: 0, left: -20 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.1} vertical={false} />
-                  <XAxis dataKey="sale_date" stroke="#6B7280" fontSize={10} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#6B7280" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(value) => `₦${value}`} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
-                    formatter={(value: any) => [`₦${value.toLocaleString()}`, 'Revenue']}
-                  />
-                  <Line type="monotone" dataKey="total_amount" stroke="#3B82F6" strokeWidth={3} dot={{ r: 3, fill: '#3B82F6', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 5 }} />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
+      <Panel title="Top selling products">
+        {topProducts.length === 0 ? <p className="py-6 text-center text-sm text-gray-500">No products sold yet.</p> : topProducts.map((p: any) => <BarRow key={p.product_name} label={p.product_name} value={p.total_sold || 0} max={maxSold} display={`${p.total_sold} sold`} />)}
+      </Panel>
 
-        {/* Top Products Chart */}
-        <div className="p-4 md:p-6 ui-card">
-          <h3 className="font-bold text-sm md:text-base mb-4 text-gray-900 dark:text-white">Top Selling Products</h3>
-          <div className="h-56 md:h-72 w-full">
-            {topProducts.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-sm text-gray-500">No products sold yet.</div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={topProducts} layout="vertical" margin={{ top: 0, right: 0, bottom: 0, left: -10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.1} horizontal={false} />
-                  <XAxis type="number" stroke="#6B7280" fontSize={10} tickLine={false} axisLine={false} />
-                  <YAxis dataKey="product_name" type="category" stroke="#6B7280" fontSize={10} tickLine={false} axisLine={false} width={80} tickFormatter={(value) => value.length > 10 ? value.substring(0, 10) + '...' : value} />
-                  <Tooltip 
-                    cursor={{ fill: 'transparent' }}
-                    contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
-                    formatter={(value: any) => [`${value} sold`, 'Qty']}
-                  />
-                  <Bar dataKey="total_sold" fill="#10B981" radius={[0, 4, 4, 0]} barSize={16} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
+      <Panel title="Tools">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {TOOLS.map((t) => (
+            <Link key={t.name} href={t.href} className="ui-tilecard flex flex-col justify-between min-h-[96px] active:scale-[0.98] transition-transform">
+              <span className="text-[15px] font-bold leading-tight">{t.name}</span>
+              <span className="flex items-end justify-between gap-2 mt-3">
+                <Icon d={t.icon} className="w-6 h-6 text-[var(--accent)]" />
+                {t.note && <span className="text-[12px] font-semibold text-gray-500 truncate">{t.note}</span>}
+              </span>
+            </Link>
+          ))}
         </div>
+      </Panel>
 
-      </div>
       {sharing && store && <ShareModal path={`/store/${store.handle}`} title="Share store" onClose={() => setSharing(false)} />}
     </div>
   );

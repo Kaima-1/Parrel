@@ -271,7 +271,7 @@ function ImportContent() {
   return (
     <div className="max-w-4xl mx-auto w-full pb-24 md:pb-8">
       {isNewStore && (
-        <div className="bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-400 p-4 rounded-none mb-6 border border-green-200 dark:border-green-900/50">
+        <div className="bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-400 p-4 rounded-2xl mb-6 border border-green-200 dark:border-green-900/50">
           <p className="font-semibold text-sm md:text-base">Store created successfully! 🎉</p>
           <p className="text-xs md:text-sm mt-1">You can now bring your existing catalog over from another platform.</p>
         </div>
@@ -327,7 +327,7 @@ function ImportContent() {
           <div>
             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">3. Upload your CSV</label>
             {result && (
-              <div className="bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-gray-800 p-4 rounded-none mb-4 space-y-3">
+              <div className="bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-gray-800 p-4 rounded-2xl mb-4 space-y-3">
                 <p className="font-bold">Import finished</p>
                 <div className="grid grid-cols-4 gap-2 text-center text-sm">
                   {[["Added", result.added], ["Updated", result.updated], ["Skipped", result.skipped], ["Failed", result.failed]].map(([l, n]) => (
@@ -344,17 +344,17 @@ function ImportContent() {
                 <button onClick={() => router.push("/dashboard/products")} className="h-10 px-5 rounded-full ui-btn text-sm font-bold">Go to products</button>
               </div>
             )}
-            {error && <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-4 rounded-none text-sm mb-4">{error}</div>}
+            {error && <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-4 rounded-2xl text-sm mb-4">{error}</div>}
             
             {isUploading ? (
-              <div className="text-center py-10 bg-gray-50 dark:bg-black/30 rounded-none border border-gray-200 dark:border-gray-800">
+              <div className="text-center py-10 bg-gray-50 dark:bg-black/30 rounded-2xl border border-gray-200 dark:border-gray-800">
                 <div className="animate-spin w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4"></div>
                 <p className="font-semibold text-lg">{progress}</p>
               </div>
             ) : (
               <div className="space-y-4">
                 <input type="file" accept=".csv" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
-                <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-none p-10 text-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-2xl p-10 text-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                   {file ? (
                     <div className="flex items-center justify-center gap-2 text-blue-600 dark:text-blue-400 font-semibold">
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
@@ -425,7 +425,7 @@ function ImportContent() {
 
       {activeTab === "api" && (
         <div className="space-y-4 animate-in fade-in duration-300">
-          <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 p-4 rounded-none mb-6 border border-blue-200 dark:border-blue-900/50 text-sm">
+          <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 p-4 rounded-2xl mb-6 border border-blue-200 dark:border-blue-900/50 text-sm">
             <strong>Note:</strong> Direct Connection requires you to authorize Parrel on the respective platform. Once authorized, we will automatically pull your products, variants, and images.
           </div>
 

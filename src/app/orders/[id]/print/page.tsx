@@ -44,18 +44,18 @@ export default function PrintOrder() {
   const date = new Date(order.created_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="min-h-screen bg-gray-100 print:bg-white py-6 print:py-0 text-black">
-      <div className="max-w-2xl mx-auto mb-4 flex gap-3 px-4 print:hidden">
-        <button onClick={() => router.back()} className="h-10 px-5 rounded-full border border-gray-300 bg-white text-sm font-semibold">Back</button>
-        <button onClick={() => window.print()} className="h-10 px-5 rounded-full bg-black text-white text-sm font-bold">Print or save as PDF</button>
-      </div>
-      <div className="max-w-2xl mx-auto bg-white p-8 print:p-0 rounded-2xl print:rounded-none shadow-sm print:shadow-none">
-        <div className="flex justify-between items-start border-b border-gray-300 pb-4">
-          <div><p className="text-2xl font-black">Parrel</p><p className="text-sm text-gray-600">{isSeller ? "Packing slip" : "Receipt"}</p></div>
-          <div className="text-right text-sm"><p className="font-mono font-bold">{orderNumber(order)}</p><p className="text-gray-600">{date}</p></div>
+    <div className="min-h-screen bg-[#f2f1f7] print:bg-white pb-10 print:pb-0 text-black text-[15px]">
+      <div className="sticky top-0 z-10 bg-[#f2f1f7]/90 backdrop-blur print:hidden pt-[calc(env(safe-area-inset-top,0px)+10px)] pb-3 mb-3"><div className="max-w-2xl mx-auto flex gap-3 px-4">
+        <button onClick={() => router.back()} className="h-11 px-5 rounded-full border border-gray-300 bg-white text-sm font-semibold shrink-0">Back</button>
+        <button onClick={() => window.print()} className="h-11 px-5 rounded-full bg-black text-white text-sm font-bold flex-1 sm:flex-none">Print or save as PDF</button>
+      </div></div>
+      <div className="max-w-2xl mx-4 sm:mx-auto bg-white p-5 sm:p-8 print:p-0 print:mx-auto rounded-[24px] print:rounded-none shadow-sm print:shadow-none">
+        <div className="flex justify-between items-start gap-3 border-b border-gray-300 pb-4">
+          <div><p className="text-[26px] leading-none font-black">Parrel</p><p className="text-sm text-gray-600">{isSeller ? "Packing slip" : "Receipt"}</p></div>
+          <div className="text-right text-[13px] min-w-0"><p className="font-mono font-bold break-all">{orderNumber(order)}</p><p className="text-gray-600">{date}</p></div>
         </div>
 
-        <div className="grid grid-cols-2 gap-6 py-4 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6 py-5 text-sm [&>div+div]:border-t [&>div+div]:border-gray-200 [&>div+div]:pt-5 sm:[&>div+div]:border-t-0 sm:[&>div+div]:pt-0">
           <div><p className="text-xs uppercase tracking-wider text-gray-500 font-bold mb-1">Sold by</p><p className="font-semibold">{store?.name}</p>{store?.handle && <p className="text-gray-600">@{store.handle}</p>}</div>
           {isSeller && (
             <div><p className="text-xs uppercase tracking-wider text-gray-500 font-bold mb-1">Ship to</p>
@@ -87,7 +87,7 @@ export default function PrintOrder() {
             <div className="flex justify-between font-bold text-base border-t border-gray-300 pt-2"><span>Total paid</span><span>{formatPrice(order.total)}</span></div>
           </div>
         )}
-        <p className="mt-10 text-xs text-gray-500 text-center">{isSeller ? "Pack the items above and hand them to the courier. Mark the order as shipped in your dashboard." : "Thank you for shopping on Parrel. Keep this receipt for your records."}</p>
+        <p className="mt-8 text-xs text-gray-500 text-center leading-relaxed">{isSeller ? "Pack the items above and hand them to the courier. Mark the order as shipped in your dashboard." : "Thank you for shopping on Parrel. Keep this receipt for your records."}</p>
       </div>
     </div>
   );
