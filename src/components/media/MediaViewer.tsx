@@ -139,53 +139,51 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const needLogin = useCallback(() => { onClose(); router.push(loginUrl()); }, [onClose, router]);
 
   // ----- Endless videos -----
-  const initialVideoIds = useRef<string[]>(seq);
+  // Every video post known so far, in feed order, including the ones above the post that opened the viewer.
+  // When nothing older is left, the list starts over from the whole pool, so scrolling never stops
+  // (even when the viewer was opened on the very last video).
+  const pool = useRef<string[]>(feedOrder().filter((id) => getFeedPost(id)?.urls.some(isVideoUrl)));
+  if (!pool.current.includes(startPostId)) pool.current.push(startPostId);
   const cursor = useRef<string | null>(null);
   const exhausted = useRef(false);
   const loadingMore = useRef(false);
-  const known = useRef(new Set(seq));
+  const known = useRef(new Set(pool.current));
   useEffect(() => {
     const times = feedOrder().map((id) => getFeedPost(id)?.createdAt).filter(Boolean) as string[];
     times.sort();
     cursor.current = times[0] ?? null;
-    const feedVideos = feedOrder().filter((id) => (getFeedPost(id)?.urls || []).some(isVideoUrl));
-    pool.current = [...feedVideos, ...seq.filter((id) => !feedVideos.includes(id))];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Every video this viewer knows about, in the order they appear on the page, so that after the last one scrolling carries on from the top
-  const pool = useRef<string[]>([]);
-  const inflight = useRef<Promise<number> | null>(null);
-  const more = useCallback((): Promise<number> => {
-    // A second request while one is running waits for that one, so a swipe at the end is never lost
-    if (inflight.current) return inflight.current;
-    const run = async (): Promise<number> => {
-      let added = 0;
-      try {
-        if (!exhausted.current) {
-          const res = await loadMoreVideoPosts(supabase, cursor.current, known.current);
-          cursor.current = res.cursor;
-          if (res.cursor === null) exhausted.current = true;
-          if (res.ids.length) {
-            res.ids.forEach((id) => known.current.add(id));
-            pool.current = [...pool.current, ...res.ids.filter((id) => !pool.current.includes(id))];
-            added = res.ids.length;
-            setSeq((s) => [...s, ...res.ids]);
-          }
+  const more = useCallback(async (): Promise<number> => {
+    if (loadingMore.current) return 0;
+    loadingMore.current = true;
+    let added = 0;
+    try {
+      if (!exhausted.current) {
+        const res = await loadMoreVideoPosts(supabase, cursor.current, known.current);
+        cursor.current = res.cursor;
+        if (res.cursor === null) exhausted.current = true;
+        if (res.ids.length) {
+          res.ids.forEach((id) => { known.current.add(id); pool.current.push(id); });
+          added = res.ids.length;
+          setSeq((s) => [...s, ...res.ids]);
         }
-        if (added === 0 && exhausted.current && pool.current.length > 1) {
-          // Everything has been shown once: begin again from the first video, so scrolling never stops
-          added = pool.current.length;
-          const again = pool.current;
-          setSeq((s) => [...s, ...again]);
-        }
-      } finally {
-        inflight.current = null;
       }
-      return added;
-    };
-    inflight.current = run();
-    return inflight.current;
+      if (added === 0 && exhausted.current && pool.current.length > 1) {
+        // Everything has been shown once: begin again, carrying on from the video after the last one in the list
+        setSeq((s) => {
+          const last = s[s.length - 1];
+          const at = pool.current.indexOf(last);
+          const round = at >= 0 ? [...pool.current.slice(at + 1), ...pool.current.slice(0, at + 1)] : pool.current;
+          added = round.length;
+          return [...s, ...round];
+        });
+        added = pool.current.length;
+      }
+    } finally {
+      loadingMore.current = false;
+    }
+    return added;
   }, [supabase]);
 
   useEffect(() => { if (video && pos >= seq.length - 4) more(); }, [video, pos, seq.length, more]);
@@ -269,10 +267,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     if (next >= seq.length) {
       // At the end of what is loaded: fetch more, snap back, and carry on if something arrived
       setDrag({ x: 0, y: 0 });
-      more().then((n) => {
-        if (n > 0) setTimeout(() => goPostRef.current?.(dir), 60);
-        else if (vEl) { vEl.currentTime = 0; vEl.play().catch(() => {}); } // the only video there is: play it again
-      });
+      more().then((n) => { if (n > 0) setTimeout(() => goPostRef.current?.(dir), 60); });
       return;
     }
     haptics.select();
@@ -280,7 +275,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     setSettle(dir);
     window.setTimeout(() => { setSettle(0); setPos(next); setIndex(firstVideoIndex(seq[next])); }, 330);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pos, seq, more, onClose, settle, vEl]);
+  }, [pos, seq, more, onClose, settle]);
 
   const goPostRef = useRef<((d: 1 | -1) => void) | null>(null);
   goPostRef.current = goPost;

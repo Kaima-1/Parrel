@@ -73,7 +73,7 @@ export default function DashboardOverview() {
 
   const aov = kpis.orders > 0 ? (kpis.revenue / kpis.orders) / 100 : 0;
 
-  if (loading) return <div className="animate-pulse space-y-4"><div className="h-24 bg-gray-200 dark:bg-gray-800 rounded-none w-full"></div></div>;
+  if (loading) return <div className="animate-pulse space-y-4"><div className="h-24 bg-gray-200 dark:bg-gray-800 w-full"></div></div>;
 
   const checklist = [
     { label: "Add your store logo and banner", done: !!(store?.logo_url || store?.banner_url), href: "/dashboard/settings" },
@@ -86,14 +86,14 @@ export default function DashboardOverview() {
   return (
     <div className="space-y-4 md:space-y-6">
       {(todo.toPack > 0 || todo.toShip > 0 || todo.disputes > 0 || todo.balance > 0) && (
-        <div className="ui-stats grid grid-cols-2 md:grid-cols-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             { n: todo.toPack, label: "Paid orders to pack", href: "/dashboard/orders", hot: todo.toPack > 0 },
             { n: todo.toShip, label: "Packed, ready to ship", href: "/dashboard/orders", hot: todo.toShip > 0 },
             { n: todo.disputes, label: "Refund requests", href: "/dashboard/orders", hot: todo.disputes > 0 },
             { n: `₦${(todo.balance / 100).toLocaleString()}`, label: "Available to withdraw", href: "/dashboard/payouts", hot: false },
           ].map((t) => (
-            <Link key={t.label} href={t.href} className={`p-4 rounded-3xl border transition-colors ${t.hot ? "bg-orange-50 dark:bg-orange-900/10 border-orange-300 dark:border-orange-900" : "ui-glass"}`}>
+            <Link key={t.label} href={t.href} className={`py-3.5 border-t-2 transition-colors ${t.hot ? "border-orange-500" : "border-[var(--card-edge)]"}`}>
               <p className="text-xl font-black truncate">{t.n}</p>
               <p className="text-xs text-gray-500">{t.label}</p>
             </Link>
@@ -124,7 +124,7 @@ export default function DashboardOverview() {
       )}
 
       {/* KPI Cards - Tight Grid for Mobile */}
-      <div className="ui-stats grid grid-cols-2 md:grid-cols-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
         <div className="p-3 md:p-5 ui-card">
           <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Revenue</h3>
           <p className="text-lg md:text-2xl font-black truncate">₦{(kpis.revenue / 100).toLocaleString()}</p>
@@ -145,7 +145,7 @@ export default function DashboardOverview() {
 
       {/* Alert Bar */}
       {kpis.low_stock > 0 && (
-        <Link href="/dashboard/products" className="block bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-900/50 p-3 rounded-none">
+        <Link href="/dashboard/products" className="block bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-900/50 p-3 rounded-xl">
           <p className="text-sm font-medium text-orange-800 dark:text-orange-300 flex items-center gap-2">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
             You have {kpis.low_stock} product(s) running low on stock. Click to review.

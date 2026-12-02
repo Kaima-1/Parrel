@@ -48,7 +48,7 @@ export default function ChangeEmail() {
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" placeholder="you@example.com" className="w-full ui-field !rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-black dark:focus:ring-white outline-none" />
               </div>
               <button type="submit" disabled={busy} className="w-full ui-btn py-3.5 font-bold disabled:opacity-50">{busy ? "Sending..." : "Send confirmation link"}</button>
-              {error && <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/50 rounded-none text-red-600 dark:text-red-400 text-sm text-center font-medium">{error}</div>}
+              {error && <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/50 rounded-xl text-red-600 dark:text-red-400 text-sm text-center font-medium">{error}</div>}
             </form>
           )}
         </div>
