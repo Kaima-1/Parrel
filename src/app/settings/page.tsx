@@ -90,7 +90,7 @@ export default function SettingsPage() {
       <Navbar hideTopBar />
       <main className="flex-1 min-w-0 pb-28 md:pb-10">
         {/* Glued under the status bar so it never jumps while scrolling */}
-        <div className="ui-header sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40">
+        <div className="ui-header sticky top-0 z-40 pt-[calc(env(safe-area-inset-top,0px)+12px)] md:pt-[18px]">
           <div className="ui-wrap ui-wrap-wide !px-0">
             <h1 className="text-[22px] md:text-[26px] font-extrabold tracking-tight leading-tight">Settings</h1>
             <div className="relative mt-2.5">
@@ -100,7 +100,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="ui-wrap ui-wrap-wide pt-4 space-y-5">
+        <div className="ui-wrap ui-wrap-wide pt-6 space-y-5">
           {searching ? (
             <Group title="Results">
               {found.length === 0 ? <p className="p-5 text-sm text-gray-500">No settings match &ldquo;{q.trim()}&rdquo;.</p> : found.map((r) => <Row key={r.href} label={r.label} href={r.href} />)}
