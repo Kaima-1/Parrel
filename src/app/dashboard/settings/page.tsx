@@ -204,7 +204,7 @@ export default function StoreSettings() {
           
           <div className="p-6 space-y-4 mb-4 ui-card">
             {zones.map(zone => (
-              <div key={zone.id} className="flex justify-between items-center p-3 bg-gray-50 dark:bg-black/50 rounded-xl border border-gray-100 dark:border-gray-800">
+              <div key={zone.id} className="flex justify-between items-center p-3 bg-gray-50 dark:bg-black/50 rounded-none border border-gray-100 dark:border-gray-800">
                 <div>
                   <p className="font-bold">{zone.name}</p>
                   <p className="text-sm text-gray-500">₦{(zone.fee / 100).toFixed(2)}</p>

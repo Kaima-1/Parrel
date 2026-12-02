@@ -29,7 +29,7 @@ export default function ChoiceSheet({ title, message, choices, onClose }: { titl
             {message && <p className="mt-0.5 text-[13px] leading-snug text-gray-500">{message}</p>}
           </div>
           {choices.map((c) => (
-            <PopRow key={c.label} label={c.label} hint={c.hint} danger={c.danger} center onClick={() => { haptics.select(); c.onClick(); onClose(); }} />
+            <PopRow key={c.label} label={c.label} hint={c.hint} danger={c.danger} center noIcon onClick={() => { haptics.select(); c.onClick(); onClose(); }} />
           ))}
         </div>
       </div>

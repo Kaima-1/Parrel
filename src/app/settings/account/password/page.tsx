@@ -42,7 +42,7 @@ export default function ChangePassword() {
           <PasswordField label="New password" value={password} onChange={setPassword} autoComplete="new-password" showStrength />
           <PasswordField label="Confirm new password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
           <button type="submit" disabled={busy} className="w-full ui-btn py-3.5 font-bold disabled:opacity-50">{busy ? "Saving..." : "Save new password"}</button>
-          {error && <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/50 rounded-xl text-red-600 dark:text-red-400 text-sm text-center font-medium">{error}</div>}
+          {error && <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/50 rounded-none text-red-600 dark:text-red-400 text-sm text-center font-medium">{error}</div>}
         </form>
       </main>
       {toast && <Toast text={toast} onDismiss={() => setToast("")} />}

@@ -148,28 +148,44 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     const times = feedOrder().map((id) => getFeedPost(id)?.createdAt).filter(Boolean) as string[];
     times.sort();
     cursor.current = times[0] ?? null;
+    const feedVideos = feedOrder().filter((id) => (getFeedPost(id)?.urls || []).some(isVideoUrl));
+    pool.current = [...feedVideos, ...seq.filter((id) => !feedVideos.includes(id))];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const more = useCallback(async (): Promise<number> => {
-    if (loadingMore.current) return 0;
-    loadingMore.current = true;
-    let added = 0;
-    try {
-      if (!exhausted.current) {
-        const res = await loadMoreVideoPosts(supabase, cursor.current, known.current);
-        cursor.current = res.cursor;
-        if (res.cursor === null) exhausted.current = true;
-        if (res.ids.length) { res.ids.forEach((id) => known.current.add(id)); added = res.ids.length; setSeq((s) => [...s, ...res.ids]); }
-        else if (exhausted.current && initialVideoIds.current.length > 1) { added = initialVideoIds.current.length; setSeq((s) => [...s, ...initialVideoIds.current]); }
-      } else if (initialVideoIds.current.length > 1) {
-        // Everything has been shown once: begin again, so scrolling never stops
-        added = initialVideoIds.current.length;
-        setSeq((s) => [...s, ...initialVideoIds.current]);
+  // Every video this viewer knows about, in the order they appear on the page, so that after the last one scrolling carries on from the top
+  const pool = useRef<string[]>([]);
+  const inflight = useRef<Promise<number> | null>(null);
+  const more = useCallback((): Promise<number> => {
+    // A second request while one is running waits for that one, so a swipe at the end is never lost
+    if (inflight.current) return inflight.current;
+    const run = async (): Promise<number> => {
+      let added = 0;
+      try {
+        if (!exhausted.current) {
+          const res = await loadMoreVideoPosts(supabase, cursor.current, known.current);
+          cursor.current = res.cursor;
+          if (res.cursor === null) exhausted.current = true;
+          if (res.ids.length) {
+            res.ids.forEach((id) => known.current.add(id));
+            pool.current = [...pool.current, ...res.ids.filter((id) => !pool.current.includes(id))];
+            added = res.ids.length;
+            setSeq((s) => [...s, ...res.ids]);
+          }
+        }
+        if (added === 0 && exhausted.current && pool.current.length > 1) {
+          // Everything has been shown once: begin again from the first video, so scrolling never stops
+          added = pool.current.length;
+          const again = pool.current;
+          setSeq((s) => [...s, ...again]);
+        }
+      } finally {
+        inflight.current = null;
       }
-    } finally {
-      loadingMore.current = false;
-    }
-    return added;
+      return added;
+    };
+    inflight.current = run();
+    return inflight.current;
   }, [supabase]);
 
   useEffect(() => { if (video && pos >= seq.length - 4) more(); }, [video, pos, seq.length, more]);
@@ -253,7 +269,10 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     if (next >= seq.length) {
       // At the end of what is loaded: fetch more, snap back, and carry on if something arrived
       setDrag({ x: 0, y: 0 });
-      more().then((n) => { if (n > 0) setTimeout(() => goPostRef.current?.(dir), 60); });
+      more().then((n) => {
+        if (n > 0) setTimeout(() => goPostRef.current?.(dir), 60);
+        else if (vEl) { vEl.currentTime = 0; vEl.play().catch(() => {}); } // the only video there is: play it again
+      });
       return;
     }
     haptics.select();
@@ -261,7 +280,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     setSettle(dir);
     window.setTimeout(() => { setSettle(0); setPos(next); setIndex(firstVideoIndex(seq[next])); }, 330);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pos, seq, more, onClose, settle]);
+  }, [pos, seq, more, onClose, settle, vEl]);
 
   const goPostRef = useRef<((d: 1 | -1) => void) | null>(null);
   goPostRef.current = goPost;

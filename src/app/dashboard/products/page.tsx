@@ -203,7 +203,7 @@ export default function DashboardProducts() {
           </div>
 
           {selected.length > 0 && (
-            <div className="sticky top-[calc(var(--topbar-h,53px)+7.5rem)] md:top-2 z-30 flex flex-wrap items-center gap-2 bg-blue-50 dark:bg-[#10223d] border border-blue-100 dark:border-blue-900/50 rounded-3xl px-4 py-2.5 anim-pop">
+            <div className="sticky top-[calc(var(--topbar-h,53px)+7.5rem)] md:top-2 z-30 flex flex-wrap items-center gap-2 bg-blue-50 dark:bg-[#10223d] border border-blue-100 dark:border-blue-900/50 rounded-none px-4 py-2.5 anim-pop">
               <span className="text-sm font-semibold mr-auto">{selected.length} selected</span>
               <button onClick={() => bulkPublish(true)} className="h-9 px-3 rounded-full text-sm font-semibold text-blue-700 dark:text-blue-300">Publish</button>
               <button onClick={() => bulkPublish(false)} className="h-9 px-3 rounded-full text-sm font-semibold">Drafts</button>

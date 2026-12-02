@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
  * puts the page back to the top whenever Safari scrolls it, and locks the page behind so nothing slips.
  * Updates are grouped into one per screen frame and skipped when nothing changed, so typing never makes the layout flicker.
  */
-export function useVisualViewport(active = true) {
+export function useVisualViewport(active = true, hideNav = true) {
   useEffect(() => {
     if (!active) return;
     const vv = window.visualViewport;
@@ -27,7 +27,9 @@ export function useVisualViewport(active = true) {
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(apply); };
     apply();
-    root.classList.add("layer-open");
+    // The chat list also follows the visible area, but keeps its bottom bar; only the chat room covers it
+    const lockClass = hideNav ? "layer-open" : "page-locked";
+    root.classList.add(lockClass);
     vv?.addEventListener("resize", schedule);
     vv?.addEventListener("scroll", schedule);
     window.addEventListener("scroll", schedule, { passive: true });
@@ -38,11 +40,11 @@ export function useVisualViewport(active = true) {
       vv?.removeEventListener("scroll", schedule);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("orientationchange", schedule);
-      root.classList.remove("layer-open");
+      root.classList.remove(lockClass);
       root.style.removeProperty("--vv-h");
       root.style.removeProperty("--vv-top");
     };
-  }, [active]);
+  }, [active, hideNav]);
 }
 
 /** True while the on screen keyboard is open and a text box has the cursor. Used to tuck the bottom bar away so it never rides up above the keyboard. */

@@ -128,7 +128,7 @@ function Overview({ supabase }: { supabase: any }) {
   ];
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{tiles.map(([l, v]) => <div key={l as string} className={card}><p className="text-[11px] text-gray-500 uppercase tracking-wider">{l}</p><p className="text-xl font-black mt-1 truncate">{v as any}</p></div>)}</div>
+      <div className="ui-stats grid grid-cols-2 md:grid-cols-4">{tiles.map(([l, v]) => <div key={l as string} className={card}><p className="text-[11px] text-gray-500 uppercase tracking-wider">{l}</p><p className="text-xl font-black mt-1 truncate">{v as any}</p></div>)}</div>
       <div className={card}>
         <h3 className="font-bold mb-2">Money check</h3>
         <p className="text-sm text-gray-500 mb-3">Compare these with the Paystack dashboard every week. They should match.</p>
@@ -329,6 +329,16 @@ function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) =
     if (error) return say(error, "");
     setEmails((e) => ({ ...e, [id]: data || "No email on file" }));
   };
+  const chatBan = async (id: string) => {
+    const note = window.prompt("Reason (the person may see this)");
+    if (note === null) return;
+    const { error } = await supabase.rpc("admin_set_chat_ban", { p_user: id, p_days: 7, p_note: note });
+    say(error, "Chat ban set for 7 days.");
+  };
+  const liftChatBan = async (id: string) => {
+    const { error } = await supabase.rpc("admin_lift_chat_ban", { p_user: id });
+    say(error, "Chat ban lifted.");
+  };
   const act = async (id: string, action: string) => {
     const note = action === "warn" || action === "ban" || action === "suspend" ? window.prompt("Reason (the person may see this)") : "";
     if (note === null) return;
@@ -344,7 +354,7 @@ function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) =
       const suspended = u.suspended_until && new Date(u.suspended_until) > new Date();
       return (<div key={u.id} className={`${card} flex items-center justify-between gap-3 flex-wrap`}>
         <div className="min-w-0"><Link href={`/user/${u.username}`} className="font-bold truncate">{u.display_name || u.username}</Link><p className="text-xs text-gray-500">@{u.username}{u.is_admin ? " · admin" : ""}{u.banned ? " · banned" : ""}{suspended ? " · suspended" : ""}</p>{emails[u.id] ? <p className="text-xs font-mono break-all">{emails[u.id]}</p> : <button className="text-xs font-semibold text-blue-500" onClick={() => showEmail(u.id)}>Show email</button>}</div>
-        {!u.is_admin && <div className="flex gap-2 flex-wrap"><button className={line} onClick={() => act(u.id, "warn")}>Warn</button>{u.banned || suspended ? <button className={dark} onClick={() => act(u.id, "restore")}>Restore</button> : <><button className={line} onClick={() => act(u.id, "suspend")}>Suspend 7d</button><button className={danger} onClick={() => act(u.id, "ban")}>Ban</button></>}</div>}
+        {!u.is_admin && <div className="flex gap-2 flex-wrap"><button className={line} onClick={() => act(u.id, "warn")}>Warn</button><button className={line} onClick={() => chatBan(u.id)}>Chat ban 7d</button><button className={line} onClick={() => liftChatBan(u.id)}>Lift chat ban</button>{u.banned || suspended ? <button className={dark} onClick={() => act(u.id, "restore")}>Restore</button> : <><button className={line} onClick={() => act(u.id, "suspend")}>Suspend 7d</button><button className={danger} onClick={() => act(u.id, "ban")}>Ban</button></>}</div>}
       </div>);
     })}
   </div>);
