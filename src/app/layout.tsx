@@ -38,6 +38,8 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
+  // The keyboard resizes only what you see, never the page layout, so fixed bars stay on the real bottom edge
+  interactiveWidget: "resizes-visual",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -93,7 +93,7 @@ export default function DashboardOverview() {
             { n: todo.disputes, label: "Refund requests", href: "/dashboard/orders", hot: todo.disputes > 0 },
             { n: `₦${(todo.balance / 100).toLocaleString()}`, label: "Available to withdraw", href: "/dashboard/payouts", hot: false },
           ].map((t) => (
-            <Link key={t.label} href={t.href} className={`p-4 rounded-3xl border transition-colors ${t.hot ? "bg-orange-50 dark:bg-orange-900/10 border-orange-300 dark:border-orange-900" : "border-[var(--glass-line)] bg-white/70 dark:bg-white/[0.06] backdrop-blur-md"}`}>
+            <Link key={t.label} href={t.href} className={`py-3.5 pr-3 border-t transition-colors row-press ${t.hot ? "border-orange-400 text-orange-600 dark:text-orange-300" : "border-[var(--glass-line)]"}`}>
               <p className="text-xl font-black truncate">{t.n}</p>
               <p className="text-xs text-gray-500">{t.label}</p>
             </Link>

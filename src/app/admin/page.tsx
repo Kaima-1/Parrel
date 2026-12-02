@@ -52,8 +52,8 @@ export default function AdminPage() {
       <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 max-w-6xl mx-auto w-full">
         <div className="max-w-5xl mx-auto">
           <h1 className="text-2xl md:text-3xl font-black mb-4">Admin console</h1>
-          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5 sticky top-0 z-30 py-2 -mx-4 px-4 md:mx-0 md:px-0 glass">
-            {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${tab === t ? "bg-black text-white dark:bg-white dark:text-black" : "border border-[var(--glass-line)] bg-white/70 dark:bg-white/[0.06] backdrop-blur-md"}`}>{t}</button>)}
+          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5 sticky top-[var(--topbar-h,53px)] md:top-0 z-30 py-2 -mx-4 px-4 md:mx-0 md:px-0 glass">
+            {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${tab === t ? "bg-black text-white dark:bg-white dark:text-black" : "border border-[var(--glass-line)] bg-white/70 dark:bg-white/[0.06]"}`}>{t}</button>)}
           </div>
           {tab === "Overview" && <Overview supabase={supabase} />}
           {tab === "Disputes" && <Disputes supabase={supabase} say={say} />}
@@ -332,7 +332,7 @@ function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) =
   };
   return (<div className="space-y-3">
     <div className="flex gap-2">
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="flex-1 min-w-0 w-full h-11 rounded-full border border-[var(--glass-line)] px-4 text-[16px] bg-white/70 dark:bg-white/[0.06] backdrop-blur-md" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="flex-1 min-w-0 w-full h-11 rounded-full border border-[var(--glass-line)] px-4 text-[16px] bg-white/70 dark:bg-white/[0.06]" />
       <button className={line} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-users", ["Username", "Name", "Admin", "Banned", "Joined"], (rows || []).map((u: any) => [u.username, u.display_name, u.is_admin ? "yes" : "", u.banned ? "yes" : "", new Date(u.created_at).toLocaleDateString()]))}>Export CSV</button>
     </div>
     {!rows ? <Loading /> : rows.map((u: any) => {
@@ -354,7 +354,7 @@ function Orders({ supabase }: { supabase: any }) {
   }, [q]);
   return (<div className="space-y-3">
     <div className="flex gap-2">
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order number" className="flex-1 min-w-0 w-full h-11 rounded-full border border-[var(--glass-line)] px-4 text-[16px] bg-white/70 dark:bg-white/[0.06] backdrop-blur-md" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order number" className="flex-1 min-w-0 w-full h-11 rounded-full border border-[var(--glass-line)] px-4 text-[16px] bg-white/70 dark:bg-white/[0.06]" />
       <button className={line} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-orders", ["Order", "Store", "Status", "Total (NGN)", "Date"], (rows || []).map((o: any) => { const st = Array.isArray(o.stores) ? o.stores[0] : o.stores; return [orderNumber(o), st?.name, STATUS_LABEL[o.status] || o.status, o.total / 100, new Date(o.created_at).toLocaleDateString()]; }))}>Export CSV</button>
     </div>
     {!rows ? <Loading /> : rows.map((o: any) => {

@@ -49,7 +49,7 @@ export default function DashboardQuestions() {
 
       <div className="flex gap-2">
         {([["waiting", `Waiting ${waiting}`], ["all", `All ${rows.length}`]] as const).map(([key, label]) => (
-          <button key={key} onClick={() => setFilter(key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold ${filter === key ? "bg-black dark:bg-white text-white dark:text-black" : "border border-[var(--glass-line)] bg-white/70 dark:bg-white/[0.06] backdrop-blur-md"}`}>{label}</button>
+          <button key={key} onClick={() => setFilter(key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold ${filter === key ? "bg-black dark:bg-white text-white dark:text-black" : "border border-[var(--glass-line)] bg-white/70 dark:bg-white/[0.06]"}`}>{label}</button>
         ))}
       </div>
 

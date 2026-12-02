@@ -964,7 +964,7 @@ function ChatContent() {
           </div>
 
           <div className="px-4 pb-3 border-b border-gray-100 dark:border-gray-800 shrink-0">
-            <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-black/[0.05] dark:bg-[#0A084B] border border-transparent rounded-full px-4 h-10 text-sm focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
+            <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-black/[0.05] dark:bg-[#0A084B] border border-transparent rounded-full px-4 h-10 text-[16px] focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar pb-24">

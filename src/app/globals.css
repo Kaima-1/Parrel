@@ -500,16 +500,11 @@ body::before {
     radial-gradient(50% 34% at 100% 8%, rgba(190, 40, 90, 0.11), transparent 70%);
 }
 .panel {
-  background: rgba(255, 255, 255, 0.64);
-  -webkit-backdrop-filter: saturate(1.5) blur(22px); backdrop-filter: saturate(1.5) blur(22px);
-  border: 1px solid var(--glass-line);
-  border-radius: 22px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 10px 30px -18px rgba(90, 0, 30, 0.28);
+  /* No boxes: content sits straight on the page, separated by fine lines, like an editorial layout */
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  border-top: 1px solid var(--glass-line);
 }
-.dark .panel {
-  background: rgba(14, 12, 96, 0.42);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 14px 34px -20px rgba(0, 0, 23, 0.9);
-}
+.dark .panel { background: none; box-shadow: none; }
 .panel-flat { border-radius: 16px; }
 .hairline { border-bottom: 1px solid var(--glass-line); }
 .hairline:last-child { border-bottom: 0; }
@@ -517,11 +512,11 @@ body::before {
 .row-press:active { background: color-mix(in srgb, var(--brand) 7%, transparent); }
 .dark .row-press:active { background: rgba(255, 255, 255, 0.07); }
 @media (hover: hover) { .row-press:hover { background: color-mix(in srgb, var(--brand) 4%, transparent); } .dark .row-press:hover { background: rgba(255, 255, 255, 0.045); } }
-.icon-tile {
-  width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0; display: inline-grid; place-items: center;
-  color: var(--brand);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--brand) 13%, transparent), color-mix(in srgb, var(--brand) 5%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 14%, transparent);
-}
-.dark .icon-tile { color: #cfc8ff; background: linear-gradient(145deg, rgba(150, 130, 255, 0.22), rgba(150, 130, 255, 0.08)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09); }
+.icon-tile { width: 28px; height: 28px; flex-shrink: 0; display: inline-grid; place-items: center; color: var(--brand); opacity: 0.92; }
+.dark .icon-tile { color: #d8d2ff; }
 .section-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: color-mix(in srgb, var(--app-text) 52%, transparent); }
+
+/* Phones: a text box under 16px makes iPhones zoom the page on focus, which pushes the fixed bottom bar out of place */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: max(16px, 1em); }
+}

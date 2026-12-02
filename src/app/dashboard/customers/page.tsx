@@ -104,8 +104,8 @@ export default function DashboardCustomers() {
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customers" className="flex-1 border border-[var(--glass-line)] rounded-full px-4 h-11 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 bg-white/70 dark:bg-white/[0.06] backdrop-blur-md" />
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="border border-[var(--glass-line)] rounded-full px-4 h-11 text-[16px] outline-none sm:w-48 bg-white/70 dark:bg-white/[0.06] backdrop-blur-md">
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customers" className="flex-1 border border-[var(--glass-line)] rounded-full px-4 h-11 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 bg-white/70 dark:bg-white/[0.06]" />
+        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="border border-[var(--glass-line)] rounded-full px-4 h-11 text-[16px] outline-none sm:w-48 bg-white/70 dark:bg-white/[0.06]">
           <option value="spent">Top spenders</option>
           <option value="orders">Most orders</option>
           <option value="recent">Most recent</option>

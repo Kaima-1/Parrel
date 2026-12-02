@@ -19,7 +19,7 @@ type Filter = "all" | "published" | "draft" | "low" | "out";
 type Sort = "newest" | "oldest" | "price_high" | "price_low" | "stock_low" | "name";
 const DEFAULT_LOW = 5;
 
-const pill = (on: boolean) => `h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${on ? "bg-black text-white dark:bg-white dark:text-black" : "border border-[var(--glass-line)] text-gray-700 dark:text-gray-300 bg-white/70 dark:bg-white/[0.06] backdrop-blur-md"}`;
+const pill = (on: boolean) => `h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${on ? "bg-black text-white dark:bg-white dark:text-black" : "border border-[var(--glass-line)] text-gray-700 dark:text-gray-300 bg-white/70 dark:bg-white/[0.06]"}`;
 
 export default function DashboardProducts() {
   const router = useRouter();
@@ -163,8 +163,8 @@ export default function DashboardProducts() {
       <div className="flex flex-col md:flex-row justify-between md:items-center gap-3">
         <div><h2 className="text-xl font-bold">Products</h2><p className="text-sm text-gray-500">Catalog, stock, prices and visibility.</p></div>
         <div className="flex gap-2">
-          <button onClick={exportProducts} disabled={products.length === 0} className="flex-1 md:flex-none h-11 px-5 rounded-full border border-[var(--glass-line)] text-sm font-semibold disabled:opacity-40 bg-white/70 dark:bg-white/[0.06] backdrop-blur-md">Export</button>
-          <Link href="/dashboard/import" className="flex-1 md:flex-none h-11 px-5 rounded-full border border-[var(--glass-line)] text-sm font-semibold flex items-center justify-center bg-white/70 dark:bg-white/[0.06] backdrop-blur-md">Import</Link>
+          <button onClick={exportProducts} disabled={products.length === 0} className="flex-1 md:flex-none h-11 px-5 rounded-full border border-[var(--glass-line)] text-sm font-semibold disabled:opacity-40 bg-white/70 dark:bg-white/[0.06]">Export</button>
+          <Link href="/dashboard/import" className="flex-1 md:flex-none h-11 px-5 rounded-full border border-[var(--glass-line)] text-sm font-semibold flex items-center justify-center bg-white/70 dark:bg-white/[0.06]">Import</Link>
           <Link href="/dashboard/products/new" className="flex-1 md:flex-none h-11 px-5 rounded-full bg-blue-600 text-white text-sm font-semibold flex items-center justify-center active:bg-blue-700">Add product</Link>
         </div>
       </div>
@@ -188,8 +188,8 @@ export default function DashboardProducts() {
           </div>
 
           <div className="flex gap-2">
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, SKU or brand" className="flex-1 min-w-0 border border-[var(--glass-line)] rounded-full px-5 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 bg-white/70 dark:bg-white/[0.06] backdrop-blur-md" />
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort" className="h-12 rounded-full px-4 border border-[var(--glass-line)] text-sm font-semibold outline-none max-w-[44%] bg-white/70 dark:bg-white/[0.06] backdrop-blur-md">
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, SKU or brand" className="flex-1 min-w-0 border border-[var(--glass-line)] rounded-full px-5 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 bg-white/70 dark:bg-white/[0.06]" />
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort" className="h-12 rounded-full px-4 border border-[var(--glass-line)] text-sm font-semibold outline-none max-w-[44%] bg-white/70 dark:bg-white/[0.06]">
               <option value="newest">Newest</option><option value="oldest">Oldest</option><option value="name">Name</option>
               <option value="price_high">Price high</option><option value="price_low">Price low</option><option value="stock_low">Stock low</option>
             </select>

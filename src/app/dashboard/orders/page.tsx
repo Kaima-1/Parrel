@@ -22,7 +22,7 @@ const TABS = [
   { key: "all", label: "All", match: () => true },
 ];
 
-const input = "w-full border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 bg-white/70 dark:bg-white/[0.06] backdrop-blur-md";
+const input = "w-full border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 bg-white/70 dark:bg-white/[0.06]";
 
 export default function DashboardOrders() {
   const router = useRouter();
@@ -122,10 +122,10 @@ export default function DashboardOrders() {
         ))}
       </div>
 
-      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by order number or customer" className="w-full border border-[var(--glass-line)] rounded-full px-4 h-11 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 bg-white/70 dark:bg-white/[0.06] backdrop-blur-md" />
+      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by order number or customer" className="w-full border border-[var(--glass-line)] rounded-full px-4 h-11 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 bg-white/70 dark:bg-white/[0.06]" />
       <div className="flex gap-2 overflow-x-auto no-scrollbar">
         {TABS.map((t) => (
-          <button key={t.key} onClick={() => setTab(t.key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${tab === t.key ? "bg-black text-white dark:bg-white dark:text-black" : "border border-[var(--glass-line)] hover:bg-gray-100 dark:hover:bg-gray-800 bg-white/70 dark:bg-white/[0.06] backdrop-blur-md"}`}>
+          <button key={t.key} onClick={() => setTab(t.key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${tab === t.key ? "bg-black text-white dark:bg-white dark:text-black" : "border border-[var(--glass-line)] hover:bg-gray-100 dark:hover:bg-gray-800 bg-white/70 dark:bg-white/[0.06]"}`}>
             {t.label} <span className="opacity-60">{counts[t.key]}</span>
           </button>
         ))}
@@ -207,7 +207,7 @@ export default function DashboardOrders() {
                       <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider">Delivery</h4>
                       <p className="font-semibold">{order.profiles?.display_name || "Customer"}</p>
                       <p className="text-gray-500">{order.phone || order.profiles?.phone || "No phone"}</p>
-                      <p className="p-3 rounded-lg border border-gray-100 dark:border-gray-800 break-words bg-white/70 dark:bg-white/[0.06] backdrop-blur-md">{order.shipping_address || "No address"}</p>
+                      <p className="p-3 rounded-lg border border-gray-100 dark:border-gray-800 break-words bg-white/70 dark:bg-white/[0.06]">{order.shipping_address || "No address"}</p>
                       {order.delivery_zone && <p className="text-xs text-gray-500">Delivery area: {order.delivery_zone}</p>}
                       <a href={`/settings/help?about=${encodeURIComponent(`Order ${orderNumber(order)}`)}`} className="inline-block pt-1 text-xs font-bold text-blue-500">Problem with this order? Contact Parrel support</a>
                     </div>

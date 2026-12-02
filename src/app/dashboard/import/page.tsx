@@ -296,7 +296,7 @@ function ImportContent() {
       )}
 
       <div className="flex flex-col md:flex-row md:items-center gap-4 mb-8">
-        <button onClick={() => router.push("/dashboard/products")} className="p-2 rounded-full border border-[var(--glass-line)] hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors self-start bg-white/70 dark:bg-white/[0.06] backdrop-blur-md">
+        <button onClick={() => router.push("/dashboard/products")} className="p-2 rounded-full border border-[var(--glass-line)] hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors self-start bg-white/70 dark:bg-white/[0.06]">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
         </button>
         <div>
@@ -350,7 +350,7 @@ function ImportContent() {
                 {(result.copied || result.kept) ? <p className="text-xs text-gray-500">{result.copied || 0} picture{result.copied === 1 ? "" : "s"} saved to Parrel{result.kept ? `, ${result.kept} could not be copied and keep their original link` : ""}.</p> : null}
                 <div className="grid grid-cols-4 gap-2 text-center text-sm">
                   {[["Added", result.added], ["Updated", result.updated], ["Skipped", result.skipped], ["Failed", result.failed]].map(([l, n]) => (
-                    <div key={l as string} className="rounded-lg py-2 bg-white/70 dark:bg-white/[0.06] backdrop-blur-md"><p className="text-xl font-black">{n as number}</p><p className="text-[11px] uppercase tracking-wider text-gray-500">{l}</p></div>
+                    <div key={l as string} className="rounded-lg py-2 bg-white/70 dark:bg-white/[0.06]"><p className="text-xl font-black">{n as number}</p><p className="text-[11px] uppercase tracking-wider text-gray-500">{l}</p></div>
                   ))}
                 </div>
                 <p className="text-xs text-gray-500">Added products are drafts. Add a category and an image to each one, then publish them from the Products page.</p>

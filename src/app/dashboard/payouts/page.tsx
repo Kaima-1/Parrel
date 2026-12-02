@@ -10,7 +10,7 @@ import DropdownSelect from "@/components/ui/DropdownSelect";
 import Toast from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/format";
 
-const input = "w-full border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 bg-white/70 dark:bg-white/[0.06] backdrop-blur-md";
+const input = "w-full border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 bg-white/70 dark:bg-white/[0.06]";
 const label = "block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5";
 const card = "p-5 panel";
 

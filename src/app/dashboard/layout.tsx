@@ -69,11 +69,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {store?.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store?.name?.charAt(0) || "S"}
               </div>
               <h1 className="text-lg font-black truncate flex-1">{store?.name || "Dashboard"}</h1>
-              {store && <Link href={`/store/${store.handle}`} className="h-9 px-4 rounded-full border border-[var(--glass-line)] text-xs font-semibold flex items-center shrink-0 bg-white/70 dark:bg-white/[0.06] backdrop-blur-md">View store</Link>}
+              {store && <Link href={`/store/${store.handle}`} className="h-9 px-4 rounded-full border border-[var(--glass-line)] text-xs font-semibold flex items-center shrink-0 bg-white/70 dark:bg-white/[0.06]">View store</Link>}
             </div>
             <div className="flex gap-2 overflow-x-auto no-scrollbar px-4">
               {TABS.map((t) => (
-                <Link key={t.href} href={t.href} ref={(el) => { if (el && isActive(t.href)) el.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap flex items-center shrink-0 transition-colors ${isActive(t.href) ? "bg-black text-white dark:bg-white dark:text-black" : "border border-[var(--glass-line)] text-gray-700 dark:text-gray-300 bg-white/70 dark:bg-white/[0.06] backdrop-blur-md"}`}>{t.name}</Link>
+                <Link key={t.href} href={t.href} ref={(el) => { if (el && isActive(t.href)) el.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap flex items-center shrink-0 transition-colors ${isActive(t.href) ? "bg-black text-white dark:bg-white dark:text-black" : "border border-[var(--glass-line)] text-gray-700 dark:text-gray-300 bg-white/70 dark:bg-white/[0.06]"}`}>{t.name}</Link>
               ))}
             </div>
           </div>

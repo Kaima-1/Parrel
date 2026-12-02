@@ -131,7 +131,7 @@ export default function StoreSettings() {
         <form onSubmit={handleSaveStore} className="overflow-hidden panel">
           <div className="relative">
             <div className="h-32 bg-gradient-to-r from-gray-800 to-gray-900 overflow-hidden">{bannerUrl && <img src={bannerUrl} alt="" className="w-full h-full object-cover" />}</div>
-            <label className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md text-white text-xs font-semibold cursor-pointer hover:bg-black/70">
+            <label className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/55 text-white text-xs font-semibold cursor-pointer hover:bg-black/70">
               {uploading === "banner" ? "Uploading..." : "Change banner"}
               <input type="file" accept="image/*" className="hidden" onChange={(e) => pickImage(e, "banner")} />
             </label>
