@@ -12,8 +12,6 @@ export interface Attachment {
   mime?: string;
   /** Seconds, for voice notes and videos */
   duration?: number;
-  /** Width divided by height, saved at upload so the sent bubble keeps the shape it had while uploading */
-  ratio?: number;
   meta?: AttachmentMeta;
 }
 
@@ -62,30 +60,4 @@ export function firstEmoji(text: string): string | null {
   const seg: any = (Intl as any).Segmenter ? new (Intl as any).Segmenter(undefined, { granularity: "grapheme" }) : null;
   const chars: string[] = seg ? Array.from(seg.segment(text), (s: any) => s.segment) : Array.from(text);
   return chars.find((c) => /\p{Extended_Pictographic}/u.test(c)) || null;
-}
-
-/** Bubble shape helpers shared by the uploading bubble and the sent bubble so they always match */
-export const clampRatio = (r?: number) => (r && Number.isFinite(r) ? Math.min(1.91, Math.max(0.56, r)) : 0.8);
-export const bubbleWidth = (r?: number) => (!r ? 230 : r >= 1.15 ? 270 : r <= 0.85 ? 210 : 240);
-
-/** Reads a photo or video's width/height ratio in the browser. Resolves undefined if it cannot be read. */
-export function measureRatio(file: File | Blob): Promise<number | undefined> {
-  return new Promise((resolve) => {
-    if (typeof document === "undefined") return resolve(undefined);
-    const url = URL.createObjectURL(file);
-    const done = (r?: number) => { URL.revokeObjectURL(url); resolve(r && Number.isFinite(r) ? r : undefined); };
-    const t = setTimeout(() => done(undefined), 4000);
-    if (file.type.startsWith("image/")) {
-      const im = new Image();
-      im.onload = () => { clearTimeout(t); done(im.naturalHeight ? im.naturalWidth / im.naturalHeight : undefined); };
-      im.onerror = () => { clearTimeout(t); done(undefined); };
-      im.src = url;
-    } else if (file.type.startsWith("video/")) {
-      const v = document.createElement("video");
-      v.preload = "metadata";
-      v.onloadedmetadata = () => { clearTimeout(t); done(v.videoHeight ? v.videoWidth / v.videoHeight : undefined); };
-      v.onerror = () => { clearTimeout(t); done(undefined); };
-      v.src = url;
-    } else { clearTimeout(t); done(undefined); }
-  });
 }

@@ -20,7 +20,7 @@ function ImportContent() {
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
-  const [result, setResult] = useState<null | { added: number; updated: number; skipped: number; failed: number; copied?: number; kept?: number; failures: { row: number; title: string; reason: string }[] }>(null);
+  const [result, setResult] = useState<null | { added: number; updated: number; skipped: number; failed: number; failures: { row: number; title: string; reason: string }[] }>(null);
   const [parsed, setParsed] = useState<null | { rows: any[]; headers: string[] }>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [rights, setRights] = useState(false);
@@ -173,22 +173,6 @@ function ImportContent() {
         let updatedCount = 0;
         const failures: { row: number; title: string; reason: string }[] = [];
         const processedInThisFile = new Set();
-        // Pictures are copied into Parrel's own storage so products never depend on another website. A picture that cannot be copied keeps its original link.
-        const copyCache = new Map<string, string>();
-        let copiedCount = 0, keptCount = 0, copyOff = false;
-        const { data: { session } } = await supabase.auth.getSession();
-        const copyOne = async (u: string): Promise<string> => {
-          if (copyOff || !/^https:\/\//i.test(u) || /\/storage\/v1\/object\/public\//.test(u)) return u;
-          const hit = copyCache.get(u); if (hit) return hit;
-          try {
-            const res = await fetch("/api/import/image", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` }, body: JSON.stringify({ url: u }) });
-            if (res.status === 501) { copyOff = true; return u; }
-            if (!res.ok) { keptCount++; return u; }
-            const { publicUrl } = await res.json();
-            copyCache.set(u, publicUrl); copiedCount++;
-            return publicUrl;
-          } catch { keptCount++; return u; }
-        };
 
         for (let i = 0; i < rows.length; i++) {
           const raw = extractProductData(rows[i]);
@@ -244,8 +228,6 @@ function ImportContent() {
             }
           } else {
             // Insert New Product
-            setProgress(`Copying pictures for ${data.title}...`);
-            productPayload.image_urls = await Promise.all((data.images || []).slice(0, 8).map(copyOne));
             const { error: insErr } = await supabase.from("products").insert(productPayload);
             if (insErr) failures.push({ row: line, title: data.title, reason: insErr.message });
             else successCount++;
@@ -259,7 +241,7 @@ function ImportContent() {
           processed_rows: successCount + updatedCount
         }).eq("id", jobData?.id);
 
-        setResult({ added: successCount, updated: updatedCount, skipped: skippedCount, failed: failures.length, copied: copiedCount, kept: keptCount, failures });
+        setResult({ added: successCount, updated: updatedCount, skipped: skippedCount, failed: failures.length, failures });
         setProgress("");
         setIsUploading(false);
         setFile(null);
@@ -347,7 +329,6 @@ function ImportContent() {
             {result && (
               <div className="bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-gray-800 p-4 rounded-xl mb-4 space-y-3">
                 <p className="font-bold">Import finished</p>
-                {(result.copied || result.kept) ? <p className="text-xs text-gray-500">{result.copied || 0} picture{result.copied === 1 ? "" : "s"} saved to Parrel{result.kept ? `, ${result.kept} could not be copied and keep their original link` : ""}.</p> : null}
                 <div className="grid grid-cols-4 gap-2 text-center text-sm">
                   {[["Added", result.added], ["Updated", result.updated], ["Skipped", result.skipped], ["Failed", result.failed]].map(([l, n]) => (
                     <div key={l as string} className="bg-white dark:bg-[#0A084B] rounded-lg py-2"><p className="text-xl font-black">{n as number}</p><p className="text-[11px] uppercase tracking-wider text-gray-500">{l}</p></div>

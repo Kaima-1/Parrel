@@ -52,7 +52,7 @@ export default function AdminPage() {
       <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 max-w-6xl mx-auto w-full">
         <div className="max-w-5xl mx-auto">
           <h1 className="text-2xl md:text-3xl font-black mb-4">Admin console</h1>
-          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5 sticky top-[var(--topbar-h,53px)] md:top-0 z-30 py-2 -mx-4 px-4 md:mx-0 md:px-0 bg-gray-50/95 dark:bg-black/95 backdrop-blur">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5 sticky top-0 z-30 py-2 -mx-4 px-4 md:mx-0 md:px-0 bg-gray-50/95 dark:bg-black/95 backdrop-blur">
             {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${tab === t ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800"}`}>{t}</button>)}
           </div>
           {tab === "Overview" && <Overview supabase={supabase} />}
@@ -454,9 +454,6 @@ function Settings({ supabase, say }: { supabase: any; say: (e: any, good: string
   const [words, reloadW] = useRows(async () => (await supabase.from("banned_keywords").select("*").order("word")).data || []);
   const [word, setWord] = useState("");
   const [severe, setSevere] = useState(false);
-  const [wq, setWq] = useState("");
-  const [editW, setEditW] = useState<any | null>(null);
-  const [editText, setEditText] = useState("");
   const [draft, setDraft] = useState<Record<string, string>>({});
   const save = async (key: string) => {
     let value: any;
@@ -479,24 +476,7 @@ function Settings({ supabase, say }: { supabase: any; say: (e: any, good: string
         <button onClick={async () => { const { error } = await supabase.rpc("admin_set_flag", { p_key: f.key, p_enabled: !f.enabled }); say(error, "Saved."); reloadF(); }} aria-pressed={f.enabled} className={`w-12 h-7 rounded-full flex items-center px-1 transition-colors shrink-0 ${f.enabled ? "bg-blue-500" : "bg-gray-300 dark:bg-gray-600"}`}><span className={`w-5 h-5 rounded-full bg-white transition-transform ${f.enabled ? "translate-x-5" : ""}`} /></button></div>))}</div></section>
     <section><h3 className="font-bold mb-2">Blocked words</h3><p className="text-xs text-gray-500 mb-2">Restricted everywhere: usernames, names, bios, store and product text, posts, comments, messages, reviews and questions, including edits. A word is matched as a whole word, with number and symbol tricks caught. Tick severe to also block it inside other words and inside names with spaces removed.</p>
       <div className="flex gap-2 mb-3"><input value={word} onChange={(e) => setWord(e.target.value)} placeholder="Add a word or phrase" className="flex-1 min-w-0 h-10 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px]" /><label className="flex items-center gap-1.5 text-xs font-semibold shrink-0"><input type="checkbox" checked={severe} onChange={(e) => setSevere(e.target.checked)} />Severe</label><button className={dark} onClick={async () => { if (!word.trim()) return; const { error } = await supabase.from("banned_keywords").insert({ word: word.trim().toLowerCase(), contains: severe }); say(error, "Added."); setWord(""); setSevere(false); reloadW(); }}>Add</button></div>
-      <input value={wq} onChange={(e) => setWq(e.target.value)} placeholder="Search the list" className="w-full h-10 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px] mb-3" />
-      <p className="text-xs text-gray-500 mb-2">{(words || []).length} words. Tap one to edit it, change its severity or remove it.</p>
-      <div className="flex flex-wrap gap-2">{(words || []).filter((w: any) => !wq.trim() || w.word.includes(wq.trim().toLowerCase())).map((w: any) => <button key={w.word} onClick={() => { setEditW(w); setEditText(w.word); }} className={`h-8 px-3 rounded-full text-xs font-semibold ${w.contains ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300" : "bg-gray-100 dark:bg-gray-800"}`}>{w.word}{w.contains ? " (severe)" : ""}</button>)}</div>
-      {editW && (
-        <div className="fixed inset-0 z-[500] flex items-end md:items-center justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" onClick={() => setEditW(null)}>
-          <div className="absolute inset-0 scrim" />
-          <div className="relative w-full max-w-[340px] glass-pop rounded-[26px] p-4 shadow-2xl space-y-3" onClick={(e) => e.stopPropagation()}>
-            <p className="text-[15px] font-bold">Edit word</p>
-            <input value={editText} onChange={(e) => setEditText(e.target.value)} className="w-full h-10 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px]" />
-            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!editW.contains} onChange={(e) => setEditW({ ...editW, contains: e.target.checked })} />Severe (also blocked inside other words)</label>
-            <div className="flex gap-2">
-              <button className={dark} onClick={async () => { const next = editText.trim().toLowerCase(); if (!next) return; const { error } = await supabase.from("banned_keywords").update({ word: next, contains: !!editW.contains }).eq("word", editW.word); say(error, "Saved."); setEditW(null); reloadW(); }}>Save</button>
-              <button className="h-10 px-4 rounded-full border border-red-300 text-red-500 text-sm font-semibold" onClick={async () => { await supabase.from("banned_keywords").delete().eq("word", editW.word); setEditW(null); reloadW(); }}>Remove</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </section>
+      <div className="flex flex-wrap gap-2">{(words || []).map((w: any) => <button key={w.word} onClick={async () => { await supabase.from("banned_keywords").delete().eq("word", w.word); reloadW(); }} className="h-8 px-3 rounded-full bg-gray-100 dark:bg-gray-800 text-xs font-semibold">{w.word}{w.contains ? " (severe)" : ""} ×</button>)}</div></section>
   </div>);
 }
 

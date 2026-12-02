@@ -30,7 +30,7 @@ import OutboxBubble, { OutboxItem } from "@/features/chat/OutboxBubble";
 import VoiceRecorder from "@/features/chat/media/VoiceRecorder";
 import { LiveDots } from "@/components/ui/TypingDots";
 import ViewModePicker from "@/features/chat/media/ViewModePicker";
-import { Attachment, ViewMode, blobToFile, formatBytes, kindFromFile, measureRatio } from "@/features/chat/media/types";
+import { Attachment, ViewMode, blobToFile, formatBytes, kindFromFile } from "@/features/chat/media/types";
 import { haptic } from "@/lib/haptics";
 import { useVisualViewport } from "@/hooks/useVisualViewport";
 import { useHistoryLayer } from "@/hooks/useHistoryLayer";
@@ -630,7 +630,7 @@ function ChatContent() {
         if (done[i]) continue; // already uploaded on an earlier try
         const f = item.files[i];
         const url = await uploadMedia(supabase, user.id, f, "chat", (p) => patch((o) => ({ ...o, progress: o.progress.map((x, idx) => (idx === i ? p : x)) })));
-        done[i] = item.voiceSeconds !== undefined ? { url, kind: "audio", mime: f.type, duration: item.voiceSeconds } as Attachment : { url, kind: kindFromFile(f, f.name), name: f.name, size: f.size, mime: f.type, ratio: await measureRatio(f) };
+        done[i] = item.voiceSeconds !== undefined ? { url, kind: "audio", mime: f.type, duration: item.voiceSeconds } as Attachment : { url, kind: kindFromFile(f, f.name), name: f.name, size: f.size, mime: f.type };
         patch((o) => ({ ...o, done: [...done] }));
       }
       if (cancelledOutbox.current.has(item.id)) return;
@@ -964,7 +964,7 @@ function ChatContent() {
           </div>
 
           <div className="px-4 pb-3 border-b border-gray-100 dark:border-gray-800 shrink-0">
-            <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-black/[0.05] dark:bg-[#0A084B] border border-transparent rounded-full px-4 h-10 text-[16px] focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
+            <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-black/[0.05] dark:bg-[#0A084B] border border-transparent rounded-full px-4 h-10 text-sm focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar pb-24">

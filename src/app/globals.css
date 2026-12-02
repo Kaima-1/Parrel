@@ -390,9 +390,6 @@ html.layer-open, html.layer-open body { overflow: hidden; }
 /* Nav bar: one height on every page, sitting on the real bottom edge */
 .app-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; transform: translateZ(0); }
 
-.app-bottom-nav { transition: transform 0.15s ease; }
-.app-bottom-nav.nav-away { transform: translateY(110%); pointer-events: none; }
-
 /* Keyboard open on a phone: the bars hide instead of floating over the page */
 @media (max-width: 767px) {
   html[data-kb="1"] .app-bottom-nav { transform: translateY(110%); transition: transform 0.15s ease; }
@@ -483,8 +480,3 @@ html.layer-open .app-bottom-nav { display: none !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 a:focus-visible, button:focus-visible, [role="button"]:focus-visible, summary:focus-visible { outline: 2px solid var(--accent, #5a001e); outline-offset: 2px; }
-
-/* Phones: a text box under 16px makes iPhones zoom the page on focus, which pushes the fixed bottom bar out of place */
-@media (max-width: 767px) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: max(16px, 1em); }
-}

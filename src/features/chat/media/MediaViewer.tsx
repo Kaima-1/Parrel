@@ -101,7 +101,7 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
   );
 
   return (
-    <div data-viewer className="fixed inset-0 z-[220] bg-[#000017] flex flex-col anim-fade select-none touch-nosel [-webkit-touch-callout:none]" onContextMenu={secret || simple ? (e) => e.preventDefault() : undefined}>
+    <div data-viewer className="fixed inset-0 z-[220] bg-[#000017] flex flex-col anim-fade select-none touch-nosel" onContextMenu={secret ? (e) => e.preventDefault() : undefined}>
       {/* Top bar */}
       <div className={`absolute top-0 inset-x-0 z-20 flex items-center gap-1 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-6 bg-gradient-to-b from-black/80 to-transparent text-white transition-opacity duration-200 ${chrome ? "opacity-100" : "opacity-0 pointer-events-none"}`}>
         <button onClick={onClose} aria-label="Back" className="w-11 h-11 rounded-full flex items-center justify-center active:bg-white/15"><Ico d={PATH.back} cls="w-7 h-7" /></button>
@@ -185,9 +185,9 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
               ))}
             </div>
           )}
-          <div className={`flex items-center px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] max-w-lg mx-auto ${simple ? "min-h-2" : ""}`}>
-            {!simple && onShare && action("Share", PATH.share, () => onShare(item))}
-            {!simple && action("Save", PATH.save, save)}
+          <div className="flex items-center px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] max-w-lg mx-auto">
+            {onShare && action("Share", PATH.share, () => onShare(item))}
+            {action("Save", PATH.save, save)}
             {meta && onReply && action("Reply", PATH.reply, () => onReply(meta.messageId))}
             {meta && onDelete && action("Delete", PATH.trash, () => onDelete(meta.messageId), true)}
           </div>

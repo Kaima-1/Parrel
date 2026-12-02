@@ -14,8 +14,6 @@ import { CATEGORIES } from "@/lib/categories";
 import { haptics } from "@/lib/haptics";
 import Stars from "@/components/ui/Stars";
 import Avatar from "@/components/ui/Avatar";
-import MediaViewer from "@/features/chat/media/MediaViewer";
-import { isVideoUrl } from "@/lib/social";
 
 type Sort = "recommended" | "newest" | "price_asc" | "price_desc";
 type Tab = "home" | "items" | "reviews";
@@ -33,7 +31,6 @@ export default function StoreContent() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("recommended");
   const [reviews, setReviews] = useState<any[] | null>(null);
-  const [reviewViewer, setReviewViewer] = useState<{ items: { url: string; kind: "image" | "video" }[]; start: number } | null>(null);
   const productById = useMemo(() => Object.fromEntries(products.map((p: any) => [p.id, p])) as Record<string, any>, [products]);
   const [sharing, setSharing] = useState(false);
   const [cat, setCat] = useState("");
@@ -209,11 +206,7 @@ export default function StoreContent() {
                       {r.title && <p className="mt-2 font-bold text-[15px]">{r.title}</p>}
                       {r.body && <p className="mt-1 text-[14.5px] leading-snug whitespace-pre-wrap break-words">{r.body}</p>}
                       {Array.isArray(r.media_urls) && r.media_urls.length > 0 && (
-                        <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar">{r.media_urls.map((u: string, i: number) => (
-                          <button key={u} type="button" onClick={() => setReviewViewer({ items: r.media_urls.map((x: string) => ({ url: x, kind: isVideoUrl(x) ? "video" : "image" })), start: i })} aria-label="View photo" className="relative w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800 press">
-                            {isVideoUrl(u) ? <><video src={`${u}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /><span className="absolute inset-0 flex items-center justify-center"><span className="w-7 h-7 rounded-full bg-black/55 flex items-center justify-center"><svg className="w-3.5 h-3.5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></span></> : <img src={u} alt="" loading="lazy" draggable={false} className="w-full h-full object-cover" />}
-                          </button>
-                        ))}</div>
+                        <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar">{r.media_urls.map((u: string) => <img key={u} src={u} alt="" className="w-20 h-20 rounded-xl object-cover shrink-0" />)}</div>
                       )}
                       {r.product_id && productById[r.product_id] && (
                         <Link href={`/product/${r.product_id}`} className="mt-2 flex items-center gap-2.5 rounded-xl bg-black/[0.04] dark:bg-[#0A084B] p-2">
@@ -229,7 +222,6 @@ export default function StoreContent() {
           )}
         </div>
       </main>
-      {reviewViewer && <MediaViewer simple items={reviewViewer.items} start={reviewViewer.start} onClose={() => setReviewViewer(null)} />}
       {sharing && <ShareModal path={`/store/${store.handle}`} title="Share store" onClose={() => setSharing(false)} />}
     </div>
   );

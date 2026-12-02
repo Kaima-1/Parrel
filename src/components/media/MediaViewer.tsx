@@ -269,17 +269,14 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   // Holding a finger on a video pauses it and opens quick options (like Instagram reels). Letting go without a menu resumes.
   const holdTimer = useRef<any>(null);
   const held = useRef(false);
-  // Where the finger first touched: a tap that began on the dock, caption or any button never pauses the video, even if that button redraws itself before the finger lifts
-  const downOnControl = useRef(false);
   const resumeAfter = useRef(false);
   const down = (e: React.PointerEvent) => {
     if (settle || panel) return;
     start.current = { x: e.clientX, y: e.clientY };
     axis.current = null;
     held.current = false;
-    downOnControl.current = !!(e.target as HTMLElement).closest?.("[data-no-tap], button, a, input, [role=\"button\"]");
     clearTimeout(holdTimer.current);
-    if (video && !downOnControl.current) {
+    if (video && !(e.target as HTMLElement).closest?.("[data-no-tap]")) {
       holdTimer.current = setTimeout(() => {
         if (axis.current || !start.current) return;
         held.current = true;
@@ -307,7 +304,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     if (!a) {
       setDrag({ x: 0, y: 0 });
       if (held.current) { held.current = false; return; }
-      if (!downOnControl.current && !(e.target as HTMLElement).closest?.("[data-no-tap]")) {
+      if (!(e.target as HTMLElement).closest?.("[data-no-tap]")) {
         // A tap on a video pauses or plays it. On a photo it hides the panel so the whole picture shows.
         if (cleanView) { setCleanView(false); setPanelOpen(true); }
         else if (video) togglePlay(); else { haptics.tap(); setPanelOpen((o) => !o); }
