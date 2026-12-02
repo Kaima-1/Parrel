@@ -12,6 +12,9 @@ export interface Attachment {
   mime?: string;
   /** Seconds, for voice notes and videos */
   duration?: number;
+  /** Pixel size of a photo or video, so its bubble keeps the same shape after it is sent */
+  width?: number;
+  height?: number;
   meta?: AttachmentMeta;
 }
 

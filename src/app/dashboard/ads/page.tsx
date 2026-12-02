@@ -80,7 +80,7 @@ export default function DashboardAds() {
         
         {/* Create Campaign Form */}
         <div className="md:col-span-1">
-          <div className="bg-white dark:bg-[#0A084B] p-6 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
+          <div className="p-6 ui-card">
             <h3 className="font-bold mb-4">Boost a Post</h3>
             <form onSubmit={createCampaign} className="space-y-4">
               <div>
@@ -110,7 +110,7 @@ export default function DashboardAds() {
                   <option value="14">14 Days</option>
                 </select>
               </div>
-              <button type="submit" disabled={isCreating} className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors mt-2">
+              <button type="submit" disabled={isCreating} className="w-full ui-btn py-3 font-bold disabled:opacity-50 mt-2">
                 {isCreating ? "Starting..." : "Start Campaign"}
               </button>
             </form>
@@ -119,7 +119,7 @@ export default function DashboardAds() {
 
         {/* Active Campaigns List */}
         <div className="md:col-span-2">
-          <div className="bg-white dark:bg-[#0A084B] rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <div className="overflow-hidden ui-card">
             <div className="p-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-black/30">
               <h3 className="font-bold">Active Campaigns</h3>
             </div>

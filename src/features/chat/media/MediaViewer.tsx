@@ -185,12 +185,12 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
               ))}
             </div>
           )}
-          <div className="flex items-center px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] max-w-lg mx-auto">
+          {simple ? <div className="pb-[max(0.5rem,env(safe-area-inset-bottom))]" /> : <div className="flex items-center px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] max-w-lg mx-auto">
             {onShare && action("Share", PATH.share, () => onShare(item))}
             {action("Save", PATH.save, save)}
             {meta && onReply && action("Reply", PATH.reply, () => onReply(meta.messageId))}
             {meta && onDelete && action("Delete", PATH.trash, () => onDelete(meta.messageId), true)}
-          </div>
+          </div>}
         </div>
       )}
     </div>

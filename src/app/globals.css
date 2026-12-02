@@ -388,7 +388,7 @@ html.layer-open, html.layer-open body { overflow: hidden; }
 .select-lane[data-selecting="1"] { touch-action: pan-y; }
 
 /* Nav bar: one height on every page, sitting on the real bottom edge */
-.app-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; transform: translateZ(0); }
+.app-bottom-nav { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-gap, 0px) * -1); margin: 0; transform: translateZ(0); }
 
 /* Keyboard open on a phone: the bars hide instead of floating over the page */
 @media (max-width: 767px) {
@@ -480,3 +480,133 @@ html.layer-open .app-bottom-nav { display: none !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 a:focus-visible, button:focus-visible, [role="button"]:focus-visible, summary:focus-visible { outline: 2px solid var(--accent, #5a001e); outline-offset: 2px; }
+
+/* =====================================================================
+   Premium glass design system: settings, store dashboard and admin.
+   Soft light behind everything, blurred rounded cards on top, one icon tile style, one button style.
+   ===================================================================== */
+:root {
+  --card-bg: rgba(255, 253, 248, 0.74);
+  --card-edge: rgba(90, 0, 30, 0.09);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 14px 34px -20px rgba(90, 0, 30, 0.32);
+  --inset-bg: rgba(90, 0, 30, 0.045);
+  --hero-a: #7a0a2f;
+  --hero-b: #3d0016;
+  --tile-bg: rgba(90, 0, 30, 0.08);
+  --glow-a: rgba(168, 40, 88, 0.17);
+  --glow-b: rgba(212, 160, 92, 0.16);
+}
+.dark {
+  --card-bg: rgba(10, 8, 75, 0.46);
+  --card-edge: rgba(255, 255, 255, 0.08);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 40px -22px rgba(0, 0, 0, 0.85);
+  --inset-bg: rgba(255, 255, 255, 0.05);
+  --hero-a: #8a1640;
+  --hero-b: #2a0b52;
+  --tile-bg: rgba(224, 82, 127, 0.16);
+  --glow-a: rgba(224, 82, 127, 0.16);
+  --glow-b: rgba(70, 60, 220, 0.18);
+}
+
+/* The page: ivory or midnight with two soft colour glows that the glass cards blur */
+.ui-page { position: relative; isolation: isolate; background-color: var(--app-bg); color: var(--app-text); }
+.ui-page::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 38% at 8% -4%, var(--glow-a), transparent 72%),
+    radial-gradient(48% 34% at 100% 14%, var(--glow-b), transparent 70%);
+}
+
+/* Cards: big soft corners, blurred glass, hairline edge, gentle depth */
+.ui-card, .ui-card-sm {
+  background: var(--card-bg);
+  border: 1px solid var(--card-edge);
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: saturate(1.5) blur(22px);
+  backdrop-filter: saturate(1.5) blur(22px);
+}
+.ui-card { border-radius: 28px; }
+.ui-card-sm { border-radius: 22px; }
+.ui-inset { border-radius: 18px; background: var(--inset-bg); }
+@media (min-width: 768px) { .ui-card { border-radius: 32px; } }
+
+/* A row inside a card: icon tile, text, chevron. The divider starts after the tile. */
+.ui-row {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 10px 16px; text-align: left;
+  transition: background-color 0.15s ease;
+}
+.ui-row + .ui-row {
+  background-image: linear-gradient(var(--card-edge), var(--card-edge));
+  background-size: calc(100% - 70px) 1px; background-repeat: no-repeat; background-position: right top;
+}
+@media (hover: hover) { a.ui-row:hover, button.ui-row:hover { background-color: color-mix(in srgb, var(--accent) 6%, transparent); } }
+a.ui-row:active, button.ui-row:active { background-color: color-mix(in srgb, var(--accent) 11%, transparent); }
+.ui-tile {
+  width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--tile-bg); color: var(--accent);
+}
+.ui-tile-danger { background: rgba(239, 68, 68, 0.12); color: #ef4444; }
+
+/* Sticky page header: blurred glass, no hard line */
+.ui-header {
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--app-bg) 70%, transparent);
+  -webkit-backdrop-filter: saturate(1.8) blur(26px); backdrop-filter: saturate(1.8) blur(26px);
+  border-bottom: 1px solid var(--card-edge);
+}
+@media (min-width: 768px) { .ui-header { padding: 18px 32px; } }
+
+/* Section captions and the hero card */
+.ui-caption { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.55; padding: 0 6px; margin-bottom: 8px; }
+.ui-hero {
+  position: relative; overflow: hidden; border-radius: 30px; color: #fff;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, 0.18), transparent 55%), linear-gradient(135deg, var(--hero-a), var(--hero-b));
+  box-shadow: 0 22px 44px -24px rgba(90, 0, 30, 0.7);
+}
+.ui-hero::after { content: ""; position: absolute; right: -40px; bottom: -60px; width: 190px; height: 190px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); pointer-events: none; }
+.ui-hero-chip { background: rgba(255, 255, 255, 0.16); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 9999px; }
+
+/* Buttons and fields */
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; color: #fff; font-weight: 700;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 92%, #fff), color-mix(in srgb, var(--accent) 78%, #000));
+  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--accent) 80%, transparent);
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.ui-btn:active { transform: scale(0.97); }
+.ui-btn:disabled { opacity: 0.5; }
+.ui-btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; font-weight: 600;
+  background: var(--card-bg); border: 1px solid var(--card-edge);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+.ui-btn-ghost:active { transform: scale(0.97); }
+.ui-field {
+  width: 100%; border-radius: 16px; padding: 12px 16px; font-size: 16px; outline: none;
+  background: var(--inset-bg); border: 1px solid var(--card-edge); transition: box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.ui-field:focus { box-shadow: 0 0 0 2px var(--accent); background: transparent; }
+
+/* Stat tiles and the segmented tab bar */
+.ui-stat { border-radius: 24px; padding: 16px; }
+.ui-seg { display: flex; gap: 6px; padding: 5px; border-radius: 9999px; background: var(--inset-bg); overflow-x: auto; scrollbar-width: none; }
+.ui-seg::-webkit-scrollbar { display: none; }
+.ui-seg-item { flex-shrink: 0; height: 38px; padding: 0 16px; border-radius: 9999px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
+.ui-seg-item[aria-current="page"], .ui-seg-item[aria-selected="true"], .ui-seg-item.on { background: var(--card-bg); color: var(--accent); box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 6px 16px -10px rgba(90,0,30,.5); }
+.dark .ui-seg-item.on, .dark .ui-seg-item[aria-current="page"], .dark .ui-seg-item[aria-selected="true"] { background: rgba(255,255,255,.1); }
+
+/* Page widths: phone is full width, iPad gets a centred column, desktop a wider one */
+.ui-wrap { width: 100%; margin-inline: auto; padding-inline: 16px; max-width: 720px; }
+@media (min-width: 768px) { .ui-wrap { padding-inline: 28px; max-width: 760px; } }
+@media (min-width: 1100px) { .ui-wrap-wide { max-width: 1040px; } }
+
+/* No blur support or reduced transparency: solid cards */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ui-card, .ui-card-sm, .ui-header, .ui-btn-ghost { background: var(--app-bg); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ui-card, .ui-card-sm, .ui-header, .ui-btn-ghost { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--app-bg); }
+}
+/* Glass for inputs, selects and pills that sit on the page */
+.ui-glass { background: var(--card-bg); border: 1px solid var(--card-edge); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+@media (prefers-reduced-transparency: reduce) { .ui-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--app-bg); } }

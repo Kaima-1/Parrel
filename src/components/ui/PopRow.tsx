@@ -11,6 +11,8 @@ interface Props {
   danger?: boolean;
   /** Centered text, used by confirmation popups */
   center?: boolean;
+  /** Confirmation popups show text only, no icon */
+  noIcon?: boolean;
   disabled?: boolean;
   onClick: () => void;
 }
@@ -20,7 +22,7 @@ interface Props {
  * Rows light up while pressed. Every sheet, menu and confirmation in the app uses this row.
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export default function PopRow({ label, hint: _hint, icon, danger = false, center = false, disabled = false, onClick }: Props) {
+export default function PopRow({ label, hint: _hint, icon, danger = false, center = false, noIcon = false, disabled = false, onClick }: Props) {
   return (
     <button
       type="button"
@@ -28,7 +30,7 @@ export default function PopRow({ label, hint: _hint, icon, danger = false, cente
       onClick={onClick}
       className={`pop-row w-full min-h-[46px] px-4 py-1.5 rounded-[16px] flex items-center ${center ? "justify-center gap-2.5 text-center" : "gap-4 text-left"} active:bg-black/[0.06] dark:active:bg-white/[0.09] md:hover:bg-black/[0.04] dark:md:hover:bg-white/[0.06] disabled:opacity-40 transition-colors ${danger ? "text-red-500" : ""}`}
     >
-      <svg className="w-[21px] h-[21px] shrink-0 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={icon || iconFor(label)} /></svg>
+      {!noIcon && <svg className="w-[21px] h-[21px] shrink-0 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={icon || iconFor(label)} /></svg>}
       <span className={`min-w-0 ${center ? "flex-none max-w-[80%]" : "flex-1"} block text-[16px] leading-tight font-semibold truncate`}>{label}</span>
     </button>
   );

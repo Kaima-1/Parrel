@@ -270,8 +270,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const holdTimer = useRef<any>(null);
   const held = useRef(false);
   const resumeAfter = useRef(false);
+  const inside = (e: React.SyntheticEvent) => (e.currentTarget as HTMLElement).contains(e.target as Node);
   const down = (e: React.PointerEvent) => {
-    if (settle || panel) return;
+    if (settle || panel || !inside(e)) return;
     start.current = { x: e.clientX, y: e.clientY };
     axis.current = null;
     held.current = false;
@@ -288,7 +289,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     }
   };
   const move = (e: React.PointerEvent) => {
-    if (!start.current) return;
+    if (!start.current || !inside(e)) return;
     const dx = e.clientX - start.current.x;
     const dy = e.clientY - start.current.y;
     if (!axis.current && Math.max(Math.abs(dx), Math.abs(dy)) > 8) { axis.current = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; clearTimeout(holdTimer.current); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* the finger already left */ } }
@@ -296,6 +297,8 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     else if (axis.current === "y") setDrag({ x: 0, y: video && !(pos === 0 && dy > 0) ? dy : dy * 0.5 });
   };
   const up = (e: React.PointerEvent) => {
+    // A tap inside a tray (comments, share, playback, menus) is drawn outside this layer. It must never reach the video.
+    if (!inside(e)) return;
     const a = axis.current;
     const { x, y } = drag;
     start.current = null;
@@ -304,6 +307,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     if (!a) {
       setDrag({ x: 0, y: 0 });
       if (held.current) { held.current = false; return; }
+      if (panel) return;
       if (!(e.target as HTMLElement).closest?.("[data-no-tap]")) {
         // A tap on a video pauses or plays it. On a photo it hides the panel so the whole picture shows.
         if (cleanView) { setCleanView(false); setPanelOpen(true); }
@@ -320,7 +324,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     setDrag({ x: 0, y: 0 });
   };
   const wheel = (e: React.WheelEvent) => {
-    if (!video || Math.abs(e.deltaY) < 24) return;
+    if (panel || !inside(e) || !video || Math.abs(e.deltaY) < 24) return;
     const now = Date.now();
     if (now - wheelAt.current < 700) return;
     wheelAt.current = now;

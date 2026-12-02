@@ -50,13 +50,13 @@ export default function DashboardReviews() {
       {rows.length > 0 && (
         <div className="flex gap-2 overflow-x-auto no-scrollbar">
           {([["all", "All"], ["photos", "With photos"], ["low", "3 stars or less"]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => setFilter(k)} className={`h-9 px-4 rounded-full text-sm font-semibold shrink-0 border ${filter === k ? "bg-black text-white dark:bg-white dark:text-black border-transparent" : "border-gray-300 dark:border-gray-700"}`}>{l}</button>
+            <button key={k} onClick={() => setFilter(k)} className={`h-9 px-4 rounded-full text-sm font-semibold shrink-0 border ${filter === k ? "ui-btn border-transparent" : "border-gray-300 dark:border-gray-700"}`}>{l}</button>
           ))}
         </div>
       )}
       <div className="space-y-3">
         {shown.map((r) => (
-          <article key={r.id} className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-2xl p-4">
+          <article key={r.id} className="p-4 ui-card-sm">
             <div className="flex items-center gap-3">
               {r.product && productImages(r.product)[0] && <img src={productImages(r.product)[0]} alt="" className="w-11 h-11 rounded-lg object-cover shrink-0" />}
               <div className="min-w-0 flex-1">

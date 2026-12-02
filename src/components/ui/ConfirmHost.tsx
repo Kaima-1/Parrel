@@ -40,7 +40,7 @@ export default function ConfirmHost() {
             <p className="text-[17px] font-bold leading-snug text-[var(--app-text)]">{req.title}</p>
             {req.body && <p className="mt-1 text-[14px] leading-snug text-gray-600 dark:text-gray-300">{req.body}</p>}
           </div>
-          <PopRow label={req.confirmLabel || "OK"} hint={req.confirmHint} danger={req.danger} center onClick={() => answer(true)} />
+          <PopRow label={req.confirmLabel || "OK"} hint={req.confirmHint} danger={req.danger} center noIcon onClick={() => answer(true)} />
         </div>
       </div>
     </div>,

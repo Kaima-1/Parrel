@@ -150,6 +150,43 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
     return () => { vv.removeEventListener("resize", check); root.removeAttribute("data-kb"); };
   }, []);
 
+  // Keeps the bottom bar on the real bottom edge. After the keyboard closes (or after leaving a chat) iOS can leave the page
+  // scrolled a little or its visible area out of step, which lifts fixed bars. Whenever nothing is being typed the page is put
+  // back to the top, and if the visible area is taller than the page the bar is lowered by the difference (--nav-gap).
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const typing = () => {
+      const el = document.activeElement as HTMLElement | null;
+      return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+    };
+    const settle = () => {
+      if (typing()) return;
+      if (window.scrollY !== 0 || (vv && vv.offsetTop !== 0)) window.scrollTo(0, 0);
+      const gap = vv ? Math.max(0, Math.round(vv.height + vv.offsetTop - window.innerHeight)) : 0;
+      root.style.setProperty("--nav-gap", `${gap}px`);
+    };
+    const burst = () => { settle(); [80, 250, 600].forEach((ms) => timers.push(setTimeout(settle, ms))); };
+    burst();
+    const onOut = () => setTimeout(burst, 30);
+    window.addEventListener("focusout", onOut);
+    window.addEventListener("pageshow", burst);
+    window.addEventListener("orientationchange", burst);
+    document.addEventListener("visibilitychange", burst);
+    vv?.addEventListener("resize", settle);
+    vv?.addEventListener("scroll", settle);
+    return () => {
+      timers.forEach(clearTimeout);
+      window.removeEventListener("focusout", onOut);
+      window.removeEventListener("pageshow", burst);
+      window.removeEventListener("orientationchange", burst);
+      document.removeEventListener("visibilitychange", burst);
+      vv?.removeEventListener("resize", settle);
+      vv?.removeEventListener("scroll", settle);
+    };
+  }, [pathname]);
+
   // Unread badge: refresh on navigation
   useEffect(() => {
     let cancelled = false;

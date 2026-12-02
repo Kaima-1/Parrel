@@ -37,12 +37,12 @@ export default function InviteFriends() {
     copy();
   };
 
-  const box = "bg-white dark:bg-[#0A084B] rounded-xl border border-gray-200 dark:border-gray-800 p-4";
+  const box = "ui-card p-4";
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-gray-100 dark:bg-black text-gray-900 dark:text-gray-100">
+    <div className="flex flex-col md:flex-row min-h-screen ui-page">
       <Navbar />
       <main className="flex-1 pb-24 md:pb-8">
-        <div className="bg-white dark:bg-[#0A084B] border-b border-gray-200 dark:border-gray-800 p-4 md:p-6 flex items-center gap-4">
+        <div className="ui-header sticky top-[var(--topbar-h,53px)] md:top-0 z-40 flex items-center gap-3">
           <button onClick={() => router.back()} aria-label="Back" className="p-1"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
           <h1 className="text-xl font-bold">Invite friends</h1>
         </div>
@@ -51,7 +51,7 @@ export default function InviteFriends() {
             <p className="text-sm text-gray-500">Share your link. When someone signs up with it, you get a notice and they show up below.</p>
             {username ? (
               <>
-                <p className="rounded-xl bg-gray-50 dark:bg-black/30 px-3 py-2.5 text-sm font-mono break-all select-all">{link}</p>
+                <p className="ui-inset px-3 py-2.5 text-sm font-mono break-all select-all">{link}</p>
                 <div className="flex gap-2">
                   <button onClick={share} className="h-11 px-6 rounded-full bg-[var(--accent)] text-white text-sm font-bold">Share</button>
                   <button onClick={copy} className="h-11 px-6 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold">Copy link</button>

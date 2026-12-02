@@ -51,12 +51,12 @@ export default function HelpSettings() {
     load();
   };
 
-  const box = "bg-white dark:bg-[#0A084B] rounded-xl border border-gray-200 dark:border-gray-800 p-4";
+  const box = "ui-card p-4";
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-gray-100 dark:bg-black text-gray-900 dark:text-gray-100">
+    <div className="flex flex-col md:flex-row min-h-screen ui-page">
       <Navbar />
       <main className="flex-1 pb-24 md:pb-8">
-        <div className="bg-white dark:bg-[#0A084B] border-b border-gray-200 dark:border-gray-800 p-4 md:p-6 sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40 flex items-center gap-4">
+        <div className="ui-header sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40 flex items-center gap-4">
           <button onClick={() => router.back()} aria-label="Back" className="p-1"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
           <h1 className="text-xl font-bold">Help and feedback</h1>
         </div>
@@ -66,7 +66,7 @@ export default function HelpSettings() {
             <p className="text-sm text-gray-500">Write to the Parrel team. Buyers and sellers do not message each other directly, so if something goes wrong with an order, tell us here and we will sort it out.</p>
             <div className="flex flex-wrap gap-2">
               {KINDS.map((k) => (
-                <button key={k.key} onClick={() => setKind(k.key)} className={`h-9 px-4 rounded-full text-sm font-semibold border ${kind === k.key ? "bg-black text-white dark:bg-white dark:text-black border-transparent" : "border-gray-300 dark:border-gray-700"}`}>{k.label}</button>
+                <button key={k.key} onClick={() => setKind(k.key)} className={`h-9 px-4 rounded-full text-sm font-semibold border ${kind === k.key ? "ui-btn border-transparent" : "border-gray-300 dark:border-gray-700"}`}>{k.label}</button>
               ))}
             </div>
             <p className="text-xs text-gray-500">{KINDS.find((k) => k.key === kind)?.hint}</p>
@@ -89,7 +89,7 @@ export default function HelpSettings() {
                       <span className="ml-auto font-semibold">{STATUS[m.status] || m.status}</span>
                     </div>
                     <p className="text-sm whitespace-pre-wrap break-words">{m.message}</p>
-                    {m.admin_reply && <div className="mt-3 rounded-xl bg-gray-50 dark:bg-black/30 p-3"><p className="text-xs font-bold text-gray-500 mb-1">Parrel team</p><p className="text-sm whitespace-pre-wrap break-words">{m.admin_reply}</p></div>}
+                    {m.admin_reply && <div className="mt-3 ui-inset p-3"><p className="text-xs font-bold text-gray-500 mb-1">Parrel team</p><p className="text-sm whitespace-pre-wrap break-words">{m.admin_reply}</p></div>}
                   </div>
                 ))}
               </div>

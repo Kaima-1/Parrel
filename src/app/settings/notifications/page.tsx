@@ -68,16 +68,16 @@ export default function NotificationSettings() {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-gray-100 dark:bg-black text-gray-900 dark:text-gray-100">
+    <div className="flex flex-col md:flex-row min-h-screen ui-page">
       <Navbar />
       <main className="flex-1 pb-24 md:pb-8">
-        <div className="bg-white dark:bg-[#0A084B] border-b border-gray-200 dark:border-gray-800 p-4 md:p-6 sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40 flex items-center gap-4">
+        <div className="ui-header sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40 flex items-center gap-4">
           <button onClick={() => router.back()} aria-label="Back" className="p-1"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
           <h1 className="text-xl font-bold flex-1">Notifications</h1>
           <span className="text-xs text-gray-500">{saved}</span>
         </div>
         <div className="max-w-2xl mx-auto p-4 mt-4">
-          <div className="bg-white dark:bg-[#0A084B] rounded-xl border border-gray-200 dark:border-gray-800 p-4 mb-4">
+          <div className="ui-card p-4 mb-4">
             <p className="font-semibold">Alerts on this device</p>
             <p className="text-xs text-gray-500 mt-0.5 mb-3">
               {push === "loading" ? "Checking this device..." :
@@ -89,13 +89,13 @@ export default function NotificationSettings() {
                "Get an alert for new messages and order updates, even when the app is closed."}
             </p>
             <div className="flex flex-wrap gap-2">
-              {push === "off" && <button onClick={turnOn} disabled={pushBusy} className="h-10 px-5 rounded-full bg-blue-600 text-white text-sm font-semibold disabled:opacity-50">{pushBusy ? "Working..." : "Turn on alerts"}</button>}
+              {push === "off" && <button onClick={turnOn} disabled={pushBusy} className="h-10 px-5 rounded-full ui-btn text-sm font-semibold disabled:opacity-50">{pushBusy ? "Working..." : "Turn on alerts"}</button>}
               {push === "on" && <button onClick={test} disabled={pushBusy} className="h-10 px-5 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold disabled:opacity-50">Send a test alert</button>}
               {push === "on" && <button onClick={turnOff} disabled={pushBusy} className="h-10 px-5 rounded-full text-sm font-semibold text-red-500 disabled:opacity-50">Turn off</button>}
             </div>
             {pushNote && <p className="text-xs text-gray-500 mt-2">{pushNote}</p>}
           </div>
-          <div className="bg-white dark:bg-[#0A084B] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <div className="ui-card overflow-hidden">
             {ROWS.map((r, i) => (
               <div key={r.key} className={`flex items-center justify-between gap-4 p-4 ${i < ROWS.length - 1 ? "border-b border-gray-100 dark:border-gray-800" : ""}`}>
                 <div className="min-w-0"><p className="font-semibold">{r.title}</p><p className="text-xs text-gray-500">{r.hint}</p></div>

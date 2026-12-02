@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { formatBytes, kindFromFile } from "@/features/chat/media/types";
+import { clampRatio, bubbleWidth } from "@/lib/mediaShape";
 
 export interface OutboxItem {
   id: string;
@@ -100,8 +101,6 @@ export default function OutboxBubble({ item, onRetry, onRemove }: { item: Outbox
   );
 }
 
-const clampRatio = (r?: number) => (r && Number.isFinite(r) ? Math.min(1.91, Math.max(0.56, r)) : 0.8);
-const bubbleWidth = (r?: number) => (!r ? 230 : r >= 1.15 ? 270 : r <= 0.85 ? 210 : 240);
 const fmtDuration = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
 
 function Status({ item, total, failed, onRemove, size }: { item: OutboxItem; total: number; failed: boolean; onRemove: () => void; size?: string }) {

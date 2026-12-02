@@ -1,5 +1,6 @@
 "use client";
 
+import { clampRatio, bubbleWidth } from "@/lib/mediaShape";
 import { linkify } from "@/lib/linkify";
 import { showToast } from "@/lib/toast";
 import { memo, useEffect, useState } from "react";
@@ -70,22 +71,30 @@ function LongText({ text, className = "", linkClass = "text-sky-500 dark:text-sk
   );
 }
 
-// Media thumbnails use fixed shapes so nothing resizes while the chat scrolls: one photo is 4:5, several are squares
+// A single photo or video keeps the shape it had while uploading (its real width and height). Several are squares.
 function MediaGrid({ items, onOpen }: { items: Attachment[]; onOpen: (index: number) => void }) {
   const shown = items.slice(0, 4);
   const extra = items.length - 4;
-  const cols = items.length === 1 ? "grid-cols-1" : "grid-cols-2";
+  const single = items.length === 1;
+  // Older messages have no saved size, so it is read from the picture or video itself once it loads
+  const [measured, setMeasured] = useState<number | null>(null);
+  const first = items[0];
+  const ratio = first?.width && first?.height ? first.width / first.height : measured;
+  const cols = single ? "grid-cols-1" : "grid-cols-2";
+  const box = single
+    ? { width: `min(${bubbleWidth(ratio)}px, 78vw)` }
+    : undefined;
   return (
-    <div className={`grid ${cols} gap-0.5 rounded-[22px] overflow-hidden border border-black/10 dark:border-white/10 w-[250px] md:w-[290px] max-w-full`}>
+    <div className={`grid ${cols} gap-0.5 rounded-[22px] overflow-hidden border border-black/10 dark:border-white/10 ${single ? "max-w-full" : "w-[250px] md:w-[290px] max-w-full"}`} style={box}>
       {shown.map((a, i) => (
-        <button key={a.url} onClick={() => onOpen(i)} className={`relative overflow-hidden bg-gray-200 dark:bg-gray-800 ${items.length === 1 ? "aspect-[4/5]" : "aspect-square"} ${items.length === 3 && i === 0 ? "col-span-2 !aspect-[2/1]" : ""}`}>
+        <button key={a.url} onClick={() => onOpen(i)} className={`relative overflow-hidden bg-gray-200 dark:bg-gray-800 ${single ? "" : "aspect-square"} ${items.length === 3 && i === 0 ? "col-span-2 !aspect-[2/1]" : ""}`} style={single ? { aspectRatio: clampRatio(ratio) } : undefined}>
           {a.kind === "video" ? (
             <>
-              <video src={`${a.url}#t=0.1`} preload="metadata" muted playsInline className="absolute inset-0 w-full h-full object-cover" />
+              <video src={`${a.url}#t=0.1`} preload="metadata" muted playsInline onLoadedMetadata={(e) => { const v = e.currentTarget; if (single && v.videoHeight) setMeasured(v.videoWidth / v.videoHeight); }} className="absolute inset-0 w-full h-full object-cover" />
               <span className="absolute inset-0 flex items-center justify-center"><span className="w-12 h-12 rounded-full bg-black/55 backdrop-blur-sm flex items-center justify-center"><svg className="w-6 h-6 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></span>
             </>
           ) : (
-            <CachedImage src={a.url} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
+            <CachedImage src={a.url} alt="" draggable={false} onLoad={(e) => { const im = e.currentTarget; if (single && im.naturalHeight) setMeasured(im.naturalWidth / im.naturalHeight); }} className="absolute inset-0 w-full h-full object-cover" />
           )}
           {extra > 0 && i === 3 && <span className="absolute inset-0 bg-black/55 flex items-center justify-center text-white text-2xl font-bold">+{extra}</span>}
         </button>

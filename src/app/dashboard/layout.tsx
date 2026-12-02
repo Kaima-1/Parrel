@@ -38,46 +38,51 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const isActive = (href: string) => (href === "/dashboard" ? pathname === href : pathname.startsWith(href));
 
+  const logo = (size: string) => (
+    <div className={`${size} rounded-[14px] bg-black/5 dark:bg-white/10 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0`}>
+      {store?.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store?.name?.charAt(0) || "S"}
+    </div>
+  );
+  const verified = store?.verification_status === "approved" && <span title="Verified" className="inline-flex w-4 h-4 rounded-full bg-blue-500 text-white text-[10px] items-center justify-center shrink-0">&#10003;</span>;
+
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
+    <div className="ui-page flex flex-col md:flex-row min-h-screen">
       <Navbar />
       <div className="flex-1 min-w-0 flex flex-col lg:flex-row">
-        {/* Desktop sidebar */}
-        <aside className="hidden lg:flex flex-col w-60 shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] p-4 sticky top-0 h-screen">
-          <div className="flex items-center gap-3 mb-6 px-2">
-            <div className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">
-              {store?.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store?.name?.charAt(0) || "S"}
+        {/* Desktop and landscape iPad: glass sidebar */}
+        <aside className="hidden lg:flex flex-col w-64 shrink-0 p-4 sticky top-0 h-screen">
+          <div className="ui-card flex flex-col h-full p-3">
+            <div className="flex items-center gap-3 mb-4 px-2 pt-1">
+              {logo("w-11 h-11")}
+              <div className="min-w-0"><p className="font-bold truncate flex items-center gap-1">{store?.name || "Your store"}{verified}</p><p className="text-xs text-gray-500">Store dashboard</p></div>
             </div>
-            <div className="min-w-0"><p className="font-bold truncate flex items-center gap-1">{store?.name || "Your store"}{store?.verification_status === "approved" && <span title="Verified" className="inline-flex w-4 h-4 rounded-full bg-blue-500 text-white items-center justify-center text-[10px] shrink-0">✓</span>}</p><p className="text-xs text-gray-500 truncate">{store ? `@${store.handle}` : "Dashboard"}</p></div>
+            <nav className="flex flex-col gap-0.5 flex-1 overflow-y-auto no-scrollbar" aria-label="Store dashboard">
+              {TABS.map((t) => (
+                <Link key={t.href} href={t.href} aria-current={isActive(t.href) ? "page" : undefined} className={`flex items-center gap-3 px-3 h-11 rounded-2xl text-sm font-semibold transition-colors ${isActive(t.href) ? "bg-[var(--tile-bg)] text-[var(--accent)]" : "text-gray-600 dark:text-gray-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`}>
+                  <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={t.icon} /></svg>
+                  {t.name}
+                </Link>
+              ))}
+            </nav>
+            {store && <Link href={`/store/${store.handle}`} className="ui-btn mt-3 h-11 text-sm">View store</Link>}
           </div>
-          <nav className="flex flex-col gap-1 flex-1 overflow-y-auto no-scrollbar">
-            {TABS.map((t) => (
-              <Link key={t.href} href={t.href} className={`flex items-center gap-3 px-4 h-11 rounded-full text-sm font-semibold transition-colors ${isActive(t.href) ? "bg-gray-100 dark:bg-gray-800 text-black dark:text-white" : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900"}`}>
-                <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={t.icon} /></svg>
-                {t.name}
-              </Link>
-            ))}
-          </nav>
-          {store && <Link href={`/store/${store.handle}`} className="mt-3 text-center py-2.5 rounded-xl border border-gray-200 dark:border-gray-800 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">View storefront</Link>}
         </aside>
 
         <main className="flex-1 min-w-0 pb-32 lg:pb-8">
-          {/* Mobile tabs: pills, with the active one scrolled into view */}
-          <div className="lg:hidden sticky top-[var(--topbar-h,53px)] transition-[top] duration-300 z-40 bg-gray-50/95 dark:bg-black/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 pt-3 pb-3">
-            <div className="flex items-center gap-3 px-4 mb-3">
-              <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">
-                {store?.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store?.name?.charAt(0) || "S"}
-              </div>
-              <h1 className="text-lg font-black truncate flex-1">{store?.name || "Dashboard"}</h1>
-              {store && <Link href={`/store/${store.handle}`} className="h-9 px-4 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] text-xs font-semibold flex items-center shrink-0">View store</Link>}
+          {/* Phone and iPad portrait: glass header with the store and a scrolling tab bar */}
+          <div className="lg:hidden ui-header sticky top-[var(--topbar-h,53px)] transition-[top] duration-300 z-40 !px-0 !pb-2.5">
+            <div className="flex items-center gap-3 px-4 md:px-7 mb-2.5">
+              {logo("w-11 h-11")}
+              <div className="min-w-0 flex-1"><h1 className="text-[19px] font-black tracking-tight truncate flex items-center gap-1.5">{store?.name || "Dashboard"}{verified}</h1><p className="text-[12px] text-gray-500">Store dashboard</p></div>
+              {store && <Link href={`/store/${store.handle}`} className="ui-btn-ghost h-9 px-4 text-xs shrink-0">View store</Link>}
             </div>
-            <div className="flex gap-2 overflow-x-auto no-scrollbar px-4">
+            <div className="ui-seg mx-4 md:mx-7" role="tablist" aria-label="Store dashboard">
               {TABS.map((t) => (
-                <Link key={t.href} href={t.href} ref={(el) => { if (el && isActive(t.href)) el.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap flex items-center shrink-0 transition-colors ${isActive(t.href) ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}>{t.name}</Link>
+                <Link key={t.href} href={t.href} ref={(el) => { if (el && isActive(t.href)) el.scrollIntoView({ inline: "center", block: "nearest" }); }} aria-current={isActive(t.href) ? "page" : undefined} className={`ui-seg-item ${isActive(t.href) ? "on" : "text-gray-600 dark:text-gray-300"}`}>{t.name}</Link>
               ))}
             </div>
           </div>
-          <div className="p-4 md:p-6 lg:p-8 max-w-5xl mx-auto lg:mx-0 pb-28 lg:pb-8">{children}</div>
+          <div className="p-4 md:p-7 lg:p-8 max-w-5xl mx-auto lg:mx-0 pb-28 lg:pb-8">{children}</div>
         </main>
       </div>
     </div>

@@ -64,10 +64,13 @@ const EXTRA = {
   doc: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
   search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z",
   trend: "M13 7h8m0 0v8m0-8l-8 8-4-4-6 6",
+  draft: "M9 13h6m-6 4h4m5 4H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
   sort: "M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12",
 };
 
 const RULES: [RegExp, string][] = [
+  [/draft/i, EXTRA.draft],
+  [/^publish/i, P.share],
   [/unfollow|stop following/i, EXTRA.unfollow],
   [/\bfollow/i, EXTRA.follow],
   [/^unmute$|sound on|turn sound on/i, EXTRA.speakerOn],

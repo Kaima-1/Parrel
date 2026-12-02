@@ -44,10 +44,10 @@ export default function AccountSettings() {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-gray-100 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
+    <div className="flex flex-col md:flex-row min-h-screen ui-page transition-colors">
       <Navbar />
       <main className="flex-1 pb-24 md:pb-8">
-        <div className="bg-white dark:bg-[#0A084B] border-b border-gray-200 dark:border-gray-800 p-4 md:p-6 sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40 flex items-center gap-4">
+        <div className="ui-header sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40 flex items-center gap-4">
           <button onClick={() => router.back()} className="p-1 active:opacity-50">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
           </button>
@@ -55,14 +55,14 @@ export default function AccountSettings() {
         </div>
 
         <div className="max-w-2xl mx-auto p-4 space-y-4 mt-4">
-          <div className="bg-white dark:bg-[#0A084B] rounded-xl border border-gray-200 dark:border-gray-800 p-4 flex items-center gap-3">
+          <div className="ui-card p-4 flex items-center gap-3">
             <div className="flex-1 min-w-0">
               <p className="font-semibold">{type === "business" ? "Business account" : "Personal account"}</p>
               <p className="text-xs text-gray-500">{type === "business" ? "You own a store and can attach products to posts." : "No store needed. Switch to a business account any time to sell."}</p>
             </div>
             {type && <button onClick={switchType} className="h-9 px-4 rounded-full bg-[var(--accent)] text-white text-sm font-bold shrink-0 press">{type === "business" ? "Switch to personal" : "Switch to business"}</button>}
           </div>
-          <div className="bg-white dark:bg-[#0A084B] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <div className="ui-card overflow-hidden">
             <Link href="/profile/edit" className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800 active:bg-gray-50 dark:active:bg-gray-800 transition-colors">
               <p className="font-semibold">Edit Profile</p>
               <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>

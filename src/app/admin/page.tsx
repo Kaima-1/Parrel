@@ -18,7 +18,7 @@ import { DISPUTE_LABEL, STATUS_BADGE, STATUS_LABEL, orderNumber } from "@/lib/or
 const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Products", "Reports", "Feedback", "Errors", "Announce", "Users", "Orders", "Payouts", "Adverts", "Settings", "Audit"] as const;
 type Tab = (typeof TABS)[number];
 
-const card = "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4";
+const card = "p-4 ui-card";
 const btn = "h-9 px-4 rounded-full text-xs font-bold";
 const dark = `${btn} bg-black dark:bg-white text-white dark:text-black`;
 const line = `${btn} border border-gray-300 dark:border-gray-700`;
@@ -43,17 +43,22 @@ export default function AdminPage() {
 
   const say = (e: any, good: string) => setToast(e?.message ? e.message : good);
 
-  if (ok === null) return <div className="flex min-h-screen bg-gray-50 dark:bg-black"><Navbar /><main className="flex-1 p-8"><LoadingGate><ListRowsSkeleton rows={4} /></LoadingGate></main></div>;
-  if (!ok) return <div className="flex min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100"><Navbar /><main className="flex-1 p-8 flex items-center justify-center text-center"><div><p className="font-bold text-lg mb-2">Admins only</p><Link href="/" className="text-blue-500 font-semibold">Go home</Link></div></main></div>;
+  if (ok === null) return <div className="flex min-h-screen ui-page"><Navbar /><main className="flex-1 p-8"><LoadingGate><ListRowsSkeleton rows={4} /></LoadingGate></main></div>;
+  if (!ok) return <div className="flex min-h-screen ui-page"><Navbar /><main className="flex-1 p-8 flex items-center justify-center text-center"><div><p className="font-bold text-lg mb-2">Admins only</p><Link href="/" className="text-blue-500 font-semibold">Go home</Link></div></main></div>;
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
+    <div className="flex flex-col md:flex-row min-h-screen ui-page transition-colors">
       <Navbar />
       <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 max-w-6xl mx-auto w-full">
         <div className="max-w-5xl mx-auto">
-          <h1 className="text-2xl md:text-3xl font-black mb-4">Admin console</h1>
-          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5 sticky top-0 z-30 py-2 -mx-4 px-4 md:mx-0 md:px-0 bg-gray-50/95 dark:bg-black/95 backdrop-blur">
-            {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${tab === t ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800"}`}>{t}</button>)}
+          <div className="flex items-center gap-3 mb-4">
+            <span className="ui-tile !w-11 !h-11 !rounded-[14px]"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg></span>
+            <div className="min-w-0"><h1 className="text-[24px] md:text-[30px] font-black tracking-tight leading-none">Admin console</h1><p className="text-[12.5px] text-gray-500 mt-1">Manage Parrel</p></div>
+          </div>
+          <div className="sticky top-[var(--topbar-h,53px)] md:top-0 z-30 -mx-4 px-4 md:mx-0 md:px-0 py-2 mb-4 ui-header !border-0 md:!bg-transparent md:!backdrop-blur-none">
+            <div className="ui-seg" role="tablist" aria-label="Admin sections">
+              {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`ui-seg-item ${tab === t ? "on" : "text-gray-600 dark:text-gray-300"}`}>{t}</button>)}
+            </div>
           </div>
           {tab === "Overview" && <Overview supabase={supabase} />}
           {tab === "Disputes" && <Disputes supabase={supabase} say={say} />}
@@ -176,7 +181,7 @@ function Overview({ supabase }: { supabase: any }) {
             <h3 className="font-bold mb-1">Security check</h3>
             <p className="text-sm text-gray-500 mb-3">{total === 0 ? "Nothing to fix right now." : `${total} item${total === 1 ? "" : "s"} to look at. Some may be on purpose.`}</p>
             <div className="space-y-2">{groups.filter((g) => g[2].length > 0).map(([title, why, items]) => (
-              <details key={title} className="rounded-xl border border-gray-200 dark:border-gray-800 px-3 py-2">
+              <details key={title} className="ui-card-sm px-3 py-2">
                 <summary className="cursor-pointer text-sm font-semibold">{title} ({items.length})</summary>
                 <p className="text-xs text-gray-500 mt-1">{why}</p>
                 <p className="text-xs font-mono mt-2 break-words">{items.join(", ")}</p>
@@ -332,7 +337,7 @@ function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) =
   };
   return (<div className="space-y-3">
     <div className="flex gap-2">
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="flex-1 min-w-0 w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] px-4 text-[16px]" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="flex-1 min-w-0 w-full h-11 rounded-full px-4 text-[16px] ui-glass" />
       <button className={line} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-users", ["Username", "Name", "Admin", "Banned", "Joined"], (rows || []).map((u: any) => [u.username, u.display_name, u.is_admin ? "yes" : "", u.banned ? "yes" : "", new Date(u.created_at).toLocaleDateString()]))}>Export CSV</button>
     </div>
     {!rows ? <Loading /> : rows.map((u: any) => {
@@ -354,7 +359,7 @@ function Orders({ supabase }: { supabase: any }) {
   }, [q]);
   return (<div className="space-y-3">
     <div className="flex gap-2">
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order number" className="flex-1 min-w-0 w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] px-4 text-[16px]" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order number" className="flex-1 min-w-0 w-full h-11 rounded-full px-4 text-[16px] ui-glass" />
       <button className={line} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-orders", ["Order", "Store", "Status", "Total (NGN)", "Date"], (rows || []).map((o: any) => { const st = Array.isArray(o.stores) ? o.stores[0] : o.stores; return [orderNumber(o), st?.name, STATUS_LABEL[o.status] || o.status, o.total / 100, new Date(o.created_at).toLocaleDateString()]; }))}>Export CSV</button>
     </div>
     {!rows ? <Loading /> : rows.map((o: any) => {
@@ -530,7 +535,7 @@ function Feedback({ supabase, say }: { supabase: any; say: (e: any, good: string
     <div key={f.id} className={card}>
       <div className="flex justify-between gap-3 text-xs text-gray-500"><span className="font-bold uppercase tracking-wider">{f.kind} from @{f.person?.username || "unknown"}</span><span>{new Date(f.created_at).toLocaleString()}</span></div>
       <p className="text-sm mt-2 whitespace-pre-wrap break-words">{f.message}</p>
-      {f.admin_reply && <p className="text-sm mt-2 rounded-xl bg-gray-50 dark:bg-black/30 p-3 whitespace-pre-wrap break-words">Reply: {f.admin_reply}</p>}
+      {f.admin_reply && <p className="text-sm mt-2 ui-inset p-3 whitespace-pre-wrap break-words">Reply: {f.admin_reply}</p>}
       <textarea value={reply[f.id] || ""} onChange={(e) => setReply((r) => ({ ...r, [f.id]: e.target.value }))} rows={2} placeholder="Write a reply the person will see in Help and feedback" className="mt-3 w-full rounded-2xl border border-gray-300 dark:border-gray-700 bg-transparent p-3 text-sm outline-none" />
       <div className="mt-2 flex gap-2">{f.status === "new" && <button className={line} onClick={() => act(f.id, "read")}>Mark seen</button>}<button className={dark} onClick={() => act(f.id, "resolved")}>{reply[f.id]?.trim() ? "Send reply" : "Mark answered"}</button></div>
     </div>
@@ -555,7 +560,7 @@ function Errors({ supabase, say }: { supabase: any; say: (e: any, good: string) 
         <div className="flex justify-between gap-3 text-xs text-gray-500"><span className="font-bold">{e.count} time{e.count === 1 ? "" : "s"}</span><span>Last seen {new Date(e.last_seen).toLocaleString()}</span></div>
         <p className="text-sm font-semibold mt-1 break-words">{e.message}</p>
         <p className="text-xs text-gray-500 mt-0.5 break-all">{e.url || "unknown page"}</p>
-        {e.stack && <details className="mt-2"><summary className="text-xs font-semibold text-blue-500 cursor-pointer">Details</summary><pre className="mt-1 text-[11px] whitespace-pre-wrap break-all bg-gray-50 dark:bg-black/30 rounded-xl p-2">{e.stack}{"\n\n"}{e.user_agent}</pre></details>}
+        {e.stack && <details className="mt-2"><summary className="text-xs font-semibold text-blue-500 cursor-pointer">Details</summary><pre className="mt-1 text-[11px] whitespace-pre-wrap break-all ui-inset p-2">{e.stack}{"\n\n"}{e.user_agent}</pre></details>}
         <div className="mt-3">{showResolved ? <button className={line} onClick={() => resolve(e.id, false)}>Reopen</button> : <button className={dark} onClick={() => resolve(e.id, true)}>Mark fixed</button>}</div>
       </div>
     ))}

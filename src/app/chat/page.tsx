@@ -1,5 +1,6 @@
 "use client";
 
+import { measureFile } from "@/lib/mediaShape";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -630,7 +631,9 @@ function ChatContent() {
         if (done[i]) continue; // already uploaded on an earlier try
         const f = item.files[i];
         const url = await uploadMedia(supabase, user.id, f, "chat", (p) => patch((o) => ({ ...o, progress: o.progress.map((x, idx) => (idx === i ? p : x)) })));
-        done[i] = item.voiceSeconds !== undefined ? { url, kind: "audio", mime: f.type, duration: item.voiceSeconds } as Attachment : { url, kind: kindFromFile(f, f.name), name: f.name, size: f.size, mime: f.type };
+        const fileKind = kindFromFile(f, f.name);
+        const dims = item.voiceSeconds === undefined && (fileKind === "image" || fileKind === "video") ? await measureFile(f, fileKind) : null;
+        done[i] = item.voiceSeconds !== undefined ? { url, kind: "audio", mime: f.type, duration: item.voiceSeconds } as Attachment : { url, kind: fileKind, name: f.name, size: f.size, mime: f.type, ...(dims || {}) };
         patch((o) => ({ ...o, done: [...done] }));
       }
       if (cancelledOutbox.current.has(item.id)) return;

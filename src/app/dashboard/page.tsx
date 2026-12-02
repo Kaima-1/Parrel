@@ -93,7 +93,7 @@ export default function DashboardOverview() {
             { n: todo.disputes, label: "Refund requests", href: "/dashboard/orders", hot: todo.disputes > 0 },
             { n: `₦${(todo.balance / 100).toLocaleString()}`, label: "Available to withdraw", href: "/dashboard/payouts", hot: false },
           ].map((t) => (
-            <Link key={t.label} href={t.href} className={`p-4 rounded-3xl border transition-colors ${t.hot ? "bg-orange-50 dark:bg-orange-900/10 border-orange-300 dark:border-orange-900" : "bg-white dark:bg-[#0A084B] border-gray-200 dark:border-gray-800"}`}>
+            <Link key={t.label} href={t.href} className={`p-4 rounded-3xl border transition-colors ${t.hot ? "bg-orange-50 dark:bg-orange-900/10 border-orange-300 dark:border-orange-900" : "ui-glass"}`}>
               <p className="text-xl font-black truncate">{t.n}</p>
               <p className="text-xs text-gray-500">{t.label}</p>
             </Link>
@@ -103,13 +103,13 @@ export default function DashboardOverview() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div><h2 className="text-xl md:text-2xl font-black">Welcome back</h2><p className="text-sm text-gray-500">Here is how {store?.name} is doing.</p></div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/dashboard/products/new" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">Add product</Link>
-          <button onClick={() => setSharing(true)} className="px-4 py-2 rounded-xl bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">Share store</button>
+          <Link href="/dashboard/products/new" className="px-4 py-2 ui-btn text-sm font-semibold">Add product</Link>
+          <button onClick={() => setSharing(true)} className="px-4 py-2 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800 ui-card-sm">Share store</button>
         </div>
       </div>
 
       {doneCount < checklist.length && (
-        <div className="bg-white dark:bg-[#0A084B] p-5 rounded-3xl border border-gray-200 dark:border-gray-800">
+        <div className="p-5 ui-card">
           <div className="flex items-center justify-between mb-3"><h3 className="font-bold">Get your store ready</h3><span className="text-xs font-semibold text-gray-500">{doneCount} of {checklist.length}</span></div>
           <div className="h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 mb-4 overflow-hidden"><div className="h-full bg-green-500 transition-all" style={{ width: `${(doneCount / checklist.length) * 100}%` }} /></div>
           <div className="space-y-2">
@@ -125,19 +125,19 @@ export default function DashboardOverview() {
 
       {/* KPI Cards - Tight Grid for Mobile */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-        <div className="bg-white dark:bg-[#0A084B] p-3 md:p-5 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <div className="p-3 md:p-5 ui-card">
           <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Revenue</h3>
           <p className="text-lg md:text-2xl font-black truncate">₦{(kpis.revenue / 100).toLocaleString()}</p>
         </div>
-        <div className="bg-white dark:bg-[#0A084B] p-3 md:p-5 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <div className="p-3 md:p-5 ui-card">
           <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Orders</h3>
           <p className="text-lg md:text-2xl font-black">{kpis.orders}</p>
         </div>
-        <div className="bg-white dark:bg-[#0A084B] p-3 md:p-5 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <div className="p-3 md:p-5 ui-card">
           <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Customers</h3>
           <p className="text-lg md:text-2xl font-black">{kpis.customers}</p>
         </div>
-        <div className="bg-white dark:bg-[#0A084B] p-3 md:p-5 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <div className="p-3 md:p-5 ui-card">
           <h3 className="text-[10px] md:text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Avg Order</h3>
           <p className="text-lg md:text-2xl font-black truncate">₦{aov.toLocaleString()}</p>
         </div>
@@ -157,11 +157,11 @@ export default function DashboardOverview() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
         
         {/* Revenue Chart */}
-        <div className="bg-white dark:bg-[#0A084B] p-4 md:p-6 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <div className="p-4 md:p-6 ui-card">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-bold text-sm md:text-base text-gray-900 dark:text-white">Revenue Trend ({range} Days)</h3>
             <div className="flex rounded-full border border-gray-200 dark:border-gray-700 p-0.5 text-xs font-semibold">
-              {([7, 30] as const).map((d) => <button key={d} onClick={() => setRange(d)} className={`px-3 h-7 rounded-full ${range === d ? "bg-black text-white dark:bg-white dark:text-black" : "text-gray-500"}`}>{d} days</button>)}
+              {([7, 30] as const).map((d) => <button key={d} onClick={() => setRange(d)} className={`px-3 h-7 rounded-full ${range === d ? "ui-btn" : "text-gray-500"}`}>{d} days</button>)}
             </div>
           </div>
           <div className="h-56 md:h-72 w-full">
@@ -185,7 +185,7 @@ export default function DashboardOverview() {
         </div>
 
         {/* Top Products Chart */}
-        <div className="bg-white dark:bg-[#0A084B] p-4 md:p-6 rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <div className="p-4 md:p-6 ui-card">
           <h3 className="font-bold text-sm md:text-base mb-4 text-gray-900 dark:text-white">Top Selling Products</h3>
           <div className="h-56 md:h-72 w-full">
             {topProducts.length === 0 ? (

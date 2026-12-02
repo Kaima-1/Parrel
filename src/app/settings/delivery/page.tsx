@@ -12,7 +12,7 @@ import { normalizeNgPhone } from "@/lib/validators";
 
 const field = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500";
 const label = "block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1";
-const card = "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 md:p-6";
+const card = "p-5 md:p-6 ui-card-sm";
 
 export default function DeliverySettingsPage() {
   const supabase = createClient();
@@ -116,10 +116,10 @@ export default function DeliverySettingsPage() {
     load();
   };
 
-  if (loading) return <div className="min-h-screen bg-gray-50 dark:bg-black" />;
+  if (loading) return <div className="min-h-screen ui-page" />;
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
+    <div className="flex flex-col md:flex-row min-h-screen ui-page transition-colors">
       <Navbar />
       <main className="flex-1 min-w-0 p-4 md:p-8 pb-28 md:pb-8">
         <div className="max-w-2xl mx-auto space-y-5">
@@ -132,7 +132,7 @@ export default function DeliverySettingsPage() {
             <h2 className="font-bold mb-4">Contact</h2>
             <div className="grid sm:grid-cols-2 gap-4">
               <div><label className={label}>Name</label><input value={profile?.display_name || ""} disabled className={`${field} opacity-70`} /><p className="text-xs text-gray-500 mt-1">Change it in <Link href="/profile/edit" className="text-blue-500 font-semibold">Edit profile</Link>.</p></div>
-              <div><label className={label}>Phone number</label><div className="flex gap-2"><input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" placeholder="080..." className={field} /><button onClick={savePhone} className="px-4 rounded-xl bg-black dark:bg-white text-white dark:text-black text-sm font-semibold">Save</button></div></div>
+              <div><label className={label}>Phone number</label><div className="flex gap-2"><input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" placeholder="080..." className={field} /><button onClick={savePhone} className="px-4 ui-btn text-sm font-semibold">Save</button></div></div>
             </div>
           </section>
 
@@ -141,17 +141,17 @@ export default function DeliverySettingsPage() {
             {addresses.length === 0 && !adding && <p className="text-sm text-gray-500">No saved addresses yet.</p>}
             <div className="space-y-2">
               {addresses.map((a) => (
-                <div key={a.id} className="flex items-start justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-800">
+                <div key={a.id} className="flex items-start justify-between gap-3 p-3 ui-card-sm">
                   <div className="min-w-0"><p className="text-sm font-semibold">{a.label}{a.is_default && <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">DEFAULT</span>}</p><p className="text-sm text-gray-600 dark:text-gray-400 break-words">{addressLabel({ address: a.address, city: a.city, state: a.state })}</p></div>
                   <div className="flex flex-col items-end gap-1 shrink-0 text-sm font-semibold">{!a.is_default && <button onClick={() => makeDefault("saved_addresses", a.id)} className="text-blue-600 dark:text-blue-400">Make default</button>}<button onClick={() => remove("saved_addresses", a)} className="text-red-500">Remove</button></div>
                 </div>
               ))}
             </div>
             {adding && (
-              <form onSubmit={addAddress} className="mt-4 space-y-3 p-4 rounded-xl bg-gray-50 dark:bg-black/30">
+              <form onSubmit={addAddress} className="mt-4 space-y-3 p-4 ui-inset">
                 <div className="grid sm:grid-cols-[140px_1fr] gap-3"><div><label className={label}>Label</label><select value={aLabel} onChange={(e) => setALabel(e.target.value)} className={field}><option>Home</option><option>Work</option><option>Other</option></select></div><div><label className={label}>Address</label><input value={aText} onChange={(e) => setAText(e.target.value)} required placeholder="House number, street, area" className={field} /></div></div>
                 <div className="grid sm:grid-cols-2 gap-3"><div><label className={label}>City</label><input value={aCity} onChange={(e) => setACity(e.target.value)} className={field} /></div><div><label className={label}>State</label><input value={aState} onChange={(e) => setAState(e.target.value)} className={field} /></div></div>
-                <div className="flex gap-3"><button type="submit" className="px-5 py-2.5 rounded-xl bg-black dark:bg-white text-white dark:text-black text-sm font-semibold">Save address</button><button type="button" onClick={() => setAdding(false)} className="text-sm font-semibold text-gray-500">Cancel</button></div>
+                <div className="flex gap-3"><button type="submit" className="px-5 py-2.5 ui-btn text-sm font-semibold">Save address</button><button type="button" onClick={() => setAdding(false)} className="text-sm font-semibold text-gray-500">Cancel</button></div>
               </form>
             )}
           </section>
@@ -162,17 +162,17 @@ export default function DeliverySettingsPage() {
             {cards.length === 0 && !addingCard && <p className="text-sm text-gray-500">No saved cards yet.</p>}
             <div className="space-y-2">
               {cards.map((c) => (
-                <div key={c.id} className="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-800">
+                <div key={c.id} className="flex items-center justify-between gap-3 p-3 ui-card-sm">
                   <div className="min-w-0"><p className="text-sm font-semibold">{cardLabel(c)}{c.is_default && <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">DEFAULT</span>}</p><p className="text-xs text-gray-500 truncate">{c.holder_name}</p></div>
                   <div className="flex flex-col items-end gap-1 shrink-0 text-sm font-semibold">{!c.is_default && <button onClick={() => makeDefault("saved_cards", c.id)} className="text-blue-600 dark:text-blue-400">Make default</button>}<button onClick={() => remove("saved_cards", c)} className="text-red-500">Remove</button></div>
                 </div>
               ))}
             </div>
             {addingCard && (
-              <form onSubmit={addCard} className="mt-4 space-y-3 p-4 rounded-xl bg-gray-50 dark:bg-black/30">
+              <form onSubmit={addCard} className="mt-4 space-y-3 p-4 ui-inset">
                 <div><label className={label}>Name on card</label><input value={holder} onChange={(e) => setHolder(e.target.value)} required autoComplete="cc-name" className={field} /></div>
                 <div className="grid sm:grid-cols-[1fr_120px] gap-3"><div><label className={label}>Card number</label><input value={number} onChange={(e) => setNumber(formatCardNumber(e.target.value))} required inputMode="numeric" autoComplete="cc-number" placeholder="0000 0000 0000 0000" className={field} /></div><div><label className={label}>Expiry</label><input value={expiry} onChange={(e) => setExpiry(formatExpiry(e.target.value))} required inputMode="numeric" autoComplete="cc-exp" placeholder="MM/YY" className={field} /></div></div>
-                <div className="flex gap-3"><button type="submit" className="px-5 py-2.5 rounded-xl bg-black dark:bg-white text-white dark:text-black text-sm font-semibold">Save card</button><button type="button" onClick={() => { setAddingCard(false); setNumber(""); }} className="text-sm font-semibold text-gray-500">Cancel</button></div>
+                <div className="flex gap-3"><button type="submit" className="px-5 py-2.5 ui-btn text-sm font-semibold">Save card</button><button type="button" onClick={() => { setAddingCard(false); setNumber(""); }} className="text-sm font-semibold text-gray-500">Cancel</button></div>
               </form>
             )}
           </section>

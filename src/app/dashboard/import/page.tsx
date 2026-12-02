@@ -278,7 +278,7 @@ function ImportContent() {
       )}
 
       <div className="flex flex-col md:flex-row md:items-center gap-4 mb-8">
-        <button onClick={() => router.push("/dashboard/products")} className="p-2 bg-white dark:bg-[#0A084B] rounded-full border border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors self-start">
+        <button onClick={() => router.push("/dashboard/products")} className="p-2 rounded-full hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors self-start ui-glass">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
         </button>
         <div>
@@ -287,7 +287,7 @@ function ImportContent() {
         </div>
       </div>
 
-      <div className="flex p-1 bg-gray-200/50 dark:bg-[#0A084B] rounded-xl mb-8 max-w-sm">
+      <div className="ui-seg mb-8 max-w-sm">
         <button onClick={() => setActiveTab("csv")} className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${activeTab === "csv" ? "bg-white dark:bg-black shadow-sm text-black dark:text-white" : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"}`}>
           CSV Upload
         </button>
@@ -297,7 +297,7 @@ function ImportContent() {
       </div>
 
       {activeTab === "csv" && (
-        <div className="bg-white dark:bg-[#0A084B] rounded-3xl shadow-sm border border-gray-200 dark:border-gray-800 p-6 md:p-10 animate-in fade-in duration-300">
+        <div className="p-6 md:p-10 animate-in fade-in duration-300 ui-card">
           <div className="mb-8">
             <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">1. Select your current platform</label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -331,7 +331,7 @@ function ImportContent() {
                 <p className="font-bold">Import finished</p>
                 <div className="grid grid-cols-4 gap-2 text-center text-sm">
                   {[["Added", result.added], ["Updated", result.updated], ["Skipped", result.skipped], ["Failed", result.failed]].map(([l, n]) => (
-                    <div key={l as string} className="bg-white dark:bg-[#0A084B] rounded-lg py-2"><p className="text-xl font-black">{n as number}</p><p className="text-[11px] uppercase tracking-wider text-gray-500">{l}</p></div>
+                    <div key={l as string} className="py-2 ui-inset"><p className="text-xl font-black">{n as number}</p><p className="text-[11px] uppercase tracking-wider text-gray-500">{l}</p></div>
                   ))}
                 </div>
                 <p className="text-xs text-gray-500">Added products are drafts. Add a category and an image to each one, then publish them from the Products page.</p>
@@ -341,7 +341,7 @@ function ImportContent() {
                     <button onClick={downloadErrors} className="h-9 px-4 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold">Download error file</button>
                   </div>
                 )}
-                <button onClick={() => router.push("/dashboard/products")} className="h-10 px-5 rounded-full bg-black text-white dark:bg-white dark:text-black text-sm font-bold">Go to products</button>
+                <button onClick={() => router.push("/dashboard/products")} className="h-10 px-5 rounded-full ui-btn text-sm font-bold">Go to products</button>
               </div>
             )}
             {error && <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-4 rounded-xl text-sm mb-4">{error}</div>}
@@ -369,13 +369,13 @@ function ImportContent() {
                   )}
                 </div>
                 {!parsed ? (
-                  <button onClick={checkFile} disabled={!file} className="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors">
+                  <button onClick={checkFile} disabled={!file} className="w-full ui-btn py-3.5 font-bold disabled:opacity-50">
                     Check file
                   </button>
                 ) : (
                   <div className="space-y-4">
                     {platform === "generic" && (
-                      <div className="rounded-2xl border border-gray-200 dark:border-gray-800 p-4">
+                      <div className="ui-card-sm p-4">
                         <p className="font-bold text-sm mb-1">Match your columns</p>
                         <p className="text-xs text-gray-500 mb-3">We guessed from your column names. Change any that look wrong.</p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -395,7 +395,7 @@ function ImportContent() {
                         <div key={l as string} className="bg-gray-50 dark:bg-black/30 rounded-lg py-2"><p className={`text-xl font-black ${c}`}>{n as number}</p><p className="text-[11px] uppercase tracking-wider text-gray-500">{l}</p></div>
                       ))}
                     </div>
-                    <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
+                    <div className="overflow-x-auto ui-card-sm">
                       <table className="w-full text-xs whitespace-nowrap">
                         <thead><tr className="text-left uppercase tracking-wider text-gray-500 bg-gray-50 dark:bg-black/30"><th className="p-2">Line</th><th className="p-2">Title</th><th className="p-2">Price</th><th className="p-2">Check</th></tr></thead>
                         <tbody>{checks.filter((c) => !c.skip).slice(0, 15).map((c) => (
@@ -411,7 +411,7 @@ function ImportContent() {
                       <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-1 w-4 h-4" />
                       <span>I own the rights to these products and images, and they follow the community guidelines and seller policy.</span>
                     </label>
-                    <button onClick={processImport} disabled={!rights || readyCount === 0} className="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 transition-colors">
+                    <button onClick={processImport} disabled={!rights || readyCount === 0} className="w-full ui-btn py-3.5 font-bold disabled:opacity-50">
                       Import {readyCount} product{readyCount === 1 ? "" : "s"}
                     </button>
                     <button onClick={() => { setParsed(null); setRights(false); }} className="w-full text-sm font-semibold text-gray-500">Choose different settings or file</button>
@@ -430,7 +430,7 @@ function ImportContent() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white dark:bg-[#0A084B] p-6 rounded-3xl border border-gray-200 dark:border-gray-800 flex items-center justify-between">
+            <div className="p-6 flex items-center justify-between ui-card">
               <div>
                 <h3 className="font-bold text-lg">Shopify</h3>
                 <p className="text-xs text-gray-500 mt-1">Sync your entire catalog automatically.</p>
@@ -440,7 +440,7 @@ function ImportContent() {
               </button>
             </div>
 
-            <div className="bg-white dark:bg-[#0A084B] p-6 rounded-3xl border border-gray-200 dark:border-gray-800 flex items-center justify-between">
+            <div className="p-6 flex items-center justify-between ui-card">
               <div>
                 <h3 className="font-bold text-lg">WooCommerce</h3>
                 <p className="text-xs text-gray-500 mt-1">Import directly via REST API.</p>

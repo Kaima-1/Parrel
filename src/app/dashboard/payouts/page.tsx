@@ -10,9 +10,9 @@ import DropdownSelect from "@/components/ui/DropdownSelect";
 import Toast from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/format";
 
-const input = "w-full bg-white dark:bg-[#0A084B] border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500";
+const input = "w-full rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 ui-glass";
 const label = "block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5";
-const card = "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-5";
+const card = "p-5 ui-card";
 
 const ENTRY_LABEL: Record<string, string> = {
   seller_earning: "Earning from an order",
@@ -130,14 +130,14 @@ export default function PayoutsPage() {
 
       <div className="grid grid-cols-3 gap-3">
         {[{ label: "Available", value: balance.available }, { label: "Pending", value: balance.pending }, { label: "Paid out", value: balance.paid_out }].map((k) => (
-          <div key={k.label} className="bg-white dark:bg-[#0A084B] p-3 md:p-4 rounded-3xl border border-gray-200 dark:border-gray-800">
+          <div key={k.label} className="p-3 md:p-4 ui-card">
             <p className="text-[11px] md:text-xs text-gray-500 uppercase tracking-wider">{k.label}</p>
             <p className="text-base md:text-2xl font-black mt-1 truncate">{formatPrice(k.value)}</p>
           </div>
         ))}
       </div>
       <p className="text-xs text-gray-500 -mt-2">Pending money is from paid orders that are not complete yet. It becomes available when the buyer confirms delivery or after 7 days.</p>
-      <button onClick={withdraw} disabled={withdrawing || balance.available <= 0 || !hasAccount} className="h-12 px-7 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold disabled:opacity-40">{withdrawing ? "Requesting" : "Withdraw available balance"}</button>
+      <button onClick={withdraw} disabled={withdrawing || balance.available <= 0 || !hasAccount} className="h-12 px-7 rounded-full ui-btn font-bold disabled:opacity-40">{withdrawing ? "Requesting" : "Withdraw available balance"}</button>
       {!hasAccount && <p className="text-sm text-orange-500">Add your bank details below before you can withdraw.</p>}
 
       <section className={card}>
@@ -155,7 +155,7 @@ export default function PayoutsPage() {
           {!(paystackOn && banks.length > 0) && <div><label className={label}>Account name</label><input value={holder} onChange={(e) => setHolder(e.target.value)} placeholder="Name on the account" className={input} /></div>}
           {paystackOn && holder && verified && <p className="text-sm text-green-600">Verified account name: <span className="font-semibold">{holder}</span></p>}
           {!paystackOn && <p className="text-xs text-gray-500">Account checking is not switched on yet, so these details are saved but not verified.</p>}
-          <button onClick={saveAccount} disabled={saving || number.length < 10} className="h-11 px-6 rounded-full bg-blue-600 text-white font-bold text-sm disabled:opacity-40">{saving ? "Saving" : paystackOn && banks.length > 0 ? "Verify and save" : "Save bank details"}</button>
+          <button onClick={saveAccount} disabled={saving || number.length < 10} className="h-11 px-6 rounded-full ui-btn font-bold text-sm disabled:opacity-40">{saving ? "Saving" : paystackOn && banks.length > 0 ? "Verify and save" : "Save bank details"}</button>
         </div>
       </section>
 
@@ -167,7 +167,7 @@ export default function PayoutsPage() {
         {(vs === "none" || vs === "rejected") && (
           <div className="flex flex-wrap items-center gap-3">
             <input type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] || null)} className="text-sm max-w-full" />
-            <button onClick={submitId} disabled={!file || saving} className="h-11 px-6 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold text-sm disabled:opacity-40">Send for review</button>
+            <button onClick={submitId} disabled={!file || saving} className="h-11 px-6 rounded-full ui-btn font-bold text-sm disabled:opacity-40">Send for review</button>
           </div>
         )}
         {vs === "pending" && <p className="text-sm text-gray-500">We are reviewing your document. This usually takes a day or two.</p>}

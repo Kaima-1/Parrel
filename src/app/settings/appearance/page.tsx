@@ -69,7 +69,7 @@ export default function AppearanceSettings() {
   const phoneCard = (mode: Mode, label: string) => {
     const on = theme === mode;
     return (
-      <button onClick={() => choose(mode)} aria-pressed={on} className={`relative rounded-[30px] p-3 md:p-4 border-2 transition-all press text-left ${on ? "border-[var(--accent)] bg-white dark:bg-[#0A084B] shadow-xl shadow-[color:var(--accent)]/15" : "border-gray-200 dark:border-gray-800 bg-transparent"}`}>
+      <button onClick={() => choose(mode)} aria-pressed={on} className={`relative rounded-[30px] p-3 md:p-4 border-2 transition-all press text-left ${on ? "border-[var(--accent)] shadow-xl shadow-[color:var(--accent)]/15 ui-glass" : "border-gray-200 dark:border-gray-800 bg-transparent"}`}>
         <div className="demo-float" style={{ ["--r" as any]: mode === "light" ? "-1.5deg" : "1.5deg" }}><MiniPhone mode={mode} /></div>
         <div className="mt-3 flex items-center justify-between px-1">
           <span className="font-extrabold text-[15px]">{label}</span>
@@ -82,7 +82,7 @@ export default function AppearanceSettings() {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors">
+    <div className="flex flex-col md:flex-row min-h-screen ui-page transition-colors">
       <Navbar hideTopBar />
       <main className="flex-1 min-w-0 pb-24 md:pb-10">
         <div className="glass border-b sticky top-0 z-40 pt-[env(safe-area-inset-top,0px)]">
