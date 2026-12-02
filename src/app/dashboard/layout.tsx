@@ -39,11 +39,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const isActive = (href: string) => (href === "/dashboard" ? pathname === href : pathname.startsWith(href));
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-transparent text-gray-900 dark:text-gray-100 transition-colors">
+    <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
       <div className="flex-1 min-w-0 flex flex-col lg:flex-row">
         {/* Desktop sidebar */}
-        <aside className="hidden lg:flex flex-col w-60 shrink-0 border-r glass p-4 sticky top-0 h-screen">
+        <aside className="hidden lg:flex flex-col w-60 shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] p-4 sticky top-0 h-screen">
           <div className="flex items-center gap-3 mb-6 px-2">
             <div className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">
               {store?.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store?.name?.charAt(0) || "S"}
@@ -52,28 +52,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
           <nav className="flex flex-col gap-1 flex-1 overflow-y-auto no-scrollbar">
             {TABS.map((t) => (
-              <Link key={t.href} href={t.href} className={`flex items-center gap-3 px-4 h-11 rounded-full text-sm font-semibold transition-colors ${isActive(t.href) ? "panel !rounded-full text-[color:var(--brand)] dark:text-white" : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900"}`}>
+              <Link key={t.href} href={t.href} className={`flex items-center gap-3 px-4 h-11 rounded-full text-sm font-semibold transition-colors ${isActive(t.href) ? "bg-gray-100 dark:bg-gray-800 text-black dark:text-white" : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900"}`}>
                 <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={t.icon} /></svg>
                 {t.name}
               </Link>
             ))}
           </nav>
-          {store && <Link href={`/store/${store.handle}`} className="mt-3 text-center py-2.5 panel !rounded-2xl text-sm font-semibold row-press">View storefront</Link>}
+          {store && <Link href={`/store/${store.handle}`} className="mt-3 text-center py-2.5 rounded-xl border border-gray-200 dark:border-gray-800 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">View storefront</Link>}
         </aside>
 
         <main className="flex-1 min-w-0 pb-32 lg:pb-8">
           {/* Mobile tabs: pills, with the active one scrolled into view */}
-          <div className="lg:hidden sticky top-[var(--topbar-h,53px)] transition-[top] duration-300 z-40 glass border-b pt-3 pb-3">
+          <div className="lg:hidden sticky top-[var(--topbar-h,53px)] transition-[top] duration-300 z-40 bg-gray-50/95 dark:bg-black/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 pt-3 pb-3">
             <div className="flex items-center gap-3 px-4 mb-3">
               <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">
                 {store?.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store?.name?.charAt(0) || "S"}
               </div>
               <h1 className="text-lg font-black truncate flex-1">{store?.name || "Dashboard"}</h1>
-              {store && <Link href={`/store/${store.handle}`} className="h-9 px-4 rounded-full border border-[var(--glass-line)] text-xs font-semibold flex items-center shrink-0 bg-white/70 dark:bg-white/[0.06]">View store</Link>}
+              {store && <Link href={`/store/${store.handle}`} className="h-9 px-4 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] text-xs font-semibold flex items-center shrink-0">View store</Link>}
             </div>
             <div className="flex gap-2 overflow-x-auto no-scrollbar px-4">
               {TABS.map((t) => (
-                <Link key={t.href} href={t.href} ref={(el) => { if (el && isActive(t.href)) el.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap flex items-center shrink-0 transition-colors ${isActive(t.href) ? "bg-black text-white dark:bg-white dark:text-black" : "border border-[var(--glass-line)] text-gray-700 dark:text-gray-300 bg-white/70 dark:bg-white/[0.06]"}`}>{t.name}</Link>
+                <Link key={t.href} href={t.href} ref={(el) => { if (el && isActive(t.href)) el.scrollIntoView({ inline: "center", block: "nearest" }); }} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap flex items-center shrink-0 transition-colors ${isActive(t.href) ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}>{t.name}</Link>
               ))}
             </div>
           </div>

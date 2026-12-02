@@ -18,7 +18,7 @@ import { DISPUTE_LABEL, STATUS_BADGE, STATUS_LABEL, orderNumber } from "@/lib/or
 const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Products", "Reports", "Feedback", "Errors", "Announce", "Users", "Orders", "Payouts", "Adverts", "Settings", "Audit"] as const;
 type Tab = (typeof TABS)[number];
 
-const card = "panel p-4";
+const card = "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4";
 const btn = "h-9 px-4 rounded-full text-xs font-bold";
 const dark = `${btn} bg-black dark:bg-white text-white dark:text-black`;
 const line = `${btn} border border-gray-300 dark:border-gray-700`;
@@ -44,16 +44,16 @@ export default function AdminPage() {
   const say = (e: any, good: string) => setToast(e?.message ? e.message : good);
 
   if (ok === null) return <div className="flex min-h-screen bg-gray-50 dark:bg-black"><Navbar /><main className="flex-1 p-8"><LoadingGate><ListRowsSkeleton rows={4} /></LoadingGate></main></div>;
-  if (!ok) return <div className="flex min-h-screen bg-transparent text-gray-900 dark:text-gray-100"><Navbar /><main className="flex-1 p-8 flex items-center justify-center text-center"><div><p className="font-bold text-lg mb-2">Admins only</p><Link href="/" className="text-blue-500 font-semibold">Go home</Link></div></main></div>;
+  if (!ok) return <div className="flex min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100"><Navbar /><main className="flex-1 p-8 flex items-center justify-center text-center"><div><p className="font-bold text-lg mb-2">Admins only</p><Link href="/" className="text-blue-500 font-semibold">Go home</Link></div></main></div>;
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-transparent text-gray-900 dark:text-gray-100 transition-colors">
+    <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
       <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 max-w-6xl mx-auto w-full">
         <div className="max-w-5xl mx-auto">
           <h1 className="text-2xl md:text-3xl font-black mb-4">Admin console</h1>
-          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5 sticky top-[var(--topbar-h,53px)] md:top-0 z-30 py-2 -mx-4 px-4 md:mx-0 md:px-0 glass">
-            {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${tab === t ? "bg-black text-white dark:bg-white dark:text-black" : "border border-[var(--glass-line)] bg-white/70 dark:bg-white/[0.06]"}`}>{t}</button>)}
+          <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5 sticky top-[var(--topbar-h,53px)] md:top-0 z-30 py-2 -mx-4 px-4 md:mx-0 md:px-0 bg-gray-50/95 dark:bg-black/95 backdrop-blur">
+            {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${tab === t ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800"}`}>{t}</button>)}
           </div>
           {tab === "Overview" && <Overview supabase={supabase} />}
           {tab === "Disputes" && <Disputes supabase={supabase} say={say} />}
@@ -176,7 +176,7 @@ function Overview({ supabase }: { supabase: any }) {
             <h3 className="font-bold mb-1">Security check</h3>
             <p className="text-sm text-gray-500 mb-3">{total === 0 ? "Nothing to fix right now." : `${total} item${total === 1 ? "" : "s"} to look at. Some may be on purpose.`}</p>
             <div className="space-y-2">{groups.filter((g) => g[2].length > 0).map(([title, why, items]) => (
-              <details key={title} className="rounded-xl border border-[var(--glass-line)] px-3 py-2">
+              <details key={title} className="rounded-xl border border-gray-200 dark:border-gray-800 px-3 py-2">
                 <summary className="cursor-pointer text-sm font-semibold">{title} ({items.length})</summary>
                 <p className="text-xs text-gray-500 mt-1">{why}</p>
                 <p className="text-xs font-mono mt-2 break-words">{items.join(", ")}</p>
@@ -332,7 +332,7 @@ function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) =
   };
   return (<div className="space-y-3">
     <div className="flex gap-2">
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="flex-1 min-w-0 w-full h-11 rounded-full border border-[var(--glass-line)] px-4 text-[16px] bg-white/70 dark:bg-white/[0.06]" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="flex-1 min-w-0 w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] px-4 text-[16px]" />
       <button className={line} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-users", ["Username", "Name", "Admin", "Banned", "Joined"], (rows || []).map((u: any) => [u.username, u.display_name, u.is_admin ? "yes" : "", u.banned ? "yes" : "", new Date(u.created_at).toLocaleDateString()]))}>Export CSV</button>
     </div>
     {!rows ? <Loading /> : rows.map((u: any) => {
@@ -354,7 +354,7 @@ function Orders({ supabase }: { supabase: any }) {
   }, [q]);
   return (<div className="space-y-3">
     <div className="flex gap-2">
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order number" className="flex-1 min-w-0 w-full h-11 rounded-full border border-[var(--glass-line)] px-4 text-[16px] bg-white/70 dark:bg-white/[0.06]" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order number" className="flex-1 min-w-0 w-full h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] px-4 text-[16px]" />
       <button className={line} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-orders", ["Order", "Store", "Status", "Total (NGN)", "Date"], (rows || []).map((o: any) => { const st = Array.isArray(o.stores) ? o.stores[0] : o.stores; return [orderNumber(o), st?.name, STATUS_LABEL[o.status] || o.status, o.total / 100, new Date(o.created_at).toLocaleDateString()]; }))}>Export CSV</button>
     </div>
     {!rows ? <Loading /> : rows.map((o: any) => {

@@ -69,7 +69,7 @@ export default function AppearanceSettings() {
   const phoneCard = (mode: Mode, label: string) => {
     const on = theme === mode;
     return (
-      <button onClick={() => choose(mode)} aria-pressed={on} className={`relative rounded-[30px] p-3 md:p-4 border-2 transition-all press text-left ${on ? "border-[var(--accent)] shadow-xl shadow-[color:var(--accent)]/15 bg-white/70 dark:bg-white/[0.06]" : "border-[var(--glass-line)] bg-transparent"}`}>
+      <button onClick={() => choose(mode)} aria-pressed={on} className={`relative rounded-[30px] p-3 md:p-4 border-2 transition-all press text-left ${on ? "border-[var(--accent)] bg-white dark:bg-[#0A084B] shadow-xl shadow-[color:var(--accent)]/15" : "border-gray-200 dark:border-gray-800 bg-transparent"}`}>
         <div className="demo-float" style={{ ["--r" as any]: mode === "light" ? "-1.5deg" : "1.5deg" }}><MiniPhone mode={mode} /></div>
         <div className="mt-3 flex items-center justify-between px-1">
           <span className="font-extrabold text-[15px]">{label}</span>

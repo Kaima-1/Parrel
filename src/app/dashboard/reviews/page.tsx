@@ -56,7 +56,7 @@ export default function DashboardReviews() {
       )}
       <div className="space-y-3">
         {shown.map((r) => (
-          <article key={r.id} className="p-4 panel">
+          <article key={r.id} className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-2xl p-4">
             <div className="flex items-center gap-3">
               {r.product && productImages(r.product)[0] && <img src={productImages(r.product)[0]} alt="" className="w-11 h-11 rounded-lg object-cover shrink-0" />}
               <div className="min-w-0 flex-1">

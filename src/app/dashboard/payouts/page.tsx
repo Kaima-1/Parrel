@@ -10,9 +10,9 @@ import DropdownSelect from "@/components/ui/DropdownSelect";
 import Toast from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/format";
 
-const input = "w-full border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 bg-white/70 dark:bg-white/[0.06]";
+const input = "w-full bg-white dark:bg-[#0A084B] border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500";
 const label = "block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5";
-const card = "p-5 panel";
+const card = "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-5";
 
 const ENTRY_LABEL: Record<string, string> = {
   seller_earning: "Earning from an order",
@@ -130,7 +130,7 @@ export default function PayoutsPage() {
 
       <div className="grid grid-cols-3 gap-3">
         {[{ label: "Available", value: balance.available }, { label: "Pending", value: balance.pending }, { label: "Paid out", value: balance.paid_out }].map((k) => (
-          <div key={k.label} className="p-3 md:p-4 panel">
+          <div key={k.label} className="bg-white dark:bg-[#0A084B] p-3 md:p-4 rounded-3xl border border-gray-200 dark:border-gray-800">
             <p className="text-[11px] md:text-xs text-gray-500 uppercase tracking-wider">{k.label}</p>
             <p className="text-base md:text-2xl font-black mt-1 truncate">{formatPrice(k.value)}</p>
           </div>

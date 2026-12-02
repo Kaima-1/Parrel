@@ -484,38 +484,6 @@ html.layer-open .app-bottom-nav { display: none !important; }
 }
 a:focus-visible, button:focus-visible, [role="button"]:focus-visible, summary:focus-visible { outline: 2px solid var(--accent, #5a001e); outline-offset: 2px; }
 
-/* =====================================================================
-   Premium surfaces: frosted glass panels, hairline dividers and icon tiles for settings, store management and admin.
-   Every card on those screens uses these, so the whole area looks like one product.
-   ===================================================================== */
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(60% 38% at 12% -4%, rgba(90, 0, 30, 0.085), transparent 70%),
-    radial-gradient(50% 34% at 100% 6%, rgba(160, 90, 40, 0.06), transparent 70%);
-}
-.dark body::before {
-  background:
-    radial-gradient(60% 38% at 12% -4%, rgba(120, 90, 255, 0.16), transparent 70%),
-    radial-gradient(50% 34% at 100% 8%, rgba(190, 40, 90, 0.11), transparent 70%);
-}
-.panel {
-  /* No boxes: content sits straight on the page, separated by fine lines, like an editorial layout */
-  background: none; border: 0; border-radius: 0; box-shadow: none;
-  border-top: 1px solid var(--glass-line);
-}
-.dark .panel { background: none; box-shadow: none; }
-.panel-flat { border-radius: 16px; }
-.hairline { border-bottom: 1px solid var(--glass-line); }
-.hairline:last-child { border-bottom: 0; }
-.row-press { transition: background-color 0.15s; }
-.row-press:active { background: color-mix(in srgb, var(--brand) 7%, transparent); }
-.dark .row-press:active { background: rgba(255, 255, 255, 0.07); }
-@media (hover: hover) { .row-press:hover { background: color-mix(in srgb, var(--brand) 4%, transparent); } .dark .row-press:hover { background: rgba(255, 255, 255, 0.045); } }
-.icon-tile { width: 28px; height: 28px; flex-shrink: 0; display: inline-grid; place-items: center; color: var(--brand); opacity: 0.92; }
-.dark .icon-tile { color: #d8d2ff; }
-.section-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: color-mix(in srgb, var(--app-text) 52%, transparent); }
-
 /* Phones: a text box under 16px makes iPhones zoom the page on focus, which pushes the fixed bottom bar out of place */
 @media (max-width: 767px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: max(16px, 1em); }

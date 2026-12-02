@@ -12,7 +12,7 @@ import { normalizeNgPhone } from "@/lib/validators";
 
 const field = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500";
 const label = "block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1";
-const card = "p-5 md:p-6 panel";
+const card = "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 md:p-6";
 
 export default function DeliverySettingsPage() {
   const supabase = createClient();
@@ -119,7 +119,7 @@ export default function DeliverySettingsPage() {
   if (loading) return <div className="min-h-screen bg-gray-50 dark:bg-black" />;
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-transparent text-gray-900 dark:text-gray-100 transition-colors">
+    <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
       <main className="flex-1 min-w-0 p-4 md:p-8 pb-28 md:pb-8">
         <div className="max-w-2xl mx-auto space-y-5">
@@ -141,7 +141,7 @@ export default function DeliverySettingsPage() {
             {addresses.length === 0 && !adding && <p className="text-sm text-gray-500">No saved addresses yet.</p>}
             <div className="space-y-2">
               {addresses.map((a) => (
-                <div key={a.id} className="flex items-start justify-between gap-3 p-3 rounded-xl border border-[var(--glass-line)]">
+                <div key={a.id} className="flex items-start justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-800">
                   <div className="min-w-0"><p className="text-sm font-semibold">{a.label}{a.is_default && <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">DEFAULT</span>}</p><p className="text-sm text-gray-600 dark:text-gray-400 break-words">{addressLabel({ address: a.address, city: a.city, state: a.state })}</p></div>
                   <div className="flex flex-col items-end gap-1 shrink-0 text-sm font-semibold">{!a.is_default && <button onClick={() => makeDefault("saved_addresses", a.id)} className="text-blue-600 dark:text-blue-400">Make default</button>}<button onClick={() => remove("saved_addresses", a)} className="text-red-500">Remove</button></div>
                 </div>
@@ -162,7 +162,7 @@ export default function DeliverySettingsPage() {
             {cards.length === 0 && !addingCard && <p className="text-sm text-gray-500">No saved cards yet.</p>}
             <div className="space-y-2">
               {cards.map((c) => (
-                <div key={c.id} className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[var(--glass-line)]">
+                <div key={c.id} className="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-800">
                   <div className="min-w-0"><p className="text-sm font-semibold">{cardLabel(c)}{c.is_default && <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">DEFAULT</span>}</p><p className="text-xs text-gray-500 truncate">{c.holder_name}</p></div>
                   <div className="flex flex-col items-end gap-1 shrink-0 text-sm font-semibold">{!c.is_default && <button onClick={() => makeDefault("saved_cards", c.id)} className="text-blue-600 dark:text-blue-400">Make default</button>}<button onClick={() => remove("saved_cards", c)} className="text-red-500">Remove</button></div>
                 </div>

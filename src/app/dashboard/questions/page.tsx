@@ -49,18 +49,18 @@ export default function DashboardQuestions() {
 
       <div className="flex gap-2">
         {([["waiting", `Waiting ${waiting}`], ["all", `All ${rows.length}`]] as const).map(([key, label]) => (
-          <button key={key} onClick={() => setFilter(key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold ${filter === key ? "bg-black dark:bg-white text-white dark:text-black" : "border border-[var(--glass-line)] bg-white/70 dark:bg-white/[0.06]"}`}>{label}</button>
+          <button key={key} onClick={() => setFilter(key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold ${filter === key ? "bg-black dark:bg-white text-white dark:text-black" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800"}`}>{label}</button>
         ))}
       </div>
 
       {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
 
       {visible.length === 0 ? (
-        <div className="p-12 text-center text-gray-500 panel">{filter === "waiting" ? "No questions are waiting. Nice work." : "No questions yet."}</div>
+        <div className="bg-white dark:bg-[#0A084B] p-12 text-center rounded-3xl border border-gray-200 dark:border-gray-800 text-gray-500">{filter === "waiting" ? "No questions are waiting. Nice work." : "No questions yet."}</div>
       ) : (
         <div className="space-y-3">
           {visible.map((q) => (
-            <article key={q.id} className="p-4 panel">
+            <article key={q.id} className="bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 p-4">
               <div className="flex items-start justify-between gap-3">
                 <Link href={`/product/${q.product_id}#questions`} className="text-xs font-bold text-blue-500 truncate">{q.product_title}</Link>
                 <span className="text-xs text-gray-500 shrink-0">{timeAgo(q.created_at)}</span>
