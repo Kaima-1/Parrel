@@ -305,8 +305,8 @@ textarea.field { height: auto; border-radius: 1.25rem; padding: .75rem 1rem; }
 .press:active { transform: scale(0.94); }
 
 /* The chat room and full screen pages follow the visible area, so the keyboard never pushes the top bar out of view */
-.vv-fixed { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); }
-@media (min-width: 768px) { .vv-fixed { position: relative; top: auto; height: 100dvh; } }
+.vv-fixed { position: fixed; left: 0; right: 0; top: 0; transform: translate3d(0, var(--vv-top, 0px), 0); height: var(--vv-h, 100dvh); will-change: transform, height; }
+@media (min-width: 768px) { .vv-fixed { position: relative; transform: none; will-change: auto; height: 100dvh; } }
 
 /* Page scroll is locked while a full screen layer is open */
 html.layer-open, html.layer-open body, html.page-locked, html.page-locked body { overflow: hidden; }
@@ -670,5 +670,14 @@ html[data-kb="1"] .chat-list-pad { padding-bottom: 0; }
 html[data-kb="1"] .composer-pad { padding-bottom: 0.5rem; }
 
 /* Big numbers: shrink a little on narrow screens so figures like N1,052,500 always show in full */
-.ui-num { font-size: clamp(18px, 5.6vw, 26px); overflow-wrap: anywhere; line-height: 1.1; }
-@media (min-width: 768px) { .ui-num { font-size: 26px; } }
+.ui-tilecard { container-type: inline-size; }
+.ui-num { font-size: clamp(18px, 5.6vw, 26px); font-size: clamp(16px, 14cqw, 26px); white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.1; }
+/* Names, labels and amounts in lists never break in the middle of a number or a word */
+.ui-nowrap { white-space: nowrap; }
+.ui-panel, .ui-tilecard, .ui-card, .ui-card-sm { overflow-wrap: break-word; word-break: normal; }
+@media (min-width: 768px) { .ui-num { font-size: clamp(18px, 14cqw, 26px); } }
+
+/* UI fixes: a title bar that starts at the very top of the page keeps its own title clear of the phone status bar */
+.ui-header-safe { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+@media (min-width: 768px) { .ui-header-safe { padding-top: 18px; } }
+html[data-short="1"] .ui-header-safe { padding-top: calc(6px + env(safe-area-inset-top, 0px)) !important; }

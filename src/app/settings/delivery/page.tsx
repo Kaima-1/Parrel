@@ -121,7 +121,7 @@ export default function DeliverySettingsPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen ui-page transition-colors">
       <Navbar hideTopBar />
-      <main className="flex-1 min-w-0 p-4 md:p-8 pb-28 md:pb-8">
+      <main className="flex-1 min-w-0 px-4 md:p-8 pt-[calc(env(safe-area-inset-top,0px)+16px)] md:pt-8 pb-28 md:pb-8">
         <div className="max-w-2xl mx-auto space-y-5">
           <div className="flex items-center gap-3">
             <Link href="/settings" aria-label="Back" className="p-2 -ml-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-800"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></Link>

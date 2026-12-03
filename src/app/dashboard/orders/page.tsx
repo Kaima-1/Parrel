@@ -110,7 +110,7 @@ export default function DashboardOrders() {
         <button onClick={exportOrders} disabled={orders.length === 0} className="h-10 px-4 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold shrink-0 disabled:opacity-40">Export CSV</button>
       </div>
 
-      <div className="ui-panel grid grid-cols-3 gap-3">
+      <div className="ui-panel grid grid-cols-2 sm:grid-cols-3 gap-3 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         {[
           { label: "Orders", value: orders.length },
           { label: "Need action", value: counts.action },

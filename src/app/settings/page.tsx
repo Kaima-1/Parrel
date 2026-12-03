@@ -101,7 +101,7 @@ export default function SettingsPage() {
     <div className="ui-page flex flex-col md:flex-row min-h-screen">
       <Navbar hideTopBar />
       <main className="flex-1 min-w-0 pb-28 md:pb-10">
-        <div className="ui-header sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40">
+        <div className="ui-header ui-header-safe sticky top-0 z-40">
           <div className="ui-wrap !px-0 md:!max-w-[680px]">
             <h1 className="text-[22px] md:text-[26px] font-extrabold tracking-tight leading-tight">Settings</h1>
             <div className="relative mt-2.5">

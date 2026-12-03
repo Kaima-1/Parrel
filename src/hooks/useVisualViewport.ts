@@ -25,7 +25,8 @@ export function useVisualViewport(active = true, hideNav = true) {
       if (top !== lastTop) { root.style.setProperty("--vv-top", `${top}px`); lastTop = top; }
       if (window.scrollY !== 0) window.scrollTo(0, 0);
     };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(apply); };
+    // Visual viewport events already arrive once per change, so they are applied at once (a frame of delay is what let the bar lag behind the keyboard)
+    const schedule = apply;
     apply();
     // The chat list also follows the visible area, but keeps its bottom bar; only the chat room covers it
     const lockClass = hideNav ? "layer-open" : "page-locked";

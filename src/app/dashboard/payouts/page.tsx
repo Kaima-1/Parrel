@@ -128,7 +128,7 @@ export default function PayoutsPage() {
     <div className="space-y-5 max-w-3xl">
       <div><h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">Payouts</h2><p className="text-sm text-gray-500">Money from completed orders, paid to your bank account every week.</p></div>
 
-      <div className="ui-panel grid grid-cols-3 gap-3">
+      <div className="ui-panel grid grid-cols-2 sm:grid-cols-3 gap-3 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         {[{ label: "Available", value: balance.available }, { label: "Pending", value: balance.pending }, { label: "Paid out", value: balance.paid_out }].map((k) => (
           <div key={k.label} className="ui-tilecard">
             <p className="text-[13px] font-semibold text-gray-500 leading-snug">{k.label}</p>

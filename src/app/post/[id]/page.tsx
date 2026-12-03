@@ -208,7 +208,7 @@ export default function SinglePostPage() {
     <div className="ui-page flex flex-col md:flex-row min-h-[100dvh]">
       <Navbar hideTopBar />
       <main className="flex-1 min-w-0 pb-28 md:pb-10">
-        <div className="ui-header sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-30 flex items-center gap-4">
+        <div className="ui-header ui-header-safe sticky top-0 z-30 flex items-center gap-4">
           <button onClick={back} aria-label="Back" className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center active:bg-black/10 dark:active:bg-white/10"><Svg d={I.back} cls="w-6 h-6" /></button>
           <h1 className="text-[20px] font-extrabold tracking-tight">Post</h1>
         </div>

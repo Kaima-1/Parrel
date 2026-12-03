@@ -78,7 +78,7 @@ export function Stat({ label, value, hint, icon, tone }: { label: string; value:
 /** Page title bar: back arrow on phones, glass, sticks under the app top bar */
 export function PageHeader({ title, sub, back = "/settings", right }: { title: string; sub?: string; back?: string | null; right?: ReactNode }) {
   return (
-    <div className="ui-header sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40 flex items-center gap-3">
+    <div className="ui-header ui-header-safe sticky top-0 z-40 flex items-center gap-3">
       {back && (
         <Link href={back} aria-label="Back" className="ui-btn-ghost w-10 h-10 shrink-0 !p-0">
           <Icon d="M15 19l-7-7 7-7" className="w-5 h-5" stroke={2} />
@@ -174,7 +174,7 @@ export function SettingsShell({ title, sub, back = "/settings", right, children,
       <Navbar hideTopBar />
       <main className="flex-1 min-w-0 pb-28 md:pb-10">
         <PageHeader title={title} sub={sub} back={back} right={right} />
-        <div className={`ui-wrap ${wide ? "ui-wrap-wide" : ""} !px-0 md:!px-7 pt-2 md:pt-5`}>{children}</div>
+        <div className={`ui-wrap ${wide ? "ui-wrap-wide" : ""} !px-0 md:!px-7 pt-4 md:pt-6`}>{children}</div>
       </main>
     </div>
   );

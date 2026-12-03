@@ -119,7 +119,7 @@ export default function OrderDetailPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen ui-page transition-colors">
       <Navbar hideTopBar />
-      <main className="flex-1 min-w-0 p-4 md:p-8 pb-28 md:pb-8">
+      <main className="flex-1 min-w-0 px-4 md:p-8 pt-[calc(env(safe-area-inset-top,0px)+16px)] md:pt-8 pb-28 md:pb-8">
         <div className="w-full max-w-3xl mx-auto space-y-4">
           <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-gray-400">
             <Link href="/orders" className="hover:text-gray-900 dark:hover:text-white">My orders</Link><span>/</span><span className="text-gray-900 dark:text-white">{orderNumber(order)}</span>

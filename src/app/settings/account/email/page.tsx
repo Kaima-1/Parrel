@@ -33,7 +33,7 @@ export default function ChangeEmail() {
     <div className="flex flex-col md:flex-row min-h-screen ui-page">
       <Navbar hideTopBar />
       <main className="flex-1 pb-24 md:pb-8">
-        <div className="ui-header sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40 flex items-center gap-3">
+        <div className="ui-header ui-header-safe sticky top-0 z-40 flex items-center gap-3">
           <button onClick={() => router.back()} aria-label="Back" className="p-1"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
           <h1 className="text-xl font-bold">Change email</h1>
         </div>

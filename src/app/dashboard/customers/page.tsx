@@ -90,7 +90,7 @@ export default function DashboardCustomers() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3"><div><h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">Customers</h2><p className="text-sm text-gray-500">People who bought from your store.</p></div><button onClick={exportCustomers} disabled={customers.length === 0} className="h-10 px-4 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold shrink-0 disabled:opacity-40">Export CSV</button></div>
 
-      <div className="ui-panel grid grid-cols-3 gap-3">
+      <div className="ui-panel grid grid-cols-2 sm:grid-cols-3 gap-3 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         {[
           { label: "Customers", value: customers.length },
           { label: "Repeat buyers", value: repeat },

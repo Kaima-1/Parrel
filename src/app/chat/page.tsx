@@ -150,7 +150,7 @@ function ChatContent() {
   const [quickMenu, setQuickMenu] = useState<string | null>(null);
   const [chatSheet, setChatSheet] = useState<any | null>(null);
   // Only an open room follows the keyboard. The list keeps the normal page height, so the bottom bar sits where it does on every other page.
-  useVisualViewport(true, !!selectedUser);
+  useVisualViewport(!!selectedUser, true);
   useHistoryLayer(!!selectedUser && showDetails, () => setShowDetails(false));
 
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -941,10 +941,10 @@ function ChatContent() {
   const sharedPhotos = messages.filter((m) => classifyMessage(m.content).kind === "image").slice(-9).reverse();
 
   return (
-    <div className={`vv-fixed flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-hidden`}>
+    <div className={`${selectedUser ? "vv-fixed overflow-hidden" : "max-md:min-h-[100dvh] md:vv-fixed md:overflow-hidden"} flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors`}>
       <div className={selectedUser ? "max-md:hidden md:contents" : "contents"}><Navbar hideBottom={!!selectedUser} /></div>
 
-      <div className={`flex-1 min-h-0 min-w-0 flex overflow-hidden ${selectedUser ? "" : "chat-list-pad"}`}>
+      <div className={`flex-1 min-h-0 min-w-0 flex ${selectedUser ? "overflow-hidden" : "md:overflow-hidden chat-list-pad"}`}>
         {/* ===== Conversation list ===== */}
         <div className={`w-full md:w-[380px] shrink-0 min-h-0 bg-[var(--app-bg)] border-r border-gray-200 dark:border-gray-800 flex-col ${selectedUser ? "hidden md:flex" : "flex"}`}>
           <div className="p-4 flex items-center justify-between">
@@ -978,7 +978,7 @@ function ChatContent() {
             <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-black/[0.05] dark:bg-[#0A084B] border border-transparent rounded-full px-4 h-10 text-sm focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar pb-24">
+          <div className="flex-1 min-h-0 md:overflow-y-auto overflow-x-hidden no-scrollbar pb-24">
             {!chatsLoaded && <LoadingGate delay={150}><ChatListSkeleton /></LoadingGate>}
             {chatsLoaded && filteredChats.length === 0 && <p className="text-center text-gray-500 text-sm py-10">No conversations yet.</p>}
             {filteredChats.map((chat) => {
