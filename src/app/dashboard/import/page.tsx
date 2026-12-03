@@ -305,7 +305,7 @@ function ImportContent() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
         </button>
         <div>
-          <h1 className="text-2xl font-bold">Import Products</h1>
+          <h1 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">Import Products</h1>
           <p className="text-gray-500 text-sm">Bring your store to Parrel in seconds.</p>
         </div>
       </div>
@@ -423,7 +423,7 @@ function ImportContent() {
                         <thead><tr className="text-left uppercase tracking-wider text-gray-500 bg-gray-50 dark:bg-black/30"><th className="p-2">Line</th><th className="p-2">Title</th><th className="p-2">Price</th><th className="p-2">Check</th></tr></thead>
                         <tbody>{checks.filter((c) => !c.skip).slice(0, 15).map((c) => (
                           <tr key={c.line} className="border-t border-gray-100 dark:border-gray-800">
-                            <td className="p-2">{c.line}</td><td className="p-2 max-w-[180px] truncate">{c.title || "No title"}</td><td className="p-2">{c.price}</td>
+                            <td className="p-2">{c.line}</td><td className="p-2 max-w-[180px] break-words">{c.title || "No title"}</td><td className="p-2">{c.price}</td>
                             <td className={`p-2 ${c.ok ? (c.warnings.length ? "text-amber-600" : "text-green-600") : "text-red-500"}`}>{c.ok ? (c.warnings[0] || "Ready") : c.reason}</td>
                           </tr>
                         ))}</tbody>

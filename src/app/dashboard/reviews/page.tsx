@@ -44,7 +44,7 @@ export default function DashboardReviews() {
   return (
     <div className="space-y-4 max-w-3xl">
       <div>
-        <h2 className="text-xl font-bold">Reviews</h2>
+        <h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">Reviews</h2>
         <p className="text-sm text-gray-500">{rows.length === 0 ? "Reviews from buyers who received your products appear here." : `${rows.length} review${rows.length === 1 ? "" : "s"}, ${avg.toFixed(1)} out of 5 on average`}</p>
       </div>
       {rows.length > 0 && (
@@ -60,7 +60,7 @@ export default function DashboardReviews() {
             <div className="flex items-center gap-3">
               {r.product && productImages(r.product)[0] && <img src={productImages(r.product)[0]} alt="" className="w-11 h-11 rounded-lg object-cover shrink-0" />}
               <div className="min-w-0 flex-1">
-                <Link href={`/product/${r.product_id}`} className="font-semibold text-sm truncate block">{r.product?.title || "Product"}</Link>
+                <Link href={`/product/${r.product_id}`} className="font-semibold text-sm break-words block">{r.product?.title || "Product"}</Link>
                 <p className="text-xs text-gray-500">{r.profile?.display_name || r.profile?.username || "A buyer"} · {new Date(r.created_at).toLocaleDateString()}</p>
               </div>
               <Stars n={r.rating} />

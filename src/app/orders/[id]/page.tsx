@@ -1,4 +1,5 @@
 "use client";
+import PhotoStrip from "@/components/ui/PhotoStrip";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { OrdersSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
@@ -125,12 +126,13 @@ export default function OrderDetailPage() {
           </div>
 
           <div className={`${card} p-5`}>
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-start sm:justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="text-2xl font-black flex items-center gap-2 flex-wrap">Order {orderNumber(order)}<button onClick={() => { navigator.clipboard?.writeText(orderNumber(order)).then(() => setToast("Order number copied")).catch(() => {}); }} aria-label="Copy order number" className="text-xs font-semibold text-blue-500 border border-blue-500/40 rounded-full px-2.5 py-0.5">Copy</button></h1>
+                <h1 className="text-[22px] md:text-2xl font-extrabold tracking-tight flex items-center gap-2 flex-wrap"><span className="whitespace-nowrap">Order {orderNumber(order)}</span><button onClick={() => { navigator.clipboard?.writeText(orderNumber(order)).then(() => setToast("Order number copied")).catch(() => {}); }} aria-label="Copy order number" className="text-xs font-semibold text-blue-500 border border-blue-500/40 rounded-full px-2.5 py-0.5">Copy</button></h1>
                 <p className="text-sm text-gray-500">Placed {new Date(order.created_at).toLocaleDateString()} · {order.stores?.name}</p>
               </div>
-              <span className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 ${STATUS_BADGE[status] || ""}`}>{STATUS_LABEL[status] || status}</span>
+              <span className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 self-start ${STATUS_BADGE[status] || ""}`}>{STATUS_LABEL[status] || status}</span>
+              
             </div>
 
             {!off && status !== "pending_payment" && (
@@ -179,7 +181,7 @@ export default function OrderDetailPage() {
               <p className="text-xs font-bold uppercase tracking-wider text-orange-500 mb-3">{DISPUTE_LABEL[dispute.status]}</p>
               <p className="text-sm"><span className="font-semibold">Your reason:</span> {dispute.reason}</p>
               {dispute.details && <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 whitespace-pre-wrap break-words">{dispute.details}</p>}
-              {dispute.photos?.length > 0 && <div className="flex gap-2 mt-3">{dispute.photos.map((u: string) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="w-16 h-16 rounded-2xl overflow-hidden bg-gray-100"><ProductImage url={u} /></a>)}</div>}
+              {dispute.photos?.length > 0 && <PhotoStrip urls={dispute.photos} size={64} className="mt-3" />}
               {dispute.seller_response && <div className="mt-4 rounded-2xl bg-gray-50 dark:bg-black/30 p-3 text-sm"><p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Seller response</p><p className="whitespace-pre-wrap break-words">{dispute.seller_response}</p></div>}
               {dispute.decision_note && <div className="mt-3 rounded-2xl bg-gray-50 dark:bg-black/30 p-3 text-sm"><p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Decision</p><p className="whitespace-pre-wrap break-words">{dispute.decision_note}</p></div>}
             </div>

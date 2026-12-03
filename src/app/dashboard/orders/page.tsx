@@ -1,4 +1,5 @@
 "use client";
+import PhotoStrip from "@/components/ui/PhotoStrip";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { confirmAsk } from "@/lib/confirm";
 import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
@@ -105,7 +106,7 @@ export default function DashboardOrders() {
   return (
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3">
-        <div><h2 className="text-xl font-bold">Orders</h2><p className="text-sm text-gray-500">Pack, ship and track every order. You are paid after the buyer receives it.</p></div>
+        <div><h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">Orders</h2><p className="text-sm text-gray-500">Pack, ship and track every order. You are paid after the buyer receives it.</p></div>
         <button onClick={exportOrders} disabled={orders.length === 0} className="h-10 px-4 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold shrink-0 disabled:opacity-40">Export CSV</button>
       </div>
 
@@ -116,8 +117,8 @@ export default function DashboardOrders() {
           { label: "Your share", value: formatPrice(earned) },
         ].map((k) => (
           <div key={k.label} className="ui-tilecard">
-            <p className="text-[13px] font-semibold text-gray-500 truncate">{k.label}</p>
-            <p className="mt-1.5 text-[20px] md:text-[26px] leading-none font-extrabold tracking-tight truncate">{k.value}</p>
+            <p className="text-[13px] font-semibold text-gray-500 leading-snug">{k.label}</p>
+            <p className="mt-1.5 ui-num leading-none font-extrabold tracking-tight">{k.value}</p>
           </div>
         ))}
       </div>
@@ -145,7 +146,7 @@ export default function DashboardOrders() {
                 <button onClick={() => setOpen(isOpen ? null : order.id)} className="w-full p-4 flex items-center gap-3 text-left hover:bg-gray-50 dark:hover:bg-[#16146A] transition-colors">
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-xs text-gray-500">{orderNumber(order)}</p>
-                    <p className="font-semibold truncate">{order.profiles?.display_name || "Customer"}</p>
+                    <p className="font-semibold break-words">{order.profiles?.display_name || "Customer"}</p>
                     <p className="text-xs text-gray-500">{new Date(order.created_at).toLocaleDateString()} · {items.length} item{items.length === 1 ? "" : "s"}</p>
                   </div>
                   <div className="text-right shrink-0">
@@ -161,7 +162,7 @@ export default function DashboardOrders() {
                       <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider">Items</h4>
                       {items.map((item: any) => (
                         <div key={item.id} className="flex justify-between text-sm gap-3">
-                          <div className="min-w-0"><p className="font-semibold truncate">{item.title || "Product"}</p><p className="text-gray-500">{item.variant_name ? `${item.variant_name} · ` : ""}Qty {item.quantity}</p></div>
+                          <div className="min-w-0"><p className="font-semibold break-words">{item.title || "Product"}</p><p className="text-gray-500">{item.variant_name ? `${item.variant_name} · ` : ""}Qty {item.quantity}</p></div>
                           <p className="font-medium shrink-0">{formatPrice(item.unit_price * item.quantity)}</p>
                         </div>
                       ))}
@@ -187,7 +188,7 @@ export default function DashboardOrders() {
                           <p className="text-xs font-bold uppercase tracking-wider text-orange-600">Dispute: {DISPUTE_LABEL[dispute.status]}</p>
                           <p><span className="font-semibold">Reason:</span> {dispute.reason}</p>
                           {dispute.details && <p className="whitespace-pre-wrap break-words">{dispute.details}</p>}
-                          {dispute.photos?.length > 0 && <div className="flex gap-2 pt-1">{dispute.photos.map((u: string) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="text-blue-500 text-xs font-semibold">Photo</a>)}</div>}
+                          {dispute.photos?.length > 0 && <PhotoStrip urls={dispute.photos} size={64} className="mt-3" />}
                           {dispute.seller_response && <p className="pt-1"><span className="font-semibold">Your response:</span> {dispute.seller_response}</p>}
                           {["open", "seller_responded"].includes(dispute.status) && (
                             <div className="flex flex-wrap gap-2 pt-2">

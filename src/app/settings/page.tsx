@@ -101,7 +101,7 @@ export default function SettingsPage() {
     <div className="ui-page flex flex-col md:flex-row min-h-screen">
       <Navbar hideTopBar />
       <main className="flex-1 min-w-0 pb-28 md:pb-10">
-        <div className="ui-header sticky top-0 z-40 pt-[calc(env(safe-area-inset-top,0px)+12px)] md:pt-[18px]">
+        <div className="ui-header sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40">
           <div className="ui-wrap !px-0 md:!max-w-[680px]">
             <h1 className="text-[22px] md:text-[26px] font-extrabold tracking-tight leading-tight">Settings</h1>
             <div className="relative mt-2.5">
@@ -122,8 +122,8 @@ export default function SettingsPage() {
                 <div className="ui-hero flex items-center gap-4 p-4 md:p-5">
                   <Avatar url={profile?.avatar_url} name={profile?.username || "?"} size={64} ring={false} className="ring-2 ring-white/30" />
                   <div className="min-w-0 flex-1 relative z-10">
-                    {shownName ? <p className="text-[19px] font-extrabold leading-tight truncate">{shownName}</p> : <span className="block h-5 w-32 rounded-full bg-white/25 animate-pulse" />}
-                    <p className="text-[13px] opacity-80 truncate">{profile?.username ? `@${profile.username}` : "\u00a0"}</p>
+                    {shownName ? <p className="text-[19px] font-extrabold leading-tight break-words">{shownName}</p> : <span className="block h-5 w-32 rounded-full bg-white/25 animate-pulse" />}
+                    <p className="text-[13px] opacity-80 break-words">{profile?.username ? `@${profile.username}` : "\u00a0"}</p>
                     <Link href="/settings/account" className="ui-hero-chip inline-flex items-center h-8 px-4 mt-2.5 text-[13px] font-semibold active:scale-95 transition-transform">Manage account</Link>
                   </div>
                 </div>
@@ -163,7 +163,6 @@ export default function SettingsPage() {
               </Group>
             </>
           )}
-          <p className="text-center text-[11px] text-gray-500 py-6">Parrel build patch-56</p>
         </div>
       </main>
       {sheet && <AccountSheet mode={sheet} onClose={() => setSheet(null)} />}

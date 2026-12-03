@@ -43,7 +43,7 @@ export default function DashboardQuestions() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-bold">Questions</h2>
+        <h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">Questions</h2>
         <p className="text-sm text-gray-500">Shoppers ask before they buy. A fast answer helps a sale. Answers show on the product page for everyone.</p>
       </div>
 
@@ -62,7 +62,7 @@ export default function DashboardQuestions() {
           {visible.map((q) => (
             <article key={q.id} className="p-4 ui-card">
               <div className="flex items-start justify-between gap-3">
-                <Link href={`/product/${q.product_id}#questions`} className="text-xs font-bold text-blue-500 truncate">{q.product_title}</Link>
+                <Link href={`/product/${q.product_id}#questions`} className="text-xs font-bold text-blue-500 break-words">{q.product_title}</Link>
                 <span className="text-xs text-gray-500 shrink-0">{timeAgo(q.created_at)}</span>
               </div>
               <p className="font-semibold mt-1 break-words">{q.question}</p>

@@ -100,7 +100,7 @@ function PlanInner() {
 
   return (
     <div className="space-y-5 max-w-3xl">
-      <div><h1 className="text-2xl font-black">Plan and billing</h1><p className="text-sm text-gray-500">Your plan, what you have used and what you have paid.</p></div>
+      <div><h1 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">Plan and billing</h1><p className="text-sm text-gray-500">Your plan, what you have used and what you have paid.</p></div>
 
       {waiting && <div className={`${card} text-sm font-semibold`}>Confirming your payment with Paystack. This usually takes a few seconds.</div>}
 

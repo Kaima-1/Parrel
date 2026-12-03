@@ -944,7 +944,7 @@ function ChatContent() {
     <div className={`vv-fixed flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-hidden`}>
       <div className={selectedUser ? "max-md:hidden md:contents" : "contents"}><Navbar hideBottom={!!selectedUser} /></div>
 
-      <div className={`flex-1 min-h-0 min-w-0 flex overflow-hidden ${selectedUser ? "" : "pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] md:pb-0"}`}>
+      <div className={`flex-1 min-h-0 min-w-0 flex overflow-hidden ${selectedUser ? "" : "chat-list-pad"}`}>
         {/* ===== Conversation list ===== */}
         <div className={`w-full md:w-[380px] shrink-0 min-h-0 bg-[var(--app-bg)] border-r border-gray-200 dark:border-gray-800 flex-col ${selectedUser ? "hidden md:flex" : "flex"}`}>
           <div className="p-4 flex items-center justify-between">
@@ -1120,7 +1120,7 @@ function ChatContent() {
 
               {sendError && <p className="px-4 pb-1 text-xs text-red-500 shrink-0">{sendError}</p>}
               {replyTo && <ReplyBar replyTo={replyTo} who={replyTo.sender_id === user.id ? "yourself" : `@${selectedUser.username}`} onCancel={() => setReplyTo(null)} />}
-              <div className="p-3 md:p-4 bg-[var(--app-bg)] border-t border-gray-100 dark:border-gray-800 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="p-3 md:p-4 bg-[var(--app-bg)] border-t border-gray-100 dark:border-gray-800 shrink-0 composer-pad">
                 {pending.length > 0 && !recordingVoice && (
                   <div className="mb-3 p-3 rounded-2xl bg-gray-50 dark:bg-[#0A084B] anim-pop">
                     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">

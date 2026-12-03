@@ -127,7 +127,7 @@ export default function StoreSettings() {
   return (
     <div className="space-y-8">
       <div className="max-w-2xl">
-        <h2 className="text-xl font-bold mb-6">{storeId ? "Store Settings" : "Create Your Store"}</h2>
+        <h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight mb-6">{storeId ? "Store Settings" : "Create Your Store"}</h2>
         <form onSubmit={handleSaveStore} className="overflow-hidden ui-card">
           <div className="relative">
             <div className="h-32 bg-gradient-to-r from-gray-800 to-gray-900 overflow-hidden">{bannerUrl && <img src={bannerUrl} alt="" className="w-full h-full object-cover" />}</div>
@@ -199,7 +199,7 @@ export default function StoreSettings() {
 
       {storeId && (
         <div className="max-w-2xl">
-          <h2 className="text-xl font-bold mb-4">Delivery Zones</h2>
+          <h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight mb-4">Delivery Zones</h2>
           <p className="text-sm text-gray-500 mb-4">Add shipping locations and fees for your customers.</p>
           
           <div className="p-6 space-y-4 mb-4 ui-card">

@@ -657,8 +657,18 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 html[data-short="1"] .ui-header { padding-top: 6px !important; padding-bottom: 6px !important; }
 html[data-short="1"] .ui-hero { padding: 12px !important; }
 html[data-short="1"] .ui-seg-item { height: 32px; }
-html[data-short="1"] .app-bottom-nav { transform: none; }
 html[data-short="1"][data-orient="landscape"] .ui-wrap { max-width: 880px; }
 html[data-short="1"] .ui-panel { padding: 14px; }
 /* A tablet or window that is wide enough: insight panels sit side by side */
 @media (min-width: 900px) { .ui-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; } .ui-pair > .ui-panel { margin: 0; } }
+
+/* Space for the bottom bar and the home indicator, handed back while the keyboard is open so nothing floats above it */
+.chat-list-pad { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px)); }
+.composer-pad { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+@media (min-width: 768px) { .chat-list-pad { padding-bottom: 0; } }
+html[data-kb="1"] .chat-list-pad { padding-bottom: 0; }
+html[data-kb="1"] .composer-pad { padding-bottom: 0.5rem; }
+
+/* Big numbers: shrink a little on narrow screens so figures like N1,052,500 always show in full */
+.ui-num { font-size: clamp(18px, 5.6vw, 26px); overflow-wrap: anywhere; line-height: 1.1; }
+@media (min-width: 768px) { .ui-num { font-size: 26px; } }

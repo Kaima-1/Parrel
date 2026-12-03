@@ -68,7 +68,16 @@ export default function AccountSettings() {
         <Row icon={I.devices} label="Log out of all devices" hint="Ends every session, including this one" onClick={signOutEverywhere} plain />
       </Group>
       <Group title="Account type">
-        <Row icon={I.store} label={type === "business" ? "Business account" : type === "personal" ? "Personal account" : "Account type"} hint={type === "business" ? "You own a store and can attach products to posts" : "No store needed. Switch any time to sell"} onClick={type ? switchType : undefined} plain right={type ? <span className="ui-btn h-9 px-4 text-[13px] shrink-0">{type === "business" ? "Switch to personal" : "Switch to business"}</span> : undefined} />
+        <div className="px-4 py-3">
+          <div className="flex items-start gap-3.5">
+            <span className="ui-tile"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d={I.store} /></svg></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[15.5px] font-semibold leading-tight">{type === "business" ? "Business account" : "Personal account"}</p>
+              <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">{type === "business" ? "You own a store and can attach products to posts." : "No store needed. Switch any time to sell."}</p>
+            </div>
+          </div>
+          {type && <button type="button" onClick={switchType} className="ui-btn h-11 px-6 text-sm mt-3 w-full sm:w-auto">{type === "business" ? "Switch to personal" : "Switch to business"}</button>}
+        </div>
       </Group>
       <Group title="Subscriptions and payments">
         <Row icon={I.card} label="Billing and plans" hint="Your subscription and invoices" href="/pricing" />

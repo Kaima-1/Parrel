@@ -72,7 +72,7 @@ export default function DashboardAds() {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-xl font-bold mb-1">Marketing & Ads</h2>
+        <h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight mb-1">Marketing & Ads</h2>
         <p className="text-sm text-gray-500">Boost your posts to reach more customers.</p>
       </div>
 

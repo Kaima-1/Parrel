@@ -1,4 +1,5 @@
 "use client";
+import PhotoStrip from "@/components/ui/PhotoStrip";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
@@ -252,7 +253,7 @@ function Disputes({ supabase, say }: { supabase: any; say: (e: any, good: string
         <div className="flex justify-between gap-3"><div><p className="font-mono text-xs text-gray-500">{order ? orderNumber(order) : ""}</p><p className="font-bold">{d.reason}</p></div><div className="text-right"><p className="font-bold">{formatPrice(order?.total)}</p><p className="text-[11px] font-bold uppercase tracking-wider text-orange-500">{DISPUTE_LABEL[d.status]}</p></div></div>
         {d.details && <p className="text-sm mt-2 whitespace-pre-wrap break-words"><span className="font-semibold">Buyer:</span> {d.details}</p>}
         {d.seller_response && <p className="text-sm mt-1 whitespace-pre-wrap break-words"><span className="font-semibold">Seller:</span> {d.seller_response}</p>}
-        {d.photos?.length > 0 && <div className="flex gap-2 mt-2">{d.photos.map((u: string) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="text-blue-500 text-xs font-semibold">Photo</a>)}</div>}
+        {d.photos?.length > 0 && <PhotoStrip urls={d.photos} size={40} className="mt-3" />}
         {open ? (<div className="mt-3 space-y-2">
           <input value={notes[d.id] || ""} onChange={(e) => setNotes((n) => ({ ...n, [d.id]: e.target.value }))} placeholder="Decision note (shown to both sides)" className="w-full h-10 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px]" />
           <div className="flex gap-2"><button className={dark} onClick={() => decide(d.id, true)}>Refund buyer</button><button className={line} onClick={() => decide(d.id, false)}>Side with seller</button></div>
@@ -275,7 +276,7 @@ function Refunds({ supabase, say }: { supabase: any; say: (e: any, good: string)
   return <div className="space-y-3">{rows.map((r: any) => {
     const order = Array.isArray(r.orders) ? r.orders[0] : r.orders;
     return (<div key={r.id} className={`${card} flex items-center justify-between gap-3`}>
-      <div className="min-w-0"><p className="font-mono text-xs text-gray-500">{order ? orderNumber(order) : ""}</p><p className="font-bold">{formatPrice(r.amount)}</p><p className="text-xs text-gray-500 truncate">{r.reason}</p></div>
+      <div className="min-w-0"><p className="font-mono text-xs text-gray-500">{order ? orderNumber(order) : ""}</p><p className="font-bold">{formatPrice(r.amount)}</p><p className="text-xs text-gray-500 break-words">{r.reason}</p></div>
       {r.status === "pending" ? <button className={dark} onClick={() => send(r.order_id)}>Send refund</button> : <span className="text-[11px] font-bold uppercase tracking-wider text-green-600">{r.status}</span>}
     </div>);
   })}</div>;
@@ -290,7 +291,7 @@ function Stores({ supabase, say }: { supabase: any; say: (e: any, good: string) 
   const sorted = [...rows].sort((a: any, b: any) => (b.verification_status === "pending" ? 1 : 0) - (a.verification_status === "pending" ? 1 : 0));
   return <div className="space-y-3">{sorted.map((s: any) => (
     <div key={s.id} className={card}>
-      <div className="flex justify-between gap-3"><div className="min-w-0"><p className="font-bold truncate">{s.name}</p><Link href={`/store/${s.handle}`} className="text-xs text-blue-500">@{s.handle}</Link></div>
+      <div className="flex justify-between gap-3"><div className="min-w-0"><p className="font-bold break-words">{s.name}</p><Link href={`/store/${s.handle}`} className="text-xs text-blue-500">@{s.handle}</Link></div>
         <span className={`self-start px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${s.verification_status === "approved" ? "bg-green-100 text-green-700" : s.verification_status === "pending" ? "bg-yellow-100 text-yellow-700" : "bg-gray-100 dark:bg-gray-800 text-gray-500"}`}>{s.verification_status}</span></div>
       {s.verification_status === "pending" && (<div className="mt-3 space-y-2">
         {s.verification_doc && <button className={line} onClick={() => view(s.verification_doc)}>View ID</button>}
@@ -320,7 +321,7 @@ function Reports({ supabase, say }: { supabase: any; say: (e: any, good: string)
   if (rows.length === 0) return <Empty text="No open reports." />;
   return <div className="space-y-3">{rows.map((r: any) => (
     <div key={`${r.kind}-${r.id}`} className={`${card} flex items-center justify-between gap-3`}>
-      <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{r.kind} report</p><p className="font-semibold truncate">{r.reason}{r.details ? `: ${r.details}` : ""}</p><p className="text-xs text-gray-500">{new Date(r.created_at).toLocaleString()}</p>{r.link && <Link href={r.link} className="text-xs text-blue-500 font-semibold">Open</Link>}{r.kind === "user" && <span className="text-xs text-gray-500"> Use the Users tab to act on the account.</span>}</div>
+      <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{r.kind} report</p><p className="font-semibold break-words">{r.reason}{r.details ? `: ${r.details}` : ""}</p><p className="text-xs text-gray-500">{new Date(r.created_at).toLocaleString()}</p>{r.link && <Link href={r.link} className="text-xs text-blue-500 font-semibold">Open</Link>}{r.kind === "user" && <span className="text-xs text-gray-500"> Use the Users tab to act on the account.</span>}</div>
       <div className="flex gap-2 shrink-0"><button className={line} onClick={() => resolve(r, false)}>Dismiss</button>{r.kind !== "user" && <button className={danger} onClick={() => resolve(r, true)}>Remove</button>}</div>
     </div>))}</div>;
 }
@@ -362,7 +363,7 @@ function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) =
     {!rows ? <Loading /> : rows.map((u: any) => {
       const suspended = u.suspended_until && new Date(u.suspended_until) > new Date();
       return (<div key={u.id} className={`${card} flex items-center justify-between gap-3 flex-wrap`}>
-        <div className="min-w-0"><Link href={`/user/${u.username}`} className="font-bold truncate">{u.display_name || u.username}</Link><p className="text-xs text-gray-500">@{u.username}{u.is_admin ? " · admin" : ""}{u.banned ? " · banned" : ""}{suspended ? " · suspended" : ""}</p>{emails[u.id] ? <p className="text-xs font-mono break-all">{emails[u.id]}</p> : <button className="text-xs font-semibold text-blue-500" onClick={() => showEmail(u.id)}>Show email</button>}</div>
+        <div className="min-w-0"><Link href={`/user/${u.username}`} className="font-bold break-words">{u.display_name || u.username}</Link><p className="text-xs text-gray-500">@{u.username}{u.is_admin ? " · admin" : ""}{u.banned ? " · banned" : ""}{suspended ? " · suspended" : ""}</p>{emails[u.id] ? <p className="text-xs font-mono break-all">{emails[u.id]}</p> : <button className="text-xs font-semibold text-blue-500" onClick={() => showEmail(u.id)}>Show email</button>}</div>
         {!u.is_admin && <div className="flex gap-2 flex-wrap"><button className={line} onClick={() => act(u.id, "warn")}>Warn</button><button className={line} onClick={() => chatBan(u.id)}>Chat ban 7d</button><button className={line} onClick={() => liftChatBan(u.id)}>Lift chat ban</button>{u.banned || suspended ? <button className={dark} onClick={() => act(u.id, "restore")}>Restore</button> : <><button className={line} onClick={() => act(u.id, "suspend")}>Suspend 7d</button><button className={danger} onClick={() => act(u.id, "ban")}>Ban</button></>}</div>}
       </div>);
     })}
@@ -383,7 +384,7 @@ function Orders({ supabase }: { supabase: any }) {
     </div>
     {!rows ? <Loading /> : rows.map((o: any) => {
       const store = Array.isArray(o.stores) ? o.stores[0] : o.stores;
-      return <div key={o.id} className={`${card} flex items-center justify-between gap-3`}><div className="min-w-0"><p className="font-mono text-xs text-gray-500">{orderNumber(o)}</p><p className="font-semibold truncate">{store?.name}</p><p className="text-xs text-gray-500">{new Date(o.created_at).toLocaleString()}</p></div><div className="text-right shrink-0"><p className="font-bold">{formatPrice(o.total)}</p><span className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${STATUS_BADGE[o.status] || ""}`}>{STATUS_LABEL[o.status] || o.status}</span></div></div>;
+      return <div key={o.id} className={`${card} flex items-center justify-between gap-3`}><div className="min-w-0"><p className="font-mono text-xs text-gray-500">{orderNumber(o)}</p><p className="font-semibold break-words">{store?.name}</p><p className="text-xs text-gray-500">{new Date(o.created_at).toLocaleString()}</p></div><div className="text-right shrink-0"><p className="font-bold">{formatPrice(o.total)}</p><span className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${STATUS_BADGE[o.status] || ""}`}>{STATUS_LABEL[o.status] || o.status}</span></div></div>;
     })}
   </div>);
 }
@@ -394,7 +395,7 @@ function Payouts({ supabase }: { supabase: any }) {
   if (rows.length === 0) return <Empty text="No payouts yet." />;
   return <div className="space-y-3">{rows.map((p: any) => {
     const store = Array.isArray(p.stores) ? p.stores[0] : p.stores;
-    return <div key={p.id} className={`${card} flex items-center justify-between gap-3`}><div className="min-w-0"><p className="font-bold truncate">{store?.name}</p><p className="text-xs text-gray-500">{p.reference} · {new Date(p.created_at).toLocaleString()}</p>{p.failure_reason && <p className="text-xs text-red-500">{p.failure_reason}</p>}</div><div className="text-right shrink-0"><p className="font-bold">{formatPrice(p.amount)}</p><span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{p.status}</span></div></div>;
+    return <div key={p.id} className={`${card} flex items-center justify-between gap-3`}><div className="min-w-0"><p className="font-bold break-words">{store?.name}</p><p className="text-xs text-gray-500">{p.reference} · {new Date(p.created_at).toLocaleString()}</p>{p.failure_reason && <p className="text-xs text-red-500">{p.failure_reason}</p>}</div><div className="text-right shrink-0"><p className="font-bold">{formatPrice(p.amount)}</p><span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{p.status}</span></div></div>;
   })}</div>;
 }
 
@@ -525,7 +526,7 @@ function Products({ supabase, say }: { supabase: any; say: (e: any, good: string
     {!rows ? <Loading /> : rows.length === 0 ? <Empty text="No products found." /> : rows.map((p: any) => {
       const store: any = Array.isArray(p.stores) ? p.stores[0] : p.stores;
       return (<div key={p.id} className={card}>
-        <div className="flex justify-between gap-3"><div className="min-w-0"><Link href={`/product/${p.id}`} className="font-bold truncate block">{p.title}</Link><p className="text-xs text-gray-500 truncate">{store?.name || "Unknown store"}</p></div>
+        <div className="flex justify-between gap-3"><div className="min-w-0"><Link href={`/product/${p.id}`} className="font-bold break-words block">{p.title}</Link><p className="text-xs text-gray-500 break-words">{store?.name || "Unknown store"}</p></div>
           <span className={`self-start px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${p.admin_hidden ? "bg-red-100 text-red-700" : p.published ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"}`}>{p.admin_hidden ? "Hidden by admin" : p.published ? "Published" : "Draft"}</span></div>
         {p.admin_hidden_note && <p className="text-xs text-gray-500 mt-2">Note: {p.admin_hidden_note}</p>}
         <div className="mt-3 flex flex-wrap gap-2">

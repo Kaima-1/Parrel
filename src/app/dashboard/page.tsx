@@ -115,14 +115,14 @@ export default function DashboardOverview() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
           <h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight leading-tight">Welcome back</h2>
-          <p className="text-[13.5px] text-gray-500 truncate">Here is how {store?.name || "your store"} is doing.</p>
+          <p className="text-[13.5px] text-gray-500">Here is how {store?.name || "your store"} is doing.</p>
         </div>
-        <div className="flex gap-2 shrink-0">
+        <div className="flex gap-2">
           <Link href="/dashboard/products/new" className="ui-btn h-10 px-5 text-sm">Add product</Link>
-          <button onClick={() => setSharing(true)} className="ui-btn-ghost h-10 px-4 text-sm hidden sm:inline-flex">Share store</button>
+          <button onClick={() => setSharing(true)} className="ui-btn-ghost h-10 px-5 text-sm">Share store</button>
         </div>
       </div>
 
@@ -136,7 +136,7 @@ export default function DashboardOverview() {
               { n: money(todo.balance), label: "Available to withdraw", href: "/dashboard/payouts", hot: false },
             ].map((t) => (
               <Link key={t.label} href={t.href} className={`ui-tilecard w-[148px] md:w-auto md:flex-1 active:scale-[0.98] transition-transform ${t.hot ? "on" : ""}`}>
-                <p className="text-[24px] leading-none font-extrabold tracking-tight truncate">{t.n}</p>
+                <p className="ui-num leading-none font-extrabold tracking-tight">{t.n}</p>
                 <p className="mt-2 text-[12.5px] text-gray-500 leading-snug">{t.label}</p>
               </Link>
             ))}
@@ -193,7 +193,7 @@ export default function DashboardOverview() {
               <span className="text-[15px] font-bold leading-tight">{t.name}</span>
               <span className="flex items-end justify-between gap-2 mt-3">
                 <Icon d={t.icon} className="w-6 h-6 text-[var(--accent)]" />
-                {t.note && <span className="text-[12px] font-semibold text-gray-500 truncate">{t.note}</span>}
+                {t.note && <span className="text-[12px] font-semibold text-gray-500 text-right leading-tight">{t.note}</span>}
               </span>
             </Link>
           ))}

@@ -116,7 +116,7 @@ export default function DashboardDiscounts() {
 
   return (
     <div className="space-y-5">
-      <div><h2 className="text-xl font-bold">Discount codes</h2><p className="text-sm text-gray-500">Promo codes customers can use at checkout. {active} working of {discounts.length}.</p></div>
+      <div><h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">Discount codes</h2><p className="text-sm text-gray-500">Promo codes customers can use at checkout. {active} working of {discounts.length}.</p></div>
 
       <form onSubmit={create} className="p-5 space-y-4 ui-card">
         <div className="grid gap-4 md:grid-cols-[1fr_180px_140px_auto] items-end">

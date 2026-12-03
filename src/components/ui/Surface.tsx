@@ -48,8 +48,8 @@ export function Row({ icon, label, hint, href, onClick, danger = false, plain = 
     <>
       {icon && <span className={`ui-tile ${danger ? "ui-tile-danger" : ""}`}><Icon d={icon} /></span>}
       <span className="min-w-0 flex-1">
-        <span className={`block text-[15.5px] font-semibold leading-tight truncate ${danger ? "text-red-500" : ""}`}>{label}</span>
-        {hint && <span className="block text-[12.5px] text-gray-500 mt-0.5 truncate">{hint}</span>}
+        <span className={`block text-[15.5px] font-semibold leading-tight break-words ${danger ? "text-red-500" : ""}`}>{label}</span>
+        {hint && <span className="block text-[12.5px] text-gray-500 mt-0.5 leading-snug break-words">{hint}</span>}
       </span>
       {right}
       {!plain && !danger && <Icon d={CHEVRON} className="w-[18px] h-[18px] text-gray-400 shrink-0" stroke={2} />}
@@ -67,10 +67,10 @@ export function Stat({ label, value, hint, icon, tone }: { label: string; value:
     <div className="ui-card-sm ui-stat min-w-0">
       <div className="flex items-center gap-2 text-gray-500">
         {icon && <span className="ui-tile !w-8 !h-8 !rounded-[10px]"><Icon d={icon} className="w-4 h-4" /></span>}
-        <p className="text-[12.5px] font-semibold truncate">{label}</p>
+        <p className="text-[12.5px] font-semibold">{label}</p>
       </div>
-      <p className={`mt-2 text-[26px] leading-none font-black tracking-tight truncate ${color}`}>{value}</p>
-      {hint && <p className="mt-1.5 text-[12px] text-gray-500 truncate">{hint}</p>}
+      <p className={`mt-2 ui-num leading-none font-black tracking-tight ${color}`}>{value}</p>
+      {hint && <p className="mt-1.5 text-[12px] text-gray-500">{hint}</p>}
     </div>
   );
 }
@@ -78,15 +78,15 @@ export function Stat({ label, value, hint, icon, tone }: { label: string; value:
 /** Page title bar: back arrow on phones, glass, sticks under the app top bar */
 export function PageHeader({ title, sub, back = "/settings", right }: { title: string; sub?: string; back?: string | null; right?: ReactNode }) {
   return (
-    <div className="ui-header sticky top-0 z-40 flex items-center gap-3 pt-[calc(env(safe-area-inset-top,0px)+12px)] md:pt-[18px]">
+    <div className="ui-header sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40 flex items-center gap-3">
       {back && (
         <Link href={back} aria-label="Back" className="ui-btn-ghost w-10 h-10 shrink-0 !p-0">
           <Icon d="M15 19l-7-7 7-7" className="w-5 h-5" stroke={2} />
         </Link>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="text-[20px] md:text-[24px] font-extrabold tracking-tight leading-tight truncate">{title}</h1>
-        {sub && <p className="text-[12.5px] text-gray-500 truncate">{sub}</p>}
+        <h1 className="text-[20px] md:text-[24px] font-extrabold tracking-tight leading-tight">{title}</h1>
+        {sub && <p className="text-[12.5px] text-gray-500 leading-snug">{sub}</p>}
       </div>
       {right}
     </div>
@@ -99,7 +99,7 @@ export function Panel({ title, right, children, className = "" }: { title?: Reac
     <section className={`ui-panel ${className}`}>
       {(title || right) && (
         <div className="flex items-center justify-between gap-3 mb-3.5">
-          {title && <h2 className="ui-panel-title truncate">{title}</h2>}
+          {title && <h2 className="ui-panel-title">{title}</h2>}
           {right}
         </div>
       )}
@@ -113,9 +113,9 @@ export function Tile({ label, value, sub, on, onClick, tone, className = "" }: {
   const color = tone === "good" ? "text-emerald-500" : tone === "bad" ? "text-red-500" : "";
   const body = (
     <>
-      <p className="text-[13px] font-semibold text-gray-500 truncate">{label}</p>
-      <p className={`mt-1.5 text-[26px] leading-none font-extrabold tracking-tight truncate ${color}`}>{value}</p>
-      {sub && <p className="mt-1.5 text-[12.5px] text-gray-500 truncate">{sub}</p>}
+      <p className="text-[13px] font-semibold text-gray-500 leading-snug">{label}</p>
+      <p className={`mt-1.5 ui-num leading-none font-extrabold tracking-tight ${color}`}>{value}</p>
+      {sub && <p className="mt-1.5 text-[12.5px] text-gray-500 leading-snug">{sub}</p>}
     </>
   );
   const cls = `ui-tilecard text-left block ${on ? "on" : ""} ${className}`;
@@ -127,7 +127,7 @@ export function BarRow({ label, value, max, display }: { label: ReactNode; value
   const w = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
     <div className="py-1.5">
-      <div className="flex items-baseline justify-between gap-3 text-[15px]"><span className="truncate">{label}</span><span className="font-bold tabular-nums">{display ?? value}</span></div>
+      <div className="flex items-baseline justify-between gap-3 text-[15px]"><span className="min-w-0 break-words">{label}</span><span className="font-bold tabular-nums shrink-0">{display ?? value}</span></div>
       <div className="ui-bar mt-1.5"><i style={{ width: `${w}%` }} /></div>
     </div>
   );

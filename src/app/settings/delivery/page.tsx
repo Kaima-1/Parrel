@@ -163,7 +163,7 @@ export default function DeliverySettingsPage() {
             <div className="space-y-2">
               {cards.map((c) => (
                 <div key={c.id} className="flex items-center justify-between gap-3 p-3 ui-card-sm">
-                  <div className="min-w-0"><p className="text-sm font-semibold">{cardLabel(c)}{c.is_default && <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">DEFAULT</span>}</p><p className="text-xs text-gray-500 truncate">{c.holder_name}</p></div>
+                  <div className="min-w-0"><p className="text-sm font-semibold">{cardLabel(c)}{c.is_default && <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">DEFAULT</span>}</p><p className="text-xs text-gray-500 break-words">{c.holder_name}</p></div>
                   <div className="flex flex-col items-end gap-1 shrink-0 text-sm font-semibold">{!c.is_default && <button onClick={() => makeDefault("saved_cards", c.id)} className="text-blue-600 dark:text-blue-400">Make default</button>}<button onClick={() => remove("saved_cards", c)} className="text-red-500">Remove</button></div>
                 </div>
               ))}

@@ -100,10 +100,32 @@ export default function StoreContent() {
     <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar hideTopBar />
       <main className="flex-1 min-w-0 pb-24 md:pb-8">
+        <button onClick={() => router.back()} aria-label="Back" className="md:hidden fixed left-3 top-[calc(env(safe-area-inset-top,0px)+8px)] z-[60] w-10 h-10 rounded-full flex items-center justify-center bg-black/40 text-white backdrop-blur-md active:opacity-60"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg></button>
+        {/* Identity first: banner, logo, name and bio. It scrolls away, and the search and tabs stay glued under it. */}
+        {(
+          <>
+            <div className="relative h-32 md:h-52 w-full overflow-hidden bg-[#5a001e] dark:bg-gradient-to-br dark:from-[#5a001e] dark:to-[#0A084B]">
+              {store.banner_url && <img src={store.banner_url} alt="" className="w-full h-full object-cover" />}
+            </div>
+            <div className="max-w-5xl mx-auto px-4 md:px-8">
+              <div className="relative z-10 -mt-12 flex items-end gap-3">
+                <div className="w-[76px] h-[76px] md:w-24 md:h-24 rounded-full border-4 border-[var(--app-bg)] bg-white dark:bg-[#0A084B] shadow-lg overflow-hidden flex items-center justify-center text-3xl font-black text-[var(--accent)] shrink-0">
+                  {store.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
+                </div>
+                <div className="min-w-0 flex-1 pb-1.5">
+                  <h1 className="text-[20px] md:text-2xl font-black break-words flex items-center gap-1.5 leading-tight">{store.name}{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-[18px] h-[18px] rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3.5} d="M5 13l4 4L19 7" /></svg></span>}</h1>
+                </div>
+              </div>
+              {store.description && <p className="mt-3 text-[15px] leading-snug text-[var(--app-text)] whitespace-pre-wrap break-words">{store.description}</p>}
+              {store.vacation_mode && <p className="mt-3 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 text-sm px-4 py-3">This store is on a break. You can browse, but orders are paused.</p>}
+              {store.announcement && <p className="mt-3 rounded-2xl bg-[var(--accent)]/10 text-[var(--accent)] dark:text-pink-200 text-sm px-4 py-3 whitespace-pre-wrap break-words">{store.announcement}</p>}
+            </div>
+          </>
+        )}
         {/* One glued block: back, search, actions, then the tabs and item filters. Nothing to line up, so no gap can open. */}
         <div className="sticky top-0 z-40 glass-bar pt-[env(safe-area-inset-top,0px)]">
-          <div className="max-w-5xl mx-auto px-3 md:px-8 flex items-center gap-2 h-14">
-            <button onClick={() => router.back()} aria-label="Back" className="md:hidden w-10 h-10 -ml-1 rounded-full flex items-center justify-center active:opacity-50 shrink-0"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg></button>
+          <div className="max-w-5xl mx-auto pl-[3.75rem] pr-3 md:pl-8 md:pr-8 flex items-center gap-2 h-14">
+            
             <div className="relative flex-1 min-w-0">
               <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); if (tab !== "items") setTab("items"); }} placeholder={`Search in ${store.name}`} className="w-full bg-black/[0.06] dark:bg-[#0A084B] rounded-full pl-5 pr-11 h-10 text-[15px]" />
               <svg aria-hidden className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M21 21l-4.3-4.3M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" /></svg>
@@ -142,27 +164,6 @@ export default function StoreContent() {
           </div>
         </div>
 
-        {/* Identity: banner, logo, name, quick facts. It scrolls away under the glued block. */}
-        {tab === "home" && (
-          <>
-            <div className="relative h-32 md:h-52 w-full overflow-hidden bg-[#5a001e] dark:bg-gradient-to-br dark:from-[#5a001e] dark:to-[#0A084B]">
-              {store.banner_url && <img src={store.banner_url} alt="" className="w-full h-full object-cover" />}
-            </div>
-            <div className="max-w-5xl mx-auto px-4 md:px-8">
-              <div className="relative z-10 -mt-12 flex items-end gap-3">
-                <div className="w-[76px] h-[76px] md:w-24 md:h-24 rounded-full border-4 border-[var(--app-bg)] bg-white dark:bg-[#0A084B] shadow-lg overflow-hidden flex items-center justify-center text-3xl font-black text-[var(--accent)] shrink-0">
-                  {store.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
-                </div>
-                <div className="min-w-0 flex-1 pb-1.5">
-                  <h1 className="text-[20px] md:text-2xl font-black break-words flex items-center gap-1.5 leading-tight">{store.name}{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-[18px] h-[18px] rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3.5} d="M5 13l4 4L19 7" /></svg></span>}</h1>
-                </div>
-              </div>
-              {store.description && <p className="mt-3 text-[15px] leading-snug text-[var(--app-text)] whitespace-pre-wrap break-words">{store.description}</p>}
-              {store.vacation_mode && <p className="mt-3 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 text-sm px-4 py-3">This store is on a break. You can browse, but orders are paused.</p>}
-              {store.announcement && <p className="mt-3 rounded-2xl bg-[var(--accent)]/10 text-[var(--accent)] dark:text-pink-200 text-sm px-4 py-3 whitespace-pre-wrap break-words">{store.announcement}</p>}
-            </div>
-          </>
-        )}
         <div className="max-w-5xl mx-auto px-4 md:px-8">
 
           {tab === "home" && (

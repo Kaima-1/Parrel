@@ -88,7 +88,7 @@ export default function DashboardCustomers() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-bold">Customers</h2><p className="text-sm text-gray-500">People who bought from your store.</p></div><button onClick={exportCustomers} disabled={customers.length === 0} className="h-10 px-4 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold shrink-0 disabled:opacity-40">Export CSV</button></div>
+      <div className="flex items-start justify-between gap-3"><div><h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">Customers</h2><p className="text-sm text-gray-500">People who bought from your store.</p></div><button onClick={exportCustomers} disabled={customers.length === 0} className="h-10 px-4 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold shrink-0 disabled:opacity-40">Export CSV</button></div>
 
       <div className="ui-panel grid grid-cols-3 gap-3">
         {[
@@ -97,8 +97,8 @@ export default function DashboardCustomers() {
           { label: "Total spent", value: formatPrice(totalRevenue) },
         ].map((k) => (
           <div key={k.label} className="ui-tilecard">
-            <p className="text-[13px] font-semibold text-gray-500 truncate">{k.label}</p>
-            <p className="mt-1.5 text-[20px] md:text-[26px] leading-none font-extrabold tracking-tight truncate">{k.value}</p>
+            <p className="text-[13px] font-semibold text-gray-500 leading-snug">{k.label}</p>
+            <p className="mt-1.5 ui-num leading-none font-extrabold tracking-tight">{k.value}</p>
           </div>
         ))}
       </div>
@@ -121,7 +121,7 @@ export default function DashboardCustomers() {
               <div key={c.id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <Avatar url={c.avatar} name={c.name} size={44} userId={c.id} username={c.username} />
-                  <div className="min-w-0"><p className="font-bold truncate">{c.name}</p><p className="text-sm text-gray-500 truncate">@{c.username} · {c.phone}</p></div>
+                  <div className="min-w-0"><p className="font-bold break-words">{c.name}</p><p className="text-sm text-gray-500 break-words">@{c.username} · {c.phone}</p></div>
                 </div>
                 <div className="flex items-center gap-5 text-sm">
                   <div><p className="text-xs text-gray-500 uppercase tracking-wider">Orders</p><p className="font-semibold">{c.orderCount}</p></div>

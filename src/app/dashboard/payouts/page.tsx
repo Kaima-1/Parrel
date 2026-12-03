@@ -126,13 +126,13 @@ export default function PayoutsPage() {
 
   return (
     <div className="space-y-5 max-w-3xl">
-      <div><h2 className="text-xl font-bold">Payouts</h2><p className="text-sm text-gray-500">Money from completed orders, paid to your bank account every week.</p></div>
+      <div><h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">Payouts</h2><p className="text-sm text-gray-500">Money from completed orders, paid to your bank account every week.</p></div>
 
       <div className="ui-panel grid grid-cols-3 gap-3">
         {[{ label: "Available", value: balance.available }, { label: "Pending", value: balance.pending }, { label: "Paid out", value: balance.paid_out }].map((k) => (
           <div key={k.label} className="ui-tilecard">
-            <p className="text-[13px] font-semibold text-gray-500 truncate">{k.label}</p>
-            <p className="mt-1.5 text-[20px] md:text-[26px] leading-none font-extrabold tracking-tight truncate">{formatPrice(k.value)}</p>
+            <p className="text-[13px] font-semibold text-gray-500 leading-snug">{k.label}</p>
+            <p className="mt-1.5 ui-num leading-none font-extrabold tracking-tight">{formatPrice(k.value)}</p>
           </div>
         ))}
       </div>
@@ -193,7 +193,7 @@ export default function PayoutsPage() {
           <ul className="divide-y divide-gray-100 dark:divide-gray-800">
             {ledger.map((e) => (
               <li key={e.id} className="py-3 flex items-center justify-between gap-3 text-sm">
-                <div className="min-w-0"><p className="font-semibold truncate">{ENTRY_LABEL[e.entry_type] || e.entry_type}</p><p className="text-xs text-gray-500 truncate">{new Date(e.created_at).toLocaleString()} · {e.note}</p></div>
+                <div className="min-w-0"><p className="font-semibold break-words">{ENTRY_LABEL[e.entry_type] || e.entry_type}</p><p className="text-xs text-gray-500 break-words">{new Date(e.created_at).toLocaleString()} · {e.note}</p></div>
                 <span className={`font-bold shrink-0 ${e.amount < 0 ? "text-red-500" : "text-green-600"}`}>{e.amount < 0 ? "-" : "+"}{formatPrice(Math.abs(e.amount))}</span>
               </li>
             ))}

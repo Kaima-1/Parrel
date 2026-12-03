@@ -161,7 +161,7 @@ export default function DashboardProducts() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col md:flex-row justify-between md:items-center gap-3">
-        <div><h2 className="text-xl font-bold">Products</h2><p className="text-sm text-gray-500">Catalog, stock, prices and visibility.</p></div>
+        <div><h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">Products</h2><p className="text-sm text-gray-500">Catalog, stock, prices and visibility.</p></div>
         <div className="flex gap-2">
           <button onClick={exportProducts} disabled={products.length === 0} className="flex-1 md:flex-none h-11 px-5 rounded-full text-sm font-semibold disabled:opacity-40 ui-glass">Export</button>
           <Link href="/dashboard/import" className="flex-1 md:flex-none h-11 px-5 rounded-full text-sm font-semibold flex items-center justify-center ui-glass">Import</Link>
@@ -183,7 +183,7 @@ export default function DashboardProducts() {
           {/* Numbers at a glance */}
           <div className="ui-panel grid grid-cols-2 md:grid-cols-4 gap-3">
             {[["Products", String(products.length)], ["Units in stock", stats.units.toLocaleString()], ["Stock value", formatPrice(stats.value)], ["Needs attention", String(counts.low + counts.out)]].map(([k, v]) => (
-              <div key={k} className="ui-tilecard"><p className="text-[13px] font-semibold text-gray-500 truncate">{k}</p><p className="mt-1.5 text-[20px] md:text-[26px] leading-none font-extrabold tracking-tight truncate">{v}</p></div>
+              <div key={k} className="ui-tilecard"><p className="text-[13px] font-semibold text-gray-500 leading-snug">{k}</p><p className="mt-1.5 ui-num leading-none font-extrabold tracking-tight">{v}</p></div>
             ))}
           </div>
 
@@ -236,8 +236,8 @@ export default function DashboardProducts() {
                         {img ? <img src={img} alt="" className="w-full h-full object-cover" /> : "No photo"}
                       </Link>
                       <div className="min-w-0 flex-1">
-                        <Link href={`/dashboard/products/${p.id}/edit`} className="font-bold truncate block">{p.title}</Link>
-                        <p className="text-sm text-gray-500 truncate">{formatPrice(p.price)}{p.category ? ` · ${categoryLabel(p.category)}` : ""}</p>
+                        <Link href={`/dashboard/products/${p.id}/edit`} className="font-bold break-words block">{p.title}</Link>
+                        <p className="text-sm text-gray-500 break-words">{formatPrice(p.price)}{p.category ? ` · ${categoryLabel(p.category)}` : ""}</p>
                         <div className="flex items-center gap-2 mt-1 flex-wrap">
                           <span className={`h-5 px-2 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center ${p.published ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"}`}>{p.admin_hidden ? "Hidden by Parrel" : p.published ? "Published" : "Draft"}</span>
                           {p.admin_hidden && <Link href={`/settings/help?about=${encodeURIComponent(`Hidden product ${p.title}`)}`} className="text-xs font-bold text-blue-500">{p.admin_hidden_note ? `${p.admin_hidden_note}. ` : ""}Ask for a review</Link>}

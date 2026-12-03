@@ -18,8 +18,10 @@ export default function ViewportSync() {
       // The height is only published while no keyboard is open, so rotating never leaves a stale value behind
       const typing = (() => { const el = document.activeElement as HTMLElement | null; return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable); })();
       if (!typing) root.style.setProperty("--app-h", `${h}px`);
-      root.dataset.orient = w > h ? "landscape" : "portrait";
-      root.dataset.short = h < 520 ? "1" : "0";
+      // Orientation and "short" come from the screen itself, never from the visible height, because an open keyboard also makes the visible height small
+      const land = window.screen?.orientation ? window.screen.orientation.type.startsWith("landscape") : Math.abs(Number((window as any).orientation) || 0) === 90;
+      root.dataset.orient = land ? "landscape" : "portrait";
+      root.dataset.short = land && Math.min(window.screen?.width || w, window.screen?.height || h) < 520 ? "1" : "0";
       root.dataset.size = w < 640 ? "phone" : w < 1024 ? "tablet" : "desktop";
     };
     const queue = () => { if (!raf) raf = requestAnimationFrame(apply); };

@@ -548,19 +548,30 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
         </div>
       )}
 
-      {/* Top: close, position, mute. Stays when the panel is hidden, so there is always a way out. */}
-      <div data-no-tap className={`absolute top-0 inset-x-0 px-4 pb-5 flex items-center justify-between pointer-events-none transition-opacity ${cleanView ? "opacity-0" : "opacity-100"}`} style={{ paddingTop: "max(0.9rem, env(safe-area-inset-top, 0px))", background: panelOpen ? `linear-gradient(to bottom, ${T.fade}, transparent)` : "transparent" }}>
-        <button onClick={() => { haptics.tap(); onClose(); }} aria-label="Close" className="pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center press" style={round}>
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
-        {urls.length > 1 ? (
-          <div className="flex items-center gap-1.5 px-3 h-8 rounded-full" style={round}>
-            {urls.map((_, i) => <span key={i} className={`h-1.5 rounded-full transition-all ${i === index ? "w-5" : "w-1.5 opacity-40"}`} style={{ background: T.fg }} />)}
+      {/* Top: slide segments, then close, the creator capsule and more. Stays when the panel is hidden, so there is always a way out. */}
+      <div data-no-tap className="absolute top-0 inset-x-0 px-3 md:px-5 pb-6 flex flex-col gap-3 pointer-events-none" style={{ paddingTop: "max(0.7rem, env(safe-area-inset-top, 0px))", background: !cleanView ? `linear-gradient(to bottom, ${T.fade}, transparent)` : "transparent" }}>
+        {urls.length > 1 && (
+          <div className={`flex gap-1 transition-opacity ${cleanView ? "opacity-0" : "opacity-100"}`} aria-hidden>
+            {urls.map((_, i) => <span key={i} className="h-[3px] flex-1 rounded-full" style={{ background: T.fg, opacity: i <= index ? 0.95 : 0.28 }} />)}
           </div>
-        ) : <span />}
-        <button onClick={() => { haptics.tap(); setPanel("menu"); }} aria-label="Post actions" className="pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center press" style={round}>
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d={Ico.more} /></svg>
-        </button>
+        )}
+        <div className="flex items-center justify-between gap-2">
+          <button onClick={() => { haptics.tap(); onClose(); }} aria-label="Close" className="pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center press shrink-0" style={round}>
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+          <div className={`pointer-events-auto min-w-0 flex items-center gap-2 h-11 pl-1.5 pr-1.5 rounded-full transition-opacity ${cleanView ? "opacity-0 pointer-events-none" : "opacity-100"}`} style={round}>
+            <Link href={`/user/${post.author.username}`} onClick={onClose} className="flex items-center gap-2 min-w-0">
+              <Avatar url={post.author.avatar_url} name={post.author.username} size={32} ring={false} />
+              <span className="min-w-0 max-w-[34vw] md:max-w-[240px] font-bold text-[14px] truncate">{post.author.username || "user"}</span>
+            </Link>
+            {post.userId && ready && !isOwn && (
+              <button onClick={toggleFollow} className="h-8 px-3.5 rounded-full text-[12.5px] font-extrabold press shrink-0" style={followed ? { background: "rgba(255,255,255,.2)", color: T.fg } : { background: "var(--accent)", color: "#fff" }}>{followed ? "Following" : "Follow"}</button>
+            )}
+          </div>
+          <button onClick={() => { haptics.tap(); setPanel("menu"); }} aria-label="Post actions" className="pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center press shrink-0" style={round}>
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d={Ico.more} /></svg>
+          </button>
+        </div>
       </div>
 
       {/* Desktop arrows between the pictures of a post */}
@@ -569,62 +580,47 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
 
       {/* Desktop: up and down between videos */}
       {video && (
-        <div data-no-tap className="hidden md:flex absolute right-5 bottom-[260px] flex-col gap-2">
+        <div data-no-tap className="hidden md:flex absolute right-5 top-[34%] flex-col gap-2">
           {canUp && <button onClick={() => goPost(-1)} aria-label="Previous video" className="w-11 h-11 rounded-full flex items-center justify-center press" style={round}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M5 15l7-7 7 7" /></svg></button>}
           <button onClick={() => goPost(1)} aria-label="Next video" className="w-11 h-11 rounded-full flex items-center justify-center press" style={round}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M19 9l-7 7-7-7" /></svg></button>
         </div>
       )}
 
-      {/* Bottom: who posted it and the caption, then the dock. The dock holds the seek line (videos) and the engagement buttons, drawn like the post card. */}
-      <div className="absolute inset-x-0 bottom-0 flex flex-col text-white">
+      {/* Bottom: a floating rail of actions on the right, and one glass card with the caption and the seek line. */}
+      <div className="absolute inset-x-0 bottom-0 flex flex-col pointer-events-none" style={{ color: T.fg }}>
         {!cleanView && (
-          <div data-no-tap className="px-3.5 pb-3 pt-12" style={{ background: "linear-gradient(to top, rgba(0,0,23,.72), transparent)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>
-            <div className="flex items-center gap-2.5 min-h-[40px]">
-              <Link href={`/user/${post.author.username}`} onClick={onClose} className="shrink-0"><Avatar url={post.author.avatar_url} name={post.author.username} size={36} ring={false} /></Link>
-              <Link href={`/user/${post.author.username}`} onClick={onClose} className="min-w-0 font-extrabold text-[15px] truncate">@{post.author.username || "user"}</Link>
-              {/* Same size before and after it loads, so nothing jumps */}
-              {post.userId && (
-                <span className="shrink-0 h-8 min-w-[84px] inline-flex">
-                  {ready && !isOwn && (
-                    <button onClick={toggleFollow} className="h-8 w-full px-3.5 rounded-full text-[13px] font-bold border border-white/70 press" style={followed ? { background: "rgba(255,255,255,.18)" } : undefined}>{followed ? "Following" : "Follow"}</button>
-                  )}
-                </span>
-              )}
-            </div>
-            {post.content && (
-              <button onClick={() => setCapOpen((o) => !o)} className="mt-1.5 block w-full text-left">
-                <p className={`text-[14px] leading-snug break-words whitespace-pre-wrap ${capOpen ? "max-h-[30dvh] overflow-y-auto" : "line-clamp-2"}`}><RichCaption text={post.content} /></p>
-              </button>
-            )}
-            <p className="mt-1 text-[12px] font-medium text-white/70">{formatCount(post.views)} {post.views === 1 ? "view" : "views"}</p>
+          <div data-no-tap className="pointer-events-auto self-end mr-3 md:mr-6 mb-3 rounded-[32px] flex flex-col items-center gap-1 py-2.5 px-1.5" style={{ ...round, borderRadius: 32 }}>
+            <RailBtn onClick={like} label={flags.liked ? "Unlike" : "Like"} pressed={flags.liked} count={flags.likes > 0 && !(post.raw?.hide_like_count && !isOwn) ? formatCount(flags.likes) : ""}>
+              <span key={popKey} className={`relative inline-flex ${flags.liked && popKey ? "anim-heart" : ""}`}>
+                <svg {...iconStroke(flags.liked, flags.liked ? "text-red-500" : "")} style={{ width: 27, height: 27 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.heart} /></svg>
+              </span>
+            </RailBtn>
+            <RailBtn onClick={() => { haptics.tap(); setPanel("comments"); }} label="Comments" count={flags.comments > 0 ? formatCount(flags.comments) : ""}>
+              <svg {...iconStroke()} style={{ width: 27, height: 27 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.comment} /></svg>
+            </RailBtn>
+            <RailBtn onClick={repost} label={flags.reposted ? "Undo repost" : "Repost"} pressed={flags.reposted} count={flags.reposts > 0 ? formatCount(flags.reposts) : ""}>
+              <svg {...iconStroke(false, flags.reposted ? "text-green-400" : "")} style={{ width: 27, height: 27 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.repost} /></svg>
+            </RailBtn>
+            <RailBtn onClick={save} label={flags.saved ? "Remove from saved" : "Save"} pressed={flags.saved}>
+              <svg {...iconStroke(flags.saved)} style={{ width: 27, height: 27 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.save} /></svg>
+            </RailBtn>
+            <RailBtn onClick={() => { haptics.tap(); setPanel("share"); }} label="Share">
+              <svg {...iconStroke()} style={{ width: 27, height: 27 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.share} /></svg>
+            </RailBtn>
           </div>
         )}
-        <div ref={panelRef} data-no-tap className="relative" style={{ background: dock, color: T.fg, paddingBottom: "max(8px, env(safe-area-inset-bottom, 0px))" }}>
+        <div ref={panelRef} data-no-tap className="pointer-events-auto relative md:mx-auto md:mb-5 md:w-[min(760px,calc(100%-48px))] rounded-t-[30px] md:rounded-[30px] overflow-hidden" style={{ background: dock, color: T.fg, paddingBottom: "max(10px, env(safe-area-inset-bottom, 0px))", WebkitBackdropFilter: "blur(20px) saturate(1.4)", backdropFilter: "blur(20px) saturate(1.4)", boxShadow: "0 -1px 0 rgba(255,255,255,.08) inset" }}>
           {video && <SeekBar line video={vEl} light={false} onDrag={setSeeking} />}
-          {/* Same buttons, same order as the post card: like, comment, repost, share, and save on the far right */}
-          <div className="px-4 md:px-8 pt-3 pb-1.5 flex items-center gap-7 md:gap-12 md:max-w-[720px] md:mx-auto">
-            <button onClick={like} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className="flex items-center gap-1.5 press">
-              <span key={popKey} className={`relative inline-flex ${flags.liked && popKey ? "anim-heart" : ""}`}>
-                <svg {...iconStroke(flags.liked, flags.liked ? "text-red-500" : "")} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.heart} /></svg>
-              </span>
-              {flags.likes > 0 && !(post.raw?.hide_like_count && !isOwn) && <span className="text-[14px] font-semibold tabular-nums">{formatCount(flags.likes)}</span>}
-            </button>
-            <button onClick={() => { haptics.tap(); setPanel("comments"); }} aria-label="Comments" className="flex items-center gap-1.5 press">
-              <svg {...iconStroke()} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.comment} /></svg>
-              {flags.comments > 0 && <span className="text-[14px] font-semibold tabular-nums">{formatCount(flags.comments)}</span>}
-            </button>
-            <button onClick={repost} aria-label={flags.reposted ? "Undo repost" : "Repost"} aria-pressed={flags.reposted} className="flex items-center gap-1.5 press">
-              <svg {...iconStroke(false, flags.reposted ? "text-green-400" : "")} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.repost} /></svg>
-              {flags.reposts > 0 && <span className="text-[14px] font-semibold tabular-nums">{formatCount(flags.reposts)}</span>}
-            </button>
-            <button onClick={() => { haptics.tap(); setPanel("share"); }} aria-label="Share" className="press">
-              <svg {...iconStroke()} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.share} /></svg>
-            </button>
-            <span className="flex-1" />
-            <button onClick={save} aria-label={flags.saved ? "Remove from saved" : "Save"} aria-pressed={flags.saved} className="press">
-              <svg {...iconStroke(flags.saved)} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.save} /></svg>
-            </button>
-          </div>
+          {!cleanView && (post.content || post.views > 0) && (
+            <div className="px-5 pt-3.5 pb-1.5">
+              {post.content && (
+                <button onClick={() => setCapOpen((o) => !o)} className="block w-full text-left">
+                  <p className={`text-[15px] leading-snug break-words whitespace-pre-wrap ${capOpen ? "max-h-[32dvh] overflow-y-auto" : "line-clamp-2"}`}><RichCaption text={post.content} /></p>
+                </button>
+              )}
+              <p className="mt-1.5 text-[12px] font-medium opacity-60">{formatCount(post.views)} {post.views === 1 ? "view" : "views"}</p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -640,6 +636,16 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       {panel === "share" && <ShareModal z={450} path={`/post/${post.id}`} title="Share post" preview={{ image: urls[0], subtitle: `@${post.author.username || "user"}`, title: post.content || undefined }} onClose={() => setPanel(null)} />}
     </div>,
     document.body
+  );
+}
+
+// One round button of the action rail: icon with its count underneath
+function RailBtn({ onClick, label, pressed, count, children }: { onClick: () => void; label: string; pressed?: boolean; count?: string; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} aria-label={label} aria-pressed={pressed} className="press flex flex-col items-center justify-center w-[52px] min-h-[54px] rounded-2xl">
+      {children}
+      <span className="text-[12px] font-bold tabular-nums leading-none mt-1 h-3">{count}</span>
+    </button>
   );
 }
 
