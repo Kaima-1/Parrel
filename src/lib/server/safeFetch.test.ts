@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPrivateAddress, sniffImage } from "@/lib/server/safeFetch";
+import { isPrivateAddress, sniffImage } from "./safeFetch";
 
 describe("isPrivateAddress", () => {
   it("blocks home, local and metadata addresses", () => {
