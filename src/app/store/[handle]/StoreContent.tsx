@@ -17,10 +17,15 @@ import Avatar from "@/components/ui/Avatar";
 import { trackView } from "@/lib/track";
 import MediaViewer from "@/features/chat/media/MediaViewer";
 import type { Attachment } from "@/features/chat/media/types";
-import { isVideoUrl } from "@/lib/social";
+import { isVideoUrl, setFollow, getFollowingIds } from "@/lib/social";
+import { confirmUnfollow } from "@/lib/confirm";
+import CachedImage from "@/components/ui/CachedImage";
+import { formatPrice, productImages } from "@/lib/format";
 
 type Sort = "recommended" | "newest" | "price_asc" | "price_desc";
-type Tab = "home" | "items" | "reviews";
+type Tab = "home" | "items" | "deals" | "reviews";
+const onSale = (p: any) => p.compare_at_price && Number(p.compare_at_price) > Number(p.price);
+const pct = (p: any) => Math.round((1 - Number(p.price) / Number(p.compare_at_price)) * 100);
 
 export default function StoreContent() {
   const params = useParams();
@@ -40,6 +45,9 @@ export default function StoreContent() {
   const [reviewViewer, setReviewViewer] = useState<{ items: Attachment[]; start: number } | null>(null);
   const [cat, setCat] = useState("");
   const [tab, setTab] = useState<Tab>("home");
+  const [meId, setMeId] = useState<string | null>(null);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
   
   useEffect(() => {
     if (!handle) return;
@@ -50,6 +58,8 @@ export default function StoreContent() {
         setStore(storeData);
         trackView(supabase, "store", storeData.id);
         setIsOwner(!!user && user.id === storeData.owner_id);
+        setMeId(user?.id ?? null);
+        if (user && user.id !== storeData.owner_id) getFollowingIds(supabase, user.id).then((ids) => setIsFollowing(ids.includes(storeData.owner_id))).catch(() => {});
         const { data } = await supabase
           .from("products")
           .select("*, product_variants ( id )")
@@ -90,6 +100,19 @@ export default function StoreContent() {
   const pill = "h-10 px-5 rounded-full text-[14px] font-bold flex items-center justify-center press";
   const featured = products.filter((p) => p.featured);
   const newest = [...products].sort((a, b) => +new Date(b.created_at || 0) - +new Date(a.created_at || 0)).slice(0, 8);
+  const toggleFollow = async () => {
+    if (!meId) return router.push("/login");
+    if (followBusy || isOwner) return;
+    const was = isFollowing;
+    if (was && !(await confirmUnfollow(store.name))) return;
+    haptics.select();
+    setFollowBusy(true); setIsFollowing(!was);
+    try { await setFollow(supabase, meId, store.owner_id, !was); } catch { setIsFollowing(was); } finally { setFollowBusy(false); }
+  };
+  const deals = products.filter(onSale);
+  const dealsVisible = deals.filter((p) => !query.trim() || p.title?.toLowerCase().includes(query.trim().toLowerCase()));
+  const alsoLike = [...products].sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || +new Date(b.created_at || 0) - +new Date(a.created_at || 0));
+  const promoOn = !!store.promo_enabled && !!(store.promo_title || store.promo_text || store.promo_image_url);
   const goItems = (key = "") => { setCat(key); setTab("items"); haptics.select(); window.scrollTo({ top: 0 }); };
   const rail = (list: any[]) => (
     <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 snap-x">
@@ -100,46 +123,48 @@ export default function StoreContent() {
     <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar hideTopBar />
       <main className="flex-1 min-w-0 pb-24 md:pb-8">
-        <button onClick={() => router.back()} aria-label="Back" className="md:hidden fixed left-3 top-[calc(env(safe-area-inset-top,0px)+8px)] z-[60] w-10 h-10 rounded-full flex items-center justify-center bg-black/40 text-white backdrop-blur-md active:opacity-60"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg></button>
-        {/* Identity first: banner, logo, name and bio. It scrolls away, and the search and tabs stay glued under it. */}
-        {(
-          <>
-            <div className="relative h-32 md:h-52 w-full overflow-hidden bg-[#5a001e] dark:bg-gradient-to-br dark:from-[#5a001e] dark:to-[#0A084B]">
-              {store.banner_url && <img src={store.banner_url} alt="" className="w-full h-full object-cover" />}
-            </div>
-            <div className="max-w-5xl mx-auto px-4 md:px-8">
-              <div className="relative z-10 -mt-12 flex items-end gap-3">
-                <div className="w-[76px] h-[76px] md:w-24 md:h-24 rounded-full border-4 border-[var(--app-bg)] bg-white dark:bg-[#0A084B] shadow-lg overflow-hidden flex items-center justify-center text-3xl font-black text-[var(--accent)] shrink-0">
-                  {store.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
-                </div>
-                <div className="min-w-0 flex-1 pb-1.5">
-                  <h1 className="text-[20px] md:text-2xl font-black break-words flex items-center gap-1.5 leading-tight">{store.name}{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-[18px] h-[18px] rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3.5} d="M5 13l4 4L19 7" /></svg></span>}</h1>
-                </div>
-              </div>
-              {store.description && <p className="mt-3 text-[15px] leading-snug text-[var(--app-text)] whitespace-pre-wrap break-words">{store.description}</p>}
-              {store.vacation_mode && <p className="mt-3 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 text-sm px-4 py-3">This store is on a break. You can browse, but orders are paused.</p>}
-              {store.announcement && <p className="mt-3 rounded-2xl bg-[var(--accent)]/10 text-[var(--accent)] dark:text-pink-200 text-sm px-4 py-3 whitespace-pre-wrap break-words">{store.announcement}</p>}
-            </div>
-          </>
-        )}
-        {/* One glued block: back, search, actions, then the tabs and item filters. Nothing to line up, so no gap can open. */}
-        <div className="sticky top-0 z-40 glass-bar pt-[env(safe-area-inset-top,0px)]">
-          <div className="max-w-5xl mx-auto pl-[3.75rem] pr-3 md:pl-8 md:pr-8 flex items-center gap-2 h-14">
-            
-            <div className="relative flex-1 min-w-0">
-              <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); if (tab !== "items") setTab("items"); }} placeholder={`Search in ${store.name}`} className="w-full bg-black/[0.06] dark:bg-[#0A084B] rounded-full pl-5 pr-11 h-10 text-[15px]" />
-              <svg aria-hidden className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M21 21l-4.3-4.3M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" /></svg>
-            </div>
-            <button onClick={() => setSharing(true)} aria-label="Share store" className="w-10 h-10 rounded-full bg-black/[0.06] dark:bg-[#0A084B] flex items-center justify-center press shrink-0">
-              <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v13" /></svg>
-            </button>
-            {isOwner && (
-              <Link href="/dashboard" className="h-10 px-4 rounded-full bg-[var(--accent)] text-white text-[14px] font-bold flex items-center press shrink-0">Manage</Link>
-            )}
+        {/* Top bar: back, search, share and manage. It sits above the banner and scrolls away with it. */}
+        <div className="max-w-5xl mx-auto px-3 md:px-8 pt-[calc(env(safe-area-inset-top,0px)+8px)] md:pt-4 pb-2 flex items-center gap-2">
+          <button onClick={() => router.back()} aria-label="Back" className="md:hidden w-10 h-10 rounded-full flex items-center justify-center bg-black/[0.06] dark:bg-[#0A084B] shrink-0 press">
+            <svg className="w-[22px] h-[22px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg>
+          </button>
+          <div className="relative flex-1 min-w-0">
+            <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); if (tab !== "items" && tab !== "deals") setTab("items"); }} placeholder={`Search in ${store.name}`} className="w-full bg-black/[0.06] dark:bg-[#0A084B] rounded-full pl-5 pr-11 h-10 text-[15px] border border-transparent" />
+            <svg aria-hidden className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M21 21l-4.3-4.3M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" /></svg>
           </div>
+          <button onClick={() => setSharing(true)} aria-label="Share store" className="w-10 h-10 rounded-full bg-black/[0.06] dark:bg-[#0A084B] flex items-center justify-center press shrink-0">
+            <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v13" /></svg>
+          </button>
+          {isOwner && <Link href="/dashboard" className="h-10 px-4 rounded-full bg-[var(--accent)] text-white text-[14px] font-bold flex items-center press shrink-0">Manage</Link>}
+        </div>
+
+        {/* Banner, picture and bio laid out like a profile, with one Follow button for visitors */}
+        <div className="relative h-36 md:h-56 w-full overflow-hidden bg-[#5a001e] dark:bg-gradient-to-br dark:from-[#5a001e] dark:to-[#0A084B]">
+          {store.banner_url && <img src={store.banner_url} alt="" className="w-full h-full object-cover" />}
+        </div>
+        <div className="max-w-4xl mx-auto px-4 md:px-8">
+          <div className="relative -mt-14 md:-mt-16 mb-3">
+            <div className="w-[104px] h-[104px] md:w-28 md:h-28 rounded-full border-4 border-[var(--app-bg)] bg-white dark:bg-[#0A084B] shadow-lg overflow-hidden flex items-center justify-center text-4xl font-black text-[var(--accent)]">
+              {store.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
+            </div>
+          </div>
+          <h1 className="text-2xl font-bold break-words flex items-center gap-1.5 leading-tight">{store.name}{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-5 h-5 rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></span>}</h1>
+          <p className="text-gray-500 dark:text-gray-400 mb-3">@{store.handle}</p>
+          {store.description && <p className="text-[15px] leading-snug text-[var(--app-text)] max-w-lg whitespace-pre-wrap break-words">{store.description}</p>}
+          {!isOwner && (
+            <button onClick={toggleFollow} disabled={followBusy} className={`mt-4 px-8 h-10 text-sm font-semibold rounded-xl transition-colors press ${isFollowing ? "bg-gray-100 dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800" : "bg-blue-600 text-white hover:bg-blue-700"}`}>
+              {isFollowing ? "Following" : "Follow"}
+            </button>
+          )}
+          {store.vacation_mode && <p className="mt-3 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 text-sm px-4 py-3">This store is on a break. You can browse, but orders are paused.</p>}
+          {store.announcement && <p className="mt-3 rounded-2xl bg-[var(--accent)]/10 text-[var(--accent)] dark:text-pink-200 text-sm px-4 py-3 whitespace-pre-wrap break-words">{store.announcement}</p>}
+        </div>
+
+        {/* Tabs stay glued to the top while the page scrolls */}
+        <div className="sticky top-0 z-40 glass-bar pt-[env(safe-area-inset-top,0px)] mt-3">
           <div className="max-w-5xl mx-auto px-3 md:px-8">
             <div className="flex">
-              {([["home", "Home"], ["items", "Items"], ["reviews", "Reviews"]] as [Tab, string][]).map(([t, label]) => (
+              {([["home", "Home"], ["items", "Items"], ["deals", "Deals"], ["reviews", "Reviews"]] as [Tab, string][]).map(([t, label]) => (
                 <button key={t} onClick={() => { haptics.select(); setTab(t); }} className={`flex-1 md:flex-none md:px-8 h-11 text-[15px] font-bold relative ${tab === t ? "text-[var(--app-text)]" : "text-gray-400"}`}>
                   {label}{tab === t && <span className="absolute bottom-0 inset-x-8 h-[3px] rounded-full bg-[var(--accent)]" />}
                 </button>
@@ -152,7 +177,7 @@ export default function StoreContent() {
                     <button key={k} onClick={() => setSort(k)} className={`h-8 text-[14px] whitespace-nowrap shrink-0 ${sort === k ? "font-extrabold text-[var(--app-text)]" : "font-medium text-gray-400"}`}>{label}</button>
                   ))}
                 </div>
-                {cats.length > 1 && (
+                {cats.length > 0 && (
                   <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
                     {[{ key: "", label: "All" }, ...cats.map((c) => ({ key: c.key, label: c.short || c.label }))].map((c) => (
                       <button key={c.key} onClick={() => setCat(c.key)} className={`h-8 px-3.5 rounded-full text-[13px] font-bold whitespace-nowrap shrink-0 ${cat === c.key ? "bg-[var(--accent)] text-white" : "bg-black/[0.06] dark:bg-white/10"}`}>{c.label}</button>
@@ -169,13 +194,52 @@ export default function StoreContent() {
           {tab === "home" && (
             <div className="pt-4 space-y-6">
               {products.length === 0 && <div className="bg-black/[0.03] dark:bg-[#0A084B]/60 p-10 text-center rounded-3xl"><p className="text-gray-500">This store hasn&apos;t added any products yet.</p></div>}
-              {featured.length > 0 && <section><h2 className="font-extrabold text-[17px] mb-2.5">Featured</h2>{rail(featured)}</section>}
-              {newest.length > 0 && <section><div className="flex items-center justify-between mb-2.5"><h2 className="font-extrabold text-[17px]">New arrivals</h2><button onClick={() => goItems()} className="text-[13px] font-bold text-[var(--accent)]">See all</button></div>{rail(newest)}</section>}
-              {cats.length > 0 && (
+              {deals.length > 0 && (
                 <section>
-                  <h2 className="font-extrabold text-[17px] mb-2.5">Shop by category</h2>
-                  <div className="flex flex-wrap gap-2">{cats.map((c) => <button key={c.key} onClick={() => goItems(c.key)} className="h-10 px-5 rounded-full bg-black/[0.05] dark:bg-[#0A084B] text-[14px] font-semibold press">{c.short || c.label}</button>)}</div>
+                  <div className="flex items-center justify-between mb-2.5"><h2 className="flex items-center gap-1.5 text-[17px] font-black"><span className="text-[var(--accent)]">⚡</span> Deals</h2><button onClick={() => { haptics.select(); setTab("deals"); window.scrollTo({ top: 0 }); }} className="text-[13px] font-bold text-[var(--accent)] press">See all</button></div>
+                  <div className="-mx-4 px-4 md:mx-0 md:px-0 flex gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1">
+                    {deals.slice(0, 12).map((p) => (
+                      <Link key={p.id} href={`/product/${p.id}`} className="w-[132px] md:w-[170px] shrink-0 snap-start press">
+                        <div className="relative aspect-square rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800">
+                          <CachedImage src={productImages(p)[0]} alt={p.title} className="w-full h-full object-cover" />
+                          <span className="absolute top-1.5 left-1.5 h-5 px-2 rounded-full bg-red-500 text-white text-[10.5px] font-bold flex items-center">-{pct(p)}%</span>
+                        </div>
+                        <p className="mt-1.5 flex items-baseline gap-1.5"><span className="font-extrabold text-[14px] text-[var(--accent)]">{formatPrice(p.price)}</span><span className="text-[11px] text-gray-400 line-through">{formatPrice(p.compare_at_price)}</span></p>
+                      </Link>
+                    ))}
+                  </div>
                 </section>
+              )}
+              {promoOn && (
+                <section className="relative overflow-hidden rounded-3xl min-h-[132px] md:min-h-[170px] text-white bg-gradient-to-br from-[#5a001e] to-[#0A084B]">
+                  {store.promo_image_url && <img src={store.promo_image_url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+                  <div className="relative h-full min-h-[132px] md:min-h-[170px] p-5 md:p-8 flex flex-col justify-center items-start gap-1.5 bg-gradient-to-r from-black/65 via-black/30 to-transparent">
+                    {store.promo_title && <h2 className="text-[22px] md:text-3xl font-black leading-tight break-words max-w-[85%]">{store.promo_title}</h2>}
+                    {store.promo_text && <p className="text-[14px] md:text-base opacity-90 break-words max-w-[85%]">{store.promo_text}</p>}
+                    {store.promo_button && <button onClick={() => { haptics.select(); setTab(store.promo_target === "deals" ? "deals" : "items"); window.scrollTo({ top: 0 }); }} className="mt-2 h-10 px-5 rounded-full bg-white text-black text-[14px] font-bold press">{store.promo_button}</button>}
+                  </div>
+                </section>
+              )}
+              {newest.length > 0 && <section><div className="flex items-center justify-between mb-2.5"><h2 className="font-extrabold text-[17px]">New arrivals</h2><button onClick={() => goItems()} className="text-[13px] font-bold text-[var(--accent)]">See all</button></div>{rail(newest)}</section>}
+              {alsoLike.length > 0 && (
+                <section>
+                  <h2 className="font-extrabold text-[17px] mb-2.5">You may also like</h2>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
+                    {alsoLike.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
+          {tab === "deals" && (
+            <div className="pt-3">
+              {dealsVisible.length === 0 ? (
+                <div className="bg-black/[0.03] dark:bg-[#0A084B]/60 p-10 text-center rounded-3xl"><p className="text-gray-500">{deals.length === 0 ? "No deals right now." : "No deals match your search."}</p></div>
+              ) : (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
+                  {dealsVisible.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}
+                </div>
               )}
             </div>
           )}

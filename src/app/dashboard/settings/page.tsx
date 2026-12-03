@@ -22,7 +22,13 @@ export default function StoreSettings() {
   const [returnPolicy, setReturnPolicy] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [vacation, setVacation] = useState(false);
-  const [uploading, setUploading] = useState<"" | "logo" | "banner">("");
+  const [promoOn, setPromoOn] = useState(false);
+  const [promoTitle, setPromoTitle] = useState("");
+  const [promoText, setPromoText] = useState("");
+  const [promoImage, setPromoImage] = useState("");
+  const [promoButton, setPromoButton] = useState("");
+  const [promoTarget, setPromoTarget] = useState<"items" | "deals">("items");
+  const [uploading, setUploading] = useState<"" | "logo" | "banner" | "promo">("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -50,6 +56,12 @@ export default function StoreSettings() {
       setSizeGuide(data.size_guide || "");
       setContactPhone(data.contact_phone || "");
       setVacation(!!data.vacation_mode);
+      setPromoOn(!!data.promo_enabled);
+      setPromoTitle(data.promo_title || "");
+      setPromoText(data.promo_text || "");
+      setPromoImage(data.promo_image_url || "");
+      setPromoButton(data.promo_button || "");
+      setPromoTarget(data.promo_target === "deals" ? "deals" : "items");
       setStoreId(data.id);
       setName(data.name);
       setHandle(data.handle);
@@ -75,8 +87,10 @@ export default function StoreSettings() {
         name, handle: handle.toLowerCase().replace(/\s+/g, ''), description,
         logo_url: logoUrl || null, banner_url: bannerUrl || null, published,
         announcement: announcement.trim() || null, size_guide: sizeGuide.trim() || null, return_policy: returnPolicy.trim() || null, contact_phone: contactPhone.trim() || null, vacation_mode: vacation,
+        promo_enabled: promoOn, promo_title: promoTitle.trim() || null, promo_text: promoText.trim() || null, promo_image_url: promoImage || null,
+        promo_button: promoButton.trim() || null, promo_target: promoTarget,
       }).eq("id", storeId);
-      if (error) { setSaving(false); setMessage(error.code === "23505" ? "That handle is already taken." : "Could not save. Run the latest SQL (072) first, then try again."); return; }
+      if (error) { setSaving(false); setMessage(error.code === "23505" ? "That handle is already taken." : "Could not save. Run the latest SQL (129) first, then try again."); return; }
     } else {
       await supabase.from("stores").insert({
         owner_id: user?.id, name, handle: handle.toLowerCase().replace(/\s+/g, ''), description, published: true
@@ -86,14 +100,14 @@ export default function StoreSettings() {
     setMessage("Store settings saved");
   };
 
-  const pickImage = async (e: React.ChangeEvent<HTMLInputElement>, kind: "logo" | "banner") => {
+  const pickImage = async (e: React.ChangeEvent<HTMLInputElement>, kind: "logo" | "banner" | "promo") => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || !userId) return;
     setUploading(kind);
     try {
       const url = await uploadMedia(supabase, userId, file, `store-${kind}`);
-      if (kind === "logo") setLogoUrl(url); else setBannerUrl(url);
+      if (kind === "logo") setLogoUrl(url); else if (kind === "promo") setPromoImage(url); else setBannerUrl(url);
     } catch (err) {
       console.error(err);
       setMessage("Could not upload that image.");
@@ -163,6 +177,38 @@ export default function StoreSettings() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Announcement</label>
                 <textarea value={announcement} onChange={(e) => setAnnouncement(e.target.value)} rows={2} placeholder="Shown at the top of your store, for example a sale or a delay" className="w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-3xl px-4 py-3 focus:ring-2 focus:ring-blue-500 outline-none resize-none" />
+              </div>
+              <div className="space-y-3 border-t border-gray-200 dark:border-gray-800 pt-4">
+                <label className="flex items-center justify-between gap-4">
+                  <span><span className="block text-sm font-semibold">Home banner</span><span className="block text-[12.5px] text-gray-500">A banner above New arrivals on your store&apos;s Home tab</span></span>
+                  <input type="checkbox" checked={promoOn} onChange={(e) => setPromoOn(e.target.checked)} className="w-5 h-5 accent-[var(--accent)] shrink-0" />
+                </label>
+                {promoOn && (
+                  <div className="space-y-3">
+                    <div className="relative h-28 rounded-2xl overflow-hidden bg-gradient-to-br from-[#5a001e] to-[#0A084B] text-white">
+                      {promoImage && <img src={promoImage} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+                      <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent p-4 flex flex-col justify-center">
+                        <p className="font-black text-[17px] leading-tight break-words">{promoTitle || "Your banner title"}</p>
+                        <p className="text-[12.5px] opacity-90 break-words">{promoText || "A short line about the offer"}</p>
+                      </div>
+                    </div>
+                    <label className="inline-flex h-10 px-4 items-center rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold cursor-pointer press">
+                      {uploading === "promo" ? "Uploading..." : promoImage ? "Change banner picture" : "Add banner picture"}
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => pickImage(e, "promo")} />
+                    </label>
+                    {promoImage && <button type="button" onClick={() => setPromoImage("")} className="ml-3 text-sm font-semibold text-red-500">Remove picture</button>}
+                    <input value={promoTitle} onChange={(e) => setPromoTitle(e.target.value)} maxLength={60} placeholder="Title, for example Weekend sale" className="w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-2xl px-4 h-11 outline-none focus:ring-2 focus:ring-blue-500" />
+                    <input value={promoText} onChange={(e) => setPromoText(e.target.value)} maxLength={120} placeholder="One line, for example Up to 30 percent off selected items" className="w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-2xl px-4 h-11 outline-none focus:ring-2 focus:ring-blue-500" />
+                    <div className="flex gap-2">
+                      <input value={promoButton} onChange={(e) => setPromoButton(e.target.value)} maxLength={20} placeholder="Button, for example Shop now" className="flex-1 min-w-0 bg-transparent border border-gray-300 dark:border-gray-700 rounded-2xl px-4 h-11 outline-none focus:ring-2 focus:ring-blue-500" />
+                      <select value={promoTarget} onChange={(e) => setPromoTarget(e.target.value === "deals" ? "deals" : "items")} className="bg-transparent border border-gray-300 dark:border-gray-700 rounded-2xl px-3 h-11 outline-none">
+                        <option value="items">Opens Items</option>
+                        <option value="deals">Opens Deals</option>
+                      </select>
+                    </div>
+                    <p className="text-[12px] text-gray-500">Remember to press Save Settings below.</p>
+                  </div>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Return and refund policy</label>
