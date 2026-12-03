@@ -109,15 +109,15 @@ export default function DashboardOrders() {
         <button onClick={exportOrders} disabled={orders.length === 0} className="h-10 px-4 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold shrink-0 disabled:opacity-40">Export CSV</button>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="ui-panel grid grid-cols-3 gap-3">
         {[
           { label: "Orders", value: orders.length },
           { label: "Need action", value: counts.action },
           { label: "Your share", value: formatPrice(earned) },
         ].map((k) => (
-          <div key={k.label} className="p-3 md:p-4 ui-card">
-            <p className="text-[11px] md:text-xs text-gray-500 uppercase tracking-wider">{k.label}</p>
-            <p className="text-lg md:text-2xl font-black mt-1 truncate">{k.value}</p>
+          <div key={k.label} className="ui-tilecard">
+            <p className="text-[13px] font-semibold text-gray-500 truncate">{k.label}</p>
+            <p className="mt-1.5 text-[20px] md:text-[26px] leading-none font-extrabold tracking-tight truncate">{k.value}</p>
           </div>
         ))}
       </div>

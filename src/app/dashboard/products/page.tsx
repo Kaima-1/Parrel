@@ -181,9 +181,9 @@ export default function DashboardProducts() {
       ) : (
         <>
           {/* Numbers at a glance */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="ui-panel grid grid-cols-2 md:grid-cols-4 gap-3">
             {[["Products", String(products.length)], ["Units in stock", stats.units.toLocaleString()], ["Stock value", formatPrice(stats.value)], ["Needs attention", String(counts.low + counts.out)]].map(([k, v]) => (
-              <div key={k} className="p-4 min-w-0 ui-card"><p className="text-xs font-semibold text-gray-500">{k}</p><p className="text-xl font-black mt-1 truncate">{v}</p></div>
+              <div key={k} className="ui-tilecard"><p className="text-[13px] font-semibold text-gray-500 truncate">{k}</p><p className="mt-1.5 text-[20px] md:text-[26px] leading-none font-extrabold tracking-tight truncate">{v}</p></div>
             ))}
           </div>
 

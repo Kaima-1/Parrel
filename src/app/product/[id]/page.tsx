@@ -10,6 +10,7 @@ import { getAuthUser } from "@/lib/auth";
 import Navbar from "@/components/layout/Navbar";
 import Stars from "@/components/ui/Stars";
 import PagerDots from "@/components/ui/PagerDots";
+import { trackView } from "@/lib/track";
 import ProductImage from "@/components/ui/ProductImage";
 import ProductMenu from "@/features/shop/ProductMenu";
 import ProductCard from "@/features/shop/ProductCard";
@@ -51,6 +52,7 @@ export default function ProductPage() {
       if (!data) return setLoading(false);
       const store = Array.isArray(data.stores) ? data.stores[0] : data.stores;
       setProduct({ ...data, stores: store });
+      trackView(supabase, "product", data.id);
       if (data.product_variants?.length > 0) setVariant(data.product_variants.find((v: any) => v.stock > 0) || data.product_variants[0]);
       const [zoneRes, relatedRes, ratingRes] = await Promise.all([
         supabase.from("delivery_zones").select("*").eq("store_id", data.store_id).order("fee"),

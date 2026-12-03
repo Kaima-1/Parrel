@@ -128,11 +128,11 @@ export default function PayoutsPage() {
     <div className="space-y-5 max-w-3xl">
       <div><h2 className="text-xl font-bold">Payouts</h2><p className="text-sm text-gray-500">Money from completed orders, paid to your bank account every week.</p></div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="ui-panel grid grid-cols-3 gap-3">
         {[{ label: "Available", value: balance.available }, { label: "Pending", value: balance.pending }, { label: "Paid out", value: balance.paid_out }].map((k) => (
-          <div key={k.label} className="p-3 md:p-4 ui-card">
-            <p className="text-[11px] md:text-xs text-gray-500 uppercase tracking-wider">{k.label}</p>
-            <p className="text-base md:text-2xl font-black mt-1 truncate">{formatPrice(k.value)}</p>
+          <div key={k.label} className="ui-tilecard">
+            <p className="text-[13px] font-semibold text-gray-500 truncate">{k.label}</p>
+            <p className="mt-1.5 text-[20px] md:text-[26px] leading-none font-extrabold tracking-tight truncate">{formatPrice(k.value)}</p>
           </div>
         ))}
       </div>

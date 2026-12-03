@@ -6,6 +6,7 @@ import { ProfileSkeleton, AppShellSkeleton } from "@/components/ui/PageSkeletons
 import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useState } from "react";
+import { trackView } from "@/lib/track";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -96,6 +97,8 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   }, [loadAll]);
 
   useEffect(() => { loadAll(); }, [loadAll]);
+  useEffect(() => { trackView(supabase, "profile", profileId); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileId]);
 
   const toggleFollow = async () => {
     if (!me || isOwn || busy) return;

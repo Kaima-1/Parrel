@@ -35,6 +35,28 @@ function ImportContent() {
   const isNewStore = searchParams.get("newStore") === "true";
   const supabase = createClient();
 
+  // Pictures from the old shop are copied into Parrel's own storage, so products keep their pictures for good.
+  // If copying is not available (storage not set up) or a picture cannot be fetched, its original link is kept.
+  const copyOff = useRef(false);
+  const copied = useRef(new Map<string, string>());
+  const copyPictures = async (urls: string[]): Promise<string[]> => {
+    const list = urls.filter(Boolean);
+    if (copyOff.current || list.length === 0) return list;
+    const need = list.filter((u) => !copied.current.has(u)).slice(0, 8);
+    if (need.length) {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const res = await fetch("/api/import/images", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` }, body: JSON.stringify({ urls: need }) });
+        if (res.status === 501 || res.status === 401 || res.status === 403) copyOff.current = true;
+        else if (res.ok) {
+          const { results } = await res.json();
+          for (const [from, to] of Object.entries(results || {})) if (typeof to === "string") copied.current.set(from, to);
+        }
+      } catch { /* the original links stay */ }
+    }
+    return list.map((u) => copied.current.get(u) || u);
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const selectedFile = e.target.files[0];
@@ -200,6 +222,7 @@ function ImportContent() {
             existingId = existingTitleMap.get(data.title.toLowerCase());
           }
 
+          const storedImages = await copyPictures(data.images);
           const productPayload = {
             store_id: storeData.id,
             title: data.title,
@@ -207,7 +230,7 @@ function ImportContent() {
             price: data.priceKobo,
             stock: data.stock,
             description: data.description,
-            image_urls: data.images,
+            image_urls: storedImages,
             published: false
           };
 

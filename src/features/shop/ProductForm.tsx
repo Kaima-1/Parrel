@@ -14,11 +14,11 @@ import { CATEGORIES, OPTION_PRESETS, SIZE_SETS } from "@/lib/categories";
 interface OptionGroup { name: string; values: string[] }
 interface VariantRow { id?: string; name: string; price: string; touched: boolean; stock: string; sku: string; image: string; file?: File }
 
-const field = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-[16px]";
-const area = "w-full bg-transparent border border-gray-300 dark:border-gray-700 rounded-3xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-[16px] resize-none";
-const label = "block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5 px-1";
-const card = "bg-white dark:bg-[#0A084B] p-5 rounded-3xl border border-gray-200 dark:border-gray-800 space-y-4";
-const pill = "h-10 px-4 rounded-full text-sm font-semibold border border-gray-200 dark:border-gray-700 active:bg-gray-100 dark:active:bg-gray-800 whitespace-nowrap";
+const field = "ui-field !rounded-full h-12 !py-0";
+const area = "ui-field !rounded-3xl resize-none";
+const label = "block text-[13px] font-bold text-gray-500 mb-1.5 px-1";
+const card = "ui-card p-4 md:p-6 space-y-4";
+const pill = "ui-chip";
 const MAX_IMAGES = 8;
 
 // Every combination of the option values, e.g. Size M, L and Color Red, Blue make four variants
@@ -183,30 +183,43 @@ export default function ProductForm({ productId }: { productId?: string }) {
     }
   };
 
+  const AI_ON = process.env.NEXT_PUBLIC_AI === "1";
+  const [aiBusy, setAiBusy] = useState(false);
+  const suggestDescription = async () => {
+    setAiBusy(true); setError("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch("/api/ai/describe", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` }, body: JSON.stringify({ title, category, brand, notes: description }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) setError(out.error || "The AI helper is not available."); else if (out.text) setDescription(out.text);
+    } catch { setError("The AI helper is not available."); }
+    setAiBusy(false);
+  };
+
   if (loading) return <LoadingGate><FormSkeleton /></LoadingGate>;
 
   const Toggle = ({ on, set, name }: { on: boolean; set: (v: boolean) => void; name: string }) => (
-    <button type="button" role="switch" aria-checked={on} aria-label={name} onClick={() => set(!on)} className={`w-12 h-7 shrink-0 rounded-full flex items-center px-1 transition-colors ${on ? "bg-green-500" : "bg-gray-300 dark:bg-gray-600"}`}>
+    <button type="button" role="switch" aria-checked={on} aria-label={name} onClick={() => set(!on)} className={`w-12 h-7 shrink-0 rounded-full flex items-center px-1 transition-colors ${on ? "bg-[var(--accent)]" : "bg-gray-300 dark:bg-gray-600"}`}>
       <span className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${on ? "translate-x-5" : ""}`} />
     </button>
   );
 
   return (
-    <form onSubmit={submit} className="max-w-3xl space-y-4 pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+    <form onSubmit={submit} className="max-w-3xl lg:max-w-4xl space-y-4 pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-8">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">{productId ? "Edit product" : "Add product"}</h2>
-        <Link href="/dashboard/products" className="h-10 px-4 rounded-full flex items-center text-sm font-semibold text-gray-500 active:bg-gray-100 dark:active:bg-gray-800">Cancel</Link>
+        <div className="min-w-0"><h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">{productId ? "Edit product" : "Add product"}</h2><p className="text-[13px] text-gray-500">{productId ? "Change anything, then save." : "Photos, price and stock in one place."}</p></div>
+        <Link href="/dashboard/products" className="ui-btn-ghost h-10 px-5 text-sm shrink-0">Cancel</Link>
       </div>
 
       {/* Basics */}
       <div className={card}>
         <div><label className={label}>Title</label><input value={title} onChange={(e) => setTitle(e.target.value)} required className={field} placeholder="Short sleeve ankara shirt" /></div>
-        <div><label className={label}>Description</label><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className={area} placeholder="Describe the fabric, fit and care instructions" /></div>
+        <div><div className="flex items-center justify-between"><label className={label}>Description</label>{AI_ON && <button type="button" onClick={suggestDescription} disabled={aiBusy} className="text-[13px] font-bold text-[var(--accent)] px-1 mb-1.5 disabled:opacity-50">{aiBusy ? "Writing..." : "Write with AI"}</button>}</div><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className={area} placeholder="Describe the fabric, fit and care instructions" /></div>
         <div>
           <label className={label}>Category</label>
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((c) => (
-              <button key={c.key} type="button" aria-pressed={category === c.key} onClick={() => setCategory(c.key)} className={`${pill} ${category === c.key ? "!bg-black !text-white dark:!bg-white dark:!text-black !border-transparent" : ""}`}>{c.label}</button>
+              <button key={c.key} type="button" aria-pressed={category === c.key} onClick={() => setCategory(c.key)} className={`${pill} ${category === c.key ? "on !text-[var(--accent)]" : ""}`}>{c.label}</button>
             ))}
           </div>
         </div>
@@ -264,7 +277,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
         </div>
 
         {options.map((g, gi) => (
-          <div key={gi} className="rounded-2xl border border-gray-200 dark:border-gray-800 p-3 space-y-3">
+          <div key={gi} className="ui-card-sm p-3 md:p-4 space-y-3">
             <div className="flex items-center gap-2">
               <input value={g.name} onChange={(e) => renameGroup(gi, e.target.value)} onBlur={() => rebuild(options)} placeholder="Option name (Size)" className={`${field} !h-11`} />
               <button type="button" onClick={() => removeGroup(gi)} aria-label="Remove option" className="w-11 h-11 shrink-0 rounded-full text-red-500 active:bg-red-50 dark:active:bg-red-900/20 text-xl">×</button>
@@ -298,7 +311,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
               <button type="button" onClick={() => { const n = window.prompt("Set stock for every variation to:", "10"); if (n !== null && /^\d+$/.test(n)) setAllStock(n); }} className="h-9 px-3 rounded-full text-xs font-semibold text-blue-600 dark:text-blue-400 active:bg-blue-500/10">Set all stock</button>
             </div>
             {variants.map((v, i) => (
-              <div key={i} className="rounded-2xl border border-gray-200 dark:border-gray-800 p-3 space-y-3">
+              <div key={i} className="ui-card-sm p-3 md:p-4 space-y-3">
                 <div className="flex items-center gap-3">
                   <button type="button" onClick={() => setPickFor(pickFor === i ? null : i)} aria-label={`Photo for ${v.name}`} className="w-14 h-14 shrink-0 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center text-gray-400">
                     {v.file ? <img src={URL.createObjectURL(v.file)} alt="" className="w-full h-full object-cover" /> : v.image ? <img src={v.image} alt="" className="w-full h-full object-cover" /> : <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>}
@@ -348,7 +361,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
 
       {error && <p className="text-sm text-red-500 px-1">{error}</p>}
       <div className="fixed md:static bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 p-3 md:p-0 bg-white/95 dark:bg-black/95 md:bg-transparent backdrop-blur md:backdrop-blur-none border-t md:border-0 border-gray-200 dark:border-gray-800">
-        <button type="submit" disabled={saving} className="w-full h-12 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold active:opacity-80 disabled:opacity-50">
+        <button type="submit" disabled={saving} className="w-full h-12 rounded-full ui-btn font-bold active:opacity-80 disabled:opacity-50">
           {saving ? "Saving..." : productId ? "Save changes" : "Add product"}
         </button>
       </div>

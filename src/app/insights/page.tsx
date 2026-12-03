@@ -33,7 +33,8 @@ export default function CreatorInsights() {
   const [comments, setComments] = useState<{ post_id: string; created_at: string }[]>([]);
   const [follows, setFollows] = useState<string[]>([]);
   const [followers, setFollowers] = useState(0);
-  const [tab, setTab] = useState<"likes" | "comments" | "followers">("likes");
+  const [tab, setTab] = useState<"likes" | "comments" | "followers" | "visits">("likes");
+  const [visits, setVisits] = useState<string[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -59,6 +60,9 @@ export default function CreatorInsights() {
         ]);
         setLikes((lk || []) as any); setComments((cm || []) as any);
       }
+      // Profile visits come from the visit counter (script 127); until it is installed this simply stays empty
+      const { data: vs } = await supabase.rpc("my_view_stats", { p_days: 60 });
+      setVisits(((vs || []) as { day: string; kind: string; n: number }[]).filter((v) => v.kind === "profile").flatMap((v) => Array(Number(v.n)).fill(`${v.day}T12:00:00`)));
       setLoading(false);
     })();
   }, [supabase]);
@@ -67,7 +71,8 @@ export default function CreatorInsights() {
   const commentDays = bin(comments.map((l) => l.created_at), days === 30 ? 60 : 14).slice(days === 30 ? 30 : 7);
   const followDays = bin(follows, days === 30 ? 60 : 14).slice(days === 30 ? 30 : 7);
   const prevLikes = sum(bin(likes.map((l) => l.created_at), days === 30 ? 60 : 14).slice(0, days === 30 ? 30 : 7));
-  const series = tab === "likes" ? likeDays : tab === "comments" ? commentDays : followDays;
+  const visitDays = bin(visits, days === 30 ? 60 : 14).slice(days === 30 ? 30 : 7);
+  const series = tab === "likes" ? likeDays : tab === "comments" ? commentDays : tab === "followers" ? followDays : visitDays;
   const delta = (now: number, before: number) => (before === 0 ? (now > 0 ? "New" : "No change") : `${now >= before ? "+" : ""}${Math.round(((now - before) / before) * 100)}% vs previous ${days} days`);
 
   const likeCount = new Map<string, number>(); likes.forEach((l) => likeCount.set(l.post_id, (likeCount.get(l.post_id) || 0) + 1));
@@ -98,7 +103,8 @@ export default function CreatorInsights() {
         ) : (
           <>
             <Panel title="Summary">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+                <Tile label="Profile visits" value={loading ? "..." : sum(visitDays)} sub={`Last ${days} days`} on={tab === "visits"} onClick={() => setTab("visits")} />
                 <Tile label="Likes" value={loading ? "..." : sum(likeDays)} sub={loading ? "" : delta(sum(likeDays), prevLikes)} on={tab === "likes"} onClick={() => setTab("likes")} />
                 <Tile label="Comments" value={loading ? "..." : sum(commentDays)} on={tab === "comments"} onClick={() => setTab("comments")} />
                 <Tile label="New followers" value={loading ? "..." : `+${sum(followDays)}`} on={tab === "followers"} onClick={() => setTab("followers")} />

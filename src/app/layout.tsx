@@ -10,6 +10,7 @@ import CartToastHost from "@/components/ui/CartToastHost";
 import ErrorReporter from "@/components/system/ErrorReporter";
 import ReferralClaim from "@/components/system/ReferralClaim";
 import ConnectionBanner from "@/components/system/ConnectionBanner";
+import ViewportSync from "@/components/system/ViewportSync";
 import ChatAlerts from "@/components/system/ChatAlerts";
 import SiteNotice from "@/components/system/SiteNotice";
 import "./globals.css";
@@ -61,6 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ToastHost />
           <ErrorReporter />
           <ReferralClaim />
+          <ViewportSync />
           <ConnectionBanner />
           <ChatAlerts />
           <SiteNotice />

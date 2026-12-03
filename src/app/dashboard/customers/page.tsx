@@ -90,15 +90,15 @@ export default function DashboardCustomers() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-bold">Customers</h2><p className="text-sm text-gray-500">People who bought from your store.</p></div><button onClick={exportCustomers} disabled={customers.length === 0} className="h-10 px-4 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold shrink-0 disabled:opacity-40">Export CSV</button></div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="ui-panel grid grid-cols-3 gap-3">
         {[
           { label: "Customers", value: customers.length },
           { label: "Repeat buyers", value: repeat },
           { label: "Total spent", value: formatPrice(totalRevenue) },
         ].map((k) => (
-          <div key={k.label} className="p-3 md:p-4 ui-card">
-            <p className="text-[11px] md:text-xs text-gray-500 uppercase tracking-wider">{k.label}</p>
-            <p className="text-lg md:text-2xl font-black mt-1 truncate">{k.value}</p>
+          <div key={k.label} className="ui-tilecard">
+            <p className="text-[13px] font-semibold text-gray-500 truncate">{k.label}</p>
+            <p className="mt-1.5 text-[20px] md:text-[26px] leading-none font-extrabold tracking-tight truncate">{k.value}</p>
           </div>
         ))}
       </div>

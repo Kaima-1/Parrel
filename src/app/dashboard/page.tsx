@@ -74,6 +74,17 @@ export default function DashboardOverview() {
   const aov = kpis.orders > 0 ? (kpis.revenue / kpis.orders) / 100 : 0;
 
   const [metric, setMetric] = useState<"revenue" | "orders">("revenue");
+  // Store visits and product views come from the visit counter (script 127); until it is installed these stay at zero
+  const [visits, setVisits] = useState({ store: 0, product: 0 });
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.rpc("my_view_stats", { p_days: range });
+      const rows = (data || []) as { kind: string; n: number }[];
+      const total = (k: string) => rows.filter((r) => r.kind === k).reduce((t, r) => t + Number(r.n), 0);
+      setVisits({ store: total("store"), product: total("product") });
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range]);
   if (loading) return <div className="animate-pulse space-y-4"><div className="h-40 bg-black/10 dark:bg-white/10 rounded-[28px]"></div><div className="h-64 bg-black/10 dark:bg-white/10 rounded-[28px]"></div></div>;
 
   const checklist = [
@@ -149,9 +160,11 @@ export default function DashboardOverview() {
         <div className="ui-seg" role="tablist" aria-label="Period">
           {([7, 30] as const).map((d) => <button key={d} role="tab" aria-selected={range === d} onClick={() => setRange(d)} className={`ui-seg-item !h-8 !px-3 text-[13px] ${range === d ? "on" : "text-gray-600 dark:text-gray-300"}`}>{d} days</button>)}
         </div>}>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
           <Tile label="Revenue" value={`\u20a6${periodRevenue.toLocaleString()}`} sub={`Last ${range} days`} on={metric === "revenue"} onClick={() => setMetric("revenue")} />
           <Tile label="Orders" value={periodOrders} sub={`Last ${range} days`} on={metric === "orders"} onClick={() => setMetric("orders")} />
+          <Tile label="Store visits" value={visits.store} sub={`Last ${range} days`} />
+          <Tile label="Product views" value={visits.product} sub={`Last ${range} days`} />
           <Tile label="Customers" value={kpis.customers} sub="All time" />
           <Tile label="Average order" value={`\u20a6${aov.toLocaleString()}`} sub="All time" />
         </div>

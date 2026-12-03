@@ -70,7 +70,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         <main className="flex-1 min-w-0 pb-32 lg:pb-8">
           {/* Phone and iPad portrait: glass header with the store and a scrolling tab bar */}
-          <div className="lg:hidden ui-header sticky top-[var(--topbar-h,53px)] transition-[top] duration-300 z-40 !px-0 !pb-2.5">
+          <div className="lg:hidden ui-header sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40 !px-0 !pb-2.5">
             <div className="flex items-center gap-3 px-4 md:px-7 mb-2.5">
               {logo("w-11 h-11")}
               <div className="min-w-0 flex-1"><h1 className="text-[19px] font-black tracking-tight truncate flex items-center gap-1.5">{store?.name || "Dashboard"}{verified}</h1><p className="text-[12px] text-gray-500">Store dashboard</p></div>

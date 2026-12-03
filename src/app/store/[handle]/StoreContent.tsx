@@ -14,6 +14,7 @@ import { CATEGORIES } from "@/lib/categories";
 import { haptics } from "@/lib/haptics";
 import Stars from "@/components/ui/Stars";
 import Avatar from "@/components/ui/Avatar";
+import { trackView } from "@/lib/track";
 import MediaViewer from "@/features/chat/media/MediaViewer";
 import type { Attachment } from "@/features/chat/media/types";
 import { isVideoUrl } from "@/lib/social";
@@ -47,6 +48,7 @@ export default function StoreContent() {
       const { data: storeData } = await supabase.from("stores").select("*").eq("handle", handle).maybeSingle();
       if (storeData) {
         setStore(storeData);
+        trackView(supabase, "store", storeData.id);
         setIsOwner(!!user && user.id === storeData.owner_id);
         const { data } = await supabase
           .from("products")

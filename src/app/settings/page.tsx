@@ -163,7 +163,7 @@ export default function SettingsPage() {
               </Group>
             </>
           )}
-          <p className="text-center text-[11px] text-gray-500 py-6">Parrel build ig-redesign-1</p>
+          <p className="text-center text-[11px] text-gray-500 py-6">Parrel build patch-56</p>
         </div>
       </main>
       {sheet && <AccountSheet mode={sheet} onClose={() => setSheet(null)} />}
