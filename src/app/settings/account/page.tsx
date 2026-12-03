@@ -23,7 +23,10 @@ const I = {
 export default function AccountSettings() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
-  const [type, setType] = useState<"personal" | "business" | null>(null);
+  // The last known values are kept on this device, so the account type never flashes the wrong answer while it loads
+  const [type, setType] = useState<"personal" | "business" | null>(() => {
+    try { const v = localStorage.getItem("parrel:acct-type"); return v === "business" || v === "personal" ? v : null; } catch { return null; }
+  });
   const [hasStore, setHasStore] = useState(false);
   useEffect(() => {
     (async () => {
@@ -33,7 +36,9 @@ export default function AccountSettings() {
         supabase.from("profiles").select("account_type").eq("id", user.id).maybeSingle(),
         supabase.from("stores").select("id").eq("owner_id", user.id).maybeSingle(),
       ]);
-      setType(p?.account_type === "business" ? "business" : "personal");
+      const t = p?.account_type === "business" ? "business" : "personal";
+      setType(t);
+      try { localStorage.setItem("parrel:acct-type", t); } catch { /* storage can be blocked */ }
       setHasStore(!!st);
     })();
   }, [supabase]);
@@ -47,7 +52,7 @@ export default function AccountSettings() {
     if (!user) return;
     const next = type === "personal" ? "business" : "personal";
     const { error } = await supabase.from("profiles").update({ account_type: next }).eq("id", user.id);
-    if (!error) setType(next);
+    if (!error) { setType(next); try { localStorage.setItem("parrel:acct-type", next); } catch { /* storage can be blocked */ } }
   };
 
   const signOutEverywhere = async () => {
@@ -72,11 +77,17 @@ export default function AccountSettings() {
           <div className="flex items-start gap-3.5">
             <span className="ui-tile"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d={I.store} /></svg></span>
             <div className="min-w-0 flex-1">
-              <p className="text-[15.5px] font-semibold leading-tight">{type === "business" ? "Business account" : "Personal account"}</p>
-              <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">{type === "business" ? "You own a store and can attach products to posts." : "No store needed. Switch any time to sell."}</p>
+              {type ? (
+                <>
+                  <p className="text-[15.5px] font-semibold leading-tight">{type === "business" ? "Business account" : "Personal account"}</p>
+                  <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">{type === "business" ? "You own a store and can attach products to posts." : "No store needed. Switch any time to sell."}</p>
+                </>
+              ) : (
+                <div className="animate-pulse space-y-2 pt-0.5" aria-hidden><div className="h-4 w-36 rounded bg-gray-500/20" /><div className="h-3 w-56 max-w-full rounded bg-gray-500/15" /></div>
+              )}
             </div>
           </div>
-          {type && <button type="button" onClick={switchType} className="ui-btn h-11 px-6 text-sm mt-3 w-full sm:w-auto">{type === "business" ? "Switch to personal" : "Switch to business"}</button>}
+          <div className="mt-3 h-11 w-full sm:w-auto">{type && <button type="button" onClick={switchType} className="ui-btn h-11 px-6 text-sm w-full sm:w-auto">{type === "business" ? "Switch to personal" : "Switch to business"}</button>}</div>
         </div>
       </Group>
       <Group title="Subscriptions and payments">

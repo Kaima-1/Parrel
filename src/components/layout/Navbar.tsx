@@ -140,15 +140,37 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
     return () => { document.documentElement.style.setProperty("--topbar-h", "calc(53px + env(safe-area-inset-top, 0px))"); };
   }, [barHidden]);
 
-  // While the keyboard is open the bars would float over the page, so they step out of the way (see globals.css, html[data-kb])
+  // While the keyboard is open the bars would float over the page, so they step out of the way (see globals.css, html[data-kb]).
+  // Two signals are used: the visible area shrinking, and a text box having focus on a touch screen. The second one fires at once
+  // and does not depend on what the phone reports about its keyboard, which varies between Safari, home screen apps and Android.
   useEffect(() => {
     const vv = window.visualViewport;
-    if (!vv) return;
     const root = document.documentElement;
-    const check = () => { const open = window.innerHeight - vv.height > 140; if (open) root.setAttribute("data-kb", "1"); else root.removeAttribute("data-kb"); };
+    const touch = window.matchMedia("(pointer: coarse)");
+    const textFocused = () => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el) return false;
+      if (el.tagName === "TEXTAREA" || el.isContentEditable) return true;
+      if (el.tagName !== "INPUT") return false;
+      const t = (el as HTMLInputElement).type;
+      return !["button", "checkbox", "radio", "range", "file", "submit", "reset", "image", "color"].includes(t);
+    };
+    const check = () => {
+      const shrunk = !!vv && window.innerHeight - vv.height > 140;
+      const typing = touch.matches && textFocused();
+      if (shrunk || typing) root.setAttribute("data-kb", "1"); else root.removeAttribute("data-kb");
+    };
+    const onOut = () => { setTimeout(check, 80); setTimeout(check, 350); };
     check();
-    vv.addEventListener("resize", check);
-    return () => { vv.removeEventListener("resize", check); root.removeAttribute("data-kb"); };
+    window.addEventListener("focusin", check);
+    window.addEventListener("focusout", onOut);
+    vv?.addEventListener("resize", check);
+    return () => {
+      window.removeEventListener("focusin", check);
+      window.removeEventListener("focusout", onOut);
+      vv?.removeEventListener("resize", check);
+      root.removeAttribute("data-kb");
+    };
   }, []);
 
   // Keeps the bottom bar on the real bottom edge. If the visible area is ever taller than the page, the bar is lowered by the

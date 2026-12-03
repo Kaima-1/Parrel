@@ -9,7 +9,6 @@ const I = {
   people: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z",
   refund: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6",
   store: "M3 9l1.5-5h15L21 9M3 9v10a1 1 0 001 1h16a1 1 0 001-1V9M3 9h18M9 20v-6h6v6",
-  code: "M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4",
 };
 
 /** All policies and account information in one place */
@@ -25,9 +24,6 @@ export default function AboutPage() {
         <Row icon={I.people} label="Community guidelines" href="/guidelines" />
         <Row icon={I.refund} label="Refund policy" href="/refund-policy" />
         <Row icon={I.store} label="Seller policy" href="/seller-policy" />
-      </Group>
-      <Group title="Software">
-        <Row icon={I.code} label="Open-source libraries" hint="What Parrel is built with" href="/settings/about/licenses" />
       </Group>
     </SettingsShell>
   );

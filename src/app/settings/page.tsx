@@ -36,7 +36,7 @@ const I = {
 const INDEX: { label: string; hint: string; href: string }[] = [
   { label: "Creator insights", hint: "posts audience followers", href: "/insights" },
   { label: "Manage store", hint: "sales orders customers products dashboard", href: "/dashboard" },
-  { label: "About", hint: "policies terms privacy guidelines refund seller licenses", href: "/settings/about" },
+  { label: "About", hint: "policies terms privacy guidelines refund seller", href: "/settings/about" },
   { label: "Ad preferences", hint: "promotions ads", href: "/settings/ads" },
   { label: "Edit profile", hint: "name photo username bio", href: "/profile/edit" },
   { label: "Account", hint: "email password username", href: "/settings/account" },

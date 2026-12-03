@@ -596,10 +596,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
                 <p className={`text-[14px] leading-snug break-words whitespace-pre-wrap ${capOpen ? "max-h-[30dvh] overflow-y-auto" : "line-clamp-2"}`}><RichCaption text={post.content} /></p>
               </button>
             )}
-            <p className="mt-1 text-[12px] font-medium text-white/70">{formatCount(post.views)} {post.views === 1 ? "view" : "views"}</p>
           </div>
         )}
-        <div ref={panelRef} data-no-tap className="relative" style={{ background: dock, color: T.fg, paddingBottom: "max(8px, env(safe-area-inset-bottom, 0px))" }}>
+        <div ref={panelRef} data-no-tap className="relative" style={{ background: dock, color: T.fg }}>
           {video && <SeekBar line video={vEl} light={false} onDrag={setSeeking} />}
           {/* Same buttons, same order as the post card: like, comment, repost, share, and save on the far right */}
           <div className="px-4 md:px-8 pt-3 pb-1.5 flex items-center gap-7 md:gap-12 md:max-w-[720px] md:mx-auto">
@@ -625,6 +624,8 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
               <svg {...iconStroke(flags.saved)} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.save} /></svg>
             </button>
           </div>
+          {/* The view count sits in the strip under the buttons that the home indicator already takes up, so the dock is no taller than before on iPhones */}
+          <p className="px-4 md:px-8 md:max-w-[720px] md:mx-auto flex items-start pt-[2px] text-[12px] font-medium opacity-60 tabular-nums whitespace-nowrap" style={{ height: "max(22px, env(safe-area-inset-bottom, 0px))" }}>{formatCount(post.views)} {post.views === 1 ? "view" : "views"}</p>
         </div>
       </div>
 
