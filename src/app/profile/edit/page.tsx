@@ -95,19 +95,19 @@ export default function EditProfilePage() {
       <Navbar hideTopBar />
       <main className="flex-1 min-w-0 pb-28 md:pb-10">
         <PageHeader title="Edit profile" back="/profile" />
-        <form onSubmit={handleSave} className="ui-wrap !max-w-[620px] pt-4 space-y-4">
+        <form onSubmit={handleSave} className="ui-wrap !max-w-[620px] pt-3 md:pt-4 space-y-3 md:space-y-4">
           {/* Banner and picture, with glass buttons on top of the banner */}
           <section className="ui-card">
             <div className="relative">
-              <div className="h-36 md:h-44 bg-gradient-to-br from-[var(--hero-a)] to-[var(--hero-b)] overflow-hidden rounded-[28px]">
+              <div className="h-24 md:h-44 bg-gradient-to-br from-[var(--hero-a)] to-[var(--hero-b)] overflow-hidden rounded-[28px]">
                 {bannerUrl && <img src={bannerUrl} alt="Banner" className="w-full h-full object-cover" />}
               </div>
               <input type="file" accept="image/*" id="banner-file" className="hidden" onChange={(e) => pickImage(e, "banner")} />
               <label htmlFor="banner-file" className={`${glass} absolute top-3 right-3`}>
                 <Icon d={camera} className="w-4 h-4" stroke={2} />{uploading === "banner" ? "Uploading..." : "Banner"}
               </label>
-              <div className="absolute -bottom-11 left-5">
-                <div className="w-[92px] h-[92px] rounded-full border-4 border-[var(--app-bg)] bg-white dark:bg-[#0A084B] flex items-center justify-center text-3xl font-black text-[var(--accent)] overflow-hidden shadow-lg">
+              <div className="absolute -bottom-9 md:-bottom-11 left-5">
+                <div className="w-[72px] h-[72px] md:w-[92px] md:h-[92px] rounded-full border-4 border-[var(--app-bg)] bg-white dark:bg-[#0A084B] flex items-center justify-center text-3xl font-black text-[var(--accent)] overflow-hidden shadow-lg">
                   {avatarUrl ? <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" /> : displayName.charAt(0) || "U"}
                 </div>
                 <input type="file" accept="image/*" id="avatar-file" className="hidden" onChange={(e) => pickImage(e, "avatar")} />
@@ -116,27 +116,29 @@ export default function EditProfilePage() {
                 </label>
               </div>
             </div>
-            <div className="h-14" />
+            <div className="h-10 md:h-14" />
           </section>
 
-          <section className="ui-card p-4 md:p-5 space-y-4">
+          <section className="ui-card p-3.5 md:p-5 space-y-2.5 md:space-y-4">
             <div>
-              <label className="block text-[13px] font-semibold text-gray-500 mb-1.5 px-1">Display name</label>
-              <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} required className="ui-field" />
+              <label className="block text-[13px] font-semibold text-gray-500 mb-1 md:mb-1.5 px-1">Display name</label>
+              <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} required className="ui-field !py-2.5 md:!py-3" />
             </div>
             <div>
-              <label className="block text-[13px] font-semibold text-gray-500 mb-1.5 px-1">Username</label>
-              <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} required autoCapitalize="none" autoCorrect="off" className="ui-field" />
+              <label className="block text-[13px] font-semibold text-gray-500 mb-1 md:mb-1.5 px-1">Username</label>
+              <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} required autoCapitalize="none" autoCorrect="off" className="ui-field !py-2.5 md:!py-3" />
             </div>
             <div>
-              <label className="block text-[13px] font-semibold text-gray-500 mb-1.5 px-1">Bio</label>
-              <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3} maxLength={160} className="ui-field resize-none !rounded-3xl" placeholder="Tell us about yourself..." />
-              <p className="text-xs text-gray-500 mt-1 text-right">{bio.length}/160</p>
+              <div className="flex items-baseline justify-between mb-1 md:mb-1.5 px-1">
+                <label className="text-[13px] font-semibold text-gray-500">Bio</label>
+                <span className="text-xs text-gray-500">{bio.length}/160</span>
+              </div>
+              <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={2} maxLength={160} className="ui-field resize-none !rounded-3xl !py-2.5 md:!py-3 md:min-h-[96px]" placeholder="Tell us about yourself..." />
             </div>
             {error && <p className="text-sm text-red-500 px-1">{error}</p>}
           </section>
 
-          <button type="submit" disabled={saving || !!uploading} className="ui-btn w-full h-12 text-[15px]">
+          <button type="submit" disabled={saving || !!uploading} className="ui-btn w-full h-11 md:h-12 text-[15px]">
             {saving ? "Saving..." : "Save changes"}
           </button>
         </form>

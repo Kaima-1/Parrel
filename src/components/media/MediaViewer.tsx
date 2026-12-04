@@ -347,7 +347,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       return;
     }
     if (sideHold.current) {
-      if (start.current && boostRef.current === "hold" && e.clientY - start.current.y > 70) { setBoost("locked"); haptics.select(); }
+      if (start.current && boostRef.current === "hold" && e.clientY - start.current.y > 70) { setBoost("locked"); haptics.success(); }
       return;
     }
     if (!start.current || !inside(e)) return;

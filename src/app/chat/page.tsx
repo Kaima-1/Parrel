@@ -1257,7 +1257,7 @@ function ChatContent() {
                     {(selectedUser.banner_url || selectedUser.avatar_url) && (
                       <>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img aria-hidden alt="" src={selectedUser.banner_url || selectedUser.avatar_url} className="absolute inset-0 w-full h-full object-cover scale-105 blur-[3px] pointer-events-none" />
+                        <img aria-hidden alt="" src={selectedUser.banner_url || selectedUser.avatar_url} className="absolute inset-0 w-full h-full object-cover scale-105 blur-[2px] pointer-events-none" />
                         <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-black/10 pointer-events-none" />
                       </>
                     )}

@@ -49,6 +49,8 @@ export function unlockHaptics() {
 if (typeof window !== "undefined") unlockHaptics();
 
 export const hapticsEnabled = () => enabled;
+/** When the last haptic fired (ms), so a global listener can tell whether a tap already produced its own feeling */
+export const lastHapticAt = () => last;
 export function setHapticsEnabled(on: boolean) {
   enabled = on;
   try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* storage unavailable */ }
@@ -82,4 +84,6 @@ export const haptics = {
   longPress: () => haptic([12, 30, 18]),
   /** The moment a swipe passes its threshold, like iOS swipe to reply */
   threshold: () => haptic(14),
+  /** A switch or checkbox changing: a firmer tick than a plain tap */
+  toggle: () => haptic(11),
 };

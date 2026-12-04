@@ -115,7 +115,7 @@ export default function EditPostPage() {
 
   return (
     <div className="ui-page min-h-[100dvh] flex flex-col">
-      <div className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center ui-bar ui-header">
+      <div className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center ui-notchbar ui-header">
         <button onClick={back} aria-label="Back" className="ui-btn-ghost w-10 h-10 !p-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg></button>
         <h1 className="text-[16px] font-bold">Edit post</h1>
         <button onClick={save} disabled={saving || !changed} className="justify-self-end ui-btn h-9 px-5 text-[14px] disabled:opacity-40">{saving ? "Saving" : "Done"}</button>
