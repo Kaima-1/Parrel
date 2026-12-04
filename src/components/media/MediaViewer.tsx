@@ -553,10 +553,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const round = { background: T.soft, border: `1px solid ${T.line}` } as React.CSSProperties;
   const glide = start.current ? "none" : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)";
   // The picture always fills the whole screen. The panel floats over it, and a tap hides the panel to show everything.
-  // Videos and photos sit between the notch and the dock, so the dock never covers the picture. A photo with the display cleared gets the whole screen.
-  const topSafe = "env(safe-area-inset-top, 0px)";
+  // The picture is fitted to the top, left and right edges of the screen and its bottom edge sits on the seek bar. A photo with the display cleared gets the whole screen.
   const clearDockH = "calc(max(14px, env(safe-area-inset-bottom, 0px)) + 66px)";
-  const padTop = cleanView && !video ? "0px" : topSafe;
+  const padTop = "0px";
   const padBottom = cleanView ? (video ? clearDockH : "0px") : `${panelH}px`;
   const slots = [pos - 1, pos, pos + 1].filter((i) => i >= 0 && i < seq.length);
 
@@ -627,11 +626,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       )}
 
       {/* Bottom: who posted it and the caption, then the dock. The dock holds the seek line (videos) and the engagement buttons, drawn like the post card. */}
-      <div className="absolute inset-x-0 bottom-0 flex flex-col">
-        <div ref={panelRef} data-no-tap className={`relative transition-opacity duration-200 ${cleanView ? "opacity-0 invisible pointer-events-none" : ""}`} style={{ background: dock, color: T.fg }}>
-          {video && <SeekBar line video={vEl} light={false} onDrag={setSeeking} />}
-          {/* Who posted it and the caption sit on the dock too, so nothing floats over the picture */}
-          <div className="px-4 md:px-8 pt-3 md:max-w-[720px] md:mx-auto">
+      <div className="absolute inset-x-0 bottom-0 flex flex-col text-white">
+        {!cleanView && (
+          <div data-no-tap className="px-3.5 pb-3 pt-12" style={{ background: "linear-gradient(to top, rgba(0,0,23,.72), transparent)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>
             <div className="flex items-center gap-2.5 min-h-[40px]">
               <Link href={`/user/${post.author.username}`} className="shrink-0"><Avatar url={post.author.avatar_url} name={post.author.username} size={36} ring={false} /></Link>
               <Link href={`/user/${post.author.username}`} className="min-w-0 font-extrabold text-[15px] truncate">@{post.author.username || "user"}</Link>
@@ -639,7 +636,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
               {post.userId && (
                 <span className="shrink-0 h-8 min-w-[84px] inline-flex">
                   {ready && !isOwn && (
-                    <button onClick={toggleFollow} className="h-8 w-full px-3.5 rounded-full text-[13px] font-bold press" style={{ border: `1px solid ${T.fg}`, ...(followed ? { background: T.soft } : {}) }}>{followed ? "Following" : "Follow"}</button>
+                    <button onClick={toggleFollow} className="h-8 w-full px-3.5 rounded-full text-[13px] font-bold border border-white/70 press" style={followed ? { background: "rgba(255,255,255,.18)" } : undefined}>{followed ? "Following" : "Follow"}</button>
                   )}
                 </span>
               )}
@@ -650,6 +647,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
               </button>
             )}
           </div>
+        )}
+        <div ref={panelRef} data-no-tap className={`relative transition-opacity duration-200 ${cleanView ? "opacity-0 invisible pointer-events-none" : ""}`} style={{ background: dock, color: T.fg }}>
+          {video && <SeekBar line video={vEl} light={false} onDrag={setSeeking} />}
           {/* Same buttons, same order as the post card: like, comment, repost, share, and save on the far right */}
           <div className="px-4 md:px-8 pt-3 pb-1.5 flex items-center gap-7 md:gap-12 md:max-w-[720px] md:mx-auto">
             <button onClick={like} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className="flex items-center gap-1.5 press">
