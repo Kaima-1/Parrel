@@ -681,3 +681,16 @@ html[data-kb="1"] .composer-pad { padding-bottom: 0.5rem; }
 .ui-header-safe { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
 @media (min-width: 768px) { .ui-header-safe { padding-top: 18px; } }
 html[data-short="1"] .ui-header-safe { padding-top: calc(6px + env(safe-area-inset-top, 0px)) !important; }
+
+/* Speed and layout polish */
+/* A blur on every card costs frames while scrolling on phones. The page behind the cards is a soft gradient, so the cards keep their look without it. */
+@media (max-width: 767px) {
+  .ui-card, .ui-card-sm, .ui-panel, .ui-glass, .ui-btn-ghost { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Taps act at once, with no wait for a possible double tap */
+a, button, [role="button"], label, select, summary, input { touch-action: manipulation; }
+/* Long sections below the fold are only drawn when they get near the screen */
+.cv-auto { content-visibility: auto; contain-intrinsic-size: auto 640px; }
+/* iPad and desktop: pages use a comfortable width instead of a stretched phone column */
+@media (min-width: 768px) and (max-width: 1179px) { .ui-wrap { max-width: 760px; } }
+@media (min-width: 1180px) { .ui-wrap { max-width: 840px; } }

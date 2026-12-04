@@ -201,6 +201,12 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const [vEl, setVEl] = useState<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(true);
   const [rate, setRate] = useState(1);
+  // Press and hold on the sides of a video plays it at 2x; sliding down while holding locks that speed
+  const [boost, setBoost] = useState<null | "hold" | "locked">(null);
+  const boostRef = useRef<null | "hold" | "locked">(null);
+  boostRef.current = boost;
+  const effRate = boost ? 2 : rate;
+  useEffect(() => { setBoost(null); }, [postId]);
   const [panelOpen, setPanelOpen] = useState(true);
   // Where the picture really starts. The close and menu buttons sit inside it, not half way over its edge.
   const [frameTop, setFrameTop] = useState(0);
@@ -209,7 +215,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const dark = useIsDark();
 
   useEffect(() => { setPlaying(true); }, [postId, index]);
-  useEffect(() => { if (vEl) vEl.playbackRate = rate; }, [rate, vEl]);
+  useEffect(() => { if (vEl) vEl.playbackRate = effRate; }, [effRate, vEl]);
   useEffect(() => { if (vEl) vEl.muted = muted; }, [muted, vEl]);
   // The panel's real height, so the picture is always laid out in the space above it and never hides behind it
   useEffect(() => {
@@ -261,6 +267,15 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const start = useRef<{ x: number; y: number } | null>(null);
   const axis = useRef<"x" | "y" | null>(null);
   const wheelAt = useRef(0);
+  // Two fingers: spreading them apart (zoom in) clears the display, pinching back brings the buttons back
+  const ptrs = useRef(new Map<number, { x: number; y: number }>());
+  const pinchOn = useRef(false);
+  const pinchDone = useRef(false);
+  const pinchStart = useRef(0);
+  const sideHold = useRef(false);
+  const pinchDist = () => { const [a, b] = Array.from(ptrs.current.values()); return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; };
+  const enterClear = () => { haptics.select(); setCleanView(true); setPanelOpen(false); setCapOpen(false); };
+  const exitClear = () => { haptics.tap(); setCleanView(false); setPanelOpen(true); };
 
   const goPost = useCallback((dir: 1 | -1) => {
     if (settle) return;
@@ -292,22 +307,45 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const inside = (e: React.SyntheticEvent) => (e.currentTarget as HTMLElement).contains(e.target as Node);
   const down = (e: React.PointerEvent) => {
     if (settle || panel || !inside(e)) return;
+    ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.current.size >= 2) {
+      pinchOn.current = true; pinchDone.current = false; pinchStart.current = pinchDist() || 1;
+      start.current = null; axis.current = null; held.current = false; clearTimeout(holdTimer.current);
+      setDrag({ x: 0, y: 0 });
+      return;
+    }
     start.current = { x: e.clientX, y: e.clientY };
     axis.current = null;
     held.current = false;
     clearTimeout(holdTimer.current);
     if (video && !(e.target as HTMLElement).closest?.("[data-no-tap]")) {
+      // The sides of the screen speed the video up, the middle opens the options
+      const side = e.clientX < window.innerWidth * 0.3 || e.clientX > window.innerWidth * 0.7;
       holdTimer.current = setTimeout(() => {
         if (axis.current || !start.current) return;
         held.current = true;
+        haptics.longPress();
+        if (side) { sideHold.current = true; setBoost("hold"); return; }
         resumeAfter.current = !!vEl && !vEl.paused;
         vEl?.pause();
-        haptics.longPress();
         setPanel("quick");
-      }, 420);
+      }, side ? 320 : 420);
     }
   };
   const move = (e: React.PointerEvent) => {
+    if (ptrs.current.has(e.pointerId)) ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinchOn.current) {
+      if (ptrs.current.size >= 2 && !pinchDone.current) {
+        const ratio = pinchDist() / pinchStart.current;
+        if (ratio > 1.3 && !cleanView) { pinchDone.current = true; enterClear(); }
+        else if (ratio < 0.75 && cleanView) { pinchDone.current = true; exitClear(); }
+      }
+      return;
+    }
+    if (sideHold.current) {
+      if (start.current && boostRef.current === "hold" && e.clientY - start.current.y > 70) { setBoost("locked"); haptics.select(); }
+      return;
+    }
     if (!start.current || !inside(e)) return;
     const dx = e.clientX - start.current.x;
     const dy = e.clientY - start.current.y;
@@ -316,8 +354,21 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     else if (axis.current === "y") setDrag({ x: 0, y: video && !(pos === 0 && dy > 0) ? dy : dy * 0.5 });
   };
   const up = (e: React.PointerEvent) => {
+    const multi = ptrs.current.size >= 2;
+    ptrs.current.delete(e.pointerId);
+    if (multi || pinchOn.current) {
+      if (ptrs.current.size === 0) { pinchOn.current = false; pinchDone.current = false; }
+      start.current = null; axis.current = null; clearTimeout(holdTimer.current); setDrag({ x: 0, y: 0 });
+      return;
+    }
     // A tap inside a tray (comments, share, playback, menus) is drawn outside this layer. It must never reach the video.
     if (!inside(e)) return;
+    if (sideHold.current) {
+      // Letting go ends the fast speed, unless it was locked by sliding down
+      sideHold.current = false; held.current = false; start.current = null; axis.current = null; clearTimeout(holdTimer.current);
+      if (boostRef.current === "hold") setBoost(null);
+      return;
+    }
     const a = axis.current;
     const { x, y } = drag;
     start.current = null;
@@ -327,9 +378,10 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       setDrag({ x: 0, y: 0 });
       if (held.current) { held.current = false; return; }
       if (panel) return;
+      if (boostRef.current === "locked") { setBoost(null); haptics.tap(); return; }
       if (!(e.target as HTMLElement).closest?.("[data-no-tap]")) {
         // A tap on a video pauses or plays it. On a photo it hides the panel so the whole picture shows.
-        if (cleanView) { setCleanView(false); setPanelOpen(true); }
+        if (cleanView && !video) exitClear();
         else if (video) togglePlay(); else { haptics.tap(); setPanelOpen((o) => !o); }
       }
       return;
@@ -486,7 +538,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     { label: `Speed: ${rate}x`, icon: Ico.playback, onClick: () => { setRate((r) => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length]); setPanel("playback"); } },
     { label: `Auto-scroll: ${autoScroll ? "On" : "Off"}`, icon: Ico.next, onClick: () => { setAutoScroll((a) => !a); setPanel("playback"); } },
     { label: muted ? "Unmute" : "Mute", icon: muted ? SPEAKER_ON : SPEAKER_OFF, onClick: () => { toggleMute(); setPanel("playback"); } },
-    { label: "Hide buttons", icon: Ico.open, onClick: () => { setCleanView(true); setPanelOpen(false); } },
+    { label: "Clear display", icon: Ico.open, onClick: enterClear },
   ];
   const closeQuick = () => { setPanel(null); if (resumeAfter.current) { resumeAfter.current = false; vEl?.play().catch(() => {}); } };
 
@@ -528,7 +580,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
                   {p.urls.map((src, k) => (
                     <div key={k} className="relative w-full h-full shrink-0 flex items-center justify-center">
                       {isVideoUrl(src)
-                        ? <LayerVideo src={src} active={cur && k === mi} muted={muted} rate={rate} loopIt={!autoScroll} onEnded={() => goPost(1)} onEl={setVEl} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+                        ? <LayerVideo src={src} active={cur && k === mi} muted={muted} rate={effRate} loopIt={!autoScroll} onEnded={() => goPost(1)} onEl={setVEl} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
                         : <CachedImage src={src} alt="" draggable={false} priority={cur && k === mi} className="max-w-full max-h-full w-full h-full object-contain" />}
                     </div>
                   ))}
@@ -549,7 +601,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       )}
 
       {/* Top: close, position, mute. Stays when the panel is hidden, so there is always a way out. */}
-      <div data-no-tap className={`absolute top-0 inset-x-0 px-4 pb-5 flex items-center justify-between pointer-events-none transition-opacity ${cleanView ? "opacity-0" : "opacity-100"}`} style={{ paddingTop: "max(0.9rem, env(safe-area-inset-top, 0px))", background: panelOpen ? `linear-gradient(to bottom, ${T.fade}, transparent)` : "transparent" }}>
+      <div data-no-tap className={`absolute top-0 inset-x-0 px-4 pb-5 flex items-center justify-between pointer-events-none transition-opacity ${cleanView ? "opacity-0 invisible" : "opacity-100"}`} style={{ paddingTop: "max(0.9rem, env(safe-area-inset-top, 0px))", background: panelOpen ? `linear-gradient(to bottom, ${T.fade}, transparent)` : "transparent" }}>
         <button onClick={() => { haptics.tap(); onClose(); }} aria-label="Close" className="pointer-events-auto w-11 h-11 rounded-full flex items-center justify-center press" style={round}>
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
@@ -598,7 +650,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
             )}
           </div>
         )}
-        <div ref={panelRef} data-no-tap className="relative" style={{ background: dock, color: T.fg }}>
+        <div ref={panelRef} data-no-tap className={`relative transition-opacity duration-200 ${cleanView ? "opacity-0 invisible pointer-events-none" : ""}`} style={{ background: dock, color: T.fg }}>
           {video && <SeekBar line video={vEl} light={false} onDrag={setSeeking} />}
           {/* Same buttons, same order as the post card: like, comment, repost, share, and save on the far right */}
           <div className="px-4 md:px-8 pt-3 pb-1.5 flex items-center gap-7 md:gap-12 md:max-w-[720px] md:mx-auto">
@@ -628,6 +680,39 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
           <p className="px-4 md:px-8 md:max-w-[720px] md:mx-auto flex items-start pt-[2px] text-[12px] font-medium opacity-60 tabular-nums whitespace-nowrap" style={{ height: "max(22px, env(safe-area-inset-bottom, 0px))" }}>{formatCount(post.views)} {post.views === 1 ? "view" : "views"}</p>
         </div>
       </div>
+
+      {/* Clear display: only the picture, a thin progress line, a close button and the play and speed pill */}
+      {cleanView && (
+        <div data-no-tap className="absolute inset-x-0 bottom-0 z-[4] anim-fade" style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom, 0px))" }}>
+          {video && <SeekBar line showTimes={false} video={vEl} light={false} onDrag={setSeeking} />}
+          <div className="px-5 pt-3 flex items-center justify-between">
+            <button onClick={exitClear} aria-label="Show buttons" className="w-11 h-11 rounded-full flex items-center justify-center press backdrop-blur-xl" style={{ background: "rgba(40,40,48,.62)", color: "#fff" }}>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+            {video && (
+              <div className="h-11 rounded-full flex items-center backdrop-blur-xl overflow-hidden" style={{ background: "rgba(40,40,48,.62)", color: "#fff" }}>
+                <button onClick={togglePlay} aria-label={playing ? "Pause" : "Play"} className="h-full w-14 flex items-center justify-center press">
+                  {playing
+                    ? <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+                    : <svg className="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>}
+                </button>
+                <span className="w-px h-5 bg-white/25" />
+                <button onClick={() => { haptics.select(); setBoost(null); setRate((r) => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length]); }} aria-label="Playback speed" className="h-full min-w-[56px] px-3 flex items-center justify-center text-[15px] font-bold tabular-nums press">{effRate}×</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Fast speed: shown while a side of the screen is held, and after the speed is locked */}
+      {boost && (
+        <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-[6] anim-pop" style={{ bottom: cleanView ? "calc(max(14px, env(safe-area-inset-bottom, 0px)) + 78px)" : panelH + 18 }}>
+          <div className="h-11 px-5 rounded-full flex items-center gap-2 text-[14.5px] font-bold whitespace-nowrap backdrop-blur-xl" style={{ background: "rgba(40,40,48,.7)", color: "#fff" }}>
+            <svg className="w-4 h-4" fill={boost === "locked" ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.2}><rect x="5" y="11" width="14" height="9" rx="2" /><path strokeLinecap="round" d={boost === "locked" ? "M8 11V8a4 4 0 018 0v3" : "M8 11V8a4 4 0 017.5-2"} /></svg>
+            {boost === "locked" ? "2X speed locked, tap to unlock" : "Slide down to lock 2X speed"}
+          </div>
+        </div>
+      )}
 
       {/* Toasts sit at the bottom, just above the panel (or on the bottom edge when the panel is hidden), never over the picture */}
       {toast && (

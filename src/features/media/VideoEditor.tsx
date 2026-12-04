@@ -205,7 +205,7 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
     }
   };
 
-  const chip = (on: boolean) => `h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 press transition-colors ${on ? "bg-white text-black" : "bg-white/12 text-white"}`;
+  const chip = (on: boolean) => `h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 press transition-colors ${on ? "bg-white/90 text-black" : "bg-white/10 text-white backdrop-blur-xl border border-white/15"}`;
   const length = (end - start) / speed;
   const pctS = duration ? (start / duration) * 100 : 0;
   const pctE = duration ? (end / duration) * 100 : 100;
@@ -213,9 +213,9 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
   return createPortal(
     <div className="fixed inset-0 z-[620] bg-[#000017] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit video">
       <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between">
-        <button onClick={() => { haptics.tap(); onCancel(); }} disabled={progress !== null} className="h-10 px-3 text-[16px] font-semibold press disabled:opacity-40">Cancel</button>
+        <button onClick={() => { haptics.tap(); onCancel(); }} disabled={progress !== null} className="h-10 px-4 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 text-[15px] font-semibold press disabled:opacity-40">Cancel</button>
         <p className="text-[15px] font-bold">Edit video</p>
-        <button onClick={save} disabled={progress !== null || !duration} className="h-10 px-5 rounded-full bg-white text-black text-[15px] font-bold disabled:opacity-50 press">{progress !== null ? `${Math.round(progress * 100)}%` : "Done"}</button>
+        <button onClick={save} disabled={progress !== null || !duration} className="h-10 px-5 rounded-full bg-white/20 backdrop-blur-xl border border-white/20 text-white text-[15px] font-bold disabled:opacity-50 press">{progress !== null ? `${Math.round(progress * 100)}%` : "Done"}</button>
       </div>
 
       {/* Preview */}
@@ -258,7 +258,7 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
         </div>
         {error && <p className="px-4 pt-1 text-[13px] text-red-400">{error}</p>}
         <div className="mt-2 px-3 flex items-center justify-between gap-2">
-          <div className="flex gap-1 p-1 rounded-full bg-white/10">
+          <div className="flex gap-1 p-1 rounded-full bg-white/10 backdrop-blur-xl border border-white/20">
             {([["trim", "Trim"], ["speed", "Speed"], ["sound", "Sound"], ["crop", "Crop"]] as [Tool, string][]).map(([k, label]) => (
               <button key={k} onClick={() => { haptics.select(); setTool(k); }} className={`h-9 px-3.5 rounded-full text-[13px] font-bold transition-colors ${tool === k ? "bg-white text-black" : "text-white/80"}`}>{label}</button>
             ))}

@@ -127,7 +127,7 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
 
   const dirty = useMemo(() => filter !== "Original" || Object.values(adjust).some(Boolean) || quarter !== 0 || flip || angle !== 0 || zoom !== 1 || panX !== 0 || panY !== 0 || aspect !== null, [filter, adjust, quarter, flip, angle, zoom, panX, panY, aspect]);
 
-  const chip = (on: boolean) => `h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 press transition-colors ${on ? "bg-white text-black" : "bg-white/12 text-white"}`;
+  const chip = (on: boolean) => `h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 press transition-colors ${on ? "bg-white/90 text-black" : "bg-white/10 text-white backdrop-blur-xl border border-white/15"}`;
   const slider = (label: string, value: number, min: number, max: number, set: (n: number) => void, step = 1) => (
     <label key={label} className="flex items-center gap-3 text-xs">
       <span className="w-[78px] shrink-0 text-white/80 font-semibold">{label}</span>
@@ -155,14 +155,14 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
   const curSlider = SLIDERS.find((x) => x.key === tool)!;
 
   return createPortal(
-    <div className="fixed inset-0 z-[600] bg-black text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit photo">
+    <div className="fixed inset-0 z-[600] bg-[#000017] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit photo">
       {/* Top: close on the left, the big Next style button on the right */}
       <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between">
-        <button onClick={() => { haptics.tap(); onCancel(); }} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/12 flex items-center justify-center press">
+        <button onClick={() => { haptics.tap(); onCancel(); }} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
         <p className="text-[15px] font-bold">Edit photo</p>
-        <button onClick={done} disabled={saving || !source} className="h-10 px-5 rounded-full bg-white text-black text-[15px] font-bold disabled:opacity-50 press">{saving ? "Saving..." : "Done"}</button>
+        <button onClick={done} disabled={saving || !source} className="h-10 px-5 rounded-full bg-white/20 backdrop-blur-xl border border-white/20 text-white text-[15px] font-bold disabled:opacity-50 press">{saving ? "Saving..." : "Done"}</button>
       </div>
 
       {/* The picture, as large as it can be */}
@@ -206,8 +206,8 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
                 <div className="flex gap-2 overflow-x-auto no-scrollbar items-center">
                   {ASPECTS.map((a) => <button key={a.label} onClick={() => { haptics.select(); setAspect(a.ratio); setPanX(0); setPanY(0); }} className={chip(aspect === a.ratio)}>{a.label}</button>)}
                   <span className="w-px h-6 bg-white/20 shrink-0" />
-                  <button onClick={() => { haptics.tap(); setQuarter((q) => (q + 3) % 4); }} aria-label="Rotate left" className="w-9 h-9 rounded-full bg-white/12 flex items-center justify-center press shrink-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a6 6 0 010 12M3 10l4-4M3 10l4 4" /></svg></button>
-                  <button onClick={() => { haptics.tap(); setQuarter((q) => (q + 1) % 4); }} aria-label="Rotate right" className="w-9 h-9 rounded-full bg-white/12 flex items-center justify-center press shrink-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ transform: "scaleX(-1)" }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a6 6 0 010 12M3 10l4-4M3 10l4 4" /></svg></button>
+                  <button onClick={() => { haptics.tap(); setQuarter((q) => (q + 3) % 4); }} aria-label="Rotate left" className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press shrink-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a6 6 0 010 12M3 10l4-4M3 10l4 4" /></svg></button>
+                  <button onClick={() => { haptics.tap(); setQuarter((q) => (q + 1) % 4); }} aria-label="Rotate right" className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press shrink-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ transform: "scaleX(-1)" }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a6 6 0 010 12M3 10l4-4M3 10l4 4" /></svg></button>
                   <button onClick={() => { haptics.tap(); setFlip((f) => !f); }} aria-label="Flip" className={`h-9 px-3 rounded-full text-[13px] font-semibold flex items-center justify-center press shrink-0 ${flip ? "bg-white text-black" : "bg-white/12"}`}>Flip</button>
                 </div>
                 {slider("Straighten", angle, -20, 20, setAngle, 0.5)}
@@ -223,7 +223,7 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
           {tools.map((t) => {
             const on = t.k !== "draw" && t.k !== "text" && t.k === tab;
             return (
-              <button key={t.k} disabled={!source} onClick={() => { haptics.select(); if (t.k === "draw" || t.k === "text") openMarkup(); else { setTab(t.k as Tab); setPanel(true); } }} className={`w-[62px] h-[52px] rounded-xl flex flex-col items-center justify-center gap-0.5 press disabled:opacity-40 ${on ? "bg-white text-black" : "bg-white/[0.1] text-white"}`}>
+              <button key={t.k} disabled={!source} onClick={() => { haptics.select(); if (t.k === "draw" || t.k === "text") openMarkup(); else { setTab(t.k as Tab); setPanel(true); } }} className={`w-[62px] h-[52px] rounded-2xl flex flex-col items-center justify-center gap-0.5 press disabled:opacity-40 ${on ? "bg-white/90 text-black" : "bg-white/[0.08] text-white"} backdrop-blur-xl border border-white/20`}>
                 <svg className="w-[19px] h-[19px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={t.d} /></svg>
                 <span className="text-[10.5px] font-bold">{t.label}</span>
               </button>

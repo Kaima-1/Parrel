@@ -188,15 +188,15 @@ export default function CreatePage() {
   const cur = previews[active];
 
   return (
-    <div className="flex flex-col md:flex-row min-h-[100dvh] bg-white md:bg-gray-100 dark:bg-[#000017]">
+    <div className="ui-page flex flex-col md:flex-row min-h-[100dvh]">
       <div className="max-md:hidden contents"><Navbar hideBottom /></div>
       <main className="flex-1 min-w-0 flex md:items-start md:justify-center md:py-10 md:px-6">
-        <div className="w-full md:max-w-[640px] flex flex-col min-h-[100dvh] md:min-h-[560px] bg-[var(--app-bg)] md:rounded-3xl md:border border-gray-200 dark:border-[#0A084B] md:shadow-sm">
+        <div className="w-full md:max-w-[640px] flex flex-col min-h-[100dvh] md:min-h-[560px] md:bg-[var(--card-bg)] md:backdrop-blur-xl md:rounded-[32px] md:border md:border-[var(--card-edge)] md:shadow-xl">
           {page === "more" ? (
             <>
               {/* More options: the switches, like Instagram's More options page */}
-              <div className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-14 pt-[env(safe-area-inset-top,0px)] box-content glass-bar md:rounded-t-3xl">
-                <button onClick={() => setPage("main")} aria-label="Back" className="justify-self-start w-10 h-10 flex items-center justify-center active:opacity-50"><Ico d={I.left} className="w-6 h-6" w={2.2} /></button>
+              <div className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-14 pt-[env(safe-area-inset-top,0px)] box-content ui-header !px-3 !py-0 md:rounded-t-[32px]">
+                <button onClick={() => setPage("main")} aria-label="Back" className="justify-self-start ui-btn-ghost w-10 h-10 !p-0"><Ico d={I.left} className="w-5 h-5" w={2.2} /></button>
                 <h1 className="text-[16px] font-bold">More options</h1>
                 <span />
               </div>
@@ -218,8 +218,8 @@ export default function CreatePage() {
           ) : (
             <>
               {/* New post: the preview in the middle, the caption, then the options */}
-              <div className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-14 pt-[env(safe-area-inset-top,0px)] box-content glass-bar md:rounded-t-3xl">
-                <button onClick={cancel} aria-label="Back" className="justify-self-start w-10 h-10 flex items-center justify-center active:opacity-50"><Ico d={I.left} className="w-6 h-6" w={2.2} /></button>
+              <div className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-14 pt-[env(safe-area-inset-top,0px)] box-content ui-header !px-3 !py-0 md:rounded-t-[32px]">
+                <button onClick={cancel} aria-label="Back" className="justify-self-start ui-btn-ghost w-10 h-10 !p-0"><Ico d={I.left} className="w-5 h-5" w={2.2} /></button>
                 <h1 className="text-[16px] font-bold">New post</h1>
                 <span />
               </div>
@@ -227,7 +227,7 @@ export default function CreatePage() {
               <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-4">
                 <div className="px-4 pt-3 flex flex-col items-center">
                   {files.length === 0 ? (
-                    <button onClick={() => { haptics.tap(); fileRef.current?.click(); }} className="w-[62%] max-w-[250px] aspect-[3/4] rounded-[22px] border-2 border-dashed border-gray-400/50 flex flex-col items-center justify-center gap-2 text-gray-500 active:opacity-60">
+                    <button onClick={() => { haptics.tap(); fileRef.current?.click(); }} className="w-[62%] max-w-[250px] aspect-[3/4] rounded-[22px] border-2 border-dashed border-[var(--accent)]/35 bg-[var(--card-bg)] backdrop-blur-xl flex flex-col items-center justify-center gap-2 text-gray-500 active:opacity-60">
                       <Ico d={I.photo} className="w-10 h-10" w={1.4} />
                       <span className="text-[15px] font-bold">Add photos or videos</span>
                       <span className="text-[12.5px]">Up to {MAX_POST_FILES}</span>
@@ -236,9 +236,9 @@ export default function CreatePage() {
                     <>
                       <div className="relative w-[62%] max-w-[250px] aspect-[3/4] rounded-[22px] overflow-hidden bg-black">
                         {cur?.video ? <video src={cur.url} muted loop playsInline autoPlay className="absolute inset-0 w-full h-full object-cover" /> : cur && <img src={cur.url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-                        <button onClick={() => { haptics.tap(); setEditing(active); }} className="absolute bottom-3 left-1/2 -translate-x-1/2 h-9 px-4 rounded-full bg-black/55 backdrop-blur-md text-white text-[14px] font-bold flex items-center gap-1.5 press whitespace-nowrap"><Ico d={I.edit} className="w-4 h-4" w={2} />Edit</button>
-                        {previews.length > 1 && <span className="absolute top-3 left-3 h-7 px-2.5 rounded-full bg-black/55 backdrop-blur-md text-white text-[12px] font-bold flex items-center">{active + 1}/{previews.length}</span>}
-                        <button onClick={() => { haptics.select(); setFiles((f) => f.filter((_, idx) => idx !== active)); }} aria-label="Remove" className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 backdrop-blur-md text-white flex items-center justify-center press"><Ico d={I.close} className="w-4 h-4" w={2.6} /></button>
+                        <button onClick={() => { haptics.tap(); setEditing(active); }} className="absolute bottom-3 left-1/2 -translate-x-1/2 h-9 px-4 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white text-[14px] font-bold flex items-center gap-1.5 press whitespace-nowrap"><Ico d={I.edit} className="w-4 h-4" w={2} />Edit</button>
+                        {previews.length > 1 && <span className="absolute top-3 left-3 h-7 px-2.5 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white text-[12px] font-bold flex items-center">{active + 1}/{previews.length}</span>}
+                        <button onClick={() => { haptics.select(); setFiles((f) => f.filter((_, idx) => idx !== active)); }} aria-label="Remove" className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white flex items-center justify-center press"><Ico d={I.close} className="w-4 h-4" w={2.6} /></button>
                       </div>
                       <div className="mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full">
                         {previews.map((p, i) => (
@@ -253,7 +253,7 @@ export default function CreatePage() {
                 </div>
 
                 {/* Caption */}
-                <div className="px-4 mt-4">
+                <div className="mx-4 mt-4 ui-card-sm px-4 pt-3 pb-3">
                   <textarea
                     ref={areaRef}
                     value={text}
@@ -264,14 +264,14 @@ export default function CreatePage() {
                     className="w-full bg-transparent resize-none text-[17px] leading-snug placeholder:text-gray-400 min-h-[88px]"
                   />
                   <div className="flex items-center gap-2 mt-1">
-                    <button onClick={() => { setText((t) => (t + (t && !t.endsWith(" ") ? " #" : "#")).slice(0, MAX_CAPTION)); areaRef.current?.focus(); }} className="h-9 px-3.5 rounded-xl bg-black/[0.06] dark:bg-[#0A084B] text-[14px] font-bold flex items-center gap-1.5 press"><span className="text-[17px] leading-none">#</span>Hashtags</button>
-                    <button onClick={() => { setText((t) => (t + (t && !t.endsWith(" ") ? " @" : "@")).slice(0, MAX_CAPTION)); areaRef.current?.focus(); }} className="h-9 px-3.5 rounded-xl bg-black/[0.06] dark:bg-[#0A084B] text-[14px] font-bold flex items-center gap-1.5 press"><span className="text-[16px] leading-none">@</span>Mention</button>
+                    <button onClick={() => { setText((t) => (t + (t && !t.endsWith(" ") ? " #" : "#")).slice(0, MAX_CAPTION)); areaRef.current?.focus(); }} className="ui-btn-ghost h-9 px-3.5 text-[14px] font-bold press"><span className="text-[17px] leading-none">#</span>Hashtags</button>
+                    <button onClick={() => { setText((t) => (t + (t && !t.endsWith(" ") ? " @" : "@")).slice(0, MAX_CAPTION)); areaRef.current?.focus(); }} className="ui-btn-ghost h-9 px-3.5 text-[14px] font-bold press"><span className="text-[16px] leading-none">@</span>Mention</button>
                     <span className={`ml-auto text-[13px] font-semibold ${left < 20 ? "text-red-500" : "text-gray-400"}`}>{left}</span>
                   </div>
                 </div>
 
                 {/* Options, like Instagram's list: icon, label, arrow */}
-                <div className="mt-3 border-t border-[var(--glass-line)]">
+                <div className="mx-4 mt-4 ui-card-sm overflow-hidden divide-y divide-[var(--card-edge)]">
                   {business ? (
                     <button onClick={openPicker} className="w-full flex items-center gap-4 px-4 min-h-[58px] text-left active:bg-black/5 dark:active:bg-white/5">
                       <Ico d={I.store} className="w-6 h-6 shrink-0" w={1.7} /><span className="flex-1 text-[16.5px] font-semibold">Attach a product</span>{product ? <span className="text-[14px] text-gray-500 truncate max-w-[40%]">{product.title}</span> : null}{chev}
@@ -299,9 +299,9 @@ export default function CreatePage() {
               </div>
 
               {/* Bottom: Save draft and Share */}
-              <div className="shrink-0 px-4 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] flex gap-3 border-t border-[var(--glass-line)] bg-[var(--app-bg)] md:rounded-b-3xl">
-                <button onClick={saveDraft} disabled={posting || !dirty} className="flex-1 h-12 rounded-2xl bg-black/[0.07] dark:bg-white/10 text-[16px] font-bold disabled:opacity-45 press">Save draft</button>
-                <button onClick={share} disabled={posting || !dirty} className="relative flex-1 h-12 rounded-2xl bg-[var(--accent)] text-white text-[16px] font-extrabold disabled:opacity-45 press overflow-hidden">
+              <div className="shrink-0 px-4 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] flex gap-3 ui-header !border-b-0 md:rounded-b-[32px]">
+                <button onClick={saveDraft} disabled={posting || !dirty} className="ui-btn-ghost flex-1 h-12 text-[16px] font-bold disabled:opacity-45">Save draft</button>
+                <button onClick={share} disabled={posting || !dirty} className="ui-btn relative flex-1 h-12 text-[16px] font-extrabold disabled:opacity-45 overflow-hidden">
                   {posting && <span aria-hidden className="absolute inset-y-0 left-0 bg-white/25 transition-[width] duration-300" style={{ width: `${Math.round(progress * 100)}%` }} />}
                   <span className="relative">{posting ? `Sharing ${Math.round(progress * 100)}%` : "Share"}</span>
                 </button>
@@ -351,7 +351,7 @@ export default function CreatePage() {
       {/* New product: its own page, like the product details screen (photos, title, price) */}
       {sheet === "new" && (
         <div className="fixed inset-0 z-[400] bg-[var(--app-bg)] text-[var(--app-text)] flex flex-col anim-fade" role="dialog" aria-modal="true" aria-label="Product details">
-          <div className="shrink-0 grid grid-cols-[1fr_auto_1fr] items-center px-4 h-14 pt-[env(safe-area-inset-top,0px)] box-content glass-bar">
+          <div className="shrink-0 grid grid-cols-[1fr_auto_1fr] items-center px-4 h-14 pt-[env(safe-area-inset-top,0px)] box-content ui-header !py-0">
             <button onClick={() => setSheet(null)} className="justify-self-start h-10 text-[17px] font-semibold text-[var(--accent)] active:opacity-50">Cancel</button>
             <p className="text-[17px] font-extrabold">Product details</p>
             <button onClick={useDraft} disabled={!draft.title.trim() || !draft.price.trim()} className="justify-self-end h-10 text-[17px] font-extrabold text-[var(--accent)] disabled:opacity-35 active:opacity-50">Done</button>

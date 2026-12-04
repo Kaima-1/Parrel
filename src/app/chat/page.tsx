@@ -43,6 +43,10 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useStories } from "@/components/providers/StoriesProvider";
 import { getFollowingIds, getOrCreateConversation, groupStories, uploadMedia } from "@/lib/social";
 
+// Bell icons shared by the chat options popup and the Details page, so Mute looks the same in both places
+const BELL_ON = "M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.66V5a2 2 0 10-4 0v.34C7.67 6.17 6 8.39 6 11v3.2c0 .53-.21 1.04-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9";
+const BELL_OFF = "M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.66V5a2 2 0 10-4 0v.34C7.67 6.17 6 8.39 6 11v3.2c0 .53-.21 1.04-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9M3 3l18 18";
+
 const first = (v: any) => (Array.isArray(v) ? v[0] : v);
 const EMPTY_REACTIONS: any[] = [];
 const PAGE = 40; // messages loaded at a time, newest first, older ones load as you scroll up
@@ -1036,7 +1040,7 @@ function ChatContent() {
             actions={[
               { label: "Mark as unread", icon: "M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("unread", c); } },
               { label: chatSheet.isPinned ? "Unpin" : "Pin", icon: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("pin", c); } },
-              { label: chatSheet.isMuted ? "Unmute" : "Mute", icon: "M11 5L6 9H3v6h3l5 4V5zM16 9.5l5 5m0-5l-5 5", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("mute", c); } },
+              { label: chatSheet.isMuted ? "Unmute" : "Mute", icon: chatSheet.isMuted ? BELL_ON : BELL_OFF, onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("mute", c); } },
               { label: "Delete chat", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => { const c = chatSheet; setChatSheet(null); setChatDeleteAsk(c); } },
             ]}
           />
@@ -1173,41 +1177,43 @@ function ChatContent() {
             </div>
           )}
 
-          {/* Details: a floating card on desktop so the chat keeps its width, a full page on phones */}
+          {/* Details: a floating card on desktop so the chat keeps its width, a full page on phones. Same glass look as Settings, Admin and Store management. */}
           {selectedUser && showDetails && (
-            <div data-details-panel className="fixed inset-0 z-[80] md:absolute md:inset-auto md:right-3 md:top-[68px] md:bottom-3 md:w-[320px] md:z-30 bg-[var(--app-bg)] md:dark:bg-[#0A084B] md:rounded-2xl md:border md:border-gray-200 md:dark:border-gray-800 md:shadow-2xl flex flex-col overflow-hidden anim-side">
-              <div className="shrink-0 h-14 px-2 flex items-center gap-1 border-b border-gray-200 dark:border-gray-800 pt-[env(safe-area-inset-top)] box-content">
-                <button onClick={() => setShowDetails(false)} aria-label="Close details" className="w-11 h-11 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 active:bg-gray-100 dark:active:bg-white/10">
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg>
+            <div data-details-panel className="fixed inset-0 z-[80] md:absolute md:inset-auto md:right-3 md:top-[68px] md:bottom-3 md:w-[340px] md:z-30 ui-page md:rounded-3xl md:border md:border-[var(--card-edge)] md:shadow-2xl flex flex-col overflow-hidden anim-side">
+              <div className="ui-header ui-header-safe shrink-0 flex items-center gap-3">
+                <button onClick={() => setShowDetails(false)} aria-label="Close details" className="ui-btn-ghost w-10 h-10 shrink-0 !p-0">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
                 </button>
-                <h3 className="font-bold text-lg">Details</h3>
+                <h3 className="text-[20px] font-extrabold tracking-tight leading-tight">Details</h3>
               </div>
-              <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
-                {/* Hero: a colour banner, the person overlapping it, and what we know about them in the chat */}
-                <div className="relative">
-                  <div className="flex flex-col items-center text-center px-4 pt-6 pb-4">
-                    <div className="rounded-full p-1 bg-[var(--app-bg)]"><Avatar url={selectedStory ? selectedStory.media_url : selectedUser.avatar_url} name={selectedUser.username} size={92} ring={!!selectedStory} userId={selectedUser.id} username={selectedUser.username} className="text-3xl" /></div>
-                    <p className="font-black text-xl mt-2 break-words max-w-full">{selectedUser.display_name}</p>
-                    <p className="text-sm text-gray-500">@{selectedUser.username}</p>
-                    {(otherOnline || otherTyping) && <span className="mt-2 inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-green-500/12 text-green-600 dark:text-green-400 text-xs font-bold"><span className="w-1.5 h-1.5 rounded-full bg-green-500" />{otherTyping ? <LiveDots voice={otherVoice} /> : "Active now"}</span>}
+              <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                {/* The person, on the same hero card as the Settings page */}
+                <div className="px-4 pt-4">
+                  <div className="ui-hero flex flex-col items-center text-center p-5">
+                    <div className="relative z-10 flex flex-col items-center">
+                      <Avatar url={selectedStory ? selectedStory.media_url : selectedUser.avatar_url} name={selectedUser.username} size={84} ring={!!selectedStory} userId={selectedUser.id} username={selectedUser.username} className="text-3xl ring-2 ring-white/30" />
+                      <p className="font-extrabold text-[20px] mt-2.5 leading-tight break-words max-w-full">{selectedUser.display_name || selectedUser.username}</p>
+                      <p className="text-[13px] opacity-80 break-words">@{selectedUser.username}</p>
+                      {(otherOnline || otherTyping) && <span className="ui-hero-chip mt-2.5 inline-flex items-center gap-1.5 h-7 px-3 text-xs font-semibold"><span className="w-1.5 h-1.5 rounded-full bg-green-400" />{otherTyping ? <LiveDots voice={otherVoice} /> : "Active now"}</span>}
+                    </div>
                   </div>
                 </div>
 
-                {/* The four things people do most, as big labelled buttons */}
-                <div className="grid grid-cols-4 gap-1 px-3 pb-4">
+                {/* The things people do most, as glass tiles */}
+                <div className={`grid ${selectedChat ? "grid-cols-4" : "grid-cols-1"} gap-2 px-4 pt-3 pb-4`}>
                   {[
                     { label: "Profile", href: `/user/${selectedUser.username}`, icon: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" },
                     ...(selectedChat ? [
-                      { label: selectedChat.isMuted ? "Unmute" : "Mute", onClick: () => handleQuickAction("mute", selectedChat), icon: selectedChat.isMuted ? "M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.66V5a2 2 0 10-4 0v.34C7.67 6.17 6 8.39 6 11v3.2c0 .53-.21 1.04-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" : "M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.66V5a2 2 0 10-4 0v.34C7.67 6.17 6 8.39 6 11v3.2c0 .53-.21 1.04-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9M3 3l18 18" },
+                      { label: selectedChat.isMuted ? "Unmute" : "Mute", onClick: () => handleQuickAction("mute", selectedChat), icon: selectedChat.isMuted ? BELL_ON : BELL_OFF },
                       { label: selectedChat.isPinned ? "Unpin" : "Pin", onClick: () => handleQuickAction("pin", selectedChat), icon: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" },
-                      { label: "Delete chat", danger: true, onClick: () => setChatDeleteAsk(selectedChat), icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" },
+                      { label: "Delete", danger: true, onClick: () => setChatDeleteAsk(selectedChat), icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" },
                     ] : []),
                   ].map((b: any) => {
                     const inner = (<>
-                      <span className={`w-12 h-12 rounded-full flex items-center justify-center ${b.danger ? "bg-red-50 dark:bg-red-900/20 text-red-500" : "bg-black/[0.06] dark:bg-white/10 text-gray-800 dark:text-gray-100"}`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={b.icon} /></svg></span>
-                      <span className={`text-xs font-medium ${b.danger ? "text-red-500" : "text-gray-600 dark:text-gray-300"}`}>{b.label}</span>
+                      <span className={`ui-tile ${b.danger ? "ui-tile-danger" : ""}`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d={b.icon} /></svg></span>
+                      <span className={`text-[12.5px] font-semibold ${b.danger ? "text-red-500" : ""}`}>{b.label}</span>
                     </>);
-                    const cls = "flex flex-col items-center gap-1.5 py-1 active:opacity-60";
+                    const cls = "ui-card-sm flex flex-col items-center gap-1.5 py-3 active:scale-[0.97] transition-transform";
                     return b.href ? <Link key={b.label} href={b.href} className={cls}>{inner}</Link> : <button key={b.label} onClick={b.onClick} className={cls}>{inner}</button>;
                   })}
                 </div>

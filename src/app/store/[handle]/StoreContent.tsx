@@ -20,6 +20,7 @@ import type { Attachment } from "@/features/chat/media/types";
 import { isVideoUrl, setFollow, getFollowingIds } from "@/lib/social";
 import { confirmUnfollow } from "@/lib/confirm";
 import CachedImage from "@/components/ui/CachedImage";
+import StoreBanner, { storeSlides } from "@/features/shop/StoreBanner";
 import { formatPrice, productImages } from "@/lib/format";
 
 type Sort = "recommended" | "newest" | "price_asc" | "price_desc";
@@ -112,7 +113,7 @@ export default function StoreContent() {
   const deals = products.filter(onSale);
   const dealsVisible = deals.filter((p) => !query.trim() || p.title?.toLowerCase().includes(query.trim().toLowerCase()));
   const alsoLike = [...products].sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || +new Date(b.created_at || 0) - +new Date(a.created_at || 0));
-  const promoOn = !!store.promo_enabled && !!(store.promo_title || store.promo_text || store.promo_image_url);
+  const bannerSlides = storeSlides(store);
   const goItems = (key = "") => { setCat(key); setTab("items"); haptics.select(); window.scrollTo({ top: 0 }); };
   const rail = (list: any[]) => (
     <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 snap-x">
@@ -161,7 +162,8 @@ export default function StoreContent() {
         </div>
 
         {/* Tabs stay glued to the top while the page scrolls */}
-        <div className="sticky top-0 z-40 glass-bar pt-[env(safe-area-inset-top,0px)] mt-3">
+        <div aria-hidden className="md:hidden fixed top-0 inset-x-0 z-[41] glass-bar pointer-events-none h-[env(safe-area-inset-top,0px)]" />
+        <div className="sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40 glass-bar mt-1">
           <div className="max-w-5xl mx-auto px-3 md:px-8">
             <div className="flex">
               {([["home", "Home"], ["items", "Items"], ["deals", "Deals"], ["reviews", "Reviews"]] as [Tab, string][]).map(([t, label]) => (
@@ -192,7 +194,8 @@ export default function StoreContent() {
         <div className="max-w-5xl mx-auto px-4 md:px-8">
 
           {tab === "home" && (
-            <div className="pt-4 space-y-6">
+            <div className="pt-3 space-y-6">
+              {bannerSlides.length > 0 && <div className="-mx-2.5 md:mx-0"><StoreBanner slides={bannerSlides} onOpen={(t) => { haptics.select(); setTab(t); window.scrollTo({ top: 0 }); }} /></div>}
               {products.length === 0 && <div className="bg-black/[0.03] dark:bg-[#0A084B]/60 p-10 text-center rounded-3xl"><p className="text-gray-500">This store hasn&apos;t added any products yet.</p></div>}
               {deals.length > 0 && (
                 <section>
@@ -210,19 +213,9 @@ export default function StoreContent() {
                   </div>
                 </section>
               )}
-              {promoOn && (
-                <section className="relative overflow-hidden rounded-3xl min-h-[132px] md:min-h-[170px] text-white bg-gradient-to-br from-[#5a001e] to-[#0A084B]">
-                  {store.promo_image_url && <img src={store.promo_image_url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-                  <div className="relative h-full min-h-[132px] md:min-h-[170px] p-5 md:p-8 flex flex-col justify-center items-start gap-1.5 bg-gradient-to-r from-black/65 via-black/30 to-transparent">
-                    {store.promo_title && <h2 className="text-[22px] md:text-3xl font-black leading-tight break-words max-w-[85%]">{store.promo_title}</h2>}
-                    {store.promo_text && <p className="text-[14px] md:text-base opacity-90 break-words max-w-[85%]">{store.promo_text}</p>}
-                    {store.promo_button && <button onClick={() => { haptics.select(); setTab(store.promo_target === "deals" ? "deals" : "items"); window.scrollTo({ top: 0 }); }} className="mt-2 h-10 px-5 rounded-full bg-white text-black text-[14px] font-bold press">{store.promo_button}</button>}
-                  </div>
-                </section>
-              )}
               {newest.length > 0 && <section><div className="flex items-center justify-between mb-2.5"><h2 className="font-extrabold text-[17px]">New arrivals</h2><button onClick={() => goItems()} className="text-[13px] font-bold text-[var(--accent)]">See all</button></div>{rail(newest)}</section>}
               {alsoLike.length > 0 && (
-                <section>
+                <section className="cv-auto">
                   <h2 className="font-extrabold text-[17px] mb-2.5">You may also like</h2>
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
                     {alsoLike.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}

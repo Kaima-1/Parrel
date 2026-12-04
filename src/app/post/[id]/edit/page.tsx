@@ -114,11 +114,11 @@ export default function EditPostPage() {
 
   const left = MAX_CAPTION - text.length;
   return (
-    <div className="min-h-[100dvh] bg-[var(--app-bg)] text-[var(--app-text)] flex flex-col">
-      <div className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-12 pt-[env(safe-area-inset-top,0px)] box-content glass-bar">
-        <button onClick={back} aria-label="Back" className="w-10 h-10 -ml-1 flex items-center justify-center active:opacity-50"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg></button>
+    <div className="ui-page min-h-[100dvh] flex flex-col">
+      <div className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-14 pt-[env(safe-area-inset-top,0px)] box-content ui-header !py-0">
+        <button onClick={back} aria-label="Back" className="ui-btn-ghost w-10 h-10 !p-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg></button>
         <h1 className="text-[16px] font-bold">Edit post</h1>
-        <button onClick={save} disabled={saving || !changed} className="justify-self-end h-9 px-4 rounded-full text-[15px] font-bold text-[var(--accent)] disabled:opacity-40 press">{saving ? "Saving" : "Done"}</button>
+        <button onClick={save} disabled={saving || !changed} className="justify-self-end ui-btn h-9 px-5 text-[14px] disabled:opacity-40">{saving ? "Saving" : "Done"}</button>
       </div>
 
       <div className="w-full max-w-[640px] mx-auto px-4 pt-4 pb-10">
@@ -132,7 +132,7 @@ export default function EditPostPage() {
           </div>
         )}
 
-        <div className="rounded-3xl bg-[var(--surface-2)] p-4">
+        <div className="ui-card p-4">
           <div className="flex gap-3">
             <Avatar url={me?.avatar_url} name={me?.username} size={40} />
             <textarea ref={area} value={text} onChange={(e) => setText(e.target.value.slice(0, MAX_CAPTION))} rows={3} placeholder="Write a caption..." className="flex-1 min-w-0 bg-transparent resize-none text-[17px] leading-snug placeholder:text-gray-400 pt-2 min-h-[84px]" />
@@ -140,7 +140,7 @@ export default function EditPostPage() {
           <p className={`text-right text-sm font-semibold ${left < 20 ? "text-red-500" : "text-gray-400"}`}>{left}</p>
         </div>
 
-        <div className="mt-3 rounded-3xl bg-[var(--surface-2)] overflow-hidden">
+        <div className="mt-3 ui-card overflow-hidden">
           {product ? (
             <div className="flex items-center gap-3 px-4 min-h-[68px]">
               <span className="w-11 h-11 rounded-xl overflow-hidden bg-black/10 shrink-0">{product.image && <img src={product.image} alt="" className="w-full h-full object-cover" />}</span>

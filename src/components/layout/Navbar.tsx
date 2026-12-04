@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { showToast } from "@/lib/toast";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -73,7 +73,9 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   const [showMore, setShowMore] = useState(false);
   const [mounted, setMounted] = useState(false);
   const keyboardOpen = useKeyboardOpen();
-  useEffect(() => setMounted(true), []);
+  // Before the first paint, so the bottom bar is there from the first frame of every page (no blink when moving between pages)
+  const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
+  useIso(() => setMounted(true), []);
   const [showCreate, setShowCreate] = useState(false);
   const lpTimer = useRef<any>(null);
   const lpFired = useRef(false);
@@ -188,20 +190,31 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
     };
     const gap = () => {
       if (typing()) return;
-      const g = vv ? Math.max(0, Math.round(vv.height + vv.offsetTop - window.innerHeight)) : 0;
-      root.style.setProperty("--nav-gap", `${g}px`);
+      // Measured, not guessed: the bar's real bottom edge is compared with the bottom of what the eye sees. After the keyboard closes,
+      // iOS home screen apps can leave the page a few points short, which lifts the bar above the home indicator. Whatever the
+      // difference is, the bar is lowered by exactly that, so it always rests on the real bottom edge.
+      let g = vv ? Math.max(0, Math.round(vv.height + vv.offsetTop - window.innerHeight)) : 0;
+      const nav = document.querySelector<HTMLElement>(".app-bottom-nav");
+      if (nav && vv && !root.hasAttribute("data-kb")) {
+        const cur = parseFloat(root.style.getPropertyValue("--nav-gap")) || 0;
+        const r = nav.getBoundingClientRect();
+        if (r.height > 0) g = Math.min(160, Math.max(0, Math.round(vv.offsetTop + vv.height - (r.bottom - cur))));
+      }
+      if (root.style.getPropertyValue("--nav-gap") !== `${g}px`) root.style.setProperty("--nav-gap", `${g}px`);
     };
     const settleTop = () => { if (onChatList && typedHere && !typing() && window.scrollY !== 0) window.scrollTo(0, 0); };
     const onIn = () => { typedHere = true; };
     const onOut = () => {
-      [60, 250, 600].forEach((ms) => timers.push(setTimeout(() => { gap(); settleTop(); if (ms === 600) typedHere = false; }, ms)));
+      [60, 250, 600, 1200].forEach((ms) => timers.push(setTimeout(() => { gap(); settleTop(); if (ms === 1200) typedHere = false; }, ms)));
     };
     gap();
     window.addEventListener("focusin", onIn);
     window.addEventListener("focusout", onOut);
     vv?.addEventListener("resize", gap);
+    vv?.addEventListener("scroll", gap);
     return () => {
       timers.forEach(clearTimeout);
+      vv?.removeEventListener("scroll", gap);
       window.removeEventListener("focusin", onIn);
       window.removeEventListener("focusout", onOut);
       vv?.removeEventListener("resize", gap);
