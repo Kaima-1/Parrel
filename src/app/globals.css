@@ -697,10 +697,37 @@ a, button, [role="button"], label, select, summary, input { touch-action: manipu
 
 /* Round glass buttons that sit on top of a photo (profile banner): readable on any picture */
 .glass-circle {
-  position: relative; width: 40px; height: 40px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0;
-  background: rgba(16, 10, 28, 0.38); border: 1px solid rgba(255, 255, 255, 0.22);
-  -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
-  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.6);
+  position: relative; width: 44px; height: 44px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0;
+  /* Same glass as the round buttons on the media preview: a white veil over a touch of midnight, hairline edge */
+  background: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)), rgba(0, 0, 23, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px);
   transition: transform 0.12s ease;
 }
 .glass-circle:active { transform: scale(0.92); }
+
+
+/* =====================================================================
+   Details panel, title bars and the photo hero
+   ===================================================================== */
+/* One title bar for chat rooms and their Details panel, so both always have the same height (notch aware on phones) */
+.room-bar {
+  box-sizing: border-box;
+  padding: max(12px, env(safe-area-inset-top, 0px)) 12px 12px;
+  min-height: calc(max(12px, env(safe-area-inset-top, 0px)) + 52px);
+}
+/* Details: a full page on phones, a panel docked to the right of the open chat on desktop. Positioning lives here (not on .ui-page, which is position: relative). */
+.details-panel { position: fixed; inset: 0; z-index: 80; }
+@media (min-width: 768px) { .details-panel { position: absolute; inset: 0 0 0 auto; width: 360px; z-index: 30; } }
+/* The hero with a real photo: the decorative circle goes, the name stays readable */
+.ui-hero-photo::after { display: none; }
+
+/* A fixed-height page title bar that keeps clear of the notch. Unlike pt-[env()] with !py-0 the notch padding is never cancelled. */
+.ui-bar { box-sizing: content-box; height: 56px; padding: env(safe-area-inset-top, 0px) 12px 0 !important; }
+@media (min-width: 768px) { .ui-bar { padding-top: 0 !important; } }
+
+/* Character meter: a thin bar that fills as the caption grows */
+.char-meter { position: relative; width: 44px; height: 5px; border-radius: 9999px; background: color-mix(in srgb, var(--app-text) 14%, transparent); overflow: hidden; flex-shrink: 0; }
+.char-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: 9999px; background: var(--accent); transition: width 0.12s ease, background-color 0.2s ease; }
+.char-meter[data-state="warn"] > span { background: #f59e0b; }
+.char-meter[data-state="over"] > span { background: #ef4444; }

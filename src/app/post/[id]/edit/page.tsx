@@ -6,6 +6,7 @@ import Avatar from "@/components/ui/Avatar";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
 import { MAX_CAPTION } from "@/lib/posts";
+import CharMeter from "@/components/ui/CharMeter";
 import { formatPrice } from "@/lib/format";
 import { rememberAttached } from "@/lib/postProducts";
 import { confirmAsk } from "@/lib/confirm";
@@ -112,10 +113,9 @@ export default function EditPostPage() {
     </div>
   );
 
-  const left = MAX_CAPTION - text.length;
   return (
     <div className="ui-page min-h-[100dvh] flex flex-col">
-      <div className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-14 pt-[env(safe-area-inset-top,0px)] box-content ui-header !py-0">
+      <div className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center ui-bar ui-header">
         <button onClick={back} aria-label="Back" className="ui-btn-ghost w-10 h-10 !p-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg></button>
         <h1 className="text-[16px] font-bold">Edit post</h1>
         <button onClick={save} disabled={saving || !changed} className="justify-self-end ui-btn h-9 px-5 text-[14px] disabled:opacity-40">{saving ? "Saving" : "Done"}</button>
@@ -137,7 +137,7 @@ export default function EditPostPage() {
             <Avatar url={me?.avatar_url} name={me?.username} size={40} />
             <textarea ref={area} value={text} onChange={(e) => setText(e.target.value.slice(0, MAX_CAPTION))} rows={3} placeholder="Write a caption..." className="flex-1 min-w-0 bg-transparent resize-none text-[17px] leading-snug placeholder:text-gray-400 pt-2 min-h-[84px]" />
           </div>
-          <p className={`text-right text-sm font-semibold ${left < 20 ? "text-red-500" : "text-gray-400"}`}>{left}</p>
+          <div className="flex justify-end"><CharMeter used={text.length} max={MAX_CAPTION} /></div>
         </div>
 
         <div className="mt-3 ui-card overflow-hidden">

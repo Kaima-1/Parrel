@@ -13,6 +13,7 @@ import { getFollowingIds } from "@/lib/social";
 import ChoiceSheet from "@/components/ui/ChoiceSheet";
 import { showToast } from "@/lib/toast";
 import { createPost, MAX_CAPTION, MAX_POST_FILES } from "@/lib/posts";
+import CharMeter from "@/components/ui/CharMeter";
 import { CATEGORIES } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
 import PostMediaEditor from "@/features/feed/components/PostMediaEditor";
@@ -246,7 +247,6 @@ export default function CreatePage() {
     }
   };
 
-  const left = MAX_CAPTION - text.length;
   const card = "rounded-2xl bg-black/[0.03] dark:bg-[#0A084B]/60";
   const row = "w-full flex items-center gap-3 px-4 min-h-[60px] text-left active:bg-black/5 dark:active:bg-white/5 rounded-2xl";
   const chev = <Ico d={I.right} className="w-5 h-5 text-gray-400 shrink-0" w={2} />;
@@ -261,7 +261,7 @@ export default function CreatePage() {
           {page === "more" ? (
             <>
               {/* More options: the switches, like Instagram's More options page */}
-              <div className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-14 pt-[env(safe-area-inset-top,0px)] box-content ui-header !px-3 !py-0 md:rounded-t-[32px]">
+              <div className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center ui-bar ui-header md:rounded-t-[32px]">
                 <button onClick={() => setPage("main")} aria-label="Back" className="justify-self-start ui-btn-ghost w-10 h-10 !p-0"><Ico d={I.left} className="w-5 h-5" w={2.2} /></button>
                 <h1 className="text-[16px] font-bold">More options</h1>
                 <span />
@@ -284,7 +284,7 @@ export default function CreatePage() {
           ) : (
             <>
               {/* New post: the preview in the middle, the caption, then the options */}
-              <div className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center px-3 h-14 pt-[env(safe-area-inset-top,0px)] box-content ui-header !px-3 !py-0 md:rounded-t-[32px]">
+              <div className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center ui-bar ui-header md:rounded-t-[32px]">
                 <button onClick={cancel} aria-label="Back" className="justify-self-start ui-btn-ghost w-10 h-10 !p-0"><Ico d={I.left} className="w-5 h-5" w={2.2} /></button>
                 <h1 className="text-[16px] font-bold">New post</h1>
                 <span />
@@ -331,7 +331,7 @@ export default function CreatePage() {
                     <button onClick={() => { if (files.length >= MAX_POST_FILES) return setError(`You can add up to ${MAX_POST_FILES} photos and videos.`); haptics.tap(); setPlusMenu(true); }} aria-label="Add photos or videos" className="ui-btn-ghost w-9 h-9 !p-0 press"><Ico d={I.plus} className="w-5 h-5" w={2.4} /></button>
                     <button onClick={() => insertAt("#")} className="ui-btn-ghost h-9 px-3.5 text-[14px] font-bold press"><span className="text-[17px] leading-none">#</span>Hashtags</button>
                     <button onClick={() => insertAt("@")} className="ui-btn-ghost h-9 px-3.5 text-[14px] font-bold press"><span className="text-[16px] leading-none">@</span>Mention</button>
-                    <span className={`ml-auto text-[13px] font-semibold ${left < 20 ? "text-red-500" : "text-gray-400"}`}>{left}</span>
+                    <CharMeter used={text.length} max={MAX_CAPTION} />
                   </div>
                 </div>
 
@@ -468,7 +468,7 @@ export default function CreatePage() {
       {/* New product: its own page, like the product details screen (photos, title, price) */}
       {sheet === "new" && (
         <div className="fixed inset-0 z-[400] bg-[var(--app-bg)] text-[var(--app-text)] flex flex-col anim-fade" role="dialog" aria-modal="true" aria-label="Product details">
-          <div className="shrink-0 grid grid-cols-[1fr_auto_1fr] items-center px-4 h-14 pt-[env(safe-area-inset-top,0px)] box-content ui-header !py-0">
+          <div className="shrink-0 grid grid-cols-[1fr_auto_1fr] items-center ui-bar ui-header">
             <button onClick={() => setSheet(null)} className="justify-self-start h-10 text-[17px] font-semibold text-[var(--accent)] active:opacity-50">Cancel</button>
             <p className="text-[17px] font-extrabold">Product details</p>
             <button onClick={useDraft} disabled={!draft.title.trim() || !draft.price.trim()} className="justify-self-end h-10 text-[17px] font-extrabold text-[var(--accent)] disabled:opacity-35 active:opacity-50">Done</button>

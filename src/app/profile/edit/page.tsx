@@ -99,7 +99,7 @@ export default function EditProfilePage() {
           {/* Banner and picture, with glass buttons on top of the banner */}
           <section className="ui-card">
             <div className="relative">
-              <div className="h-36 md:h-44 bg-gradient-to-br from-[var(--hero-a)] to-[var(--hero-b)] overflow-hidden">
+              <div className="h-36 md:h-44 bg-gradient-to-br from-[var(--hero-a)] to-[var(--hero-b)] overflow-hidden rounded-[28px]">
                 {bannerUrl && <img src={bannerUrl} alt="Banner" className="w-full h-full object-cover" />}
               </div>
               <input type="file" accept="image/*" id="banner-file" className="hidden" onChange={(e) => pickImage(e, "banner")} />

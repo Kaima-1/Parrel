@@ -348,7 +348,7 @@ function ChatContent() {
   const loadAllUsers = useCallback(async () => {
     if (usersLoaded.current || !user) return;
     usersLoaded.current = true;
-    const { data } = await supabase.from("profiles").select("id, username, display_name, avatar_url").neq("id", user.id);
+    const { data } = await supabase.from("profiles").select("id, username, display_name, avatar_url, banner_url").neq("id", user.id);
     setAllUsers(data || []);
   }, [supabase, user]);
 
@@ -1112,7 +1112,7 @@ function ChatContent() {
         <div className={`relative flex-1 min-w-0 min-h-0 flex-col bg-[var(--app-bg)] ${selectedUser ? "flex" : "hidden md:flex"}`}>
           {selectedUser ? (
             <>
-              <div className="absolute top-0 inset-x-0 z-20 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] flex items-center justify-between glass-bar">
+              <div className="absolute top-0 inset-x-0 z-20 room-bar flex items-center justify-between glass-bar">
                 <div className="flex items-center gap-3 min-w-0">
                   <button onClick={closeChat} aria-label="Back" className="md:hidden p-2 -ml-2 text-gray-600 dark:text-gray-300">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
@@ -1242,8 +1242,9 @@ function ChatContent() {
 
           {/* Details: a floating card on desktop so the chat keeps its width, a full page on phones. Same glass look as Settings, Admin and Store management. */}
           {selectedUser && showDetails && (
-            <div data-details-panel className="fixed inset-0 z-[80] md:absolute md:inset-y-0 md:left-auto md:right-0 md:w-[360px] md:z-30 ui-page md:border-l md:border-[var(--card-edge)] md:shadow-2xl flex flex-col overflow-hidden anim-side">
-              <div className="shrink-0 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] flex items-center gap-3 glass-bar border-b border-[var(--card-edge)]">
+            <div data-details-panel className="details-panel anim-side">
+             <div className="ui-page h-full flex flex-col overflow-hidden md:border-l md:border-[var(--card-edge)] md:shadow-2xl">
+              <div className="shrink-0 room-bar flex items-center gap-3 glass-bar">
                 <button onClick={() => setShowDetails(false)} aria-label="Close details" className="p-2 -ml-2 text-gray-600 dark:text-gray-300 press">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
                 </button>
@@ -1252,12 +1253,12 @@ function ChatContent() {
               <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                 {/* The person, on the same hero card as the Settings page */}
                 <div className="px-4 pt-4">
-                  <div className="ui-hero flex flex-col items-center text-center p-5">
+                  <div className="ui-hero ui-hero-photo flex flex-col items-center text-center p-5 pt-7">
                     {(selectedUser.banner_url || selectedUser.avatar_url) && (
                       <>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img aria-hidden alt="" src={selectedUser.banner_url || selectedUser.avatar_url} className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl pointer-events-none" />
-                        <span aria-hidden className="absolute inset-0 bg-black/40 pointer-events-none" />
+                        <img aria-hidden alt="" src={selectedUser.banner_url || selectedUser.avatar_url} className="absolute inset-0 w-full h-full object-cover scale-105 blur-[3px] pointer-events-none" />
+                        <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-black/10 pointer-events-none" />
                       </>
                     )}
                     <div className="relative z-10 flex flex-col items-center">
@@ -1303,6 +1304,7 @@ function ChatContent() {
                   />
                 </div>
               </div>
+             </div>
             </div>
           )}
         </div>
