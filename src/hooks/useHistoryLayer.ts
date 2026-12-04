@@ -8,14 +8,14 @@ import { useEffect, useRef } from "react";
  * returns to where the person was, instead of jumping to an unrelated page.
  * Closing it with its own close button removes that step again.
  */
-export function useHistoryLayer(open: boolean, onClose: () => void) {
+export function useHistoryLayer(open: boolean, onClose: () => void, everywhere = false) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const pushed = useRef(false);
 
   useEffect(() => {
     if (!open || typeof window === "undefined") return;
-    if (!window.matchMedia("(max-width: 767px)").matches) return;
+    if (!everywhere && !window.matchMedia("(max-width: 767px)").matches) return;
     const marker = { parrelLayer: Math.random().toString(36).slice(2) };
     window.history.pushState({ ...(window.history.state || {}), ...marker }, "");
     pushed.current = true;

@@ -16,14 +16,14 @@ import { feedOrder, formatCount, FeedPost, getFeedPost, loadMoreVideoPosts, reco
 import { getFollowingIds, isVideoUrl, notify, peekFollowing, setFollow } from "@/lib/social";
 import { applyMute, setViewerOpen, useMuted } from "@/lib/videoPrefs";
 import SeekBar from "@/components/media/SeekBar";
+import PlaybackSheet from "@/components/media/PlaybackSheet";
 import CachedImage from "@/components/ui/CachedImage";
 import { useIsDark } from "@/hooks/useIsDark";
 import { keepMedia, useLocalSrc, warmMedia } from "@/lib/mediaCache";
 import { haptics } from "@/lib/haptics";
 import { confirmAsk, confirmUnfollow } from "@/lib/confirm";
+import { useHistoryLayer } from "@/hooks/useHistoryLayer";
 
-const SPEAKER_ON = "M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z";
-const SPEAKER_OFF = "M11 5L6 9H2v6h4l5 4V5zM17 9l4 4m0-4l-4 4";
 
 interface Props { startPostId: string; startIndex: number; onClose: () => void }
 
@@ -72,6 +72,8 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const router = useRouter();
   const muted = useMuted();
   useEffect(() => { applyMute(null, false); }, []);
+  // The preview is its own page: it takes a history step, so the back button or swipe back returns to where you were
+  useHistoryLayer(true, onClose, true);
 
   // ----- Which posts, in which order -----
   const [seq, setSeq] = useState<string[]>(() => {
@@ -136,7 +138,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
 
   const flags: Flags = post ? flagsById[post.id] ?? initialFlags(post, me) : { liked: false, saved: false, reposted: false, likes: 0, reposts: 0, comments: 0 };
   const patch = (id: string, change: Partial<Flags>) => setFlagsById((all) => ({ ...all, [id]: { ...(all[id] ?? (getFeedPost(id) ? initialFlags(getFeedPost(id)!, me) : flags)), ...change } }));
-  const needLogin = useCallback(() => { onClose(); router.push(loginUrl()); }, [onClose, router]);
+  const needLogin = useCallback(() => { router.push(loginUrl()); }, [router]);
 
   // ----- Endless videos -----
   const initialVideoIds = useRef<string[]>(seq);
@@ -291,11 +293,13 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       return;
     }
     haptics.select();
+    // Moving to another video always brings the buttons back
+    if (cleanView) { setCleanView(false); setPanelOpen(true); }
     setDrag({ x: 0, y: 0 });
     setSettle(dir);
     window.setTimeout(() => { setSettle(0); setPos(next); setIndex(firstVideoIndex(seq[next])); }, 330);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pos, seq, more, onClose, settle, vEl]);
+  }, [pos, seq, more, onClose, settle, vEl, cleanView]);
 
   const goPostRef = useRef<((d: 1 | -1) => void) | null>(null);
   goPostRef.current = goPost;
@@ -378,11 +382,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       setDrag({ x: 0, y: 0 });
       if (held.current) { held.current = false; return; }
       if (panel) return;
-      if (boostRef.current === "locked") { setBoost(null); haptics.tap(); return; }
       if (!(e.target as HTMLElement).closest?.("[data-no-tap]")) {
-        // A tap on a video pauses or plays it. On a photo it hides the panel so the whole picture shows.
-        if (cleanView && !video) exitClear();
-        else if (video) togglePlay(); else { haptics.tap(); setPanelOpen((o) => !o); }
+        // A tap on a video pauses or plays it. On a photo it clears the display (the whole picture, no buttons), and the next tap brings them back.
+        if (video) togglePlay(); else if (cleanView) exitClear(); else enterClear();
       }
       return;
     }
@@ -497,7 +499,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     if (error) return setToast("Could not delete post.");
     onClose();
     window.dispatchEvent(new Event("parrel:post-created"));
-    window.location.reload();
+    setTimeout(() => window.location.reload(), 300);
   };
 
   // Interested and Not interested work on the whole post: Not interested takes it out of the feed, Interested brings it back
@@ -519,7 +521,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
 
   // Press and hold on a video: Playback (this popup only), Interested, Not interested, Report. Your own post offers Share, Copy link and Delete instead.
   // The same list as the post card's menu, so both always match. Playback is only here, in the preview.
-  const editPost = () => { onClose(); router.push(`/post/${postId}/edit`); };
+  const editPost = () => { router.push(`/post/${postId}/edit`); };
   const saveAction: SheetAction = { label: flags.saved ? "Unsave post" : "Save post", icon: Ico.save, onClick: save };
   const baseActions: SheetAction[] = isOwn
     ? [
@@ -534,12 +536,6 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const quickActions: SheetAction[] = [{ label: "Playback", icon: Ico.playback, onClick: () => setPanel("playback") }, ...baseActions];
   // The three dot menu has Playback too, but only in the video preview
   const menuActions: SheetAction[] = video ? [{ label: "Playback", icon: Ico.playback, onClick: () => setPanel("playback") }, ...baseActions] : baseActions;
-  const playbackActions: SheetAction[] = [
-    { label: `Speed: ${rate}x`, icon: Ico.playback, onClick: () => { setRate((r) => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length]); setPanel("playback"); } },
-    { label: `Auto-scroll: ${autoScroll ? "On" : "Off"}`, icon: Ico.next, onClick: () => { setAutoScroll((a) => !a); setPanel("playback"); } },
-    { label: muted ? "Unmute" : "Mute", icon: muted ? SPEAKER_ON : SPEAKER_OFF, onClick: () => { toggleMute(); setPanel("playback"); } },
-    { label: "Clear display", icon: Ico.open, onClick: enterClear },
-  ];
   const closeQuick = () => { setPanel(null); if (resumeAfter.current) { resumeAfter.current = false; vEl?.play().catch(() => {}); } };
 
   if (!post || !current) return null;
@@ -557,8 +553,11 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const round = { background: T.soft, border: `1px solid ${T.line}` } as React.CSSProperties;
   const glide = start.current ? "none" : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)";
   // The picture always fills the whole screen. The panel floats over it, and a tap hides the panel to show everything.
-  const padTop = "0px";
-  const padBottom = "0px";
+  // Videos and photos sit between the notch and the dock, so the dock never covers the picture. A photo with the display cleared gets the whole screen.
+  const topSafe = "env(safe-area-inset-top, 0px)";
+  const clearDockH = "calc(max(14px, env(safe-area-inset-bottom, 0px)) + 66px)";
+  const padTop = cleanView && !video ? "0px" : topSafe;
+  const padBottom = cleanView ? (video ? clearDockH : "0px") : `${panelH}px`;
   const slots = [pos - 1, pos, pos + 1].filter((i) => i >= 0 && i < seq.length);
 
   return createPortal(
@@ -628,17 +627,19 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       )}
 
       {/* Bottom: who posted it and the caption, then the dock. The dock holds the seek line (videos) and the engagement buttons, drawn like the post card. */}
-      <div className="absolute inset-x-0 bottom-0 flex flex-col text-white">
-        {!cleanView && (
-          <div data-no-tap className="px-3.5 pb-3 pt-12" style={{ background: "linear-gradient(to top, rgba(0,0,23,.72), transparent)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>
+      <div className="absolute inset-x-0 bottom-0 flex flex-col">
+        <div ref={panelRef} data-no-tap className={`relative transition-opacity duration-200 ${cleanView ? "opacity-0 invisible pointer-events-none" : ""}`} style={{ background: dock, color: T.fg }}>
+          {video && <SeekBar line video={vEl} light={false} onDrag={setSeeking} />}
+          {/* Who posted it and the caption sit on the dock too, so nothing floats over the picture */}
+          <div className="px-4 md:px-8 pt-3 md:max-w-[720px] md:mx-auto">
             <div className="flex items-center gap-2.5 min-h-[40px]">
-              <Link href={`/user/${post.author.username}`} onClick={onClose} className="shrink-0"><Avatar url={post.author.avatar_url} name={post.author.username} size={36} ring={false} /></Link>
-              <Link href={`/user/${post.author.username}`} onClick={onClose} className="min-w-0 font-extrabold text-[15px] truncate">@{post.author.username || "user"}</Link>
+              <Link href={`/user/${post.author.username}`} className="shrink-0"><Avatar url={post.author.avatar_url} name={post.author.username} size={36} ring={false} /></Link>
+              <Link href={`/user/${post.author.username}`} className="min-w-0 font-extrabold text-[15px] truncate">@{post.author.username || "user"}</Link>
               {/* Same size before and after it loads, so nothing jumps */}
               {post.userId && (
                 <span className="shrink-0 h-8 min-w-[84px] inline-flex">
                   {ready && !isOwn && (
-                    <button onClick={toggleFollow} className="h-8 w-full px-3.5 rounded-full text-[13px] font-bold border border-white/70 press" style={followed ? { background: "rgba(255,255,255,.18)" } : undefined}>{followed ? "Following" : "Follow"}</button>
+                    <button onClick={toggleFollow} className="h-8 w-full px-3.5 rounded-full text-[13px] font-bold press" style={{ border: `1px solid ${T.fg}`, ...(followed ? { background: T.soft } : {}) }}>{followed ? "Following" : "Follow"}</button>
                   )}
                 </span>
               )}
@@ -649,9 +650,6 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
               </button>
             )}
           </div>
-        )}
-        <div ref={panelRef} data-no-tap className={`relative transition-opacity duration-200 ${cleanView ? "opacity-0 invisible pointer-events-none" : ""}`} style={{ background: dock, color: T.fg }}>
-          {video && <SeekBar line video={vEl} light={false} onDrag={setSeeking} />}
           {/* Same buttons, same order as the post card: like, comment, repost, share, and save on the far right */}
           <div className="px-4 md:px-8 pt-3 pb-1.5 flex items-center gap-7 md:gap-12 md:max-w-[720px] md:mx-auto">
             <button onClick={like} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className="flex items-center gap-1.5 press">
@@ -682,15 +680,15 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       </div>
 
       {/* Clear display: only the picture, a thin progress line, a close button and the play and speed pill */}
-      {cleanView && (
+      {cleanView && video && (
         <div data-no-tap className="absolute inset-x-0 bottom-0 z-[4] anim-fade" style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom, 0px))" }}>
           {video && <SeekBar line showTimes={false} video={vEl} light={false} onDrag={setSeeking} />}
           <div className="px-5 pt-3 flex items-center justify-between">
-            <button onClick={exitClear} aria-label="Show buttons" className="w-11 h-11 rounded-full flex items-center justify-center press backdrop-blur-xl" style={{ background: "rgba(40,40,48,.62)", color: "#fff" }}>
+            <button onClick={exitClear} aria-label="Show buttons" className="w-11 h-11 rounded-full flex items-center justify-center press backdrop-blur-xl" style={{ background: "rgba(255,255,255,.12)", border: "1px solid rgba(255,255,255,.14)", color: "#fff" }}>
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
             {video && (
-              <div className="h-11 rounded-full flex items-center backdrop-blur-xl overflow-hidden" style={{ background: "rgba(40,40,48,.62)", color: "#fff" }}>
+              <div className="h-11 rounded-full flex items-center backdrop-blur-xl overflow-hidden" style={{ background: "rgba(255,255,255,.12)", border: "1px solid rgba(255,255,255,.14)", color: "#fff" }}>
                 <button onClick={togglePlay} aria-label={playing ? "Pause" : "Play"} className="h-full w-14 flex items-center justify-center press">
                   {playing
                     ? <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
@@ -704,12 +702,14 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
         </div>
       )}
 
-      {/* Fast speed: shown while a side of the screen is held, and after the speed is locked */}
+      {/* Fast speed: shown while a side of the screen is held, and after sliding down locks it */}
       {boost && (
-        <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-[6] anim-pop" style={{ bottom: cleanView ? "calc(max(14px, env(safe-area-inset-bottom, 0px)) + 78px)" : panelH + 18 }}>
-          <div className="h-11 px-5 rounded-full flex items-center gap-2 text-[14.5px] font-bold whitespace-nowrap backdrop-blur-xl" style={{ background: "rgba(40,40,48,.7)", color: "#fff" }}>
-            <svg className="w-4 h-4" fill={boost === "locked" ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.2}><rect x="5" y="11" width="14" height="9" rx="2" /><path strokeLinecap="round" d={boost === "locked" ? "M8 11V8a4 4 0 018 0v3" : "M8 11V8a4 4 0 017.5-2"} /></svg>
-            {boost === "locked" ? "2X speed locked, tap to unlock" : "Slide down to lock 2X speed"}
+        <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-[6] anim-pop" style={{ bottom: cleanView ? `calc(${clearDockH} + 12px)` : panelH + 14 }}>
+          <div className="h-10 px-4 rounded-full flex items-center gap-2 text-[14px] font-bold whitespace-nowrap backdrop-blur-xl" style={{ background: "rgba(255,255,255,.12)", border: "1px solid rgba(255,255,255,.14)", color: "#fff" }}>
+            <span key={boost} className={boost === "locked" ? "anim-lock inline-flex" : "inline-flex"}>
+              <svg className="w-4 h-4" fill={boost === "locked" ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.2}><rect x="5" y="11" width="14" height="9" rx="2" /><path strokeLinecap="round" d={boost === "locked" ? "M8 11V8a4 4 0 018 0v3" : "M8 11V8a4 4 0 017.5-2"} /></svg>
+            </span>
+            {boost === "locked" ? "2X speed locked" : "2X speed"}
           </div>
         </div>
       )}
@@ -721,7 +721,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
 
       {panel === "comments" && <CommentsSheet disabled={!!post.raw?.comments_off} postId={post.id} ownerId={post.userId} me={me} onClose={() => setPanel(null)} onCount={(n) => patch(post.id, { comments: n })} onNeedLogin={needLogin} />}
       {panel === "quick" && <ActionSheet plain title="Options" actions={quickActions} onClose={closeQuick} />}
-      {panel === "playback" && <ActionSheet plain title="Playback" actions={playbackActions} onClose={() => { setPanel(null); vEl?.play().catch(() => {}); }} />}
+      {panel === "playback" && <PlaybackSheet rate={rate} onRate={setRate} autoScroll={autoScroll} onAutoScroll={setAutoScroll} muted={muted} onMuted={(on) => applyMute(vEl, on)} onClearDisplay={enterClear} onClose={() => { setPanel(null); vEl?.play().catch(() => {}); }} />}
       {panel === "menu" && <ActionSheet plain title={`@${post.author.username || "user"}'s post`} actions={menuActions} onClose={() => setPanel(null)} />}
       {panel === "share" && <ShareModal z={450} path={`/post/${post.id}`} title="Share post" preview={{ image: urls[0], subtitle: `@${post.author.username || "user"}`, title: post.content || undefined }} onClose={() => setPanel(null)} />}
     </div>,
@@ -772,6 +772,7 @@ function LayerVideo({ src, active, muted, rate, loopIt, onEnded, onEl, onPlay, o
       onPlay={() => { if (active) onPlay(); }}
       onPause={() => { if (active) onPause(); }}
       className="max-w-full max-h-full w-full h-full object-contain"
+      style={{ objectPosition: "center top" }}
     />
   );
 }
