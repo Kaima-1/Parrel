@@ -91,7 +91,10 @@ export default function ChatAlerts() {
       return w;
     };
     const onLive = async (kind: Kind, from?: string) => {
-      if (!from || from === uid || inChatRef.current) return;
+      if (!from || from === uid) return;
+      // The chat list listens for this, so it can show the typing dots or the voice note wave on the row
+      window.dispatchEvent(new CustomEvent("parrel:live", { detail: { from, kind } }));
+      if (inChatRef.current) return;
       // Typing and voice notes are limited separately, so a voice note shows the moment it starts even right after typing
       const key = `${from}:${kind}`;
       if ((quietUntil.current.get(key) || 0) > Date.now()) return;

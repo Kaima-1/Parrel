@@ -334,12 +334,12 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
       </div>
 
       {list.length > 0 && (
-        <div className="flex items-center justify-between my-2 min-h-[44px]">
-          <p className="text-sm text-gray-500">{selecting ? (selected.size ? `${selected.size} selected` : "Tap, or hold and drag across items") : `${list.length} ${list.length === 1 ? "item" : "items"}`}</p>
+        <div className="flex items-center justify-between gap-2 my-2 min-h-[44px]">
+          <p className="text-sm text-gray-500 min-w-0 flex-1 truncate">{selecting ? (selected.size ? `${selected.size} selected` : "Tap or drag to select") : `${list.length} ${list.length === 1 ? "item" : "items"}`}</p>
           {selecting ? (
-            <div className="flex items-center gap-1">
-              <button onClick={() => { haptic(6); setSelected(allSelected ? new Set() : new Set(list.map((e) => e.key))); }} className="h-10 px-4 rounded-full text-sm font-bold text-[var(--accent)] active:bg-[var(--accent)]/10">{allSelected ? "Select none" : "Select all"}</button>
-              <button onClick={stopSelect} className="h-10 px-4 rounded-full text-sm font-semibold active:bg-black/5 dark:active:bg-white/10">Done</button>
+            <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
+              <button onClick={() => { haptic(6); setSelected(allSelected ? new Set() : new Set(list.map((e) => e.key))); }} className="h-10 px-3 rounded-full text-sm font-bold whitespace-nowrap text-[var(--accent)] active:bg-[var(--accent)]/10">{allSelected ? "Select none" : "Select all"}</button>
+              <button onClick={stopSelect} className="h-10 px-3 rounded-full text-sm font-semibold whitespace-nowrap active:bg-black/5 dark:active:bg-white/10">Done</button>
             </div>
           ) : <button onClick={() => startSelect()} className="h-10 px-4 rounded-full text-sm font-bold bg-black/[0.05] dark:bg-white/10 press">Select</button>}
         </div>
@@ -409,7 +409,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
           <div className="max-w-md mx-auto flex items-center gap-2">
             {canSave && <button onClick={() => { saveEntries(picked); stopSelect(); }} disabled={!selected.size} className="flex-1 h-12 rounded-full bg-black/[0.06] dark:bg-white/10 font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.save} />Save</button>}
             <button onClick={() => { onForward(pickedMessages[0]); stopSelect(); }} disabled={pickedMessages.length !== 1} className="flex-1 h-12 rounded-full bg-black/[0.06] dark:bg-white/10 font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.share} />Share</button>
-            <button onClick={() => { onDelete(pickedMessages); stopSelect(); }} disabled={!selected.size} className="flex-1 h-12 rounded-full bg-red-50 dark:bg-red-900/20 text-red-500 font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.trash} />Delete</button>
+            <button onClick={() => { onDelete(pickedMessages); stopSelect(); }} disabled={!selected.size} className="flex-1 h-12 rounded-full bg-red-500 text-white dark:bg-red-500/20 dark:text-red-400 font-semibold text-sm whitespace-nowrap disabled:opacity-40 flex items-center justify-center gap-2 shadow-[0_8px_18px_-10px_rgba(239,68,68,0.9)] dark:shadow-none"><Icon d={P.trash} />Delete</button>
           </div>
         </div>
       )}

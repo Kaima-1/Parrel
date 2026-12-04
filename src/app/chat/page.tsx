@@ -22,6 +22,8 @@ import MediaViewer from "@/features/chat/media/MediaViewer";
 import FileViewer from "@/features/chat/media/FileViewer";
 import ChoiceSheet from "@/components/ui/ChoiceSheet";
 import Toast from "@/components/ui/Toast";
+import UndoBar from "@/components/ui/UndoBar";
+import AnchoredMenu from "@/components/ui/AnchoredMenu";
 import { loadHiddenLocal, saveHiddenLocal, removeHiddenLocal } from "@/lib/hiddenMessages";
 import CameraCapture from "@/features/chat/media/CameraCapture";
 import MediaEditor from "@/features/chat/media/MediaEditor";
@@ -153,8 +155,12 @@ function ChatContent() {
   const [detailsTab, setDetailsTab] = useState<{ tab: DetailsTab; n: number } | null>(null);
   const [quickMenu, setQuickMenu] = useState<string | null>(null);
   const [chatSheet, setChatSheet] = useState<any | null>(null);
+  const [detailsMenu, setDetailsMenu] = useState<"main" | "report" | "block" | null>(null);
+  // Who is typing or recording a voice note right now, shown on their row in the list
+  const [live, setLive] = useState<Record<string, "typing" | "voice">>({});
   // Only an open room follows the keyboard. The list keeps the normal page height, so the bottom bar sits where it does on every other page.
-  useVisualViewport(!!selectedUser, true);
+  // The list is locked to the screen as well (only the room hides the bottom bar), so iOS can never nudge the page and make the bars jump
+  useVisualViewport(true, !!selectedUser);
   useHistoryLayer(!!selectedUser && showDetails, () => setShowDetails(false));
 
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -390,6 +396,7 @@ function ChatContent() {
           setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
           if (m.sender_id !== user.id) markRead(m.conversation_id, user.id);
         }
+        if (m.sender_id !== user.id) setLive((p) => { if (!(m.sender_id in p)) return p; const n = { ...p }; delete n[m.sender_id]; return n; });
         refreshChats(user.id);
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, (payload: any) => {
@@ -411,6 +418,23 @@ function ChatContent() {
     window.addEventListener("parrel:chat-refresh", on);
     return () => window.removeEventListener("parrel:chat-refresh", on);
   }, [user, refreshChats]);
+
+  // Typing and voice notes from anyone, shown on their row in the chat list for a few seconds
+  useEffect(() => {
+    const timers = new Map<string, ReturnType<typeof setTimeout>>();
+    const on = (e: Event) => {
+      const d = (e as CustomEvent).detail as { from?: string; kind?: "typing" | "voice" } | undefined;
+      const from = d?.from;
+      if (!from || !d?.kind) return;
+      const kind = d.kind;
+      setLive((p) => (p[from] === kind ? p : { ...p, [from]: kind }));
+      const old = timers.get(from);
+      if (old) clearTimeout(old);
+      timers.set(from, setTimeout(() => setLive((p) => { if (!(from in p)) return p; const n = { ...p }; delete n[from]; return n; }), 3000));
+    };
+    window.addEventListener("parrel:live", on);
+    return () => { window.removeEventListener("parrel:live", on); timers.forEach(clearTimeout); };
+  }, []);
 
   // ---------- Typing indicator and online status ----------
   useEffect(() => {
@@ -820,9 +844,14 @@ function ChatContent() {
     if (error) throw error;
   };
 
-  const handleQuickAction = async (action: "unread" | "pin" | "mute" | "delete", chat: any) => {
+  const handleQuickAction = async (action: "read" | "unread" | "pin" | "mute" | "delete", chat: any) => {
     try {
       const updates: Record<string, boolean> = {};
+      if (action === "read") {
+        // Clears the unread count and the dot together
+        await supabase.from("messages").update({ is_read: true }).eq("conversation_id", chat.conversationId).neq("sender_id", user.id).eq("is_read", false);
+        updates.is_unread = false;
+      }
       if (action === "mute") updates.is_muted = !chat.isMuted;
       if (action === "pin") updates.is_pinned = !chat.isPinned;
       if (action === "unread") updates.is_unread = true;
@@ -835,6 +864,28 @@ function ChatContent() {
       console.error(err);
       setSendError("Could not update that chat. Please try again.");
     }
+  };
+
+  // Details page: share, report and block the person in this chat
+  const shareDetailsPerson = async () => {
+    if (!selectedUser) return;
+    const url = `${window.location.origin}/user/${selectedUser.username}`;
+    try { if (navigator.share) { await navigator.share({ url, title: `@${selectedUser.username} on Parrel` }); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(url); setToast({ text: "Profile link copied." }); } catch { setToast({ text: "Could not copy the link." }); }
+  };
+  const reportDetailsPerson = async (reason: string) => {
+    if (!selectedUser || !user) return;
+    const { error } = await supabase.from("user_reports").insert({ reporter_id: user.id, reported_user_id: selectedUser.id, reason });
+    setToast({ text: error ? "Could not send the report." : "Thanks. Our team will review this account." });
+  };
+  const blockDetailsPerson = async () => {
+    if (!selectedUser) return;
+    const name = selectedUser.username;
+    const { error } = await supabase.rpc("block_user", { p_target: selectedUser.id });
+    if (error) { setToast({ text: error.message }); return; }
+    haptic(12);
+    closeChat();
+    setToast({ text: `Blocked @${name}` });
   };
 
   const addStory = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -945,12 +996,12 @@ function ChatContent() {
   const sharedPhotos = messages.filter((m) => classifyMessage(m.content).kind === "image").slice(-9).reverse();
 
   return (
-    <div className={`${selectedUser ? "vv-fixed overflow-hidden" : "max-md:min-h-[100dvh] md:vv-fixed md:overflow-hidden"} flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors`}>
+    <div className={`${selectedUser ? "vv-fixed overflow-hidden" : "max-md:fixed max-md:inset-0 max-md:overflow-hidden md:vv-fixed md:overflow-hidden"} flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors`}>
       <div className={selectedUser ? "max-md:hidden md:contents" : "contents"}><Navbar hideBottom={!!selectedUser} /></div>
 
       <div className={`flex-1 min-h-0 min-w-0 flex ${selectedUser ? "overflow-hidden" : "md:overflow-hidden chat-list-pad"}`}>
         {/* ===== Conversation list ===== */}
-        <div className={`w-full md:w-[380px] shrink-0 min-h-0 bg-[var(--app-bg)] border-r border-gray-200 dark:border-gray-800 flex-col ${selectedUser ? "hidden md:flex" : "flex"}`}>
+        <div className={`w-full md:w-[380px] shrink-0 min-h-0 bg-[var(--app-bg)] border-r border-gray-200 dark:border-gray-800 flex-col max-md:overflow-y-auto max-md:overscroll-contain max-md:no-scrollbar ${selectedUser ? "hidden md:flex" : "flex"}`}>
           <div className="p-4 flex items-center justify-between">
             <h2 className="text-xl font-bold truncate">Messages</h2>
             <button onClick={() => { setShowNewMessageModal(true); loadAllUsers(); }} aria-label="New message" className="p-2 rounded-full text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-90 transition-all">
@@ -982,7 +1033,7 @@ function ChatContent() {
             <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-black/[0.05] dark:bg-[#0A084B] border border-transparent rounded-full px-4 h-10 text-sm focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
           </div>
 
-          <div className="flex-1 min-h-0 md:overflow-y-auto overflow-x-hidden no-scrollbar pb-24">
+          <div className="flex-1 min-h-0 max-md:flex-none md:overflow-y-auto overflow-x-hidden no-scrollbar pb-24">
             {!chatsLoaded && <LoadingGate delay={150}><ChatListSkeleton /></LoadingGate>}
             {chatsLoaded && filteredChats.length === 0 && <p className="text-center text-gray-500 text-sm py-10">No conversations yet.</p>}
             {filteredChats.map((chat) => {
@@ -998,9 +1049,13 @@ function ChatContent() {
                       {chat.isMuted && <span className="text-[10px] text-gray-400">MUTED</span>}
                       {chat.lastMessage && <span className="ml-auto text-[11px] text-gray-400 shrink-0">{formatTime(chat.lastMessage.created_at)}</span>}
                     </div>
+                    {live[chat.user.id] ? (
+                      <p className="text-sm h-5 flex items-center text-blue-500"><LiveDots voice={live[chat.user.id] === "voice"} /></p>
+                    ) : (
                     <p className={`text-sm truncate ${unread ? "text-black dark:text-white font-semibold" : "text-gray-500 dark:text-gray-400"}`}>
                       {chat.lastMessage ? `${chat.lastMessage.sender_id === user.id ? "You: " : ""}${previewMessage(chat.lastMessage)}` : "Start a conversation"}
                     </p>
+                    )}
                   </div>
                   {chat.unreadCount > 0 && <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-blue-500 text-white text-[11px] font-bold flex items-center justify-center">{chat.unreadCount > 9 ? "9+" : chat.unreadCount}</span>}
                   {chat.unreadCount === 0 && chat.isUnread && <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />}
@@ -1011,7 +1066,9 @@ function ChatContent() {
                     </button>
                     {quickMenu === chat.user.id && (
                       <div className={`absolute right-0 top-full w-[272px] ${MENU_CARD} z-50 anim-pop`}>
-                        <PopRow label="Mark as unread" hint="Shows a dot until you open it" onClick={() => handleQuickAction("unread", chat)} />
+                        {unread
+                          ? <PopRow label="Mark as read" hint="Clears the unread count and the dot" onClick={() => handleQuickAction("read", chat)} />
+                          : <PopRow label="Mark as unread" hint="Shows a dot until you open it" onClick={() => handleQuickAction("unread", chat)} />}
                         <PopRow label={chat.isPinned ? "Unpin" : "Pin"} hint={chat.isPinned ? "It will go back to its place in the list" : "Keeps this chat at the top of your list"} onClick={() => handleQuickAction("pin", chat)} />
                         <PopRow label={chat.isMuted ? "Unmute" : "Mute"} hint={chat.isMuted ? "Get alerts from this chat again" : "Stop alerts from this chat"} onClick={() => handleQuickAction("mute", chat)} />
                         <PopRow label="Delete chat" danger onClick={() => setChatDeleteAsk(chat)} />
@@ -1038,7 +1095,9 @@ function ChatContent() {
               </div>
             }
             actions={[
-              { label: "Mark as unread", icon: "M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("unread", c); } },
+              (chatSheet.unreadCount > 0 || chatSheet.isUnread)
+                ? { label: "Mark as read", hint: "Clears the unread count and the dot", icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("read", c); } }
+                : { label: "Mark as unread", icon: "M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("unread", c); } },
               { label: chatSheet.isPinned ? "Unpin" : "Pin", icon: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("pin", c); } },
               { label: chatSheet.isMuted ? "Unmute" : "Mute", icon: chatSheet.isMuted ? BELL_ON : BELL_OFF, onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("mute", c); } },
               { label: "Delete chat", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => { const c = chatSheet; setChatSheet(null); setChatDeleteAsk(c); } },
@@ -1124,6 +1183,7 @@ function ChatContent() {
 
               {sendError && <p className="px-4 pb-1 text-xs text-red-500 shrink-0">{sendError}</p>}
               {replyTo && <ReplyBar replyTo={replyTo} who={replyTo.sender_id === user.id ? "yourself" : `@${selectedUser.username}`} onCancel={() => setReplyTo(null)} />}
+              {toast?.undo && <UndoBar text={toast.text} onUndo={() => toast.undo?.()} onDismiss={() => setToast(null)} className={showDetails ? "max-md:hidden" : ""} />}
               <div className="p-3 md:p-4 bg-[var(--app-bg)] border-t border-gray-100 dark:border-gray-800 shrink-0 composer-pad">
                 {pending.length > 0 && !recordingVoice && (
                   <div className="mb-3 p-3 rounded-2xl bg-gray-50 dark:bg-[#0A084B] anim-pop">
@@ -1179,17 +1239,24 @@ function ChatContent() {
 
           {/* Details: a floating card on desktop so the chat keeps its width, a full page on phones. Same glass look as Settings, Admin and Store management. */}
           {selectedUser && showDetails && (
-            <div data-details-panel className="fixed inset-0 z-[80] md:absolute md:inset-auto md:right-3 md:top-[68px] md:bottom-3 md:w-[340px] md:z-30 ui-page md:rounded-3xl md:border md:border-[var(--card-edge)] md:shadow-2xl flex flex-col overflow-hidden anim-side">
-              <div className="ui-header ui-header-safe shrink-0 flex items-center gap-3">
-                <button onClick={() => setShowDetails(false)} aria-label="Close details" className="ui-btn-ghost w-10 h-10 shrink-0 !p-0">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+            <div data-details-panel className="fixed inset-0 z-[80] md:absolute md:inset-y-0 md:left-auto md:right-0 md:w-[360px] md:z-30 ui-page md:border-l md:border-[var(--card-edge)] md:shadow-2xl flex flex-col overflow-hidden anim-side">
+              <div className="shrink-0 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] flex items-center gap-3 glass-bar border-b border-[var(--card-edge)]">
+                <button onClick={() => setShowDetails(false)} aria-label="Close details" className="p-2 -ml-2 text-gray-600 dark:text-gray-300 press">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
                 </button>
-                <h3 className="text-[20px] font-extrabold tracking-tight leading-tight">Details</h3>
+                <h3 className="font-bold text-base leading-tight">Details</h3>
               </div>
               <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-[max(1.5rem,env(safe-area-inset-bottom))]">
                 {/* The person, on the same hero card as the Settings page */}
                 <div className="px-4 pt-4">
                   <div className="ui-hero flex flex-col items-center text-center p-5">
+                    {(selectedUser.banner_url || selectedUser.avatar_url) && (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img aria-hidden alt="" src={selectedUser.banner_url || selectedUser.avatar_url} className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl pointer-events-none" />
+                        <span aria-hidden className="absolute inset-0 bg-black/40 pointer-events-none" />
+                      </>
+                    )}
                     <div className="relative z-10 flex flex-col items-center">
                       <Avatar url={selectedStory ? selectedStory.media_url : selectedUser.avatar_url} name={selectedUser.username} size={84} ring={!!selectedStory} userId={selectedUser.id} username={selectedUser.username} className="text-3xl ring-2 ring-white/30" />
                       <p className="font-extrabold text-[20px] mt-2.5 leading-tight break-words max-w-full">{selectedUser.display_name || selectedUser.username}</p>
@@ -1206,7 +1273,7 @@ function ChatContent() {
                     ...(selectedChat ? [
                       { label: selectedChat.isMuted ? "Unmute" : "Mute", onClick: () => handleQuickAction("mute", selectedChat), icon: selectedChat.isMuted ? BELL_ON : BELL_OFF },
                       { label: selectedChat.isPinned ? "Unpin" : "Pin", onClick: () => handleQuickAction("pin", selectedChat), icon: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" },
-                      { label: "Delete", danger: true, onClick: () => setChatDeleteAsk(selectedChat), icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" },
+                      { label: "More", onClick: () => setDetailsMenu("main"), icon: "M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" },
                     ] : []),
                   ].map((b: any) => {
                     const inner = (<>
@@ -1287,7 +1354,38 @@ function ChatContent() {
           onClose={() => setChatDeleteAsk(null)}
         />
       )}
-      {toast && <Toast text={toast.text} onAction={toast.undo} onDismiss={() => setToast(null)} />}
+      {toast && (() => {
+        const inRoom = !!toast.undo && !!selectedUser;
+        if (inRoom && !showDetails) return null;
+        const node = <Toast text={toast.text} onAction={toast.undo} onDismiss={() => setToast(null)} />;
+        return inRoom ? <div className="md:hidden">{node}</div> : node;
+      })()}
+      {detailsMenu === "main" && selectedUser && (
+        <AnchoredMenu
+          top={60}
+          onClose={() => setDetailsMenu((m) => (m === "main" ? null : m))}
+          actions={[
+            { label: "Share profile", icon: "M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z", onClick: () => { shareDetailsPerson(); } },
+            { label: "Report", icon: "M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z", onClick: () => setTimeout(() => setDetailsMenu("report"), 0) },
+            { label: "Block", danger: true, icon: "M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636", onClick: () => setTimeout(() => setDetailsMenu("block"), 0) },
+          ]}
+        />
+      )}
+      {detailsMenu === "report" && selectedUser && (
+        <ChoiceSheet
+          title="Why are you reporting this account?"
+          choices={["Spam or fake account", "Harassment or bullying", "Scam or fraud", "Inappropriate content", "Pretending to be someone else"].map((reason) => ({ label: reason, onClick: () => { reportDetailsPerson(reason); } }))}
+          onClose={() => setDetailsMenu(null)}
+        />
+      )}
+      {detailsMenu === "block" && selectedUser && (
+        <ChoiceSheet
+          title={`Block @${selectedUser.username}?`}
+          message="You will not see each other, and neither of you can message or follow the other."
+          choices={[{ label: "Block", danger: true, onClick: () => { blockDetailsPerson(); } }]}
+          onClose={() => setDetailsMenu(null)}
+        />
+      )}
       {cameraOpen && <CameraCapture onClose={() => setCameraOpen(false)} onCaptured={(r) => { setCameraOpen(false); setCaptured(r); }} />}
       {editIndex !== null && pending[editIndex] && (
         // The same editor as the post page: filters, edit sliders, ratio and draw
