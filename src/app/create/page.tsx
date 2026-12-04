@@ -9,6 +9,8 @@ import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
+import { getFollowingIds } from "@/lib/social";
+import ChoiceSheet from "@/components/ui/ChoiceSheet";
 import { showToast } from "@/lib/toast";
 import { createPost, MAX_CAPTION, MAX_POST_FILES } from "@/lib/posts";
 import { CATEGORIES } from "@/lib/categories";
@@ -65,6 +67,12 @@ export default function CreatePage() {
   const [commentsOff, setCommentsOff] = useState(false);
   const [hideLikes, setHideLikes] = useState(false);
   const [fresh, setFresh] = useState(false); // the attached product is the new one from the form
+  const [plusMenu, setPlusMenu] = useState(false);
+  const [caret, setCaret] = useState(0);
+  const [people, setPeople] = useState<any[]>([]);
+  const [recentLocs, setRecentLocs] = useState<string[]>([]);
+  const followIds = useRef<string[] | null>(null);
+  const locRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const varRef = useRef<HTMLInputElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -140,6 +148,64 @@ export default function CreatePage() {
     setSheet(null);
   };
 
+  // ---- Mentions: typing @ shows the people whose name matches, tap one to tag them ----
+  const mention = useMemo(() => {
+    const m = text.slice(0, caret).match(/(^|\s)@([A-Za-z0-9_.]{0,30})$/);
+    return m ? { q: m[2], start: caret - m[2].length - 1 } : null;
+  }, [text, caret]);
+  useEffect(() => {
+    if (!mention || !me?.id) { setPeople([]); return; }
+    let off = false;
+    const t = setTimeout(async () => {
+      try {
+        let rows: any[] = [];
+        if (mention.q) {
+          const q = mention.q.replace(/[%_]/g, "");
+          const { data } = await supabase.from("profiles").select("id, username, display_name, avatar_url").or(`username.ilike.${q}%,display_name.ilike.${q}%`).neq("id", me.id).limit(8);
+          rows = (data || []).sort((a: any, b: any) => Number(b.username?.toLowerCase().startsWith(q.toLowerCase())) - Number(a.username?.toLowerCase().startsWith(q.toLowerCase())));
+        } else {
+          if (!followIds.current) followIds.current = await getFollowingIds(supabase, me.id);
+          if (followIds.current.length) {
+            const { data } = await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", followIds.current.slice(0, 40)).limit(8);
+            rows = data || [];
+          }
+        }
+        if (!off) setPeople(rows.slice(0, 6));
+      } catch { if (!off) setPeople([]); }
+    }, 140);
+    return () => { off = true; clearTimeout(t); };
+  }, [mention, me?.id, supabase]);
+
+  const pickMention = (u: any) => {
+    if (!mention) return;
+    const next = (text.slice(0, mention.start) + "@" + u.username + " " + text.slice(caret)).slice(0, MAX_CAPTION);
+    const pos = Math.min(next.length, mention.start + u.username.length + 2);
+    haptics.select();
+    setText(next);
+    setPeople([]);
+    requestAnimationFrame(() => { const el = areaRef.current; if (el) { el.focus(); el.setSelectionRange(pos, pos); } setCaret(pos); });
+  };
+  const insertAt = (ch: string) => {
+    const el = areaRef.current;
+    const pos = el?.selectionStart ?? text.length;
+    const before = text.slice(0, pos);
+    const pad = before && !/\s$/.test(before) ? " " : "";
+    const next = (before + pad + ch + text.slice(pos)).slice(0, MAX_CAPTION);
+    const np = Math.min(next.length, before.length + pad.length + 1);
+    haptics.tap();
+    setText(next);
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(np, np); setCaret(np); });
+  };
+
+  // ---- Location: remembers the last places you used ----
+  useEffect(() => { try { setRecentLocs(JSON.parse(localStorage.getItem("parrel_recent_locations") || "[]").slice(0, 5)); } catch { /* none yet */ } }, []);
+  useEffect(() => { if (locSheet) { const t = setTimeout(() => locRef.current?.focus(), 80); return () => clearTimeout(t); } }, [locSheet]);
+  const closeLoc = () => {
+    const v = location.trim();
+    if (v) { try { const next = [v, ...recentLocs.filter((x) => x !== v)].slice(0, 5); localStorage.setItem("parrel_recent_locations", JSON.stringify(next)); setRecentLocs(next); } catch { /* ignore */ } }
+    setLocSheet(false);
+  };
+
   const dirty = text.trim().length > 0 || files.length > 0;
   const cancel = async () => {
     if (posting) return;
@@ -191,7 +257,7 @@ export default function CreatePage() {
     <div className="ui-page flex flex-col md:flex-row min-h-[100dvh]">
       <div className="max-md:hidden contents"><Navbar hideBottom /></div>
       <main className="flex-1 min-w-0 flex md:items-start md:justify-center md:py-10 md:px-6">
-        <div className="w-full md:max-w-[640px] flex flex-col min-h-[100dvh] md:min-h-[560px] md:bg-[var(--card-bg)] md:backdrop-blur-xl md:rounded-[32px] md:border md:border-[var(--card-edge)] md:shadow-xl">
+        <div className="w-full md:max-w-[640px] lg:max-w-[700px] flex flex-col min-h-[100dvh] md:min-h-[560px] md:bg-[var(--card-bg)] md:backdrop-blur-xl md:rounded-[32px] md:border md:border-[var(--card-edge)] md:shadow-xl">
           {page === "more" ? (
             <>
               {/* More options: the switches, like Instagram's More options page */}
@@ -225,50 +291,72 @@ export default function CreatePage() {
               </div>
 
               <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-4">
-                <div className="px-4 pt-3 flex flex-col items-center">
-                  {files.length === 0 ? (
-                    <button onClick={() => { haptics.tap(); fileRef.current?.click(); }} className="w-[62%] max-w-[250px] aspect-[3/4] rounded-[22px] border-2 border-dashed border-[var(--accent)]/35 bg-[var(--card-bg)] backdrop-blur-xl flex flex-col items-center justify-center gap-2 text-gray-500 active:opacity-60">
-                      <Ico d={I.photo} className="w-10 h-10" w={1.4} />
-                      <span className="text-[15px] font-bold">Add photos or videos</span>
-                      <span className="text-[12.5px]">Up to {MAX_POST_FILES}</span>
-                    </button>
-                  ) : (
-                    <>
-                      <div className="relative w-[62%] max-w-[250px] aspect-[3/4] rounded-[22px] overflow-hidden bg-black">
-                        {cur?.video ? <video src={cur.url} muted loop playsInline autoPlay className="absolute inset-0 w-full h-full object-cover" /> : cur && <img src={cur.url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-                        <button onClick={() => { haptics.tap(); setEditing(active); }} className="absolute bottom-3 left-1/2 -translate-x-1/2 h-9 px-4 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white text-[14px] font-bold flex items-center gap-1.5 press whitespace-nowrap"><Ico d={I.edit} className="w-4 h-4" w={2} />Edit</button>
-                        {previews.length > 1 && <span className="absolute top-3 left-3 h-7 px-2.5 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white text-[12px] font-bold flex items-center">{active + 1}/{previews.length}</span>}
-                        <button onClick={() => { haptics.select(); setFiles((f) => f.filter((_, idx) => idx !== active)); }} aria-label="Remove" className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white flex items-center justify-center press"><Ico d={I.close} className="w-4 h-4" w={2.6} /></button>
-                      </div>
-                      <div className="mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full">
-                        {previews.map((p, i) => (
-                          <button key={p.url} onClick={() => setActive(i)} aria-label={`Show item ${i + 1}`} className={`relative shrink-0 w-11 h-11 rounded-lg overflow-hidden ${i === active ? "ring-2 ring-[var(--accent)]" : "opacity-55"}`}>
-                            {p.video ? <video src={p.url} muted playsInline className="w-full h-full object-cover" /> : <img src={p.url} alt="" className="w-full h-full object-cover" />}
-                          </button>
-                        ))}
-                        {files.length < MAX_POST_FILES && <button onClick={() => fileRef.current?.click()} aria-label="Add more" className="shrink-0 w-11 h-11 rounded-lg bg-black/[0.06] dark:bg-[#0A084B] flex items-center justify-center press"><Ico d={I.plus} className="w-5 h-5" w={2.2} /></button>}
-                      </div>
-                    </>
-                  )}
+                {/* Who is posting */}
+                <div className="px-4 pt-4 flex items-center gap-3">
+                  <Avatar url={me?.avatar_url} name={me?.username} size={40} />
+                  <div className="min-w-0">
+                    <p className="font-bold leading-tight truncate">{me?.display_name || me?.username || "You"}</p>
+                    {me?.username && <p className="text-[13px] text-gray-500 leading-tight truncate">@{me.username}</p>}
+                  </div>
                 </div>
 
-                {/* Caption */}
-                <div className="mx-4 mt-4 ui-card-sm px-4 pt-3 pb-3">
+                {/* Caption with the glass toolbar: + media, hashtags, mention */}
+                <div className="mx-4 mt-3 ui-card-sm">
                   <textarea
                     ref={areaRef}
                     value={text}
-                    onChange={(e) => setText(e.target.value.slice(0, MAX_CAPTION))}
-                    rows={3}
-                    placeholder="Add a caption..."
+                    onChange={(e) => { setText(e.target.value.slice(0, MAX_CAPTION)); setCaret(e.target.selectionStart); }}
+                    onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+                    onKeyUp={(e) => setCaret(e.currentTarget.selectionStart)}
+                    onClick={(e) => setCaret(e.currentTarget.selectionStart)}
+                    rows={4}
+                    placeholder="What is on your mind?"
                     style={{ outline: "none", border: "none", boxShadow: "none" }}
-                    className="w-full bg-transparent resize-none text-[17px] leading-snug placeholder:text-gray-400 min-h-[88px]"
+                    className="w-full bg-transparent resize-none text-[17px] leading-snug placeholder:text-gray-400 min-h-[120px] px-4 pt-4"
                   />
-                  <div className="flex items-center gap-2 mt-1">
-                    <button onClick={() => { setText((t) => (t + (t && !t.endsWith(" ") ? " #" : "#")).slice(0, MAX_CAPTION)); areaRef.current?.focus(); }} className="ui-btn-ghost h-9 px-3.5 text-[14px] font-bold press"><span className="text-[17px] leading-none">#</span>Hashtags</button>
-                    <button onClick={() => { setText((t) => (t + (t && !t.endsWith(" ") ? " @" : "@")).slice(0, MAX_CAPTION)); areaRef.current?.focus(); }} className="ui-btn-ghost h-9 px-3.5 text-[14px] font-bold press"><span className="text-[16px] leading-none">@</span>Mention</button>
+                  {mention && people.length > 0 && (
+                    <div role="listbox" aria-label="People to mention" className="mx-3 mb-2 rounded-2xl glass-pop overflow-hidden max-h-[228px] overflow-y-auto overscroll-contain no-scrollbar anim-pop">
+                      {people.map((u) => (
+                        <button key={u.id} role="option" onPointerDown={(e) => e.preventDefault()} onClick={() => pickMention(u)} className="w-full flex items-center gap-3 px-3 py-2 text-left active:bg-black/5 dark:active:bg-white/10">
+                          <Avatar url={u.avatar_url} name={u.username} size={36} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[15px] font-semibold leading-tight truncate">{u.display_name || u.username}</span>
+                            <span className="block text-[13px] text-gray-500 leading-tight truncate">@{u.username}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 px-3 pb-3">
+                    <button onClick={() => { if (files.length >= MAX_POST_FILES) return setError(`You can add up to ${MAX_POST_FILES} photos and videos.`); haptics.tap(); setPlusMenu(true); }} aria-label="Add photos or videos" className="ui-btn-ghost w-9 h-9 !p-0 press"><Ico d={I.plus} className="w-5 h-5" w={2.4} /></button>
+                    <button onClick={() => insertAt("#")} className="ui-btn-ghost h-9 px-3.5 text-[14px] font-bold press"><span className="text-[17px] leading-none">#</span>Hashtags</button>
+                    <button onClick={() => insertAt("@")} className="ui-btn-ghost h-9 px-3.5 text-[14px] font-bold press"><span className="text-[16px] leading-none">@</span>Mention</button>
                     <span className={`ml-auto text-[13px] font-semibold ${left < 20 ? "text-red-500" : "text-gray-400"}`}>{left}</span>
                   </div>
                 </div>
+
+                {/* Your photos and videos: swipe sideways, tap one to edit it */}
+                {previews.length > 0 && (
+                  <div className="mt-4">
+                    <p className="px-5 mb-2 text-[13px] font-bold text-gray-500">{previews.length} of {MAX_POST_FILES}</p>
+                    <div className="flex gap-3 overflow-x-auto no-scrollbar px-4 pb-1 snap-x">
+                      {previews.map((p, i) => (
+                        <div key={p.url} className="relative shrink-0 snap-start w-[136px] aspect-[3/4] rounded-[22px] overflow-hidden bg-black">
+                          <button onClick={() => { haptics.tap(); setEditing(i); }} aria-label={`Edit item ${i + 1}`} className="absolute inset-0">
+                            {p.video ? <video src={p.url} muted loop playsInline autoPlay className="absolute inset-0 w-full h-full object-cover" /> : <img src={p.url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+                          </button>
+                          <button onClick={() => { haptics.select(); setFiles((f) => f.filter((_, idx) => idx !== i)); }} aria-label="Remove" className="absolute top-2 right-2 glass-circle !w-8 !h-8"><Ico d={I.close} className="w-4 h-4" w={2.6} /></button>
+                          {previews.length > 1 && <span className="absolute top-2 left-2 h-7 px-2.5 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white text-[12px] font-bold flex items-center pointer-events-none">{i + 1}</span>}
+                          <div className="absolute inset-x-2 bottom-2 flex items-center justify-between pointer-events-none">
+                            {i > 0 ? <button onClick={() => move(i, -1)} aria-label="Move earlier" className="pointer-events-auto glass-circle !w-8 !h-8"><Ico d={I.left} className="w-4 h-4" w={2.4} /></button> : <span className="w-8" />}
+                            <span className="h-8 px-3 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white text-[13px] font-bold flex items-center gap-1"><Ico d={I.edit} className="w-3.5 h-3.5" w={2} />Edit</span>
+                            {i < previews.length - 1 ? <button onClick={() => move(i, 1)} aria-label="Move later" className="pointer-events-auto glass-circle !w-8 !h-8"><Ico d={I.right} className="w-4 h-4" w={2.4} /></button> : <span className="w-8" />}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Options, like Instagram's list: icon, label, arrow */}
                 <div className="mx-4 mt-4 ui-card-sm overflow-hidden divide-y divide-[var(--card-edge)]">
@@ -310,17 +398,46 @@ export default function CreatePage() {
           )}
 
           {locSheet && (
-            <div className="fixed inset-0 z-[400] flex items-end md:items-center justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" onClick={() => setLocSheet(false)}>
+            <div className="fixed inset-0 z-[400] flex flex-col" onClick={closeLoc} role="dialog" aria-modal="true" aria-label="Add location">
               <div className="absolute inset-0 scrim anim-fade" />
-              <div onClick={(e) => e.stopPropagation()} className="relative w-full md:max-w-[420px] glass-pop rounded-[28px] p-4 anim-sheet-calm md:anim-pop">
+              {/* At the top, so the keyboard never covers it */}
+              <div onClick={(e) => e.stopPropagation()} className="relative mx-3 mt-[max(0.75rem,env(safe-area-inset-top))] md:mx-auto md:mt-28 md:w-full md:max-w-[440px] glass-pop rounded-[28px] p-4 anim-pop">
                 <p className="text-center font-bold mb-3">Add location</p>
-                <input autoFocus value={location} onChange={(e) => setLocation(e.target.value.slice(0, 80))} placeholder="Where was this?" style={{ outline: "none", boxShadow: "none" }} className="w-full h-12 px-4 rounded-2xl bg-black/[0.06] dark:bg-white/10 text-[16px]" />
-                <div className="flex gap-3 mt-3">
-                  <button onClick={() => { setLocation(""); setLocSheet(false); }} className="flex-1 h-11 rounded-2xl bg-black/[0.07] dark:bg-white/10 font-bold press">Clear</button>
-                  <button onClick={() => setLocSheet(false)} className="flex-1 h-11 rounded-2xl bg-[var(--accent)] text-white font-extrabold press">Done</button>
+                <div className="relative">
+                  <Ico d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" w={1.8} />
+                  <input
+                    ref={locRef}
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value.slice(0, 80))}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); closeLoc(); } }}
+                    enterKeyHint="done"
+                    autoComplete="off"
+                    autoCapitalize="words"
+                    placeholder="Where was this?"
+                    style={{ outline: "none", boxShadow: "none" }}
+                    className="w-full h-12 pl-11 pr-11 rounded-2xl bg-black/[0.06] dark:bg-white/10 text-[16px]"
+                  />
+                  {location && <button onClick={() => { setLocation(""); locRef.current?.focus(); }} aria-label="Clear location" className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-gray-500 active:bg-black/10"><Ico d={I.close} className="w-4 h-4" w={2.4} /></button>}
                 </div>
+                {recentLocs.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {recentLocs.map((r) => <button key={r} onClick={() => { haptics.select(); setLocation(r); }} className="ui-btn-ghost h-9 px-3.5 text-[14px] font-semibold press max-w-full truncate">{r}</button>)}
+                  </div>
+                )}
+                <button onClick={closeLoc} className="mt-4 w-full h-11 rounded-2xl bg-[var(--accent)] text-white font-extrabold press">Done</button>
               </div>
             </div>
+          )}
+          {plusMenu && (
+            <ChoiceSheet
+              title="Add to your post"
+              message={`Up to ${MAX_POST_FILES} photos and videos`}
+              choices={[
+                { label: "Take photo", hint: "Open the camera", onClick: () => { document.getElementById("cam-input")?.click(); } },
+                { label: "Upload photo", hint: "Choose from your photos and videos", onClick: () => { fileRef.current?.click(); } },
+              ]}
+              onClose={() => setPlusMenu(false)}
+            />
           )}
           <input id="cam-input" type="file" accept="image/*,video/*" capture="environment" className="hidden" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
         </div>

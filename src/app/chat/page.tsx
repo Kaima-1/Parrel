@@ -1002,7 +1002,7 @@ function ChatContent() {
       <div className={`flex-1 min-h-0 min-w-0 flex ${selectedUser ? "overflow-hidden" : "md:overflow-hidden chat-list-pad"}`}>
         {/* ===== Conversation list ===== */}
         <div className={`w-full md:w-[380px] shrink-0 min-h-0 bg-[var(--app-bg)] border-r border-gray-200 dark:border-gray-800 flex-col max-md:overflow-y-auto max-md:overscroll-contain max-md:no-scrollbar ${selectedUser ? "hidden md:flex" : "flex"}`}>
-          <div className="p-4 flex items-center justify-between">
+          <div className="p-4 flex items-center justify-between max-md:hidden">
             <h2 className="text-xl font-bold truncate">Messages</h2>
             <button onClick={() => { setShowNewMessageModal(true); loadAllUsers(); }} aria-label="New message" className="p-2 rounded-full text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-90 transition-all">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
@@ -1010,7 +1010,7 @@ function ChatContent() {
           </div>
 
           {/* Friend stories, only above the conversation list */}
-          <div className="px-4 pb-3 flex gap-4 overflow-x-auto overflow-y-hidden no-scrollbar shrink-0">
+          <div className="px-4 pb-3 max-md:pt-3 flex gap-4 overflow-x-auto overflow-y-hidden no-scrollbar shrink-0">
             <div className="flex flex-col items-center shrink-0 w-16">
               <div className="relative">
                 <button onClick={() => (mineGroup ? openGroups(orderedGroups, 0) : document.getElementById("chat-story-upload")?.click())} aria-label="Your story">
@@ -1029,8 +1029,11 @@ function ChatContent() {
             ))}
           </div>
 
-          <div className="px-4 pb-3 border-b border-gray-100 dark:border-gray-800 shrink-0">
-            <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-black/[0.05] dark:bg-[#0A084B] border border-transparent rounded-full px-4 h-10 text-sm focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
+          <div className="px-4 pb-3 border-b border-gray-100 dark:border-gray-800 shrink-0 flex items-center gap-2">
+            <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="flex-1 min-w-0 bg-black/[0.05] dark:bg-[#0A084B] border border-transparent rounded-full px-4 h-10 text-sm focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
+            <button onClick={() => { haptic(8); setShowNewMessageModal(true); loadAllUsers(); }} aria-label="New message" className="md:hidden ui-btn-ghost w-10 h-10 !p-0 shrink-0">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+            </button>
           </div>
 
           <div className="flex-1 min-h-0 max-md:flex-none md:overflow-y-auto overflow-x-hidden no-scrollbar pb-24">

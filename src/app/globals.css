@@ -694,3 +694,13 @@ a, button, [role="button"], label, select, summary, input { touch-action: manipu
 /* iPad and desktop: pages use a comfortable width instead of a stretched phone column */
 @media (min-width: 768px) and (max-width: 1179px) { .ui-wrap { max-width: 760px; } }
 @media (min-width: 1180px) { .ui-wrap { max-width: 840px; } }
+
+/* Round glass buttons that sit on top of a photo (profile banner): readable on any picture */
+.glass-circle {
+  position: relative; width: 40px; height: 40px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0;
+  background: rgba(16, 10, 28, 0.38); border: 1px solid rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.6);
+  transition: transform 0.12s ease;
+}
+.glass-circle:active { transform: scale(0.92); }

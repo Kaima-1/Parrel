@@ -8,7 +8,7 @@ import { getAuthUser } from "@/lib/auth";
 import { useCallback, useEffect, useState } from "react";
 import { trackView } from "@/lib/track";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
@@ -48,6 +48,9 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
 
+  const pathname = usePathname();
+  // Own profile page on a phone has no top bar: the banner starts at the very top
+  const topless = pathname === "/profile";
   const isOwn = !!me && me.id === profileId;
 
   const loadCounts = useCallback(async () => {
@@ -251,12 +254,14 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   }
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-x-clip">
+    <div className="relative flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-x-clip">
       <Navbar />
       <main className="flex-1 min-w-0 pb-24 md:pb-8">
         <div className="relative">
-          <div className="relative h-40 md:h-56 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden">
+          <div className={`relative ${topless ? "h-[calc(10.5rem+env(safe-area-inset-top,0px))]" : "h-40"} md:h-56 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden`}>
             {profile.banner_url && <img src={profile.banner_url} alt="" className="w-full h-full object-cover" />}
+            {/* A soft shade at the top keeps the status bar and the glass buttons readable on bright banners */}
+            {topless && <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />}
           </div>
 
 

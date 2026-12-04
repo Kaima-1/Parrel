@@ -91,6 +91,8 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   const [guest, setGuest] = useState(navCache.guest);
   const [isAdmin, setIsAdmin] = useState(adminCache.value === true);
   const [barHidden, setBarHidden] = useState(false);
+  // Own profile on a phone: no top bar at all, the cart, bell and menu sit on the banner as glass circles
+  const onProfile = pathname === NAV.profile.href;
   const storyInput = useRef<HTMLInputElement>(null);
   // The tapped tab lights up the instant a finger touches it, before the next page has loaded
   const [pendingTab, setPendingTab] = useState<string | null>(null);
@@ -383,14 +385,16 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
       {accountSheet && <AccountSheet mode={accountSheet} onClose={() => setAccountSheet(null)} />}
 
       {/* Phone status bar and notch area: always covered, so scrolling content and sticky headers never show through it */}
-      <div aria-hidden className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-[var(--app-bg)] z-[55] pointer-events-none" />
+      {!onProfile && <div aria-hidden className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-[var(--app-bg)] z-[55] pointer-events-none" />}
 
-      {!hideTopBar && (
+      {!hideTopBar && !onProfile && (
       <>
       {/* Mobile top bar (fixed, with a spacer so content never hides under it) */}
       <div className="md:hidden h-[calc(53px+env(safe-area-inset-top,0px))] shrink-0" />
       <div className={`md:hidden fixed top-0 inset-x-0 h-[calc(53px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] app-topbar flex items-center justify-between glass px-4 border-b z-50 transition-transform duration-300 ${barHidden ? "-translate-y-full" : "translate-y-0"}`}>
-        <h1 className="h-7 flex items-center"><img src="/brand/parrel-wordmark-burgundy.png" alt="Parrel" className="h-7 w-auto dark:hidden" /><img src="/brand/parrel-wordmark-white.png" alt="Parrel" className="h-7 w-auto hidden dark:block" /></h1>
+        {pathname === "/chat"
+          ? <h1 className="h-7 flex items-center text-[22px] font-extrabold tracking-tight">Messages</h1>
+          : <h1 className="h-7 flex items-center"><img src="/brand/parrel-wordmark-burgundy.png" alt="Parrel" className="h-7 w-auto dark:hidden" /><img src="/brand/parrel-wordmark-white.png" alt="Parrel" className="h-7 w-auto hidden dark:block" /></h1>}
         <div className="flex items-center gap-3 text-gray-700 dark:text-gray-200">
           <Link href="/cart" aria-label="Cart" className="relative p-1"><Icon name="cart" /></Link>
           {guest ? (
@@ -422,6 +426,28 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
       </div>
 
       </>
+      )}
+
+      {onProfile && !guest && (
+        <div className="md:hidden absolute z-[60] right-3 flex items-center gap-2" style={{ top: "calc(env(safe-area-inset-top, 0px) + 10px)" }}>
+          <Link href="/cart" aria-label="Cart" className="glass-circle"><Icon name="cart" className="w-5 h-5" /></Link>
+          <button data-notif-trigger onClick={toggleNotifs} aria-label="Notifications" className="glass-circle">
+            <Icon name="bell" filled={showNotifs} className="w-5 h-5" />
+            <Badge className="-top-0.5 -right-0.5" />
+          </button>
+          <div data-more-menu className="relative">
+            <button onClick={() => setShowMore((v) => !v)} aria-label="More" className="glass-circle"><Icon name="menu" className="w-5 h-5" /></button>
+          </div>
+          {showMore && mounted && createPortal(
+            <div data-more-menu className="md:hidden fixed inset-0 z-[300]" data-popup onClick={() => setShowMore(false)}>
+              <div className="absolute inset-0 scrim-plain anim-fade" />
+              <div onClick={(e) => e.stopPropagation()} className="absolute top-[calc(env(safe-area-inset-top,0px)+60px)] right-3 w-[232px] max-w-[calc(100vw-1.5rem)] glass-pop rounded-[24px] shadow-2xl p-1.5 anim-pop origin-top-right">
+                {moreRows}
+              </div>
+            </div>,
+            document.body
+          )}
+        </div>
       )}
 
       {/* Mobile bottom bar: Shop, Feed, Chats, Profile. Same height and position on every page. */}
