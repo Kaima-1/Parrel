@@ -106,7 +106,8 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
   const go = (n: any) => {
     // Order, payout and dispute notifications carry their own message and link
     if (n.link) return goAfterLayer(n.link);
-    goAfterLayer(n.type === "follow" || !n.post_id ? `/user/${n.actor?.username}` : `/post/${n.post_id}`);
+    // A post you were tagged in opens on its own, without the reply box
+    goAfterLayer(n.type === "follow" || !n.post_id ? `/user/${n.actor?.username}` : `/post/${n.post_id}${n.type === "mention" ? "?from=tag" : ""}`);
   };
 
   const toggleFollow = async (targetId: string, name?: string) => {
@@ -183,7 +184,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
                         {following.includes(n.actor.id) ? "Following" : "Follow back"}
                       </button>
                     ) : thumb ? (
-                      <Link href={`/post/${n.post_id}`} onClick={(e) => { e.preventDefault(); goAfterLayer(`/post/${n.post_id}`); }} className="shrink-0">
+                      <Link href={`/post/${n.post_id}`} onClick={(e) => { e.preventDefault(); goAfterLayer(`/post/${n.post_id}${n.type === "mention" ? "?from=tag" : ""}`); }} className="shrink-0">
                         <img src={thumb} alt="" className="w-11 h-11 rounded-lg object-cover" />
                       </Link>
                     ) : null}

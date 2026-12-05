@@ -14,6 +14,8 @@ interface Props {
   /** off: the layer only shows what was added. text: move, pinch and tap words. draw: paint with a finger. */
   mode: "off" | "text" | "draw";
   color: string;
+  /** Draw with a neon glow */
+  glow?: boolean;
   /** Brush width as a share of the frame width */
   brush: number;
   /** A text that is open in the composer is hidden here so it is not drawn twice */
@@ -28,7 +30,7 @@ type Gesture = { id: number; sx: number; sy: number; ox: number; oy: number; mov
  * Words and drawing on top of a photo or video: drag words to move them, pinch to resize and turn them, tap to edit,
  * drop them on the bin to remove. In draw mode a finger paints. Shared by the photo and the video editor.
  */
-export default function MarkupLayer({ target, texts, setTexts, strokes, setStrokes, mode, color, brush, hideId, onEdit, onBackgroundTap }: Props) {
+export default function MarkupLayer({ target, texts, setTexts, strokes, setStrokes, mode, color, glow, brush, hideId, onEdit, onBackgroundTap }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const bin = useRef<HTMLDivElement>(null);
   const [rect, setRect] = useState({ l: 0, t: 0, w: 0, h: 0 });
@@ -83,7 +85,7 @@ export default function MarkupLayer({ target, texts, setTexts, strokes, setStrok
     const { nx, ny } = norm(e);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (mode === "draw") {
-      const d: Stroke = { color, size: brush, pts: [{ x: nx, y: ny }] };
+      const d: Stroke = { color, glow: !!glow, size: brush, pts: [{ x: nx, y: ny }] };
       draftRef.current = d; setDraft(d);
       return;
     }

@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { confirmAsk } from "@/lib/confirm";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
 import { createClient } from "@/lib/supabase/client";
@@ -62,7 +61,7 @@ export default function CreatePage() {
   const [draft, setDraft] = useState({ title: "", price: "", stock: "10", category: "" });
   const [variations, setVariations] = useState<File[]>([]);
   const [variationUrls, setVariationUrls] = useState<string[]>([]);
-  const [page, setPage] = useState<"main" | "more">("main");
+  const [moreOpen, setMoreOpen] = useState(false);
   const [location, setLocation] = useState("");
   const [locSheet, setLocSheet] = useState(false);
   const [commentsOff, setCommentsOff] = useState(false);
@@ -258,30 +257,7 @@ export default function CreatePage() {
       <div className="max-md:hidden contents"><Navbar hideBottom /></div>
       <main className="flex-1 min-w-0 flex md:items-start md:justify-center md:py-10 md:px-6">
         <div className="w-full md:max-w-[640px] lg:max-w-[700px] flex flex-col min-h-[100dvh] md:min-h-[560px] md:bg-[var(--card-bg)] md:backdrop-blur-xl md:rounded-[32px] md:border md:border-[var(--card-edge)] md:shadow-xl">
-          {page === "more" ? (
-            <>
-              {/* More options: the switches, like Instagram's More options page */}
-              <div className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center ui-notchbar ui-header md:rounded-t-[32px]">
-                <button onClick={() => setPage("main")} aria-label="Back" className="justify-self-start ui-btn-ghost w-10 h-10 !p-0"><Ico d={I.left} className="w-5 h-5" w={2.2} /></button>
-                <h1 className="text-[16px] font-bold">More options</h1>
-                <span />
-              </div>
-              <div className="flex-1 px-4 pt-5">
-                <p className="text-[13px] font-bold text-gray-500 mb-1 px-1">How others can interact with your post</p>
-                {([
-                  ["Turn off commenting", commentsOff, () => setCommentsOff((v) => !v)],
-                  ["Hide like count on this post", hideLikes, () => setHideLikes((v) => !v)],
-                ] as [string, boolean, () => void][]).map(([label, on, flip]) => (
-                  <div key={label} className="flex items-center gap-4 min-h-[60px]">
-                    <span className="flex-1 text-[16.5px] font-semibold">{label}</span>
-                    <button role="switch" aria-checked={on} aria-label={label} onClick={() => { haptics.select(); flip(); }} className={`relative w-[52px] h-[32px] rounded-full transition-colors shrink-0 ${on ? "bg-[var(--accent)]" : "bg-gray-400/50"}`}>
-                      <span className={`absolute top-[3px] w-[26px] h-[26px] rounded-full bg-white shadow transition-all ${on ? "left-[23px]" : "left-[3px]"}`} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
+          {(
             <>
               {/* New post: the preview in the middle, the caption, then the options */}
               <div className="sticky top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center ui-notchbar ui-header md:rounded-t-[32px]">
@@ -327,47 +303,42 @@ export default function CreatePage() {
                       ))}
                     </div>
                   )}
-                  <div className="flex items-center gap-2 px-3 pb-3">
+                  {/* Your photos and videos sit inside the card, above the buttons. Tap one to edit it. */}
+                  {previews.length > 0 && (
+                    <div className="pb-3">
+                      <p className="px-4 mb-2 text-[12.5px] font-bold text-gray-500 tabular-nums">{previews.length} of {MAX_POST_FILES}</p>
+                      <div className="flex gap-2.5 overflow-x-auto no-scrollbar px-3 snap-x">
+                        {previews.map((p, i) => (
+                          <div key={p.url} className="relative shrink-0 snap-start w-[108px] aspect-[3/4] rounded-[18px] overflow-hidden bg-black">
+                            <button onClick={() => { haptics.tap(); setEditing(i); }} aria-label={`Edit item ${i + 1}`} className="absolute inset-0 press">
+                              {p.video ? <video src={p.url} muted loop playsInline autoPlay className="absolute inset-0 w-full h-full object-cover" /> : <img src={p.url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+                            </button>
+                            <button onClick={() => { haptics.select(); setFiles((f) => f.filter((_, idx) => idx !== i)); }} aria-label="Remove" className="absolute top-1.5 right-1.5 glass-circle !w-7 !h-7"><Ico d={I.close} className="w-3.5 h-3.5" w={2.6} /></button>
+                            {previews.length > 1 && <span className="absolute top-1.5 left-1.5 h-6 min-w-6 px-1.5 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white text-[11px] font-bold flex items-center justify-center pointer-events-none">{i + 1}</span>}
+                            <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between pointer-events-none">
+                              {i > 0 ? <button onClick={() => move(i, -1)} aria-label="Move earlier" className="pointer-events-auto glass-circle !w-7 !h-7"><Ico d={I.left} className="w-3.5 h-3.5" w={2.4} /></button> : <span className="w-7" />}
+                              <span className="w-7 h-7 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white flex items-center justify-center" aria-hidden><Ico d={I.edit} className="w-3.5 h-3.5" w={2} /></span>
+                              {i < previews.length - 1 ? <button onClick={() => move(i, 1)} aria-label="Move later" className="pointer-events-auto glass-circle !w-7 !h-7"><Ico d={I.right} className="w-3.5 h-3.5" w={2.4} /></button> : <span className="w-7" />}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-1.5 px-3 pb-3 flex-nowrap">
                     <button onClick={() => { if (files.length >= MAX_POST_FILES) return setError(`You can add up to ${MAX_POST_FILES} photos and videos.`); haptics.tap(); setPlusMenu(true); }} aria-label="Add photos or videos" className="ui-btn-ghost w-9 h-9 !p-0 !rounded-full shrink-0 aspect-square press"><Ico d={I.plus} className="w-5 h-5" w={2.4} /></button>
-                    <button onClick={() => insertAt("#")} className="ui-btn-ghost h-9 px-3.5 text-[14px] font-bold press"><span className="text-[17px] leading-none">#</span>Hashtags</button>
-                    <button onClick={() => insertAt("@")} className="ui-btn-ghost h-9 px-3.5 text-[14px] font-bold press"><span className="text-[16px] leading-none">@</span>Mention</button>
+                    <button onClick={() => insertAt("#")} className="ui-btn-ghost h-9 pl-2.5 pr-3 text-[13.5px] font-bold press whitespace-nowrap shrink-0 !gap-1"><span className="text-[16px] leading-none">#</span>Hashtags</button>
+                    <button onClick={() => insertAt("@")} className="ui-btn-ghost h-9 pl-2.5 pr-3 text-[13.5px] font-bold press whitespace-nowrap shrink-0 !gap-1"><span className="text-[15px] leading-none">@</span>Mention</button>
                     <CharMeter used={text.length} max={MAX_CAPTION} />
                   </div>
                 </div>
 
-                {/* Your photos and videos: swipe sideways, tap one to edit it */}
-                {previews.length > 0 && (
-                  <div className="mt-4">
-                    <p className="px-5 mb-2 text-[13px] font-bold text-gray-500">{previews.length} of {MAX_POST_FILES}</p>
-                    <div className="flex gap-3 overflow-x-auto no-scrollbar px-4 pb-1 snap-x">
-                      {previews.map((p, i) => (
-                        <div key={p.url} className="relative shrink-0 snap-start w-[136px] aspect-[3/4] rounded-[22px] overflow-hidden bg-black">
-                          <button onClick={() => { haptics.tap(); setEditing(i); }} aria-label={`Edit item ${i + 1}`} className="absolute inset-0">
-                            {p.video ? <video src={p.url} muted loop playsInline autoPlay className="absolute inset-0 w-full h-full object-cover" /> : <img src={p.url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-                          </button>
-                          <button onClick={() => { haptics.select(); setFiles((f) => f.filter((_, idx) => idx !== i)); }} aria-label="Remove" className="absolute top-2 right-2 glass-circle !w-8 !h-8"><Ico d={I.close} className="w-4 h-4" w={2.6} /></button>
-                          {previews.length > 1 && <span className="absolute top-2 left-2 h-7 px-2.5 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white text-[12px] font-bold flex items-center pointer-events-none">{i + 1}</span>}
-                          <div className="absolute inset-x-2 bottom-2 flex items-center justify-between pointer-events-none">
-                            {i > 0 ? <button onClick={() => move(i, -1)} aria-label="Move earlier" className="pointer-events-auto glass-circle !w-8 !h-8"><Ico d={I.left} className="w-4 h-4" w={2.4} /></button> : <span className="w-8" />}
-                            <span className="h-8 px-3 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white text-[13px] font-bold flex items-center gap-1"><Ico d={I.edit} className="w-3.5 h-3.5" w={2} />Edit</span>
-                            {i < previews.length - 1 ? <button onClick={() => move(i, 1)} aria-label="Move later" className="pointer-events-auto glass-circle !w-8 !h-8"><Ico d={I.right} className="w-4 h-4" w={2.4} /></button> : <span className="w-8" />}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
                 {/* Options, like Instagram's list: icon, label, arrow */}
                 <div className="mx-4 mt-4 ui-card-sm overflow-hidden divide-y divide-[var(--card-edge)]">
-                  {business ? (
+                  {business && (
                     <button onClick={openPicker} className="w-full flex items-center gap-4 px-4 min-h-[58px] text-left active:bg-black/5 dark:active:bg-white/5">
                       <Ico d={I.store} className="w-6 h-6 shrink-0" w={1.7} /><span className="flex-1 text-[16.5px] font-semibold">Attach a product</span>{product ? <span className="text-[14px] text-gray-500 truncate max-w-[40%]">{product.title}</span> : null}{chev}
                     </button>
-                  ) : (
-                    <Link href="/settings/account" className="w-full flex items-center gap-4 px-4 min-h-[58px] text-left active:bg-black/5 dark:active:bg-white/5">
-                      <Ico d={I.store} className="w-6 h-6 shrink-0" w={1.7} /><span className="flex-1 text-[16.5px] font-semibold">Attach a product</span>{chev}
-                    </Link>
                   )}
                   {business && product && (
                     <div className="mx-4 mb-2 flex items-center gap-3 rounded-2xl bg-black/[0.04] dark:bg-[#0A084B] p-2.5">
@@ -379,9 +350,28 @@ export default function CreatePage() {
                   <button onClick={() => { haptics.tap(); setLocSheet(true); }} className="w-full flex items-center gap-4 px-4 min-h-[58px] text-left active:bg-black/5 dark:active:bg-white/5">
                     <Ico d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" className="w-6 h-6 shrink-0" w={1.7} /><span className="flex-1 text-[16.5px] font-semibold">Add location</span>{location ? <span className="text-[14px] text-gray-500 truncate max-w-[40%]">{location}</span> : null}{chev}
                   </button>
-                  <button onClick={() => { haptics.tap(); setPage("more"); }} className="w-full flex items-center gap-4 px-4 min-h-[58px] text-left active:bg-black/5 dark:active:bg-white/5">
-                    <Ico d="M5 12h.01M12 12h.01M19 12h.01" className="w-6 h-6 shrink-0" w={3} /><span className="flex-1 text-[16.5px] font-semibold">More options</span>{chev}
+                  <button onClick={() => { haptics.tap(); setMoreOpen((v) => !v); }} aria-expanded={moreOpen} className="w-full flex items-center gap-4 px-4 min-h-[58px] text-left active:bg-black/5 dark:active:bg-white/5">
+                    <Ico d="M5 12h.01M12 12h.01M19 12h.01" className="w-6 h-6 shrink-0" w={3} /><span className="flex-1 text-[16.5px] font-semibold">More options</span>
+                    <svg className={`w-5 h-5 text-gray-400 shrink-0 transition-transform duration-300 ${moreOpen ? "rotate-90" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={I.right} /></svg>
                   </button>
+                  {/* Drops down right here: no page of its own */}
+                  <div className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]" style={{ gridTemplateRows: moreOpen ? "1fr" : "0fr" }}>
+                    <div className="overflow-hidden min-h-0">
+                      <div className="px-4 pb-2 pt-1">
+                        {([
+                          ["Turn off commenting", commentsOff, () => setCommentsOff((v) => !v)],
+                          ["Hide like count on this post", hideLikes, () => setHideLikes((v) => !v)],
+                        ] as [string, boolean, () => void][]).map(([label, on, flip]) => (
+                          <div key={label} className="flex items-center gap-4 min-h-[52px]">
+                            <span className="flex-1 text-[15.5px] font-semibold">{label}</span>
+                            <button role="switch" aria-checked={on} aria-label={label} tabIndex={moreOpen ? 0 : -1} onClick={() => { haptics.select(); flip(); }} className={`relative w-[50px] h-[30px] rounded-full transition-colors shrink-0 ${on ? "bg-[var(--accent)]" : "bg-gray-400/50"}`}>
+                              <span className={`absolute top-[3px] w-6 h-6 rounded-full bg-white shadow transition-all ${on ? "left-[23px]" : "left-[3px]"}`} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
                 {error && <p className="mt-3 px-4 text-sm text-red-500">{error}</p>}
               </div>

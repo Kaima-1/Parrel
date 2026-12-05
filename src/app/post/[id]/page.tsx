@@ -55,6 +55,9 @@ export default function SinglePostPage() {
   const id = params.id as string;
   const supabase = useMemo(() => createClient(), []);
   const [post, setPost] = useState<any>(null);
+  // Opened from a "tagged you" notification: only the post, no reply box
+  const [viewOnly, setViewOnly] = useState(false);
+  useEffect(() => { try { setViewOnly(new URLSearchParams(window.location.search).get("from") === "tag"); } catch { /* ignore */ } }, []);
   const [me, setMe] = useState<any>(null);
   const [myProfile, setMyProfile] = useState<any>(null);
   const [followingIds, setFollowingIds] = useState<string[]>([]);
@@ -275,7 +278,7 @@ export default function SinglePostPage() {
                 )}
 
                 <div className="flex items-center border-b border-[var(--card-edge)] mt-0.5">
-                  <ActionBtn d={I.comment} label="Reply" onClick={() => inputRef.current?.focus()} />
+                  {!viewOnly && <ActionBtn d={I.comment} label="Reply" onClick={() => inputRef.current?.focus()} />}
                   <ActionBtn d={I.repost} label={reposted ? "Undo repost" : "Repost"} on={reposted} color="text-emerald-500" onClick={() => toggle("reposts", post.reposts || [], reposted)} />
                   <ActionBtn d={I.heart} label={liked ? "Unlike" : "Like"} on={liked} color="text-red-500" onClick={() => { if (!liked) haptics.like(); toggle("likes", likes, liked); }} />
                   <ActionBtn d={I.save} label={saved ? "Remove from saved" : "Save"} on={saved} color="text-[var(--accent)]" onClick={() => toggle("saves", post.saves || [], saved)} />
@@ -283,7 +286,7 @@ export default function SinglePostPage() {
                 </div>
               </article>
 
-              {post.comments_off ? (
+              {viewOnly ? null : post.comments_off ? (
                 <p className="px-4 py-6 text-center text-sm text-gray-500">Replies are turned off for this post.</p>
               ) : (
                 <form onSubmit={submit} className="px-4 py-3 border-b border-[var(--card-edge)]">
@@ -299,7 +302,7 @@ export default function SinglePostPage() {
               <div className="divide-y divide-[var(--card-edge)]">
                 {top.map((c) => <div key={c.id}><Row c={c} depth={0} /></div>)}
               </div>
-              {top.length === 0 && !post.comments_off && <p className="px-4 py-10 text-center text-[15px] text-gray-500">No replies yet. Start the conversation.</p>}
+              {top.length === 0 && !post.comments_off && !viewOnly && <p className="px-4 py-10 text-center text-[15px] text-gray-500">No replies yet. Start the conversation.</p>}
             </>
           )}
         </div>
