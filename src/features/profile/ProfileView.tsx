@@ -23,6 +23,10 @@ import { cachedProfile, cacheProfile } from "@/lib/profileCache";
 
 type TabKey = "posts" | "reposts" | "saved" | "tagged" | "outfits";
 
+// Quieter glow than the global button shadows, for this page only
+const SOFT_ACCENT = "!shadow-[0_4px_10px_-9px_var(--accent)]";
+const SOFT_GLASS = "!shadow-[0_1px_0_rgba(255,255,255,0.7)_inset,0_3px_8px_-8px_rgba(90,0,30,0.4)] dark:!shadow-[0_1px_0_rgba(255,255,255,0.08)_inset]";
+
 const fmt = (n: number) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${+(n / 1e3).toFixed(1)}K` : String(n));
 const PIN = "M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z";
 
@@ -38,7 +42,7 @@ function AddStoryPill({ uploading }: { uploading: boolean }) {
     <label
       htmlFor="story-upload"
       aria-label="Add story"
-      className={`absolute z-20 bottom-1 left-[calc(100%-36px)] h-8 rounded-full overflow-hidden cursor-pointer flex items-center text-white border-2 border-[var(--app-bg)] bg-[var(--accent)] shadow-md will-change-[width] transition-[width,transform] duration-[520ms] ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95 motion-reduce:transition-none ${open ? "w-[112px]" : "w-8"} ${uploading ? "pointer-events-none" : ""}`}
+      className={`absolute z-20 bottom-1 left-[calc(100%-36px)] h-8 rounded-full overflow-hidden cursor-pointer flex items-center text-white bg-[var(--accent)] shadow-md will-change-[width] transition-[width,transform] duration-[520ms] ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95 motion-reduce:transition-none ${open ? "w-[112px]" : "w-8"} ${uploading ? "pointer-events-none" : ""}`}
     >
       <span className="w-7 h-7 shrink-0 flex items-center justify-center">
         {uploading ? (
@@ -55,7 +59,7 @@ function AddStoryPill({ uploading }: { uploading: boolean }) {
 /** Follow: an accent pill that folds into a tick circle of the same height. Tap the tick to unfollow. */
 function FollowPill({ on, busy, onClick, block = false }: { on: boolean; busy?: boolean; onClick: () => void; block?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={busy} aria-pressed={on} aria-label={on ? "Following. Tap to unfollow" : "Follow"} className={`fpill ${block ? "fpill-block" : ""} ${on ? "on" : block ? "" : "!w-[80px]"}`}>
+    <button type="button" onClick={onClick} disabled={busy} aria-pressed={on} aria-label={on ? "Following. Tap to unfollow" : "Follow"} className={`fpill ${SOFT_ACCENT} ${block ? "fpill-block !h-8" : ""} ${on ? (block ? "on !w-8" : "on") : block ? "" : "!w-[80px]"}`}>
       <span className="f-label">Follow</span>
       <span className="f-tick"><svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.8} d="M5 13l4 4L19 7" /></svg></span>
     </button>
@@ -153,6 +157,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const toggleFollow = async () => {
     if (!me || isOwn || busy) return;
     const was = isFollowing;
+    if (was && !(await confirmUnfollow(profile?.username))) return;
     haptics.select();
     setBusy(true);
     setIsFollowing(!was);
@@ -274,11 +279,13 @@ export default function ProfileView({ profileId }: { profileId: string }) {
         if (id === me.id || id === profileId || myFollowing.includes(id)) continue;
         tally.set(id, (tally.get(id) || 0) + 1);
       }
-      const ids = [...tally.entries()].sort((x, y) => y[1] - x[1]).slice(0, 12).map(([id]) => id);
+      const ranked = [...tally.entries()].sort((x, y) => y[1] - x[1]).slice(0, 12);
+      const ids = ranked.map(([id]) => id);
       if (!ids.length) { setSuggestions([]); return; }
       const { data: people } = await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", ids);
       const byId = new Map((people || []).map((p: any) => [p.id, p]));
-      setSuggestions(ids.map((id) => byId.get(id)).filter(Boolean) as any[]);
+      // "Mutual" only when two or more people you follow also follow them
+      setSuggestions(ranked.map(([id, n]) => (byId.get(id) ? { ...(byId.get(id) as any), mutual: n >= 2 } : null)).filter(Boolean) as any[]);
     } catch (err) {
       console.error(err);
       setSuggestions([]);
@@ -362,8 +369,8 @@ export default function ProfileView({ profileId }: { profileId: string }) {
               <div className="max-w-4xl mx-auto px-4 md:px-8 flex items-end gap-2">
                 <div className="relative shrink-0">
                   <button onClick={() => profileHasStory && openStory(profileId)} className={profileHasStory ? "cursor-pointer" : "cursor-default"} aria-label="View story">
-                    <div className="rounded-full border-4 border-white dark:border-[#000017] bg-[var(--app-bg)]">
-                      <Avatar url={profile.avatar_url} name={profile.username} size={profileHasStory ? 104 : 112} ring={profileHasStory} className="text-4xl" />
+                    <div className="rounded-full bg-[var(--app-bg)]">
+                      <Avatar url={profile.avatar_url} name={profile.username} size={profileHasStory ? 112 : 120} ring={profileHasStory} className="text-4xl" />
                     </div>
                   </button>
                   {isOwn && (
@@ -399,19 +406,19 @@ export default function ProfileView({ profileId }: { profileId: string }) {
               {showFollowers && <button onClick={() => openList("followers")} className="flex gap-1 py-2 hover:opacity-70 whitespace-nowrap shrink-0"><span className="font-bold">{fmt(counts.followers)}</span><span className="text-gray-500 dark:text-gray-400">Followers</span></button>}
               {showFollowing && <button onClick={() => openList("following")} className="flex gap-1 py-2 hover:opacity-70 whitespace-nowrap shrink-0"><span className="font-bold">{fmt(counts.following)}</span><span className="text-gray-500 dark:text-gray-400">Following</span></button>}
               {showPosts && <div className="flex gap-1 py-2 whitespace-nowrap shrink-0"><span className="font-bold">{fmt(postCount)}</span><span className="text-gray-500 dark:text-gray-400">Posts</span></div>}
-              <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`glass-pill !h-9 !px-4 shrink-0 ${tab === "outfits" ? "ring-1 ring-[var(--accent)]" : ""}`}>Outfits</button>
+              <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`glass-pill ${SOFT_GLASS} !h-9 !px-4 shrink-0 ${tab === "outfits" ? "ring-1 ring-[var(--accent)]" : ""}`}>Outfits</button>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 mb-3">
               {isOwn ? (
-                store && <Link href="/dashboard" className="ui-btn h-10 px-4 text-sm press">Manage store</Link>
+                store && <Link href="/dashboard" className={`ui-btn ${SOFT_ACCENT} h-10 px-4 text-sm press`}>Manage store</Link>
               ) : (
                 <>
                   <FollowPill on={isFollowing} busy={busy} onClick={toggleFollow} />
-                  <Link href={`/chat?sellerId=${profile.id}`} className="glass-pill !px-3 !text-[13.5px]">Message</Link>
-                  {store && <Link href={`/store/${store.handle}`} className="ui-btn h-10 px-3 text-[13.5px] press">View store</Link>}
+                  <Link href={`/chat?sellerId=${profile.id}`} className={`glass-pill ${SOFT_GLASS} !px-3 !text-[13.5px]`}>Message</Link>
+                  {store && <Link href={`/store/${store.handle}`} className={`ui-btn ${SOFT_ACCENT} h-10 px-3 text-[13.5px] press`}>View store</Link>}
                   {me && (
-                    <button onClick={toggleSuggest} aria-label={suggestOpen ? "Hide suggested accounts" : "Show suggested accounts"} aria-expanded={suggestOpen} className="glass-pill !p-0 w-10 shrink-0 relative">
+                    <button onClick={toggleSuggest} aria-label={suggestOpen ? "Hide suggested accounts" : "Show suggested accounts"} aria-expanded={suggestOpen} className={`glass-pill ${SOFT_GLASS} !p-0 w-10 shrink-0 relative`}>
                       <svg className={`absolute w-5 h-5 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${suggestOpen ? "opacity-0 rotate-90 scale-50" : "opacity-100 rotate-0 scale-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v6m3-3h-6M13 7a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
                       <svg className={`absolute w-5 h-5 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${suggestOpen ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-50"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
@@ -427,17 +434,17 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                   <p className="text-[15px] font-bold mt-1 mb-2.5">Suggested accounts</p>
                   <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x -mx-4 px-4 md:mx-0 md:px-0 pb-3">
                     {suggestions === null ? (
-                      Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton shrink-0 w-[150px] h-[216px] rounded-[24px]" />)
+                      Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton shrink-0 w-[140px] h-[172px] rounded-[22px]" />)
                     ) : suggestions.filter((u) => !hiddenSuggestions.includes(u.id)).length === 0 ? (
                       <p className="text-sm text-gray-500 dark:text-gray-400 py-4">No suggestions yet. Follow more people and they will show up here.</p>
                     ) : suggestions.filter((u) => !hiddenSuggestions.includes(u.id)).map((u) => (
-                      <div key={u.id} className="snap-start shrink-0 w-[150px] rounded-[24px] ui-glass p-3 pt-4 flex flex-col items-center relative">
-                        <button onClick={() => setHiddenSuggestions((h) => [...h, u.id])} aria-label="Dismiss" className="absolute top-2 right-2 w-6 h-6 flex items-center justify-center text-gray-500 dark:text-gray-400">
+                      <div key={u.id} className="snap-start shrink-0 w-[140px] rounded-[22px] ui-glass p-2.5 pt-3 flex flex-col items-center relative">
+                        <button onClick={() => setHiddenSuggestions((h) => [...h, u.id])} aria-label="Dismiss" className="absolute top-1.5 right-1.5 w-6 h-6 flex items-center justify-center text-gray-500 dark:text-gray-400">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
-                        <Avatar url={u.avatar_url} name={u.username} size={84} userId={u.id} username={u.username} className="text-3xl" />
-                        <p className="mt-2.5 w-full text-center text-[14px] font-bold truncate">{u.display_name || u.username}</p>
-                        <p className="w-full text-center text-[12.5px] text-gray-500 dark:text-gray-400 truncate mb-2.5">Mutual</p>
+                        <Avatar url={u.avatar_url} name={u.username} size={68} userId={u.id} username={u.username} className="text-2xl" />
+                        <p className="mt-2 w-full text-center text-[13.5px] font-bold truncate">{u.display_name || u.username}</p>
+                        <p className="w-full text-center text-[12px] text-gray-500 dark:text-gray-400 truncate mb-2">{u.mutual ? "Mutual" : "Suggested"}</p>
                         <div className="w-full flex justify-center"><FollowPill block on={myFollowing.includes(u.id)} onClick={() => quickFollow(u.id)} /></div>
                       </div>
                     ))}
