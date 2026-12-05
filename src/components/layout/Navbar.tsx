@@ -431,12 +431,17 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
       )}
 
       {onProfile && !guest && (
-        <div className="md:hidden absolute z-[60] right-3 flex items-center gap-2" style={{ top: "calc(env(safe-area-inset-top, 0px) + 10px)" }}>
+        <div className="md:hidden absolute z-[60] right-3 flex items-center gap-2" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}>
           <Link href="/cart" aria-label="Cart" className="glass-circle"><Icon name="cart" className="w-5 h-5" /></Link>
           <button data-notif-trigger onClick={toggleNotifs} aria-label="Notifications" className="glass-circle">
             <Icon name="bell" filled={showNotifs} className="w-5 h-5" />
             <Badge className="-top-0.5 -right-0.5" />
           </button>
+          {!ownProfile && (
+            <button onClick={() => window.dispatchEvent(new Event("parrel:profile-more"))} aria-label="More actions" className="glass-circle">
+              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg>
+            </button>
+          )}
           {ownProfile && (
           <div data-more-menu className="relative">
             <button onClick={() => setShowMore((v) => !v)} aria-label="More" className="glass-circle"><Icon name="menu" className="w-5 h-5" /></button>

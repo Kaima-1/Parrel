@@ -126,6 +126,14 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     return () => window.removeEventListener("parrel:post-pinned", again);
   }, [loadAll]);
 
+  // The "···" glass button on the banner (drawn by the Navbar) opens this menu on someone else's profile
+  useEffect(() => {
+    if (isOwn || !me) return;
+    const open = () => setSafetyMenu("main");
+    window.addEventListener("parrel:profile-more", open);
+    return () => window.removeEventListener("parrel:profile-more", open);
+  }, [isOwn, me]);
+
   useEffect(() => { loadAll(); }, [loadAll]);
   useEffect(() => { trackView(supabase, "profile", profileId); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileId]);
@@ -284,7 +292,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
       <Navbar />
       {/* Someone else's profile: a glass back button on the banner (cart and bell come from the Navbar) */}
       {!isOwn && (
-        <button onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} aria-label="Back" className="md:hidden glass-circle absolute z-[60] left-3" style={{ top: "calc(env(safe-area-inset-top, 0px) + 10px)" }}>
+        <button onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} aria-label="Back" className="md:hidden glass-circle absolute z-[60] left-3" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}>
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg>
         </button>
       )}
@@ -298,7 +306,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
 
             {/* The picture sits on the bottom edge of the banner, with the names beside it */}
             <div className="absolute inset-x-0 bottom-0">
-              <div className="max-w-4xl mx-auto px-4 md:px-8 flex items-center gap-3">
+              <div className="max-w-4xl mx-auto px-4 md:px-8 flex items-end gap-2">
                 <div className="relative shrink-0">
                   <button onClick={() => profileHasStory && openStory(profileId)} className={profileHasStory ? "cursor-pointer" : "cursor-default"} aria-label="View story">
                     <div className="rounded-full border-4 border-white dark:border-[#000017] bg-[var(--app-bg)]">
@@ -312,7 +320,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                     </>
                   )}
                 </div>
-                <div className="min-w-0 flex-1 text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.45)]">
+                <div className="min-w-0 flex-1 pb-4 text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.45)]">
                   <h1 className="text-[22px] md:text-[26px] leading-tight font-bold truncate">{profile.display_name}</h1>
                   <p className="text-[14px] md:text-[15px] leading-tight text-white/80 truncate">@{profile.username}</p>
                 </div>
@@ -334,11 +342,11 @@ export default function ProfileView({ profileId }: { profileId: string }) {
             </div>
 
             {/* Followers, Following, Posts (each only if switched on) share the row with Outfits, which is always last */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4 text-sm">
-              {showFollowers && <button onClick={() => openList("followers")} className="grow basis-auto flex justify-center gap-1 py-2 hover:opacity-70 whitespace-nowrap"><span className="font-bold">{fmt(counts.followers)}</span><span className="text-gray-500 dark:text-gray-400">Followers</span></button>}
-              {showFollowing && <button onClick={() => openList("following")} className="grow basis-auto flex justify-center gap-1 py-2 hover:opacity-70 whitespace-nowrap"><span className="font-bold">{fmt(counts.following)}</span><span className="text-gray-500 dark:text-gray-400">Following</span></button>}
-              {showPosts && <div className="grow basis-auto flex justify-center gap-1 py-2 whitespace-nowrap"><span className="font-bold">{fmt(postCount)}</span><span className="text-gray-500 dark:text-gray-400">Posts</span></div>}
-              <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`grow basis-auto min-w-[104px] h-10 px-5 ui-btn-ghost press text-sm ${tab === "outfits" ? "!border-[var(--accent)] text-[var(--accent)]" : ""}`}>Outfits</button>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 text-sm">
+              {showFollowers && <button onClick={() => openList("followers")} className="flex gap-1 py-2 hover:opacity-70 whitespace-nowrap"><span className="font-bold">{fmt(counts.followers)}</span><span className="text-gray-500 dark:text-gray-400">Followers</span></button>}
+              {showFollowing && <button onClick={() => openList("following")} className="flex gap-1 py-2 hover:opacity-70 whitespace-nowrap"><span className="font-bold">{fmt(counts.following)}</span><span className="text-gray-500 dark:text-gray-400">Following</span></button>}
+              {showPosts && <div className="flex gap-1 py-2 whitespace-nowrap"><span className="font-bold">{fmt(postCount)}</span><span className="text-gray-500 dark:text-gray-400">Posts</span></div>}
+              <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`h-9 px-4 ui-btn-ghost press text-sm ${tab === "outfits" ? "!border-[var(--accent)] text-[var(--accent)]" : ""}`}>Outfits</button>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 mb-5">
@@ -346,15 +354,11 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                 store && <Link href="/dashboard" className="ui-btn h-10 px-4 text-sm press">Manage store</Link>
               ) : (
                 <>
-                  <button onClick={toggleFollow} disabled={busy} className={`follow-btn h-10 px-8 text-sm press ${isFollowing ? "ui-btn-ghost" : "ui-btn"}`}>
-                    <span key={String(isFollowing)} className="follow-swap inline-flex items-center gap-1.5">
-                      {isFollowing && <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.6} d="M5 13l4 4L19 7" /></svg>}
-                      {isFollowing ? "Following" : "Follow"}
-                    </span>
+                  <button onClick={toggleFollow} disabled={busy} className={`follow-btn ui-btn-ghost h-10 text-sm press ${isFollowing ? "px-5 text-gray-600 dark:text-gray-300" : "px-8"}`}>
+                    <span key={String(isFollowing)} className="follow-swap">{isFollowing ? "Following" : "Follow"}</span>
                   </button>
                   <Link href={`/chat?sellerId=${profile.id}`} className="h-10 px-8 ui-btn-ghost press text-sm">Message</Link>
                   {store && <Link href={`/store/${store.handle}`} className="h-10 px-5 ui-btn-ghost press text-sm">View store</Link>}
-                  {me && <button onClick={() => setSafetyMenu("main")} aria-label="More actions" className="w-10 h-10 shrink-0 ui-btn-ghost press text-lg font-bold">···</button>}
                 </>
               )}
             </div>
