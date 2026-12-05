@@ -740,3 +740,8 @@ a, button, [role="button"], label, select, summary, input { touch-action: manipu
 /* A full-screen layer that follows the visible area above the keyboard. Stays fixed on every screen size (unlike .vv-fixed, which is in-flow on desktop). */
 .vv-overlay { position: fixed; left: 0; right: 0; top: 0; transform: translate3d(0, var(--vv-top, 0px), 0); height: var(--vv-h, 100dvh); will-change: transform, height; }
 @media (min-width: 768px) { .vv-overlay { transform: none; height: 100dvh; will-change: auto; } }
+
+/* Profile: Follow button swap */
+.follow-btn { transition: background-color 0.25s ease, box-shadow 0.25s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1); }
+.follow-swap { animation: follow-swap 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes follow-swap { from { opacity: 0; transform: translateY(7px) scale(0.9); } to { opacity: 1; transform: none; } }

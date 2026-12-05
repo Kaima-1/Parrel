@@ -17,6 +17,11 @@ export default function EditProfilePage() {
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
+  const [location, setLocation] = useState("");
+  const [showFollowers, setShowFollowers] = useState(true);
+  const [showFollowing, setShowFollowing] = useState(false);
+  const [showPosts, setShowPosts] = useState(false);
+  const [stats, setStats] = useState({ followers: 0, following: 0, posts: 0 });
   const [avatarUrl, setAvatarUrl] = useState("");
   const [bannerUrl, setBannerUrl] = useState("");
   const [loading, setLoading] = useState(true);
@@ -34,10 +39,20 @@ export default function EditProfilePage() {
         setDisplayName(data.display_name || "");
         setUsername(data.username || "");
         setBio(data.bio || "");
+        setLocation(data.location || "");
+        setShowFollowers(data.show_followers !== false);
+        setShowFollowing(data.show_following === true);
+        setShowPosts(data.show_posts === true);
         setAvatarUrl(data.avatar_url || "");
         setBannerUrl(data.banner_url || "");
       }
       setLoading(false);
+      const [f1, f2, p1] = await Promise.all([
+        supabase.from("follows").select("id", { count: "exact", head: true }).eq("following_id", user.id),
+        supabase.from("follows").select("id", { count: "exact", head: true }).eq("follower_id", user.id),
+        supabase.from("posts").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+      ]);
+      setStats({ followers: f1.count || 0, following: f2.count || 0, posts: p1.count || 0 });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -73,6 +88,10 @@ export default function EditProfilePage() {
         display_name: displayName.trim(),
         username: username.trim().toLowerCase(),
         bio: bio.trim(),
+        location: location.trim() || null,
+        show_followers: showFollowers,
+        show_following: showFollowing,
+        show_posts: showPosts,
         avatar_url: avatarUrl || null,
         banner_url: bannerUrl || null,
       })
@@ -135,8 +154,32 @@ export default function EditProfilePage() {
               </div>
               <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={2} maxLength={160} className="ui-field resize-none !rounded-3xl md:min-h-[96px]" placeholder="Tell us about yourself..." />
             </div>
+            <div>
+              <div className="flex items-baseline justify-between mb-1.5 px-1">
+                <label className="text-[13px] font-semibold text-gray-500">Location</label>
+                <span className="text-xs text-gray-500">{location.length}/40</span>
+              </div>
+              <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} maxLength={40} className="ui-field" placeholder="Where are you based? (optional)" />
+            </div>
             {error && <p className="text-sm text-red-500 px-1">{error}</p>}
           </section>
+
+          {/* What shows on your profile row. Outfits is always there as the last button. */}
+          {([
+            { title: "Show follower count", on: showFollowers, set: setShowFollowers, text: `You currently have ${stats.followers.toLocaleString()} followers. Make your follower count public.` },
+            { title: "Show following count", on: showFollowing, set: setShowFollowing, text: `You are following ${stats.following.toLocaleString()} ${stats.following === 1 ? "person" : "people"}. Make this count public.` },
+            { title: "Show post count", on: showPosts, set: setShowPosts, text: `You have ${stats.posts.toLocaleString()} ${stats.posts === 1 ? "post" : "posts"}. Make your post count public.` },
+          ]).map((r) => (
+            <section key={r.title} className="ui-card p-4 md:p-5">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-[16px] font-bold">{r.title}</h2>
+                <button type="button" onClick={() => r.set(!r.on)} role="switch" aria-checked={r.on} aria-label={r.title} className={`w-12 h-7 rounded-full flex items-center px-1 transition-colors shrink-0 ${r.on ? "bg-blue-500" : "bg-gray-300 dark:bg-gray-600"}`}>
+                  <span className={`w-5 h-5 rounded-full bg-white transition-transform ${r.on ? "translate-x-5" : ""}`} />
+                </button>
+              </div>
+              <p className="mt-1.5 text-[13.5px] text-gray-500 dark:text-gray-400 max-w-[90%]">{r.text}</p>
+            </section>
+          ))}
 
           <button type="submit" disabled={saving || !!uploading} className="ui-btn w-full h-12 text-[15px]">
             {saving ? "Saving..." : "Save changes"}

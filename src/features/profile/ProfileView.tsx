@@ -5,10 +5,10 @@ import LoadingGate from "@/components/ui/LoadingGate";
 import { ProfileSkeleton, AppShellSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { trackView } from "@/lib/track";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
@@ -21,7 +21,37 @@ import { confirmUnfollow } from "@/lib/confirm";
 import { haptics } from "@/lib/haptics";
 import { cachedProfile, cacheProfile } from "@/lib/profileCache";
 
-type TabKey = "posts" | "reposts" | "saved" | "tagged";
+type TabKey = "posts" | "reposts" | "saved" | "tagged" | "outfits";
+
+const fmt = (n: number) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${+(n / 1e3).toFixed(1)}K` : String(n));
+const PIN = "M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z";
+const HANGER = "M12 3.5a2.2 2.2 0 011 4.15c-.6.3-1 .8-1 1.45v.4m0 0l8.4 5.7c.9.6.5 2-.6 2H4.2c-1.1 0-1.5-1.4-.6-2L12 10z";
+
+/** The + on the profile picture: a round button that stretches to the right into an "Add story" pill for a moment when the page opens, then shrinks back. Its left edge never moves. */
+function AddStoryPill({ uploading }: { uploading: boolean }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const a = setTimeout(() => setOpen(true), 250);
+    const b = setTimeout(() => setOpen(false), 250 + 380 + 1500);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
+  return (
+    <label
+      htmlFor="story-upload"
+      aria-label="Add story"
+      className={`absolute z-20 bottom-1 left-[calc(100%-36px)] h-8 rounded-full overflow-hidden cursor-pointer press flex items-center text-white border-2 border-[var(--app-bg)] bg-[var(--accent)] shadow-md [-webkit-backdrop-filter:blur(14px)] backdrop-blur-md transition-[width] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? "w-[112px]" : "w-8"} ${uploading ? "pointer-events-none" : ""}`}
+    >
+      <span className="w-7 h-7 shrink-0 flex items-center justify-center">
+        {uploading ? (
+          <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
+        ) : (
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.6} d="M12 5v14M5 12h14" /></svg>
+        )}
+      </span>
+      <span className={`whitespace-nowrap text-[12.5px] font-bold pr-3 transition-opacity duration-200 ${open ? "opacity-100 delay-150" : "opacity-0"}`}>{uploading ? "Posting..." : "Add story"}</span>
+    </label>
+  );
+}
 
 // One profile screen for both /profile (yours) and /user/[username] (anyone else), so they always match.
 export default function ProfileView({ profileId }: { profileId: string }) {
@@ -48,9 +78,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
 
-  const pathname = usePathname();
-  // Own profile page on a phone has no top bar: the banner starts at the very top
-  const topless = pathname === "/profile";
+  const tabsRef = useRef<HTMLDivElement>(null);
   const isOwn = !!me && me.id === profileId;
 
   const loadCounts = useCallback(async () => {
@@ -124,25 +152,6 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     }
   };
 
-  const changeAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !isOwn) return;
-    setUploading("avatar");
-    setError("");
-    try {
-      const url = await uploadMedia(supabase, me.id, file, "avatar");
-      const { error: upErr } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", me.id);
-      if (upErr) throw upErr;
-      setProfile((p: any) => ({ ...p, avatar_url: url }));
-    } catch (err) {
-      console.error(err);
-      setError("Could not update your profile picture.");
-    } finally {
-      setUploading("");
-    }
-  };
-
   // Reposts, Saved and Tagged load on demand. 
   const loadTab = useCallback(async (key: TabKey) => {
     if (key === "posts" || !me) return;
@@ -160,6 +169,15 @@ export default function ProfileView({ profileId }: { profileId: string }) {
         const { data, error: qErr } = await supabase.from("post_tags").select(`created_at, ${embed}`).eq("tagged_user_id", profileId).order("created_at", { ascending: false });
         if (qErr) throw qErr;
         items = (data || []).filter(pick).map((r: any) => ({ kind: "post", post: pick(r), at: r.created_at }));
+      } else if (key === "outfits") {
+        // Outfits are your posts that have a product attached
+        const ids = posts.map((p: any) => p.id);
+        if (ids.length) {
+          const { data, error: qErr } = await supabase.from("post_products").select("post_id").in("post_id", ids);
+          if (qErr) throw qErr;
+          const tagged = new Set((data || []).map((r: any) => r.post_id));
+          items = posts.filter((p: any) => tagged.has(p.id)).map((p: any) => ({ kind: "post", post: p }));
+        }
       } else {
         const postSaves = await supabase.from("saves").select(`created_at, ${embed}`).eq("user_id", me.id).order("created_at", { ascending: false });
         if (postSaves.error) throw postSaves.error;
@@ -172,7 +190,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     } finally {
       setTabLoading(false);
     }
-  }, [me, profileId, supabase]);
+  }, [me, profileId, supabase, posts]);
 
   useEffect(() => {
     if (tab !== "posts" && tabPosts[tab] === undefined) loadTab(tab);
@@ -236,11 +254,20 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const items: any[] = tab === "posts" ? posts.map((p) => ({ kind: "post", post: p })) : tabPosts[tab];
   const shown = items || [];
   const postCount = posts.length;
+  const showFollowers = profile?.show_followers !== false;
+  const showFollowing = profile?.show_following === true;
+  const showPosts = profile?.show_posts === true;
+  const openOutfits = () => {
+    haptics.select();
+    setTab((t) => (t === "outfits" ? "posts" : "outfits"));
+    setTimeout(() => tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
   const emptyText: Record<TabKey, string> = {
     posts: "No posts yet.",
     reposts: "No reposts yet.",
     saved: "Nothing saved yet. Tap the bookmark on a post to keep it here.",
     tagged: "No tagged posts yet.",
+    outfits: "No outfits yet. Posts with a product attached show up here.",
   };
 
   if (!ready) return <AppShellSkeleton><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>;
@@ -256,18 +283,25 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   return (
     <div className="relative flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-x-clip">
       <Navbar />
+      {/* Someone else's profile: a glass back button on the banner (cart and bell come from the Navbar) */}
+      {!isOwn && (
+        <button onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} aria-label="Back" className="md:hidden glass-circle absolute z-[60] left-3" style={{ top: "calc(env(safe-area-inset-top, 0px) + 10px)" }}>
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg>
+        </button>
+      )}
       <main className="flex-1 min-w-0 pb-24 md:pb-8">
         <div className="relative">
-          <div className={`relative ${topless ? "h-[calc(10.5rem+env(safe-area-inset-top,0px))]" : "h-40"} md:h-56 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden`}>
+          <div className={`relative h-[calc(10.5rem+env(safe-area-inset-top,0px))] md:h-56 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden`}>
             {profile.banner_url && <img src={profile.banner_url} alt="" className="w-full h-full object-cover" />}
             {/* A soft shade at the top keeps the status bar and the glass buttons readable on bright banners */}
-            {topless && <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />}
+            <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
           </div>
 
 
           <div className="max-w-4xl mx-auto px-4 md:px-8">
-            <div className="relative -mt-14 md:-mt-16 mb-4 flex justify-between items-end">
-              <div className="relative">
+            {/* Picture sits high in the banner; the names take the strip beside its lower half */}
+            <div className="relative -mt-[68px] mb-3 flex items-end gap-3">
+              <div className="relative shrink-0">
                 <button onClick={() => profileHasStory && openStory(profileId)} className={profileHasStory ? "cursor-pointer" : "cursor-default"} aria-label="View story">
                   <div className="rounded-full border-4 border-white dark:border-[#000017] bg-[var(--app-bg)]">
                     <Avatar url={profile.avatar_url} name={profile.username} size={profileHasStory ? 104 : 112} ring={profileHasStory} className="text-4xl" />
@@ -275,68 +309,76 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                 </button>
                 {isOwn && (
                   <>
-                    <input type="file" accept="image/*" className="hidden" id="avatar-upload" onChange={changeAvatar} />
-                    <label htmlFor="avatar-upload" aria-label="Change profile picture" className="absolute bottom-1 right-1 p-2 bg-blue-600 text-white rounded-full cursor-pointer hover:bg-blue-700 transition-colors shadow-md">
-                      {uploading === "avatar" ? (
-                        <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
-                      ) : (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                      )}
-                    </label>
+                    <input type="file" accept="image/*,video/*" className="hidden" id="story-upload" onChange={addStory} />
+                    <AddStoryPill uploading={uploading === "story"} />
                   </>
                 )}
               </div>
-
-              <div className="flex flex-wrap gap-2 mb-2 justify-end">
-                {isOwn ? (
-                  <>
-                    <Link href="/profile/edit" className="px-5 py-2 bg-black dark:bg-white text-white dark:text-black text-sm font-semibold rounded-full hover:opacity-80 transition-opacity">Edit Profile</Link>
-                    <input type="file" accept="image/*,video/*" className="hidden" id="story-upload" onChange={addStory} />
-                    <label htmlFor="story-upload" className="px-5 py-2 bg-gray-100 dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-sm font-semibold rounded-full cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
-                      {uploading === "story" ? "Posting..." : "Add Story"}
-                    </label>
-                  </>
-                ) : (
-                  store && (
-                    <Link href={`/store/${store.handle}`} className="px-5 py-2 bg-black dark:bg-white text-white dark:text-black text-sm font-semibold rounded-full hover:opacity-80 transition-opacity">View Store</Link>
-                  )
-                )}
+              <div className="min-w-0 flex-1 pb-1.5">
+                <h1 className="text-[22px] leading-6 font-bold truncate">{profile.display_name}</h1>
+                <p className="text-[14px] leading-5 text-gray-500 dark:text-gray-400 truncate">@{profile.username}</p>
               </div>
             </div>
 
             {error && <p className="mb-3 text-sm text-red-500">{error}</p>}
 
-            <div className="mb-5">
-              <h1 className="text-2xl font-bold">{profile.display_name}</h1>
-              <p className="text-gray-500 dark:text-gray-400 mb-3">@{profile.username}</p>
+            <div className="mb-4">
+              {profile.location && (
+                <div className="inline-flex items-center gap-1.5 h-8 px-3 mb-2.5 max-w-full rounded-full ui-glass text-[13px] font-semibold">
+                  <svg className="w-4 h-4 shrink-0 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={PIN} /></svg>
+                  <span className="truncate">{profile.location}</span>
+                </div>
+              )}
               <p className="text-gray-800 dark:text-gray-200 max-w-lg whitespace-pre-wrap break-words">{profile.bio || "No bio yet."}</p>
             </div>
 
-            <div className="flex gap-6 mb-5 text-sm">
-              <div className="flex gap-1"><span className="font-bold">{postCount}</span><span className="text-gray-500 dark:text-gray-400">Posts</span></div>
-              <button onClick={() => openList("followers")} className="flex gap-1 hover:opacity-70"><span className="font-bold">{counts.followers}</span><span className="text-gray-500 dark:text-gray-400">Followers</span></button>
-              <button onClick={() => openList("following")} className="flex gap-1 hover:opacity-70"><span className="font-bold">{counts.following}</span><span className="text-gray-500 dark:text-gray-400">Following</span></button>
+            {/* Whatever is switched on shares the row equally; Outfits is always last */}
+            <div className="flex items-center gap-2 mb-3">
+              {showFollowers && (
+                <button onClick={() => openList("followers")} className="flex-1 min-w-0 flex flex-col items-center leading-tight press">
+                  <span className="text-[18px] font-bold">{fmt(counts.followers)}</span>
+                  <span className="text-[12.5px] text-gray-500 dark:text-gray-400">Followers</span>
+                </button>
+              )}
+              {showPosts && (
+                <div className="flex-1 min-w-0 flex flex-col items-center leading-tight">
+                  <span className="text-[18px] font-bold">{fmt(postCount)}</span>
+                  <span className="text-[12.5px] text-gray-500 dark:text-gray-400">Posts</span>
+                </div>
+              )}
+              {showFollowing && (
+                <button onClick={() => openList("following")} className="flex-1 min-w-0 flex flex-col items-center leading-tight press">
+                  <span className="text-[18px] font-bold">{fmt(counts.following)}</span>
+                  <span className="text-[12.5px] text-gray-500 dark:text-gray-400">Following</span>
+                </button>
+              )}
+              <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`flex-1 min-w-0 h-11 ui-btn-ghost press text-[14px] ${tab === "outfits" ? "!border-[var(--accent)] text-[var(--accent)]" : ""}`}>
+                <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={HANGER} /></svg>
+                Outfits
+              </button>
             </div>
 
-            <div className="flex flex-wrap gap-3 mb-5">
+            <div className="flex items-center gap-2 mb-5">
               {isOwn ? (
-                store && (
-                  <Link href="/dashboard" className="inline-block bg-gray-100 dark:bg-[#0A084B] px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors border border-gray-200 dark:border-gray-800">Manage Store</Link>
-                )
+                store && <Link href="/dashboard" className="flex-1 h-11 ui-btn-ghost press text-[14.5px]">Manage store</Link>
               ) : (
                 <>
-                  <button onClick={toggleFollow} disabled={busy} className={`px-8 py-2 text-sm font-semibold rounded-xl transition-colors ${isFollowing ? "bg-gray-100 dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800" : "bg-blue-600 text-white hover:bg-blue-700"}`}>
-                    {isFollowing ? "Following" : "Follow"}
+                  <button onClick={toggleFollow} disabled={busy} className={`follow-btn flex-1 h-11 press text-[14.5px] ${isFollowing ? "ui-btn-ghost" : "ui-btn"}`}>
+                    <span key={String(isFollowing)} className="follow-swap inline-flex items-center gap-1.5">
+                      {isFollowing && <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.6} d="M5 13l4 4L19 7" /></svg>}
+                      {isFollowing ? "Following" : "Follow"}
+                    </span>
                   </button>
-                  <Link href={`/chat?sellerId=${profile.id}`} className="px-8 py-2 bg-gray-100 dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-sm font-semibold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">Message</Link>
-                  {me && <button onClick={() => setSafetyMenu("main")} aria-label="More actions" className="w-10 py-2 bg-gray-100 dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-sm font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">···</button>}
+                  <Link href={`/chat?sellerId=${profile.id}`} className="flex-1 h-11 ui-btn-ghost press text-[14.5px]">Message</Link>
+                  {store && <Link href={`/store/${store.handle}`} className="flex-1 h-11 ui-btn-ghost press text-[14.5px]">View store</Link>}
+                  {me && <button onClick={() => setSafetyMenu("main")} aria-label="More actions" className="w-11 h-11 shrink-0 ui-btn-ghost press text-lg font-bold">···</button>}
                 </>
               )}
             </div>
           </div>
         </div>
 
-        <div className="border-t border-gray-200 dark:border-gray-800 max-w-4xl mx-auto mt-2">
+        <div ref={tabsRef} className="border-t border-gray-200 dark:border-gray-800 max-w-4xl mx-auto mt-2 scroll-mt-4">
           <div role="tablist" className="flex md:justify-center border-b border-gray-200 dark:border-gray-800 overflow-x-auto no-scrollbar">
             {tabs.map((t) => (
               <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={`flex-1 md:flex-none px-5 py-4 min-h-[52px] text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${tab === t.key ? "border-black dark:border-white" : "border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200"}`}>

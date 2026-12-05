@@ -92,7 +92,9 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   const [isAdmin, setIsAdmin] = useState(adminCache.value === true);
   const [barHidden, setBarHidden] = useState(false);
   // Own profile on a phone: no top bar at all, the cart, bell and menu sit on the banner as glass circles
-  const onProfile = pathname === NAV.profile.href;
+  const ownProfile = pathname === NAV.profile.href;
+  // Your profile and anyone else's: no top bar on a phone, glass buttons sit on the banner instead
+  const onProfile = ownProfile || pathname.startsWith("/user/");
   const storyInput = useRef<HTMLInputElement>(null);
   // The tapped tab lights up the instant a finger touches it, before the next page has loaded
   const [pendingTab, setPendingTab] = useState<string | null>(null);
@@ -435,10 +437,12 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
             <Icon name="bell" filled={showNotifs} className="w-5 h-5" />
             <Badge className="-top-0.5 -right-0.5" />
           </button>
+          {ownProfile && (
           <div data-more-menu className="relative">
             <button onClick={() => setShowMore((v) => !v)} aria-label="More" className="glass-circle"><Icon name="menu" className="w-5 h-5" /></button>
           </div>
-          {showMore && mounted && createPortal(
+          )}
+          {ownProfile && showMore && mounted && createPortal(
             <div data-more-menu className="md:hidden fixed inset-0 z-[300]" data-popup onClick={() => setShowMore(false)}>
               <div className="absolute inset-0 scrim-plain anim-fade" />
               <div onClick={(e) => e.stopPropagation()} className="absolute top-[calc(env(safe-area-inset-top,0px)+60px)] right-3 w-[232px] max-w-[calc(100vw-1.5rem)] glass-pop rounded-[24px] shadow-2xl p-1.5 anim-pop origin-top-right">
