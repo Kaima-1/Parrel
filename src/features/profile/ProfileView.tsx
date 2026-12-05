@@ -25,7 +25,6 @@ type TabKey = "posts" | "reposts" | "saved" | "tagged" | "outfits";
 
 const fmt = (n: number) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${+(n / 1e3).toFixed(1)}K` : String(n));
 const PIN = "M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z";
-const HANGER = "M12 3.5a2.2 2.2 0 011 4.15c-.6.3-1 .8-1 1.45v.4m0 0l8.4 5.7c.9.6.5 2-.6 2H4.2c-1.1 0-1.5-1.4-.6-2L12 10z";
 
 /** The + on the profile picture: a round button that stretches to the right into an "Add story" pill for a moment when the page opens, then shrinks back. Its left edge never moves. */
 function AddStoryPill({ uploading }: { uploading: boolean }) {
@@ -39,7 +38,7 @@ function AddStoryPill({ uploading }: { uploading: boolean }) {
     <label
       htmlFor="story-upload"
       aria-label="Add story"
-      className={`absolute z-20 bottom-1 left-[calc(100%-36px)] h-8 rounded-full overflow-hidden cursor-pointer press flex items-center text-white border-2 border-[var(--app-bg)] bg-[var(--accent)] shadow-md [-webkit-backdrop-filter:blur(14px)] backdrop-blur-md transition-[width] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? "w-[112px]" : "w-8"} ${uploading ? "pointer-events-none" : ""}`}
+      className={`absolute z-20 bottom-1 left-[calc(100%-36px)] h-8 rounded-full overflow-hidden cursor-pointer press flex items-center text-white border-2 border-[var(--app-bg)] bg-[var(--accent)] shadow-md [-webkit-backdrop-filter:blur(14px)] backdrop-blur-md transition-[width] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${open ? "w-[112px]" : "w-8"} ${uploading ? "pointer-events-none" : ""}`}
     >
       <span className="w-7 h-7 shrink-0 flex items-center justify-center">
         {uploading ? (
@@ -291,35 +290,37 @@ export default function ProfileView({ profileId }: { profileId: string }) {
       )}
       <main className="flex-1 min-w-0 pb-24 md:pb-8">
         <div className="relative">
-          <div className={`relative h-[calc(10.5rem+env(safe-area-inset-top,0px))] md:h-56 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden`}>
+          <div className="relative h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden">
             {profile.banner_url && <img src={profile.banner_url} alt="" className="w-full h-full object-cover" />}
-            {/* A soft shade at the top keeps the status bar and the glass buttons readable on bright banners */}
+            {/* Soft shades: top keeps the status bar and glass buttons readable, bottom keeps the name readable on any banner */}
             <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
-          </div>
+            <span aria-hidden className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
 
-
-          <div className="max-w-4xl mx-auto px-4 md:px-8">
-            {/* Picture sits high in the banner; the names take the strip beside its lower half */}
-            <div className="relative -mt-[68px] mb-3 flex items-end gap-3">
-              <div className="relative shrink-0">
-                <button onClick={() => profileHasStory && openStory(profileId)} className={profileHasStory ? "cursor-pointer" : "cursor-default"} aria-label="View story">
-                  <div className="rounded-full border-4 border-white dark:border-[#000017] bg-[var(--app-bg)]">
-                    <Avatar url={profile.avatar_url} name={profile.username} size={profileHasStory ? 104 : 112} ring={profileHasStory} className="text-4xl" />
-                  </div>
-                </button>
-                {isOwn && (
-                  <>
-                    <input type="file" accept="image/*,video/*" className="hidden" id="story-upload" onChange={addStory} />
-                    <AddStoryPill uploading={uploading === "story"} />
-                  </>
-                )}
-              </div>
-              <div className="min-w-0 flex-1 pb-1.5">
-                <h1 className="text-[22px] leading-6 font-bold truncate">{profile.display_name}</h1>
-                <p className="text-[14px] leading-5 text-gray-500 dark:text-gray-400 truncate">@{profile.username}</p>
+            {/* The picture sits on the bottom edge of the banner, with the names beside it */}
+            <div className="absolute inset-x-0 bottom-0">
+              <div className="max-w-4xl mx-auto px-4 md:px-8 flex items-center gap-3">
+                <div className="relative shrink-0">
+                  <button onClick={() => profileHasStory && openStory(profileId)} className={profileHasStory ? "cursor-pointer" : "cursor-default"} aria-label="View story">
+                    <div className="rounded-full border-4 border-white dark:border-[#000017] bg-[var(--app-bg)]">
+                      <Avatar url={profile.avatar_url} name={profile.username} size={profileHasStory ? 104 : 112} ring={profileHasStory} className="text-4xl" />
+                    </div>
+                  </button>
+                  {isOwn && (
+                    <>
+                      <input type="file" accept="image/*,video/*" className="hidden" id="story-upload" onChange={addStory} />
+                      <AddStoryPill uploading={uploading === "story"} />
+                    </>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1 text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.45)]">
+                  <h1 className="text-[22px] md:text-[26px] leading-tight font-bold truncate">{profile.display_name}</h1>
+                  <p className="text-[14px] md:text-[15px] leading-tight text-white/80 truncate">@{profile.username}</p>
+                </div>
               </div>
             </div>
+          </div>
 
+          <div className="max-w-4xl mx-auto px-4 md:px-8 pt-3">
             {error && <p className="mb-3 text-sm text-red-500">{error}</p>}
 
             <div className="mb-4">
@@ -332,46 +333,28 @@ export default function ProfileView({ profileId }: { profileId: string }) {
               <p className="text-gray-800 dark:text-gray-200 max-w-lg whitespace-pre-wrap break-words">{profile.bio || "No bio yet."}</p>
             </div>
 
-            {/* Whatever is switched on shares the row equally; Outfits is always last */}
-            <div className="flex items-center gap-2 mb-3">
-              {showFollowers && (
-                <button onClick={() => openList("followers")} className="flex-1 min-w-0 flex flex-col items-center leading-tight press">
-                  <span className="text-[18px] font-bold">{fmt(counts.followers)}</span>
-                  <span className="text-[12.5px] text-gray-500 dark:text-gray-400">Followers</span>
-                </button>
-              )}
-              {showPosts && (
-                <div className="flex-1 min-w-0 flex flex-col items-center leading-tight">
-                  <span className="text-[18px] font-bold">{fmt(postCount)}</span>
-                  <span className="text-[12.5px] text-gray-500 dark:text-gray-400">Posts</span>
-                </div>
-              )}
-              {showFollowing && (
-                <button onClick={() => openList("following")} className="flex-1 min-w-0 flex flex-col items-center leading-tight press">
-                  <span className="text-[18px] font-bold">{fmt(counts.following)}</span>
-                  <span className="text-[12.5px] text-gray-500 dark:text-gray-400">Following</span>
-                </button>
-              )}
-              <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`flex-1 min-w-0 h-11 ui-btn-ghost press text-[14px] ${tab === "outfits" ? "!border-[var(--accent)] text-[var(--accent)]" : ""}`}>
-                <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={HANGER} /></svg>
-                Outfits
-              </button>
+            {/* Followers, Following, Posts (each only if switched on) share the row with Outfits, which is always last */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4 text-sm">
+              {showFollowers && <button onClick={() => openList("followers")} className="grow basis-auto flex justify-center gap-1 py-2 hover:opacity-70 whitespace-nowrap"><span className="font-bold">{fmt(counts.followers)}</span><span className="text-gray-500 dark:text-gray-400">Followers</span></button>}
+              {showFollowing && <button onClick={() => openList("following")} className="grow basis-auto flex justify-center gap-1 py-2 hover:opacity-70 whitespace-nowrap"><span className="font-bold">{fmt(counts.following)}</span><span className="text-gray-500 dark:text-gray-400">Following</span></button>}
+              {showPosts && <div className="grow basis-auto flex justify-center gap-1 py-2 whitespace-nowrap"><span className="font-bold">{fmt(postCount)}</span><span className="text-gray-500 dark:text-gray-400">Posts</span></div>}
+              <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`grow basis-auto min-w-[104px] h-10 px-5 ui-btn-ghost press text-sm ${tab === "outfits" ? "!border-[var(--accent)] text-[var(--accent)]" : ""}`}>Outfits</button>
             </div>
 
-            <div className="flex items-center gap-2 mb-5">
+            <div className="flex flex-wrap items-center gap-2 mb-5">
               {isOwn ? (
-                store && <Link href="/dashboard" className="flex-1 h-11 ui-btn-ghost press text-[14.5px]">Manage store</Link>
+                store && <Link href="/dashboard" className="ui-btn h-10 px-4 text-sm press">Manage store</Link>
               ) : (
                 <>
-                  <button onClick={toggleFollow} disabled={busy} className={`follow-btn flex-1 h-11 press text-[14.5px] ${isFollowing ? "ui-btn-ghost" : "ui-btn"}`}>
+                  <button onClick={toggleFollow} disabled={busy} className={`follow-btn h-10 px-8 text-sm press ${isFollowing ? "ui-btn-ghost" : "ui-btn"}`}>
                     <span key={String(isFollowing)} className="follow-swap inline-flex items-center gap-1.5">
                       {isFollowing && <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.6} d="M5 13l4 4L19 7" /></svg>}
                       {isFollowing ? "Following" : "Follow"}
                     </span>
                   </button>
-                  <Link href={`/chat?sellerId=${profile.id}`} className="flex-1 h-11 ui-btn-ghost press text-[14.5px]">Message</Link>
-                  {store && <Link href={`/store/${store.handle}`} className="flex-1 h-11 ui-btn-ghost press text-[14.5px]">View store</Link>}
-                  {me && <button onClick={() => setSafetyMenu("main")} aria-label="More actions" className="w-11 h-11 shrink-0 ui-btn-ghost press text-lg font-bold">···</button>}
+                  <Link href={`/chat?sellerId=${profile.id}`} className="h-10 px-8 ui-btn-ghost press text-sm">Message</Link>
+                  {store && <Link href={`/store/${store.handle}`} className="h-10 px-5 ui-btn-ghost press text-sm">View store</Link>}
+                  {me && <button onClick={() => setSafetyMenu("main")} aria-label="More actions" className="w-10 h-10 shrink-0 ui-btn-ghost press text-lg font-bold">···</button>}
                 </>
               )}
             </div>
