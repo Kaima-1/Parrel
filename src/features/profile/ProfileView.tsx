@@ -55,7 +55,7 @@ function AddStoryPill({ uploading }: { uploading: boolean }) {
 /** Follow: an accent pill that folds into a tick circle of the same height. Tap the tick to unfollow. */
 function FollowPill({ on, busy, onClick, block = false }: { on: boolean; busy?: boolean; onClick: () => void; block?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={busy} aria-pressed={on} aria-label={on ? "Following. Tap to unfollow" : "Follow"} className={`fpill ${block ? "fpill-block" : ""} ${on ? "on" : ""}`}>
+    <button type="button" onClick={onClick} disabled={busy} aria-pressed={on} aria-label={on ? "Following. Tap to unfollow" : "Follow"} className={`fpill ${block ? "fpill-block" : ""} ${on ? "on" : block ? "" : "!w-[80px]"}`}>
       <span className="f-label">Follow</span>
       <span className="f-tick"><svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.8} d="M5 13l4 4L19 7" /></svg></span>
     </button>
@@ -343,13 +343,15 @@ export default function ProfileView({ profileId }: { profileId: string }) {
       <Navbar />
       {/* Someone else's profile: a glass back button on the banner (cart and bell come from the Navbar) */}
       {!isOwn && (
-        <button onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} aria-label="Back" className="md:hidden glass-circle absolute z-[60] left-3" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}>
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg>
-        </button>
+        <div className="md:hidden absolute z-[60] left-3" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}>
+          <button onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} aria-label="Back" className="glass-circle">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg>
+          </button>
+        </div>
       )}
       <main className="flex-1 min-w-0 pb-24 md:pb-8">
         <div className="relative">
-          <div className="relative z-[56] h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden">
+          <div className="relative h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden">
             {profile.banner_url && <img src={profile.banner_url} alt="" className="w-full h-full object-cover" />}
             {/* Soft shades: top keeps the status bar and glass buttons readable, bottom keeps the name readable on any banner */}
             <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
@@ -400,14 +402,14 @@ export default function ProfileView({ profileId }: { profileId: string }) {
               <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`glass-pill !h-9 !px-4 shrink-0 ${tab === "outfits" ? "ring-1 ring-[var(--accent)]" : ""}`}>Outfits</button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 mb-3">
+            <div className="flex flex-wrap items-center gap-1.5 mb-3">
               {isOwn ? (
                 store && <Link href="/dashboard" className="ui-btn h-10 px-4 text-sm press">Manage store</Link>
               ) : (
                 <>
                   <FollowPill on={isFollowing} busy={busy} onClick={toggleFollow} />
-                  <Link href={`/chat?sellerId=${profile.id}`} className="glass-pill !px-3.5">Message</Link>
-                  {store && <Link href={`/store/${store.handle}`} className="ui-btn h-10 px-3.5 text-sm press">View store</Link>}
+                  <Link href={`/chat?sellerId=${profile.id}`} className="glass-pill !px-3 !text-[13.5px]">Message</Link>
+                  {store && <Link href={`/store/${store.handle}`} className="ui-btn h-10 px-3 text-[13.5px] press">View store</Link>}
                   {me && (
                     <button onClick={toggleSuggest} aria-label={suggestOpen ? "Hide suggested accounts" : "Show suggested accounts"} aria-expanded={suggestOpen} className="glass-pill !p-0 w-10 shrink-0 relative">
                       <svg className={`absolute w-5 h-5 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${suggestOpen ? "opacity-0 rotate-90 scale-50" : "opacity-100 rotate-0 scale-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v6m3-3h-6M13 7a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
