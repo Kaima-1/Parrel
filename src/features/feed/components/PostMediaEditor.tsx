@@ -186,7 +186,7 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
       {error && <p className="text-center text-sm text-red-400 px-4 pb-1">{error}</p>}
 
       {/* Options for the chosen tool: a glass sheet above the tool strip */}
-      <div className="shrink-0">
+      <div className="shrink-0 w-full md:max-w-[620px] md:mx-auto">
         {panel && (
           <div className="mx-2 mb-2 rounded-[28px] bg-white/[0.08] backdrop-blur-2xl border border-white/10 px-3 pt-3 pb-3 anim-pop">
             {tab === "filters" && source && (

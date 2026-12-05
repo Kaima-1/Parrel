@@ -59,6 +59,7 @@ const INDEX: { label: string; hint: string; href: string }[] = [
 ];
 
 const CACHE = "parrel_settings_me";
+const FLAGS = "parrel_settings_flags";
 
 export default function SettingsPage() {
   const [q, setQ] = useState("");
@@ -69,11 +70,14 @@ export default function SettingsPage() {
   const [user, setUser] = useState<any>(null);
   // The profile card is remembered between visits, so it never flashes an email address or a blank page before the name arrives
   const [profile, setProfile] = useState<any>(null);
-  useLayoutEffect(() => {
-    try { const c = JSON.parse(sessionStorage.getItem(CACHE) || "null"); if (c) setProfile(c); } catch {}
-  }, []);
   const [isAdmin, setIsAdmin] = useState(false);
   const [hasStore, setHasStore] = useState(false);
+  // Which rows exist (Admin console, Manage store) is remembered too. Without it those rows pop in after the page opens
+  // and the whole list jumps every time you come back from a settings page.
+  useLayoutEffect(() => {
+    try { const c = JSON.parse(sessionStorage.getItem(CACHE) || "null"); if (c) setProfile(c); } catch {}
+    try { const f = JSON.parse(sessionStorage.getItem(FLAGS) || "null"); if (f) { setIsAdmin(!!f.admin); setHasStore(!!f.store); } } catch {}
+  }, []);
   const [sheet, setSheet] = useState<null | "menu" | "logout">(null);
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
@@ -90,6 +94,7 @@ export default function SettingsPage() {
       ]);
       setIsAdmin(!!admin);
       setHasStore(!!st);
+      try { sessionStorage.setItem(FLAGS, JSON.stringify({ admin: !!admin, store: !!st })); } catch {}
       if (prof) { setProfile(prof); try { sessionStorage.setItem(CACHE, JSON.stringify(prof)); } catch {} }
     })();
   }, [router, supabase]);

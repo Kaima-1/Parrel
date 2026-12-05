@@ -217,7 +217,7 @@ export default function StoreContent() {
               {alsoLike.length > 0 && (
                 <section className="cv-auto">
                   <h2 className="font-extrabold text-[17px] mb-2.5">You may also like</h2>
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
+                  <div className="-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
                     {alsoLike.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}
                   </div>
                 </section>
@@ -230,7 +230,7 @@ export default function StoreContent() {
               {dealsVisible.length === 0 ? (
                 <div className="bg-black/[0.03] dark:bg-[#0A084B]/60 p-10 text-center rounded-3xl"><p className="text-gray-500">{deals.length === 0 ? "No deals right now." : "No deals match your search."}</p></div>
               ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
+                <div className="-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
                   {dealsVisible.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}
                 </div>
               )}
@@ -242,7 +242,7 @@ export default function StoreContent() {
               {visible.length === 0 ? (
                 <div className="bg-black/[0.03] dark:bg-[#0A084B]/60 p-10 text-center rounded-3xl"><p className="text-gray-500">{products.length === 0 ? "This store hasn't added any products yet." : "No products match your search."}</p></div>
               ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
+                <div className="-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
                   {visible.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}
                 </div>
               )}

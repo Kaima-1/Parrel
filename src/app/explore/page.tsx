@@ -247,7 +247,7 @@ export default function ExplorePage() {
     if (main === "shop") {
       const items = productsByCat[page.key] || [];
       if (items.length === 0) return empty(searching ? `No products match "${term}".` : page.key === "all" ? "No products yet." : `Nothing in ${page.label} yet.`);
-      return <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5 auto-rows-fr">{items.map((p) => <ProductCard key={p.id} product={p} />)}</div>;
+      return <div className="-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5 auto-rows-fr">{items.map((p) => <ProductCard key={p.id} product={p} />)}</div>;
     }
     if (main === "posts") {
       return <ExplorePosts posts={results.posts} tab={page.key as PostTab} emptyText={searching ? `No posts match "${term}".` : "No posts yet."} />;

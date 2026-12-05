@@ -177,7 +177,7 @@ export default function ShopHome() {
           <div className="px-3 md:px-6 space-y-5 pt-2">
             {/* Adverts: a smooth cross fade, one slide at a time. Swipe or tap the dots to move. */}
             <div
-              className="relative overflow-hidden rounded-3xl shop-hero text-white h-[150px] md:h-[220px] isolate"
+              className="relative overflow-hidden rounded-3xl shop-hero text-white h-[150px] md:h-[220px] isolate -mx-1.5 md:mx-0"
               onTouchStart={(e) => { swipe.current = e.touches[0].clientX; setPaused(true); }}
               onTouchEnd={(e) => { setPaused(false); if (swipe.current == null) return; const dx = e.changedTouches[0].clientX - swipe.current; swipe.current = null; if (Math.abs(dx) > 40) setSlide((s) => (s + (dx < 0 ? 1 : -1) + slides.length) % slides.length); }}
             >
@@ -248,7 +248,7 @@ export default function ShopHome() {
                     {cat !== "all" && <button onClick={() => setCat("all")} className="mt-4 h-10 px-5 rounded-full bg-[var(--accent)] text-white text-sm font-bold press">Show everything</button>}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-4 auto-rows-fr">
+                  <div className="-mx-1.5 md:mx-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-4 auto-rows-fr">
                     {items.map((p) => <ProductCard key={p.id} product={p} />)}
                   </div>
                 )}

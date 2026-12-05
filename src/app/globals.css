@@ -718,13 +718,14 @@ a, button, [role="button"], label, select, summary, input { touch-action: manipu
 }
 /* Details: a full page on phones, a panel docked to the right of the open chat on desktop. Positioning lives here (not on .ui-page, which is position: relative). */
 .details-panel { position: fixed; inset: 0; z-index: 80; }
-@media (min-width: 768px) { .details-panel { position: absolute; inset: 0 0 0 auto; width: 360px; z-index: 30; } }
+/* min() so the panel never spills over the chat list when the room is narrow (iPad upright): it then covers the room instead */
+@media (min-width: 768px) { .details-panel { position: absolute; inset: 0 0 0 auto; width: min(360px, 100%); z-index: 30; } }
 /* The hero with a real photo: the decorative circle goes, the name stays readable */
 .ui-hero-photo::after { display: none; }
 
 /* A fixed-height page title bar that keeps clear of the notch (not .ui-bar, which is the progress bar). Unlike pt-[env()] with !py-0 the notch padding is never cancelled. */
 .ui-notchbar { box-sizing: content-box; height: 56px; padding: env(safe-area-inset-top, 0px) 12px 0 !important; }
-@media (min-width: 768px) { .ui-notchbar { padding-top: 0 !important; } }
+/* No desktop override: env() is 0 in a browser and a real value on an iPad Home Screen app, where the status bar covers the top */
 
 /* Character meter: a thin bar that fills as the caption grows */
 .char-meter { position: relative; width: 44px; height: 5px; border-radius: 9999px; background: color-mix(in srgb, var(--app-text) 14%, transparent); overflow: hidden; flex-shrink: 0; }
