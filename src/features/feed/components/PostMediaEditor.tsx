@@ -4,11 +4,10 @@ import FilterThumb from "@/components/media/FilterThumb";
 import { applyAdjust, FILTERS, SLIDERS, ZERO, type Adjust } from "@/lib/photoLook";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import dynamic from "next/dynamic";
 import { haptics } from "@/lib/haptics";
-
-// Draw and emoji markup reuses the editor from the chat
-const MarkupEditor = dynamic(() => import("@/features/chat/media/MediaEditor"), { ssr: false });
+import MarkupLayer from "@/features/media/MarkupLayer";
+import TextComposer from "@/features/media/TextComposer";
+import { drawStrokes, drawTexts, MARKUP_COLORS, type Stroke, type TextItem } from "@/features/media/markup";
 
 interface Props {
   file: File;
@@ -28,10 +27,10 @@ const ASPECTS: { label: string; ratio: number | null }[] = [
 
 
 
-type Tab = "filters" | "adjust" | "crop";
+type Tab = "filters" | "adjust" | "crop" | "draw";
 
 
-/** A proper photo editor for posts: filters, light and colour, crop with zoom and straighten, rotate and flip, plus draw and emoji. */
+/** A proper photo editor for posts: filters, light and colour, crop with zoom and straighten, rotate and flip, plus words you type on the photo and drawing. */
 export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [source, setSource] = useState<ImageBitmap | null>(null);
@@ -48,7 +47,16 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
   const [panX, setPanX] = useState(0);
   const [panY, setPanY] = useState(0);
   const [aspect, setAspect] = useState<number | null>(null);
-  const [markup, setMarkup] = useState<Blob | null>(null);
+  // Words and drawing live on the picture frame, so they stay in place while the look changes
+  const [texts, setTexts] = useState<TextItem[]>([]);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [composer, setComposer] = useState<{ id: number | null } | null>(null);
+  const [penColor, setPenColor] = useState(MARKUP_COLORS[2]);
+  const [pen, setPen] = useState(0.012);
+  const nextId = useRef(1);
+  const kbRef = useRef<HTMLInputElement>(null);
+  const markupRef = useRef({ texts, strokes });
+  markupRef.current = { texts, strokes };
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -63,10 +71,10 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
   }, []);
   useEffect(() => { load(file, file.name); }, [file, load]);
 
-  const reset = () => { setFilter("Original"); setAdjust(ZERO); setQuarter(0); setFlip(false); setAngle(0); setZoom(1); setPanX(0); setPanY(0); setAspect(null); haptics.tap(); };
+  const reset = () => { setFilter("Original"); setAdjust(ZERO); setQuarter(0); setFlip(false); setAngle(0); setZoom(1); setPanX(0); setPanY(0); setAspect(null); setTexts([]); setStrokes([]); haptics.tap(); };
 
   // Draws the whole edit onto a canvas at the wanted size
-  const render = useCallback((canvas: HTMLCanvasElement, maxSide: number) => {
+  const render = useCallback((canvas: HTMLCanvasElement, maxSide: number, withMarkup = false) => {
     if (!source) return;
     const turned = quarter % 2 === 1;
     const bw = turned ? source.height : source.width;
@@ -91,6 +99,8 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
     ctx.drawImage(source, (-source.width * s) / 2, (-source.height * s) / 2, source.width * s, source.height * s);
     ctx.restore();
     applyAdjust(ctx, W, H, adjust);
+    // The preview shows words and drawing on a layer above it; only the saved photo has them painted in
+    if (withMarkup) { drawStrokes(ctx, markupRef.current.strokes, W, H); drawTexts(ctx, markupRef.current.texts, W, H); }
   }, [source, quarter, flip, angle, zoom, panX, panY, aspect, adjust]);
 
   // The preview is smaller than the saved photo so sliders stay smooth
@@ -107,7 +117,7 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
     haptics.success();
     try {
       const c = document.createElement("canvas");
-      render(c, 1600);
+      render(c, 1600, true);
       const blob: Blob | null = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.9));
       if (!blob) throw new Error("no blob");
       onDone(new File([blob], name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }));
@@ -117,15 +127,14 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
     }
   };
 
-  // Hand the current look to the draw and emoji editor, and carry on from what it returns
-  const openMarkup = async () => {
-    const c = document.createElement("canvas");
-    render(c, 1600);
-    const blob: Blob | null = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.92));
-    if (blob) setMarkup(blob);
+  // The Text button opens the keyboard first, right inside the tap (iPhone only allows that), then the text page takes it over
+  const openText = (id: number | null = null) => {
+    kbRef.current?.focus();
+    setComposer({ id });
   };
+  const editing = composer?.id != null ? texts.find((t) => t.id === composer.id) ?? null : null;
 
-  const dirty = useMemo(() => filter !== "Original" || Object.values(adjust).some(Boolean) || quarter !== 0 || flip || angle !== 0 || zoom !== 1 || panX !== 0 || panY !== 0 || aspect !== null, [filter, adjust, quarter, flip, angle, zoom, panX, panY, aspect]);
+  const dirty = useMemo(() => filter !== "Original" || Object.values(adjust).some(Boolean) || quarter !== 0 || flip || angle !== 0 || zoom !== 1 || panX !== 0 || panY !== 0 || aspect !== null || texts.length > 0 || strokes.length > 0, [filter, adjust, quarter, flip, angle, zoom, panX, panY, aspect, texts, strokes]);
 
   const chip = (on: boolean) => `h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 press transition-colors ${on ? "bg-white/90 text-black" : "bg-white/10 text-white backdrop-blur-xl border border-white/15"}`;
   const slider = (label: string, value: number, min: number, max: number, set: (n: number) => void, step = 1) => (
@@ -144,7 +153,7 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
     fade: "M4 6h16M4 10h16M4 14h12M4 18h8",
     vignette: "M12 12m-3 0a3 3 0 106 0 3 3 0 10-6 0M4 4h16v16H4z",
   };
-  const tools: { k: Tab | "draw" | "text"; label: string; d: string }[] = [
+  const tools: { k: Tab | "text"; label: string; d: string }[] = [
     { k: "adjust", label: "Adjust", d: "M13 10V3L4 14h7v7l9-11h-7z" },
     { k: "crop", label: "Crop", d: "M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14" },
     { k: "filters", label: "Filter", d: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M10 10v4M16 16v4" },
@@ -166,8 +175,13 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
       </div>
 
       {/* The picture, as large as it can be */}
-      <div className="flex-1 min-h-0 flex items-center justify-center px-2" onClick={() => setPanel((v) => !v)}>
+      <div className="relative flex-1 min-h-0 flex items-center justify-center px-2" onClick={() => setPanel((v) => !v)}>
         {source ? <canvas ref={canvasRef} className="max-w-full max-h-full rounded-[28px] touch-none" onPointerDown={(e) => { if (tab !== "crop" || zoom <= 1) return; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, px: panX, py: panY }; }} onPointerMove={(e) => { const d = drag.current; if (!d || tab !== "crop") return; const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setPanX(Math.max(-1, Math.min(1, d.px + ((e.clientX - d.x) / r.width) * 2))); setPanY(Math.max(-1, Math.min(1, d.py + ((e.clientY - d.y) / r.height) * 2))); }} onPointerUp={() => { drag.current = null; }} onClick={(e) => e.stopPropagation()} /> : <div className="skeleton w-48 h-64 rounded-2xl" />}
+        {source && (
+          <MarkupLayer target={canvasRef} texts={texts} setTexts={setTexts} strokes={strokes} setStrokes={setStrokes}
+            mode={tab === "draw" ? "draw" : tab === "crop" ? "off" : "text"} color={penColor} brush={pen} hideId={composer?.id ?? null}
+            onEdit={(id) => openText(id)} onBackgroundTap={() => setPanel((v) => !v)} />
+        )}
       </div>
       {error && <p className="text-center text-sm text-red-400 px-4 pb-1">{error}</p>}
 
@@ -215,15 +229,31 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
                 <p className="text-[11px] text-white/50">{zoom > 1 ? "Drag the photo to move it." : "Zoom in to move the photo."}</p>
               </div>
             )}
+            {tab === "draw" && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-0.5">
+                  {MARKUP_COLORS.map((c) => (
+                    <button key={c} onClick={() => { haptics.select(); setPenColor(c); }} aria-label={`Colour ${c}`} aria-pressed={penColor === c} className={`shrink-0 w-8 h-8 rounded-full border-2 press ${penColor === c ? "border-white scale-110" : "border-white/35"}`} style={{ background: c }} />
+                  ))}
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="w-2 h-2 rounded-full bg-white/80 shrink-0" />
+                  <input type="range" min={0.004} max={0.04} step={0.002} value={pen} onChange={(e) => setPen(Number(e.target.value))} aria-label="Brush size" className="flex-1 accent-white h-6" />
+                  <span className="w-5 h-5 rounded-full bg-white/80 shrink-0" />
+                  <button onClick={() => { haptics.tap(); setStrokes((a) => a.slice(0, -1)); }} disabled={!strokes.length} aria-label="Undo" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press disabled:opacity-30 shrink-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" /></svg></button>
+                </div>
+                <p className="text-[11px] text-white/50">Draw with your finger on the photo.</p>
+              </div>
+            )}
           </div>
         )}
 
         {/* Tool strip: compact tiles with the icon and label together */}
         <div className="flex items-center justify-center gap-2 px-3 pt-1 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
           {tools.map((t) => {
-            const on = t.k !== "draw" && t.k !== "text" && t.k === tab;
+            const on = t.k === "text" ? !!composer : t.k === tab;
             return (
-              <button key={t.k} disabled={!source} onClick={() => { haptics.select(); if (t.k === "draw" || t.k === "text") openMarkup(); else { setTab(t.k as Tab); setPanel(true); } }} className={`w-[62px] h-[52px] rounded-2xl flex flex-col items-center justify-center gap-0.5 press disabled:opacity-40 ${on ? "bg-white/90 text-black" : "bg-white/[0.08] text-white"} backdrop-blur-xl border border-white/20`}>
+              <button key={t.k} disabled={!source} onClick={() => { haptics.select(); if (t.k === "text") openText(null); else { setTab(t.k as Tab); setPanel(true); } }} className={`w-[62px] h-[52px] rounded-2xl flex flex-col items-center justify-center gap-0.5 press disabled:opacity-40 ${on ? "bg-white/90 text-black" : "bg-white/[0.08] text-white"} backdrop-blur-xl border border-white/20`}>
                 <svg className="w-[19px] h-[19px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={t.d} /></svg>
                 <span className="text-[10.5px] font-bold">{t.label}</span>
               </button>
@@ -232,17 +262,18 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
         </div>
       </div>
 
-      {markup && (
-        <div className="fixed inset-0 z-[610]">
-          <MarkupEditor
-            kind="image"
-            blob={markup}
-            hideViewMode
-            doneLabel="Apply"
-            onSend={async (r) => { await load(r.blob, name); setMarkup(null); setFilter("Original"); setAdjust(ZERO); setQuarter(0); setFlip(false); setAngle(0); setZoom(1); setPanX(0); setPanY(0); setAspect(null); }}
-            onCancel={() => setMarkup(null)}
-          />
-        </div>
+      {/* Opened by the Text button inside the tap so the keyboard can appear on iPhone, then the text page takes the focus */}
+      <input ref={kbRef} aria-hidden tabIndex={-1} readOnly={false} className="fixed left-0 top-0 w-px h-px opacity-0 pointer-events-none" style={{ fontSize: 16 }} />
+      {composer && (
+        <TextComposer
+          initial={editing}
+          onCancel={() => setComposer(null)}
+          onDone={(v) => {
+            if (composer.id != null) setTexts((all) => all.map((t) => (t.id === composer.id ? { ...t, ...v, scale: 1 } : t)));
+            else setTexts((all) => [...all, { id: nextId.current++, x: 0.5, y: 0.5, rot: 0, scale: 1, ...v }]);
+            setComposer(null);
+          }}
+        />
       )}
     </div>,
     document.body

@@ -398,7 +398,7 @@ export default function CreatePage() {
           )}
 
           {locSheet && (
-            <div className="vv-fixed z-[400] flex items-center justify-center px-4" onClick={closeLoc} role="dialog" aria-modal="true" aria-label="Add location">
+            <div className="vv-overlay z-[400] flex items-center justify-center px-4" onClick={closeLoc} role="dialog" aria-modal="true" aria-label="Add location">
               <div className="absolute inset-0 scrim anim-fade" />
               {/* In the middle of what is visible: it follows the keyboard, so the keyboard never covers it */}
               <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-[420px] glass-pop rounded-[28px] p-4 anim-pop">
