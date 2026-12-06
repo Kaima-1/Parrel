@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface Props {
   onClose: () => void;
@@ -106,14 +106,21 @@ export default function BottomSheet({ onClose, children, className = "", desktop
   const sheet = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   useSheetDrag(sheet, backdrop, onClose, true, expand);
+  // Tapping outside slides the sheet away before it is removed
+  const [closing, setClosing] = useState(false);
+  const closeSoft = () => {
+    if (closing) return;
+    setClosing(true);
+    setTimeout(onClose, 250);
+  };
 
   return (
-    <div data-overlay className="fixed inset-0 touch-nosel overscroll-contain" style={{ zIndex: z }} onClick={onClose}>
-      <div ref={backdrop} className={`absolute inset-0 anim-fade ${dim ? "bg-black/50" : "bg-black/50 md:bg-transparent"}`} />
+    <div data-overlay className="fixed inset-0 touch-nosel overscroll-contain" style={{ zIndex: z }} onClick={closeSoft}>
+      <div ref={backdrop} className={`absolute inset-0 ${closing ? "anim-scrim-out" : "anim-fade"} ${dim ? "bg-black/50" : "bg-black/50 md:bg-transparent"}`} />
       <div
         ref={sheet}
         onClick={(e) => e.stopPropagation()}
-        className={`absolute inset-x-0 bottom-0 md:inset-x-auto ${desktopClass.includes("md:bottom-") ? "" : "md:bottom-auto"} flex flex-col rounded-t-3xl md:rounded-3xl shadow-2xl overflow-hidden anim-sheet overscroll-contain ${desktopClass} ${className}`}
+        className={`absolute inset-x-0 bottom-0 md:inset-x-auto ${desktopClass.includes("md:bottom-") ? "" : "md:bottom-auto"} flex flex-col rounded-t-3xl md:rounded-3xl shadow-2xl overflow-hidden ${closing ? "anim-sheet-out" : "anim-sheet"} overscroll-contain tray-surface ${desktopClass} ${className}`}
       >
         <div data-sheet-handle className="md:hidden shrink-0 h-8 flex items-center justify-center touch-none cursor-grab" aria-hidden>
           <span className="w-11 h-1.5 rounded-full bg-current opacity-25" />

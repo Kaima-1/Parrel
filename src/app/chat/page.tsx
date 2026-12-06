@@ -49,6 +49,24 @@ import { getFollowingIds, getOrCreateConversation, groupStories, uploadMedia } f
 const BELL_ON = "M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.66V5a2 2 0 10-4 0v.34C7.67 6.17 6 8.39 6 11v3.2c0 .53-.21 1.04-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9";
 const BELL_OFF = "M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.66V5a2 2 0 10-4 0v.34C7.67 6.17 6 8.39 6 11v3.2c0 .53-.21 1.04-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9M3 3l18 18";
 
+// A real push pin, and the same pin with a slash for "Unpin"
+const PIN_ICON = "M16 9V4h1a1 1 0 000-2H7a1 1 0 000 2h1v5a3 3 0 01-3 3v2h5.97v6l1 1 1-1v-6H19v-2a3 3 0 01-3-3z";
+const PIN_OFF = PIN_ICON + "M3 3l18 18";
+
+/** Icon for the Mute and Pin tiles: the slash draws in and out, and the bell rings or the pin tips when it changes */
+function TileIcon({ d, slashed, kind }: { d: string; slashed: boolean; kind: "bell" | "pin" }) {
+  const first = useRef(true);
+  const [tick, setTick] = useState(0);
+  useEffect(() => { if (first.current) { first.current = false; return; } setTick((t) => t + 1); }, [slashed]);
+  const motion = tick === 0 ? "" : `${kind === "bell" ? "tile-bell" : "tile-pin"}-${tick % 2 ? "a" : "b"}`;
+  return (
+    <svg className={`w-5 h-5 ${motion}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round">
+      <path strokeWidth={1.7} d={d} />
+      <path d="M3 3l18 18" pathLength={1} strokeWidth={1.9} strokeDasharray={1} style={{ strokeDashoffset: slashed ? 0 : 1, transition: "stroke-dashoffset 0.4s cubic-bezier(0.4, 0, 0.2, 1)" }} />
+    </svg>
+  );
+}
+
 const first = (v: any) => (Array.isArray(v) ? v[0] : v);
 const EMPTY_REACTIONS: any[] = [];
 const PAGE = 40; // messages loaded at a time, newest first, older ones load as you scroll up
@@ -1101,7 +1119,7 @@ function ChatContent() {
               (chatSheet.unreadCount > 0 || chatSheet.isUnread)
                 ? { label: "Mark as read", hint: "Clears the unread count and the dot", icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("read", c); } }
                 : { label: "Mark as unread", icon: "M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("unread", c); } },
-              { label: chatSheet.isPinned ? "Unpin" : "Pin", icon: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z", onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("pin", c); } },
+              { label: chatSheet.isPinned ? "Unpin" : "Pin", icon: chatSheet.isPinned ? PIN_OFF : PIN_ICON, onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("pin", c); } },
               { label: chatSheet.isMuted ? "Unmute" : "Mute", icon: chatSheet.isMuted ? BELL_ON : BELL_OFF, onClick: () => { const c = chatSheet; setChatSheet(null); handleQuickAction("mute", c); } },
               { label: "Delete chat", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => { const c = chatSheet; setChatSheet(null); setChatDeleteAsk(c); } },
             ]}
@@ -1275,13 +1293,13 @@ function ChatContent() {
                   {[
                     { label: "Profile", href: `/user/${selectedUser.username}`, icon: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" },
                     ...(selectedChat ? [
-                      { label: selectedChat.isMuted ? "Unmute" : "Mute", onClick: () => handleQuickAction("mute", selectedChat), icon: selectedChat.isMuted ? BELL_ON : BELL_OFF },
-                      { label: selectedChat.isPinned ? "Unpin" : "Pin", onClick: () => handleQuickAction("pin", selectedChat), icon: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" },
+                      { label: selectedChat.isMuted ? "Unmute" : "Mute", onClick: () => handleQuickAction("mute", selectedChat), icon: BELL_ON, kind: "bell", slashed: !selectedChat.isMuted },
+                      { label: selectedChat.isPinned ? "Unpin" : "Pin", onClick: () => handleQuickAction("pin", selectedChat), icon: PIN_ICON, kind: "pin", slashed: !!selectedChat.isPinned },
                       { label: "More", onClick: () => setDetailsMenu("main"), icon: "M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" },
                     ] : []),
                   ].map((b: any) => {
                     const inner = (<>
-                      <span className={`ui-tile ${b.danger ? "ui-tile-danger" : ""}`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d={b.icon} /></svg></span>
+                      <span className={`ui-tile ${b.danger ? "ui-tile-danger" : ""}`}>{b.kind ? <TileIcon d={b.icon} slashed={b.slashed} kind={b.kind} /> : <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d={b.icon} /></svg>}</span>
                       <span className={`text-[12.5px] font-semibold ${b.danger ? "text-red-500" : ""}`}>{b.label}</span>
                     </>);
                     const cls = "ui-card-sm flex flex-col items-center gap-1.5 py-3 active:scale-[0.97] transition-transform";

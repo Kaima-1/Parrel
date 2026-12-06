@@ -279,7 +279,7 @@ textarea.field { height: auto; border-radius: 1.25rem; padding: .75rem 1rem; }
   border-color: var(--glass-line);
 }
 .glass-strong {
-  background: color-mix(in srgb, var(--app-bg) 86%, transparent);
+  background: color-mix(in srgb, var(--app-bg) 95%, transparent);
   -webkit-backdrop-filter: saturate(1.8) blur(30px);
   backdrop-filter: saturate(1.8) blur(30px);
 }
@@ -415,7 +415,7 @@ html.layer-open, html.layer-open body, html.page-locked, html.page-locked body {
   backdrop-filter: saturate(1.9) blur(34px);
   border: 1px solid var(--glass-line);
 }
-.dark .glass-pop { background: color-mix(in srgb, #0A084B 70%, rgba(0, 0, 23, 0.5)); }
+.dark .glass-pop { background: color-mix(in srgb, var(--app-bg) 94%, transparent); }
 .pop-row:active { opacity: 1; }
 
 /* Phones: no scrollbar is ever drawn */
@@ -783,3 +783,33 @@ a, button, [role="button"], label, select, summary, input { touch-action: manipu
 .fpill.fpill-text.on { width: 108px; }
 .fpill .f-label { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .fpill, .fpill .f-label, .fpill .f-tick, .fpill .f-tick path, .fpill .f-on { transition: none; } }
+
+
+/* Chat details: calmer shadows on the banner and the tiles, and moving Mute and Pin icons */
+.details-panel { --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 3px 8px -8px rgba(0, 0, 0, 0.22); }
+.details-panel .ui-hero { box-shadow: 0 8px 16px -14px rgba(90, 0, 30, 0.4); }
+.details-panel .ui-hero::after { display: none; }
+.details-panel .ui-btn { box-shadow: 0 3px 8px -7px color-mix(in srgb, var(--accent) 70%, transparent); }
+.details-panel .ui-tile { box-shadow: none; }
+@keyframes tile-bell { 0% { transform: rotate(0); } 15% { transform: rotate(-22deg); } 35% { transform: rotate(18deg); } 55% { transform: rotate(-12deg); } 75% { transform: rotate(7deg); } 100% { transform: rotate(0); } }
+@keyframes tile-pin { 0% { transform: rotate(0) scale(1); } 30% { transform: rotate(-38deg) scale(1.18); } 60% { transform: rotate(10deg) scale(0.95); } 100% { transform: rotate(0) scale(1); } }
+.tile-bell-a { animation: tile-bell 0.7s cubic-bezier(0.36, 0.07, 0.19, 0.97); transform-origin: 50% 8%; }
+.tile-bell-b { animation: tile-bell 0.7s cubic-bezier(0.36, 0.07, 0.19, 0.97) 0s 1 normal both; transform-origin: 50% 8%; animation-name: tile-bell-2; }
+@keyframes tile-bell-2 { 0% { transform: rotate(0); } 15% { transform: rotate(-22deg); } 35% { transform: rotate(18deg); } 55% { transform: rotate(-12deg); } 75% { transform: rotate(7deg); } 100% { transform: rotate(0); } }
+.tile-pin-a { animation: tile-pin 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); transform-origin: 50% 85%; }
+.tile-pin-b { animation: tile-pin-2 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); transform-origin: 50% 85%; }
+@keyframes tile-pin-2 { 0% { transform: rotate(0) scale(1); } 30% { transform: rotate(-38deg) scale(1.18); } 60% { transform: rotate(10deg) scale(0.95); } 100% { transform: rotate(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tile-bell-a, .tile-bell-b, .tile-pin-a, .tile-pin-b { animation: none; } }
+
+
+/* Trays: every sheet wears the page colour, and slides with one calm, unbroken motion (no overshoot, so no gap shows at the bottom) */
+.tray-surface { background: var(--app-bg) !important; color: var(--app-text); }
+@keyframes sheet-glide { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes sheet-glide-out { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 100%, 0); } }
+@keyframes scrim-out { from { opacity: 1; } to { opacity: 0; } }
+.anim-sheet, .anim-tray { animation: sheet-glide 0.44s cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; backface-visibility: hidden; }
+.anim-sheet-out { animation: sheet-glide-out 0.28s cubic-bezier(0.4, 0, 0.9, 0.4) forwards !important; }
+.anim-scrim-out { animation: scrim-out 0.26s ease-in forwards !important; }
+@media (min-width: 768px) { .anim-sheet { animation-name: slide-in-right; animation-duration: 0.24s; } .anim-sheet-out { animation: pop-out 0.16s ease-in forwards !important; } }
+@keyframes pop-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .anim-sheet, .anim-tray, .anim-sheet-out { animation-duration: 0.01s !important; } }

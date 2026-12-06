@@ -17,6 +17,7 @@ import { getFollowingIds, isVideoUrl, notify, peekFollowing, setFollow } from "@
 import { applyMute, setViewerOpen, useMuted } from "@/lib/videoPrefs";
 import SeekBar from "@/components/media/SeekBar";
 import PlaybackSheet from "@/components/media/PlaybackSheet";
+import FollowPill from "@/components/ui/FollowPill";
 import CachedImage from "@/components/ui/CachedImage";
 import { useIsDark } from "@/hooks/useIsDark";
 import { keepMedia, useLocalSrc, warmMedia } from "@/lib/mediaCache";
@@ -52,7 +53,7 @@ const Ico = {
   user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
   open: "M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14",
   flag: "M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9",
-  playback: "M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664zM21 12a9 9 0 11-18 0 9 9 0 0118 0z",
+  playback: "M13 19l9-7-9-7v14zM2 19l9-7-9-7v14z",
   check: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
   cross: "M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z",
   next: "M13 5l7 7-7 7M5 5l7 7-7 7",
@@ -554,9 +555,10 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const glide = start.current ? "none" : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)";
   // The picture always fills the whole screen. The panel floats over it, and a tap hides the panel to show everything.
   // The picture is fitted to the top, left and right edges of the screen and its bottom edge sits on the seek bar. A photo with the display cleared gets the whole screen.
-  const clearDockH = "calc(max(14px, env(safe-area-inset-bottom, 0px)) + 66px)";
+  // The picture never moves when the display is cleared: the space above the dock stays exactly the same, so a photo does not
+  // drop or resize, and a video keeps its place. The cleared dock is drawn at the same height as the engagement dock.
   const padTop = "0px";
-  const padBottom = cleanView ? (video ? clearDockH : "0px") : `${panelH}px`;
+  const padBottom = `${panelH}px`;
   const slots = [pos - 1, pos, pos + 1].filter((i) => i >= 0 && i < seq.length);
 
   return createPortal(
@@ -573,7 +575,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
           const ty = `calc(${(rel - settle) * 100}% + ${settle ? 0 : drag.y}px)`;
           return (
             <div key={i} className="vpage" style={{ transform: `translate3d(0, ${ty}, 0)`, transition: glide }} aria-hidden={!cur}>
-              <div className="absolute inset-x-0" style={{ top: padTop, bottom: padBottom, transition: "top 260ms ease, bottom 260ms ease" }}>
+              <div className="absolute inset-x-0" style={{ top: padTop, bottom: padBottom }}>
                 <div className="absolute inset-0 flex" style={{ transform: `translate3d(calc(${-mi * 100}% + ${cur ? drag.x : 0}px), 0, 0)`, transition: glide }}>
                   {p.urls.map((src, k) => (
                     <div key={k} className="relative w-full h-full shrink-0 flex items-center justify-center">
@@ -636,7 +638,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
               {post.userId && (
                 <span className="shrink-0 h-8 min-w-[84px] inline-flex">
                   {ready && !isOwn && (
-                    <button onClick={toggleFollow} className="h-8 w-full px-3.5 rounded-full text-[13px] font-bold border border-white/70 press" style={followed ? { background: "rgba(255,255,255,.18)" } : undefined}>{followed ? "Following" : "Follow"}</button>
+<FollowPill size="sm" on={!!followed} onClick={toggleFollow} />
                   )}
                 </span>
               )}
@@ -681,9 +683,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
 
       {/* Clear display: only the picture, a thin progress line, a close button and the play and speed pill */}
       {cleanView && video && (
-        <div data-no-tap className="absolute inset-x-0 bottom-0 z-[4] anim-fade" style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom, 0px))" }}>
+        <div data-no-tap className="absolute inset-x-0 bottom-0 z-[4] anim-fade flex flex-col" style={{ height: panelH, background: dock }}>
           {video && <SeekBar line showTimes={false} video={vEl} light={false} onDrag={setSeeking} />}
-          <div className="px-5 pt-3 flex items-center justify-between">
+          <div className="px-5 flex-1 min-h-0 flex items-center justify-between">
             <button onClick={exitClear} aria-label="Show buttons" className="w-11 h-11 rounded-full flex items-center justify-center press backdrop-blur-xl" style={{ background: "rgba(255,255,255,.12)", border: "1px solid rgba(255,255,255,.14)", color: "#fff" }}>
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
@@ -704,7 +706,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
 
       {/* Fast speed: shown while a side of the screen is held, and after sliding down locks it */}
       {boost && (
-        <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-[6] anim-pop" style={{ bottom: cleanView ? `calc(${clearDockH} + 12px)` : panelH + 14 }}>
+        <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-[6] anim-pop" style={{ bottom: panelH + 14 }}>
           <div className="h-10 px-4 rounded-full flex items-center gap-2 text-[14px] font-bold whitespace-nowrap backdrop-blur-xl" style={{ background: "rgba(255,255,255,.12)", border: "1px solid rgba(255,255,255,.14)", color: "#fff" }}>
             <span key={boost} className={boost === "locked" ? "anim-lock inline-flex" : "inline-flex"}>
               <svg className="w-4 h-4" fill={boost === "locked" ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.2}><rect x="5" y="11" width="14" height="9" rx="2" /><path strokeLinecap="round" d={boost === "locked" ? "M8 11V8a4 4 0 018 0v3" : "M8 11V8a4 4 0 017.5-2"} /></svg>
@@ -772,7 +774,7 @@ function LayerVideo({ src, active, muted, rate, loopIt, onEnded, onEl, onPlay, o
       onPlay={() => { if (active) onPlay(); }}
       onPause={() => { if (active) onPause(); }}
       className="max-w-full max-h-full w-full h-full object-contain"
-      style={{ objectPosition: "center top" }}
+      style={{ objectPosition: "center center" }}
     />
   );
 }
