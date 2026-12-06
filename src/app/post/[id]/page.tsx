@@ -21,6 +21,7 @@ import { useAttachedProduct } from "@/lib/postProducts";
 import { timeAgo } from "@/lib/time";
 import { haptics } from "@/lib/haptics";
 import { formatPrice } from "@/lib/format";
+import FollowPill from "@/components/ui/FollowPill";
 
 const first = (v: any) => (Array.isArray(v) ? v[0] : v);
 const I = {
@@ -234,7 +235,7 @@ export default function SinglePostPage() {
                     <span className="block font-extrabold text-[16px] break-words">{author?.display_name || author?.username}</span>
                     <span className="block text-[14.5px] text-gray-500 break-words">@{author?.username}</span>
                   </Link>
-                  {!isOwn && uid && <button onClick={toggleFollow} className={`h-9 px-4 rounded-full text-[14px] font-bold press shrink-0 ${following ? "ui-btn-ghost" : "ui-btn"}`}>{following ? "Following" : "Follow"}</button>}
+                  {!isOwn && uid && <FollowPill on={!!following} onClick={toggleFollow} />}
                   <button onClick={() => setSheet("menu")} aria-label="Post options" className="w-9 h-9 -mr-2 rounded-full flex items-center justify-center text-gray-500 active:bg-black/10 dark:active:bg-white/10 shrink-0"><Svg d={I.more} /></button>
                 </div>
 

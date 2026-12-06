@@ -94,7 +94,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   // Own profile on a phone: no top bar at all, the cart, bell and menu sit on the banner as glass circles
   const ownProfile = pathname === NAV.profile.href;
   // Your profile and anyone else's: no top bar on a phone, glass buttons sit on the banner instead
-  const onProfile = ownProfile || pathname.startsWith("/user/");
+  const onProfile = ownProfile || pathname.startsWith("/user/") || (pathname.startsWith("/store/") && pathname !== "/store/create" && pathname !== "/store/settings");
   const storyInput = useRef<HTMLInputElement>(null);
   // The tapped tab lights up the instant a finger touches it, before the next page has loaded
   const [pendingTab, setPendingTab] = useState<string | null>(null);
@@ -318,7 +318,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
 
   const Badge = ({ className = "" }: { className?: string }) =>
     unreadCount > 0 && !showNotifs ? (
-      <span className={`absolute min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border border-white dark:border-black ${className}`}>
+      <span className={`absolute min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center ${className}`}>
         {unreadCount > 9 ? "9+" : unreadCount}
       </span>
     ) : null;

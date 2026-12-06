@@ -20,6 +20,8 @@ import { getFollowingIds, setFollow, uploadMedia } from "@/lib/social";
 import { confirmUnfollow } from "@/lib/confirm";
 import { haptics } from "@/lib/haptics";
 import { cachedProfile, cacheProfile } from "@/lib/profileCache";
+import FollowPill from "@/components/ui/FollowPill";
+import { useOnlineUsers } from "@/lib/presence";
 
 type TabKey = "posts" | "reposts" | "saved" | "tagged" | "outfits";
 
@@ -34,21 +36,22 @@ const PIN = "M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111
 function AddStoryPill({ uploading }: { uploading: boolean }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
+    // Opens, then folds back: the whole stretch lasts one second
     const a = setTimeout(() => setOpen(true), 250);
-    const b = setTimeout(() => setOpen(false), 250 + 520 + 1500);
+    const b = setTimeout(() => setOpen(false), 250 + 1000);
     return () => { clearTimeout(a); clearTimeout(b); };
   }, []);
   return (
     <label
       htmlFor="story-upload"
       aria-label="Add story"
-      className={`absolute z-20 bottom-1 left-[calc(100%-36px)] h-8 rounded-full overflow-hidden cursor-pointer flex items-center text-white bg-[var(--accent)] shadow-md will-change-[width] transition-[width,transform] duration-[520ms] ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95 motion-reduce:transition-none ${open ? "w-[112px]" : "w-8"} ${uploading ? "pointer-events-none" : ""}`}
+      className={`absolute z-20 bottom-1 left-[calc(100%-36px)] h-8 rounded-full overflow-hidden cursor-pointer flex items-center text-white bg-[var(--accent)] shadow-md will-change-[width] transition-[width,transform] duration-[400ms] ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95 motion-reduce:transition-none ${open ? "w-[112px]" : "w-8"} ${uploading ? "pointer-events-none" : ""}`}
     >
       <span className="w-8 h-8 shrink-0 flex items-center justify-center">
         {uploading ? (
           <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
         ) : (
-          <svg className={`w-4 h-4 transition-transform duration-[520ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${open ? "rotate-90" : "rotate-0"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.6} d="M12 5v14M5 12h14" /></svg>
+          <svg className={`w-4 h-4 transition-transform duration-[400ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${open ? "rotate-90" : "rotate-0"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.6} d="M12 5v14M5 12h14" /></svg>
         )}
       </span>
       <span className={`whitespace-nowrap text-[12.5px] font-bold pr-3 transition-[opacity,transform] ease-out ${open ? "opacity-100 translate-x-0 delay-[160ms] duration-300" : "opacity-0 -translate-x-1.5 duration-100"}`}>{uploading ? "Posting..." : "Add story"}</span>
@@ -56,38 +59,29 @@ function AddStoryPill({ uploading }: { uploading: boolean }) {
   );
 }
 
-const REASONS: Record<string, string> = { mutual: "Mutual", friends_follow: "Followed by friends", nearby: "Near you", popular: "Popular" };
 const SHOP = "M3 9l1.6-5h14.8L21 9M3 9v11h18V9M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M9.5 20v-5h5v5";
 
-/** View store: shows "View store" for a moment when the profile opens, then folds into a shop icon pill. Left edge stays put. */
+/** View store: shows "View store" for a moment when the profile opens, then folds into a shop icon button. The label opens with a grid column, so it always has the room it needs and is never cut off. */
 function StorePill({ href }: { href: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const a = setTimeout(() => setOpen(true), 250);
-    const b = setTimeout(() => setOpen(false), 250 + 520 + 1500);
+    const b = setTimeout(() => setOpen(false), 250 + 1400);
     return () => { clearTimeout(a); clearTimeout(b); };
   }, []);
   return (
     <Link
       href={href}
       aria-label="View store"
-      className={`ui-btn ${SOFT_ACCENT} !justify-start !gap-0 h-10 shrink-0 overflow-hidden will-change-[width] transition-[width,transform] duration-[520ms] ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-95 motion-reduce:transition-none ${open ? "w-[116px]" : "w-[52px]"}`}
+      className={`ui-btn ${SOFT_ACCENT} !p-0 !gap-0 h-10 shrink-0 inline-flex items-center overflow-hidden active:scale-95 motion-reduce:transition-none`}
     >
-      <span className="w-[52px] h-10 shrink-0 flex items-center justify-center">
+      <span className="w-[42px] h-10 shrink-0 flex items-center justify-center">
         <svg className="w-[21px] h-[21px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={SHOP} /></svg>
       </span>
-      <span className={`-ml-3 whitespace-nowrap text-[13.5px] font-bold transition-[opacity,transform] ease-out ${open ? "opacity-100 translate-x-0 delay-[160ms] duration-300" : "opacity-0 -translate-x-1.5 duration-100"}`}>View store</span>
+      <span className="grid transition-[grid-template-columns,opacity] duration-[480ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none" style={{ gridTemplateColumns: open ? "1fr" : "0fr", opacity: open ? 1 : 0 }}>
+        <span className="overflow-hidden min-w-0"><span className="block whitespace-nowrap text-[13.5px] font-bold pr-3.5">View store</span></span>
+      </span>
     </Link>
-  );
-}
-
-/** Follow: an accent pill that folds into a tick circle of the same height. Tap the tick to unfollow. */
-function FollowPill({ on, busy, onClick, block = false }: { on: boolean; busy?: boolean; onClick: () => void; block?: boolean }) {
-  return (
-    <button type="button" onClick={onClick} disabled={busy} aria-pressed={on} aria-label={on ? "Following. Tap to unfollow" : "Follow"} className={`fpill ${SOFT_ACCENT} ${block ? "fpill-block !h-8" : ""} ${on ? (block ? "on !w-8" : "on") : block ? "" : "!w-[80px]"}`}>
-      <span className="f-label">Follow</span>
-      <span className="f-tick"><svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.8} d="M5 13l4 4L19 7" /></svg></span>
-    </button>
   );
 }
 
@@ -117,6 +111,8 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<any[] | null>(null);
   const [hiddenSuggestions, setHiddenSuggestions] = useState<string[]>([]);
+  const [mutuals, setMutuals] = useState<Record<string, number>>({});
+  const online = useOnlineUsers();
 
   const tabsRef = useRef<HTMLDivElement>(null);
   const isOwn = !!me && me.id === profileId;
@@ -297,10 +293,18 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     try {
       const { data, error: rpcErr } = await supabase.rpc("suggested_accounts", { p_limit: 16 });
       if (rpcErr) throw rpcErr;
-      setSuggestions((data || [])
+      const list = (data || [])
         .filter((r: any) => r.s_id !== profileId && !myFollowing.includes(r.s_id))
         .slice(0, 12)
-        .map((r: any) => ({ id: r.s_id, username: r.s_username, display_name: r.s_display_name, avatar_url: r.s_avatar_url, reason: r.s_reason })));
+        .map((r: any) => ({ id: r.s_id, username: r.s_username, display_name: r.s_display_name, avatar_url: r.s_avatar_url, reason: r.s_reason }));
+      setSuggestions(list);
+      // Mutual count: people you follow who follow them
+      if (list.length && myFollowing.length) {
+        const { data: rows } = await supabase.from("follows").select("follower_id, following_id").in("following_id", list.map((u: any) => u.id)).in("follower_id", myFollowing.slice(0, 300));
+        const m: Record<string, number> = {};
+        (rows || []).forEach((r: any) => { m[r.following_id] = (m[r.following_id] || 0) + 1; });
+        setMutuals(m);
+      }
     } catch (err) {
       console.error(err);
       setSuggestions([]);
@@ -421,7 +425,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
               {showFollowers && <button onClick={() => openList("followers")} className="flex gap-1 py-2 hover:opacity-70 whitespace-nowrap shrink-0"><span className="font-bold">{fmt(counts.followers)}</span><span className="text-gray-500 dark:text-gray-400">Followers</span></button>}
               {showFollowing && <button onClick={() => openList("following")} className="flex gap-1 py-2 hover:opacity-70 whitespace-nowrap shrink-0"><span className="font-bold">{fmt(counts.following)}</span><span className="text-gray-500 dark:text-gray-400">Following</span></button>}
               {showPosts && <div className="flex gap-1 py-2 whitespace-nowrap shrink-0"><span className="font-bold">{fmt(postCount)}</span><span className="text-gray-500 dark:text-gray-400">Posts</span></div>}
-              <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`glass-pill ${SOFT_GLASS} !h-9 !px-4 shrink-0 ${tab === "outfits" ? "ring-1 ring-[var(--accent)]" : ""}`}>Outfits</button>
+              <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`glass-pill ${SOFT_GLASS} !h-9 !px-4 shrink-0 !text-[var(--app-text)] ${tab === "outfits" ? "ring-1 ring-[var(--accent)]" : ""}`}>Outfits</button>
             </div>
 
             <div className={`flex items-center gap-1.5 mb-3 ${isOwn ? "flex-wrap" : ""}`}>
@@ -430,12 +434,12 @@ export default function ProfileView({ profileId }: { profileId: string }) {
               ) : (
                 <>
                   <FollowPill on={isFollowing} busy={busy} onClick={toggleFollow} />
-                  <Link href={`/chat?sellerId=${profile.id}`} className={`glass-pill ${SOFT_GLASS} !px-3 !text-[13.5px]`}>Message</Link>
                   {store && <StorePill href={`/store/${store.handle}`} />}
+                  <Link href={`/chat?sellerId=${profile.id}`} className={`glass-pill ${SOFT_GLASS} !px-2.5 !text-[13.5px] !text-[var(--app-text)]`}>Message</Link>
                   {me && (
-                    <button onClick={toggleSuggest} aria-label={suggestOpen ? "Hide suggested accounts" : "Show suggested accounts"} aria-expanded={suggestOpen} className={`glass-pill ${SOFT_GLASS} !p-0 w-10 shrink-0 relative`}>
-                      <svg className={`absolute inset-0 m-auto w-5 h-5 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${suggestOpen ? "opacity-0 rotate-90 scale-50" : "opacity-100 rotate-0 scale-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v6m3-3h-6M13 7a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
-                      <svg className={`absolute inset-0 m-auto w-5 h-5 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${suggestOpen ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-50"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
+                    <button onClick={toggleSuggest} aria-label={suggestOpen ? "Hide suggested accounts" : "Show suggested accounts"} aria-expanded={suggestOpen} className={`glass-pill ${SOFT_GLASS} !p-0 w-10 shrink-0 !text-[var(--app-text)] grid place-items-center`}>
+                      <svg className={`col-start-1 row-start-1 w-5 h-5 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${suggestOpen ? "opacity-0 rotate-90 scale-50" : "opacity-100 rotate-0 scale-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v6m3-3h-6M13 7a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
+                      <svg className={`col-start-1 row-start-1 w-5 h-5 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${suggestOpen ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-50"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                   )}
                 </>
@@ -453,14 +457,17 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                     ) : suggestions.filter((u) => !hiddenSuggestions.includes(u.id)).length === 0 ? (
                       <p className="text-sm text-gray-500 dark:text-gray-400 py-4">No suggestions yet. Follow more people and they will show up here.</p>
                     ) : suggestions.filter((u) => !hiddenSuggestions.includes(u.id)).map((u) => (
-                      <div key={u.id} className="snap-start shrink-0 w-[140px] rounded-[22px] ui-glass p-2.5 pt-3 flex flex-col items-center relative">
-                        <button onClick={() => setHiddenSuggestions((h) => [...h, u.id])} aria-label="Dismiss" className="absolute top-1.5 right-1.5 w-6 h-6 flex items-center justify-center text-gray-500 dark:text-gray-400">
+                      <div key={u.id} className="snap-start shrink-0 w-[140px] h-[172px] rounded-[22px] ui-glass px-2.5 pt-2 pb-2 flex flex-col items-center relative">
+                        <button onClick={() => setHiddenSuggestions((h) => [...h, u.id])} aria-label="Dismiss" className="absolute top-1.5 right-1.5 z-10 w-6 h-6 flex items-center justify-center text-gray-500 dark:text-gray-400">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
-                        <Avatar url={u.avatar_url} name={u.username} size={68} userId={u.id} username={u.username} className="text-2xl" />
-                        <p className="mt-2 w-full text-center text-[13.5px] font-bold truncate">{u.display_name || u.username}</p>
-                        <p className="w-full text-center text-[12px] text-gray-500 dark:text-gray-400 truncate mb-2">{REASONS[u.reason] || "Suggested"}</p>
-                        <div className="w-full flex justify-center"><FollowPill block on={myFollowing.includes(u.id)} onClick={() => quickFollow(u.id)} /></div>
+                        <div className="relative">
+                          <Avatar url={u.avatar_url} name={u.username} size={80} userId={u.id} username={u.username} className="text-3xl" />
+                          {online.has(u.id) && <span aria-label="Active now" className="absolute bottom-0.5 right-0.5 w-[18px] h-[18px] rounded-full bg-emerald-500 border-[3px] border-[var(--card-bg,var(--app-bg))]" />}
+                        </div>
+                        <p className="mt-1 w-full text-center text-[13.5px] leading-[18px] font-bold truncate">{u.display_name || u.username}</p>
+                        <p className="w-full text-center text-[12px] leading-4 text-gray-500 dark:text-gray-400 truncate mb-1.5">{(mutuals[u.id] || 0) > 0 ? `${mutuals[u.id]} mutual` : "Suggested"}{online.has(u.id) ? " · Active" : ""}</p>
+                        <div className="w-full flex justify-center mt-auto"><FollowPill block on={myFollowing.includes(u.id)} onClick={() => quickFollow(u.id)} /></div>
                       </div>
                     ))}
                   </div>
@@ -571,9 +578,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                     </Link>
                   </div>
                   {me && u.id !== me.id && (
-                    <button onClick={() => toggleListFollow(u.id, u.username)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold shrink-0 ${myFollowing.includes(u.id) ? "bg-gray-100 dark:bg-gray-800" : "bg-blue-500 text-white hover:bg-blue-600"}`}>
-                      {myFollowing.includes(u.id) ? "Following" : "Follow"}
-                    </button>
+                    <FollowPill size="sm" on={myFollowing.includes(u.id)} onClick={() => toggleListFollow(u.id, u.username)} />
                   )}
                 </div>
               ))}

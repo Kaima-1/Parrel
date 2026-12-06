@@ -23,6 +23,7 @@ import dynamic from "next/dynamic";
 import { recordEmoji } from "@/lib/emojiStore";
 import { MENU_CARD, MENU_DANGER, MENU_ITEM } from "@/components/ui/menuStyles";
 const EmojiTray = dynamic(() => import("@/components/ui/EmojiTray"), { ssr: false });
+import FollowPill from "@/components/ui/FollowPill";
 import { EMPTY_IDS, getOrCreateConversation, isVideoUrl, notify, setFollow } from "@/lib/social";
 import PostVideo from "@/components/media/PostVideo";
 import CachedImage from "@/components/ui/CachedImage";
@@ -896,9 +897,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
         </Link>
       </div>
       {showFollow && me !== u.id && (
-        <button onClick={() => toggleFollowUser(u.id, u.username)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold shrink-0 ${following.includes(u.id) ? "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300" : "bg-blue-500 text-white hover:bg-blue-600"}`}>
-          {following.includes(u.id) ? "Following" : "Follow"}
-        </button>
+        <FollowPill size="sm" on={following.includes(u.id)} onClick={() => toggleFollowUser(u.id, u.username)} />
       )}
     </div>
   );

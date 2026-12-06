@@ -10,6 +10,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
 import { getFollowingIds, setFollow } from "@/lib/social";
+import FollowPill from "@/components/ui/FollowPill";
 import { timeAgo } from "@/lib/time";
 import { groupNotifications } from "@/lib/notificationGroups";
 import { confirmUnfollow } from "@/lib/confirm";
@@ -180,9 +181,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
                       <span className="text-gray-500">{timeAgo(n.created_at)}</span>
                     </button>
                     {n.type === "follow" && n.actor?.id ? (
-                      <button onClick={() => toggleFollow(n.actor.id, n.actor.username)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold shrink-0 ${following.includes(n.actor.id) ? "bg-gray-100 dark:bg-gray-800" : "bg-blue-500 text-white hover:bg-blue-600"}`}>
-                        {following.includes(n.actor.id) ? "Following" : "Follow back"}
-                      </button>
+                      <FollowPill size="sm" label="Follow back" on={following.includes(n.actor.id)} onClick={() => toggleFollow(n.actor.id, n.actor.username)} />
                     ) : thumb ? (
                       <Link href={`/post/${n.post_id}`} onClick={(e) => { e.preventDefault(); goAfterLayer(`/post/${n.post_id}${n.type === "mention" ? "?from=tag" : ""}`); }} className="shrink-0">
                         <img src={thumb} alt="" className="w-11 h-11 rounded-lg object-cover" />

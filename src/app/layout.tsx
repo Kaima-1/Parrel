@@ -12,6 +12,7 @@ import ReferralClaim from "@/components/system/ReferralClaim";
 import ConnectionBanner from "@/components/system/ConnectionBanner";
 import ViewportSync from "@/components/system/ViewportSync";
 import ChatAlerts from "@/components/system/ChatAlerts";
+import PresenceBeacon from "@/components/system/PresenceBeacon";
 import HapticsHost from "@/components/system/HapticsHost";
 import SiteNotice from "@/components/system/SiteNotice";
 import "./globals.css";
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ViewportSync />
           <ConnectionBanner />
           <ChatAlerts />
+          <PresenceBeacon />
           <HapticsHost />
           <SiteNotice />
         </ThemeProvider>
