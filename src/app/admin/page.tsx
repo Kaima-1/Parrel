@@ -35,6 +35,16 @@ export default function AdminPage() {
   const swipeRef = useRef<HTMLDivElement>(null);
   useSwipeTabs(swipeRef, () => setTab((t) => TABS[Math.max(0, TABS.indexOf(t) - 1)]), () => setTab((t) => TABS[Math.min(TABS.length - 1, TABS.indexOf(t) + 1)]));
   const [toast, setToast] = useState("");
+  // Sections already opened stay alive (hidden) so coming back to one is instant; one that has been away a while loads fresh data
+  const seen = useRef(new Map<Tab, { epoch: number; at: number }>());
+  const lastTab = useRef<Tab | null>(null);
+  if (lastTab.current !== tab) {
+    if (lastTab.current) { const e = seen.current.get(lastTab.current); if (e) e.at = Date.now(); }
+    const e = seen.current.get(tab);
+    if (!e) seen.current.set(tab, { epoch: 0, at: Date.now() });
+    else if (Date.now() - e.at > 2 * 60 * 1000) { e.epoch += 1; e.at = Date.now(); }
+    lastTab.current = tab;
+  }
 
   useEffect(() => {
     (async () => {
@@ -66,21 +76,21 @@ export default function AdminPage() {
             </div>
           </div>
           </div>
-          {tab === "Overview" && <Overview supabase={supabase} />}
-          {tab === "Disputes" && <Disputes supabase={supabase} say={say} />}
-          {tab === "Refunds" && <Refunds supabase={supabase} say={say} />}
-          {tab === "Stores" && <Stores supabase={supabase} say={say} />}
-          {tab === "Products" && <Products supabase={supabase} say={say} />}
-          {tab === "Reports" && <Reports supabase={supabase} say={say} />}
-          {tab === "Feedback" && <Feedback supabase={supabase} say={say} />}
-          {tab === "Errors" && <Errors supabase={supabase} say={say} />}
-          {tab === "Announce" && <Announce supabase={supabase} say={say} />}
-          {tab === "Users" && <Users supabase={supabase} say={say} />}
-          {tab === "Orders" && <Orders supabase={supabase} />}
-          {tab === "Payouts" && <Payouts supabase={supabase} />}
-          {tab === "Adverts" && <Adverts supabase={supabase} say={say} />}
-          {tab === "Settings" && <Settings supabase={supabase} say={say} />}
-          {tab === "Audit" && <Audit supabase={supabase} />}
+          {seen.current.has("Overview") && <div key={seen.current.get("Overview")!.epoch} hidden={tab !== "Overview"} className={tab === "Overview" ? "anim-fade" : undefined}><Overview supabase={supabase} /></div>}
+          {seen.current.has("Disputes") && <div key={seen.current.get("Disputes")!.epoch} hidden={tab !== "Disputes"} className={tab === "Disputes" ? "anim-fade" : undefined}><Disputes supabase={supabase} say={say} /></div>}
+          {seen.current.has("Refunds") && <div key={seen.current.get("Refunds")!.epoch} hidden={tab !== "Refunds"} className={tab === "Refunds" ? "anim-fade" : undefined}><Refunds supabase={supabase} say={say} /></div>}
+          {seen.current.has("Stores") && <div key={seen.current.get("Stores")!.epoch} hidden={tab !== "Stores"} className={tab === "Stores" ? "anim-fade" : undefined}><Stores supabase={supabase} say={say} /></div>}
+          {seen.current.has("Products") && <div key={seen.current.get("Products")!.epoch} hidden={tab !== "Products"} className={tab === "Products" ? "anim-fade" : undefined}><Products supabase={supabase} say={say} /></div>}
+          {seen.current.has("Reports") && <div key={seen.current.get("Reports")!.epoch} hidden={tab !== "Reports"} className={tab === "Reports" ? "anim-fade" : undefined}><Reports supabase={supabase} say={say} /></div>}
+          {seen.current.has("Feedback") && <div key={seen.current.get("Feedback")!.epoch} hidden={tab !== "Feedback"} className={tab === "Feedback" ? "anim-fade" : undefined}><Feedback supabase={supabase} say={say} /></div>}
+          {seen.current.has("Errors") && <div key={seen.current.get("Errors")!.epoch} hidden={tab !== "Errors"} className={tab === "Errors" ? "anim-fade" : undefined}><Errors supabase={supabase} say={say} /></div>}
+          {seen.current.has("Announce") && <div key={seen.current.get("Announce")!.epoch} hidden={tab !== "Announce"} className={tab === "Announce" ? "anim-fade" : undefined}><Announce supabase={supabase} say={say} /></div>}
+          {seen.current.has("Users") && <div key={seen.current.get("Users")!.epoch} hidden={tab !== "Users"} className={tab === "Users" ? "anim-fade" : undefined}><Users supabase={supabase} say={say} /></div>}
+          {seen.current.has("Orders") && <div key={seen.current.get("Orders")!.epoch} hidden={tab !== "Orders"} className={tab === "Orders" ? "anim-fade" : undefined}><Orders supabase={supabase} /></div>}
+          {seen.current.has("Payouts") && <div key={seen.current.get("Payouts")!.epoch} hidden={tab !== "Payouts"} className={tab === "Payouts" ? "anim-fade" : undefined}><Payouts supabase={supabase} /></div>}
+          {seen.current.has("Adverts") && <div key={seen.current.get("Adverts")!.epoch} hidden={tab !== "Adverts"} className={tab === "Adverts" ? "anim-fade" : undefined}><Adverts supabase={supabase} say={say} /></div>}
+          {seen.current.has("Settings") && <div key={seen.current.get("Settings")!.epoch} hidden={tab !== "Settings"} className={tab === "Settings" ? "anim-fade" : undefined}><Settings supabase={supabase} say={say} /></div>}
+          {seen.current.has("Audit") && <div key={seen.current.get("Audit")!.epoch} hidden={tab !== "Audit"} className={tab === "Audit" ? "anim-fade" : undefined}><Audit supabase={supabase} /></div>}
         </div>
       </main>
       {toast && <Toast text={toast} onDismiss={() => setToast("")} />}
