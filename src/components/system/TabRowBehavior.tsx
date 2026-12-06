@@ -13,8 +13,11 @@ export default function TabRowBehavior() {
       if (!row || row.scrollWidth <= row.clientWidth + 2) return;
       const r = row.getBoundingClientRect(), t = tab.getBoundingClientRect();
       const delta = t.left + t.width / 2 - (r.left + r.width / 2);
-      if (Math.abs(delta) < 2) return;
-      row.scrollBy({ left: delta, behavior: "smooth" });
+      // Never ask for more than the row can really scroll: the first and last tabs stop exactly at the edge, with no empty space after them
+      const max = row.scrollWidth - row.clientWidth;
+      const target = Math.min(max, Math.max(0, row.scrollLeft + delta));
+      if (Math.abs(target - row.scrollLeft) < 2) return;
+      row.scrollTo({ left: target, behavior: "smooth" });
     };
     const isActive = (el: Element) => el.getAttribute("aria-selected") === "true" || el.getAttribute("aria-current") === "page";
     const mo = new MutationObserver((list) => {

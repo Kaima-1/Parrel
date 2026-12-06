@@ -30,6 +30,7 @@
 }
 
 /* Hide scrollbars (used by chat, popups and story bars) */
+[role="tablist"] { overscroll-behavior-x: contain; }
 .no-scrollbar, .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -468,6 +469,9 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
   backdrop-filter: saturate(1.6) blur(18px);
   box-shadow: 0 12px 34px -12px rgba(0, 0, 23, 0.6);
 }
+/* The pill is navy in light mode and lavender in dark mode, so the dot and Undo use the pink system colour (maroon vanished on navy) */
+.toast-pill { --accent: #E0527F; }
+.dark .toast-pill { --accent: #C93A68; }
 html.light .toast-pill, :root:not(.dark) .toast-pill { background: rgba(10, 8, 75, 0.94); color: #ffffff !important; }
 .dark .toast-pill { background: rgba(226, 224, 250, 0.94); color: #000017 !important; }
 
@@ -587,7 +591,7 @@ a.ui-row:active, button.ui-row:active { background-color: color-mix(in srgb, var
 
 /* Stat tiles and the segmented tab bar */
 .ui-stat { border-radius: 24px; padding: 16px; }
-.ui-seg { display: flex; gap: 6px; padding: 5px; border-radius: 9999px; background: var(--inset-bg); overflow-x: auto; scrollbar-width: none; }
+.ui-seg { overscroll-behavior-x: contain; display: flex; gap: 6px; padding: 5px; border-radius: 9999px; background: var(--inset-bg); overflow-x: auto; scrollbar-width: none; }
 .ui-seg::-webkit-scrollbar { display: none; }
 .ui-seg-item { flex-shrink: 0; height: 38px; padding: 0 16px; border-radius: 9999px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
 .ui-seg-item[aria-current="page"], .ui-seg-item[aria-selected="true"], .ui-seg-item.on { background: var(--card-bg); color: var(--accent); box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 6px 16px -10px rgba(90,0,30,.5); }

@@ -36,11 +36,19 @@ const ICONS = {
 };
 type IconName = keyof typeof ICONS;
 
+// Lines that would disappear inside a solid fill are drawn again on top in the background colour
+const DETAIL: Partial<Record<IconName, string>> = {
+  shop: "M9.5 20v-5h5v5",
+  feed: "M8 7h5m-5 10h8",
+  chat: "M8 12h.01M12 12h.01M16 12h.01",
+};
+
 function Icon({ name, className = "w-6 h-6", filled = false }: { name: IconName; className?: string; filled?: boolean }) {
-  // Selected icons keep every line of the outline (a solid fill hid the detail) and get a soft tint plus a heavier stroke
+  // The page you are on is a solid filled icon in the accent colour; the others are plain outlines
   return (
-    <svg className={className} fill={filled ? "currentColor" : "none"} fillOpacity={filled ? 0.16 : undefined} stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={filled ? 2.2 : 1.9} d={ICONS[name]} />
+    <svg className={className} fill={filled ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={ICONS[name]} />
+      {filled && DETAIL[name] && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={name === "chat" ? 2.4 : 1.9} stroke="var(--app-bg)" fill="none" d={DETAIL[name]} />}
     </svg>
   );
 }
@@ -466,7 +474,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
         {[NAV.shop, NAV.feed, NAV.messages, NAV.profile].map((l) => {
           const on = isActive(l.href);
           return (
-            <Link key={l.href} href={l.href} prefetch onClick={(e) => goTab(e, l.href)} aria-label={l.label} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full select-none ${on ? "text-[var(--accent)]" : "text-gray-400"}`}>
+            <Link key={l.href} href={l.href} prefetch onClick={(e) => goTab(e, l.href)} aria-label={l.label} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full select-none ${on ? "text-[var(--accent)]" : "text-[#8C8AB0]"}`}>
               <span className="relative w-7 h-7 flex items-center justify-center"><Icon name={l.icon} filled={on} />{l.href === "/chat" && chatUnread && <span className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-[#FBF8F1] dark:ring-[#000017]" />}</span>
               <span className={`text-[10px] leading-none ${on ? "font-bold" : "font-medium"}`}>{l.label === "Messages" ? "Chats" : l.label}</span>
             </Link>

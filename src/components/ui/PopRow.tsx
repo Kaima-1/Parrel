@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { iconFor } from "@/lib/popupIcons";
 
 interface Props {
@@ -23,11 +24,23 @@ interface Props {
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export default function PopRow({ label, hint: _hint, icon, danger = false, center = false, noIcon = false, disabled = false, onClick }: Props) {
+  // A tap acts the moment the finger lifts (no waiting for the browser's click, which could be swallowed while a menu was opening).
+  // The click that follows is ignored; a keyboard or mouse click still works on its own.
+  const down = useRef<{ x: number; y: number; t: number } | null>(null);
+  const firedAt = useRef(0);
   return (
     <button
       type="button"
       disabled={disabled}
-      onClick={onClick}
+      onPointerDown={(e) => { down.current = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY, t: Date.now() }; }}
+      onPointerUp={(e) => {
+        const d = down.current; down.current = null;
+        if (!d || disabled || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10 || Date.now() - d.t > 600) return;
+        firedAt.current = Date.now();
+        onClick();
+      }}
+      onPointerCancel={() => { down.current = null; }}
+      onClick={(e) => { if (Date.now() - firedAt.current < 700) { e.preventDefault(); return; } onClick(); }}
       className={`pop-row w-full min-h-[46px] px-4 py-1.5 rounded-[16px] flex items-center ${center ? "justify-center gap-2.5 text-center" : "gap-4 text-left"} active:bg-black/[0.06] dark:active:bg-white/[0.09] md:hover:bg-black/[0.04] dark:md:hover:bg-white/[0.06] disabled:opacity-40 transition-colors ${danger ? "text-red-500" : ""}`}
     >
       {!noIcon && <svg className="w-[21px] h-[21px] shrink-0 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={icon || iconFor(label)} /></svg>}
