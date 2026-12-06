@@ -19,7 +19,7 @@ export default function ProductCard({ product, showStore = true }: ProductCardPr
   const soldOut = product.stock !== undefined && product.stock <= 0 && !(product.product_variants?.length > 0);
 
   return (
-    <div className="cv-auto group relative flex flex-col h-full bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden md:hover:shadow-lg transition-shadow">
+    <div className="group relative flex flex-col h-full bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden md:hover:shadow-lg transition-shadow">
       <Link href={`/product/${product.id}`} className="flex flex-col flex-1 min-w-0">
         <div className="relative aspect-[6/7] bg-gray-100 dark:bg-gray-800 overflow-hidden">
           <ProductImage product={product} className="md:group-hover:scale-105 transition-transform duration-500" />

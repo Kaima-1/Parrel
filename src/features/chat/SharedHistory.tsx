@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useSwipeTabs } from "@/lib/useSwipeTabs";
 import { useRouter } from "next/navigation";
 import SharedPreview, { classifyMessage } from "@/features/chat/SharedPreview";
 import ActionOverlay, { OverlayAction } from "@/components/ui/ActionOverlay";
@@ -118,6 +119,8 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
   const startSelect = (key?: string) => { setSelecting(true); setSelected(key ? new Set([key]) : new Set()); };
   const stopSelect = () => { setSelecting(false); setSelected(new Set()); };
   const changeTab = (t: Tab) => { setTab(t); stopSelect(); };
+  const swipeRef = useRef<HTMLDivElement>(null);
+  useSwipeTabs(swipeRef, () => { const i = tabs.findIndex((x) => x.key === tab); if (i > 0) changeTab(tabs[i - 1].key); }, () => { const i = tabs.findIndex((x) => x.key === tab); if (i < tabs.length - 1) changeTab(tabs[i + 1].key); });
 
   // ----- Swipe across items to select them, like the Photos app on iPhone -----
   // Start on an item while selecting, then drag sideways (or down) over more items. Starting the drag on a ticked item un-ticks the ones you cross.
@@ -320,7 +323,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
   const canSave = picked.some((e) => e.kind !== "audio" && e.url && (tab === "media" || tab === "files"));
 
   return (
-    <div className="pb-24">
+    <div ref={swipeRef} className="pb-24 min-h-[60dvh]">
       {/* Sticky tab bar: tiles with counts, so what is in the chat can be seen at a glance */}
       <div role="tablist" className="sticky top-0 z-20 -mx-4 px-4 py-2 glass-strong flex gap-2 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
         {tabs.map((t) => {

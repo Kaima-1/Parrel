@@ -9,6 +9,7 @@ import Navbar from "@/components/layout/Navbar";
 import { Icon, PageHeader } from "@/components/ui/Surface";
 import { uploadMedia } from "@/lib/social";
 import { haptics } from "@/lib/haptics";
+import { FormSkeleton } from "@/components/ui/PageSkeletons";
 
 const camera = "M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9zM15 13a3 3 0 11-6 0 3 3 0 016 0z";
 const glass = "inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-[13px] font-semibold text-white cursor-pointer press backdrop-blur-xl border border-white/25 bg-black/35";
@@ -76,7 +77,7 @@ export default function StoreProfileSettings() {
     router.push(`/store/${h}`);
   };
 
-  if (loading) return null;
+  if (loading) return <FormSkeleton />;
   return (
     <div className="ui-page flex flex-col md:flex-row min-h-screen">
       <Navbar hideTopBar />

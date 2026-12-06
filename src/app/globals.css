@@ -813,3 +813,20 @@ a, button, [role="button"], label, select, summary, input { touch-action: manipu
 @media (min-width: 768px) { .anim-sheet { animation-name: slide-in-right; animation-duration: 0.24s; } .anim-sheet-out { animation: pop-out 0.16s ease-in forwards !important; } }
 @keyframes pop-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.96); } }
 @media (prefers-reduced-motion: reduce) { .anim-sheet, .anim-tray, .anim-sheet-out { animation-duration: 0.01s !important; } }
+
+
+/* Skeletons: soft tinted blocks with one slow, smooth light sweep, in the same rounded shapes as the real page */
+@keyframes skeleton-sweep { 0% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
+.skeleton, .dark .skeleton {
+  border-radius: 14px;
+  background-color: color-mix(in srgb, var(--app-text) 7%, var(--app-bg));
+  background-image: linear-gradient(105deg, transparent 20%, color-mix(in srgb, var(--app-text) 9%, transparent) 50%, transparent 80%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-sweep 1.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) { .skeleton, .dark .skeleton { animation: none; } }
+
+/* Quicker taps: no double-tap delay on controls, and instant pressed feedback */
+button, a, [role="button"], [role="tab"], summary, label, select { touch-action: manipulation; }
+button:active:not(:disabled), [role="tab"]:active { transition-duration: 60ms; }

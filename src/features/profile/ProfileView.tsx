@@ -21,6 +21,8 @@ import { confirmUnfollow } from "@/lib/confirm";
 import { haptics } from "@/lib/haptics";
 import { cachedProfile, cacheProfile } from "@/lib/profileCache";
 import FollowPill from "@/components/ui/FollowPill";
+import CachedImage from "@/components/ui/CachedImage";
+import { useSwipeTabs } from "@/lib/useSwipeTabs";
 import { useOnlineUsers } from "@/lib/presence";
 
 type TabKey = "posts" | "reposts" | "saved" | "tagged" | "outfits";
@@ -100,6 +102,8 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const [myFollowing, setMyFollowing] = useState<string[]>([]);
   const { hasStory, openStory, refresh: refreshStories } = useStories();
   const [tab, setTab] = useState<TabKey>("posts");
+  const swipeRef = useRef<HTMLElement>(null);
+  useSwipeTabs(swipeRef, () => setTab((t) => { const k = tabs.map((x) => x.key); return k[Math.max(0, k.indexOf(t) - 1)] as TabKey; }), () => setTab((t) => { const k = tabs.map((x) => x.key); return k[Math.min(k.length - 1, k.indexOf(t) + 1)] as TabKey; }));
   const [tabPosts, setTabPosts] = useState<Record<string, any[]>>({});
   const [tabLoading, setTabLoading] = useState(false);
   const [listType, setListType] = useState<"followers" | "following" | null>(null);
@@ -375,10 +379,10 @@ export default function ProfileView({ profileId }: { profileId: string }) {
           </button>
         </div>
       )}
-      <main className="flex-1 min-w-0 pb-24 md:pb-8">
+      <main ref={swipeRef} className="flex-1 min-w-0 pb-24 md:pb-8">
         <div className="relative">
           <div className="relative h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden">
-            {profile.banner_url && <img src={profile.banner_url} alt="" className="w-full h-full object-cover" />}
+            {profile.banner_url && <CachedImage src={profile.banner_url} alt="" priority className="w-full h-full object-cover" />}
             {/* Soft shades: top keeps the status bar and glass buttons readable, bottom keeps the name readable on any banner */}
             <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
             <span aria-hidden className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />

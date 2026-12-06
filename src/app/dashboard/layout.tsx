@@ -1,9 +1,10 @@
 "use client";
 import { getAuthUser } from "@/lib/auth";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSwipeTabs } from "@/lib/useSwipeTabs";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 
@@ -24,6 +25,14 @@ const TABS = [
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const swipeRef = useRef<HTMLElement>(null);
+  const goTab = (dir: -1 | 1) => {
+    const i = TABS.findIndex((t) => (t.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(t.href)));
+    const n = TABS[i + dir];
+    if (i >= 0 && n) router.push(n.href);
+  };
+  useSwipeTabs(swipeRef, () => goTab(-1), () => goTab(1));
   const supabase = createClient();
   const [store, setStore] = useState<any>(null);
 
@@ -68,7 +77,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0 pb-32 lg:pb-8">
+        <main ref={swipeRef} className="flex-1 min-w-0 pb-32 lg:pb-8">
           {/* Phone and iPad portrait: glass header with the store and a scrolling tab bar */}
           <div className="lg:hidden ui-header sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40 !px-0 !pb-2.5">
             <div className="flex items-center gap-3 px-4 md:px-7 mb-2.5">
@@ -78,7 +87,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
             <div className="ui-seg mx-4 md:mx-7" role="tablist" aria-label="Store dashboard">
               {TABS.map((t) => (
-                <Link key={t.href} href={t.href} ref={(el) => { if (el && isActive(t.href)) el.scrollIntoView({ inline: "center", block: "nearest" }); }} aria-current={isActive(t.href) ? "page" : undefined} className={`ui-seg-item ${isActive(t.href) ? "on" : "text-gray-600 dark:text-gray-300"}`}>{t.name}</Link>
+                <Link key={t.href} href={t.href} aria-current={isActive(t.href) ? "page" : undefined} className={`ui-seg-item ${isActive(t.href) ? "on" : "text-gray-600 dark:text-gray-300"}`}>{t.name}</Link>
               ))}
             </div>
           </div>

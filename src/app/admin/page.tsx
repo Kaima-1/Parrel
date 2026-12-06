@@ -4,7 +4,8 @@ import LoadingGate from "@/components/ui/LoadingGate";
 import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSwipeTabs } from "@/lib/useSwipeTabs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -31,6 +32,8 @@ export default function AdminPage() {
   const supabase = createClient();
   const [ok, setOk] = useState<boolean | null>(null);
   const [tab, setTab] = useState<Tab>("Overview");
+  const swipeRef = useRef<HTMLDivElement>(null);
+  useSwipeTabs(swipeRef, () => setTab((t) => TABS[Math.max(0, TABS.indexOf(t) - 1)]), () => setTab((t) => TABS[Math.min(TABS.length - 1, TABS.indexOf(t) + 1)]));
   const [toast, setToast] = useState("");
 
   useEffect(() => {
@@ -51,7 +54,7 @@ export default function AdminPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen ui-page transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 max-w-6xl mx-auto w-full">
+      <main ref={swipeRef} className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 max-w-6xl mx-auto w-full">
         <div className="max-w-5xl mx-auto">
           <div className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 -mx-4 md:mx-0 px-4 pt-3 pb-2.5 mb-4 ui-header !border-x-0 md:rounded-b-3xl transition-[top] duration-300"><div className="flex items-center gap-3 mb-3">
             <span className="ui-tile !w-11 !h-11 !rounded-[14px]"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg></span>

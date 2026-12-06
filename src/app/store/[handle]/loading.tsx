@@ -1,5 +1,5 @@
-import RouteSkeleton from "@/components/ui/RouteSkeleton";
+import { StorePageSkeleton } from "@/components/ui/PageSkeletons";
 
 export default function Loading() {
-  return <RouteSkeleton variant="grid" />;
+  return <StorePageSkeleton />;
 }

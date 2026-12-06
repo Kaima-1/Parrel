@@ -3,7 +3,7 @@ import LoadingGate from "@/components/ui/LoadingGate";
 import { StorePageSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -23,6 +23,7 @@ import CachedImage from "@/components/ui/CachedImage";
 import StoreBanner, { storeSlides } from "@/features/shop/StoreBanner";
 import { formatPrice, productImages } from "@/lib/format";
 import FollowPill from "@/components/ui/FollowPill";
+import { useSwipeTabs } from "@/lib/useSwipeTabs";
 import AnchoredMenu from "@/components/ui/AnchoredMenu";
 import { useOnlineUsers } from "@/lib/presence";
 
@@ -49,6 +50,9 @@ export default function StoreContent() {
   const [reviewViewer, setReviewViewer] = useState<{ items: Attachment[]; start: number } | null>(null);
   const [cat, setCat] = useState("");
   const [tab, setTab] = useState<Tab>("home");
+  const swipeRef = useRef<HTMLElement>(null);
+  const TAB_ORDER: Tab[] = ["home", "items", "deals", "reviews"];
+  useSwipeTabs(swipeRef, () => { setTab((t) => TAB_ORDER[Math.max(0, TAB_ORDER.indexOf(t) - 1)]); window.scrollTo({ top: 0 }); }, () => { setTab((t) => TAB_ORDER[Math.min(3, TAB_ORDER.indexOf(t) + 1)]); window.scrollTo({ top: 0 }); });
   const [meId, setMeId] = useState<string | null>(null);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
@@ -162,7 +166,7 @@ export default function StoreContent() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="relative flex-1 min-w-0 pb-24 md:pb-8">
+      <main ref={swipeRef} className="relative flex-1 min-w-0 pb-24 md:pb-8">
         {/* Back button on the banner (cart and bell come from the Navbar), exactly like a profile */}
         <div className="md:hidden absolute z-[60] left-3" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}>
           <button onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} aria-label="Back" className="glass-circle">
@@ -171,14 +175,14 @@ export default function StoreContent() {
         </div>
         <div className="relative">
           <div className="relative h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 w-full bg-[#5a001e] dark:bg-gradient-to-br dark:from-[#5a001e] dark:to-[#0A084B] overflow-hidden">
-            {store.banner_url && <img src={store.banner_url} alt="" className="w-full h-full object-cover" />}
+            {store.banner_url && <CachedImage src={store.banner_url} alt="" priority className="w-full h-full object-cover" />}
             <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
             <span aria-hidden className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
             <div className="absolute inset-x-0 bottom-0">
               <div className="max-w-4xl mx-auto px-4 md:px-8 flex items-end gap-2.5">
                 <div className="relative shrink-0 rounded-[26px] bg-[var(--app-bg)] p-[4px]">
                   <div className="w-[104px] h-[104px] rounded-[22px] bg-white dark:bg-[#0A084B] overflow-hidden flex items-center justify-center text-4xl font-black text-[var(--accent)]">
-                    {store.logo_url ? <img src={store.logo_url} alt="" className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
+                    {store.logo_url ? <CachedImage src={store.logo_url} alt="" priority className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
                   </div>
                 </div>
                 <div className="min-w-0 flex-1 pb-4 text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.45)]">
@@ -230,7 +234,7 @@ export default function StoreContent() {
                         </button>
                         <Link href={`/store/${u.handle}`} className="relative block">
                           <span className="w-20 h-20 rounded-[20px] bg-white dark:bg-[#0A084B] overflow-hidden flex items-center justify-center text-3xl font-black text-[var(--accent)]">
-                            {u.logo_url ? <img src={u.logo_url} alt="" className="w-full h-full object-cover" /> : u.name?.charAt(0)?.toUpperCase() || "S"}
+                            {u.logo_url ? <CachedImage src={u.logo_url} alt="" className="w-full h-full object-cover" /> : u.name?.charAt(0)?.toUpperCase() || "S"}
                           </span>
                           {online.has(u.owner_id) && <span aria-label="Active now" className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-emerald-500 border-[3px] border-[var(--app-bg)]" />}
                         </Link>
@@ -250,9 +254,9 @@ export default function StoreContent() {
         <div aria-hidden className="md:hidden fixed top-0 inset-x-0 z-[41] glass-bar pointer-events-none h-[env(safe-area-inset-top,0px)]" />
         <div className="sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40 glass-bar mt-1">
           <div className="max-w-5xl mx-auto px-3 md:px-8">
-            <div className="flex">
+            <div className="flex" role="tablist" aria-label="Store sections">
               {([["home", "Home"], ["items", "Items"], ["deals", "Deals"], ["reviews", "Reviews"]] as [Tab, string][]).map(([t, label]) => (
-                <button key={t} onClick={() => { haptics.select(); setTab(t); }} className={`flex-1 md:flex-none md:px-8 h-11 text-[15px] font-bold relative ${tab === t ? "text-[var(--app-text)]" : "text-gray-400"}`}>
+                <button key={t} role="tab" aria-selected={tab === t} onClick={() => { haptics.select(); setTab(t); }} className={`flex-1 md:flex-none md:px-8 h-11 text-[15px] font-bold relative ${tab === t ? "text-[var(--app-text)]" : "text-gray-400"}`}>
                   {label}{tab === t && <span className="absolute bottom-0 inset-x-8 h-[3px] rounded-full bg-[var(--accent)]" />}
                 </button>
               ))}
