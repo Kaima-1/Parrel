@@ -227,15 +227,6 @@ export default function StoreContent() {
               {store.banner_url && <CachedImage src={store.banner_url} alt="" priority className="w-full h-full object-cover" />}
               <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
             </div>
-            <div className="absolute inset-x-0 bottom-0 pointer-events-none">
-              <div className="max-w-4xl mx-auto px-4 md:px-8">
-                <div className="relative inline-block translate-y-1/2 rounded-[24px] bg-[var(--app-bg)] p-[2px]">
-                  <div className="w-[96px] h-[96px] rounded-[22px] bg-white dark:bg-[#0A084B] overflow-hidden flex items-center justify-center text-4xl font-black text-[var(--accent)]">
-                    {store.logo_url ? <CachedImage src={store.logo_url} alt="" priority className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Search: a glass button on the banner, on the same row as the cart, just to the left of it */}
@@ -248,10 +239,17 @@ export default function StoreContent() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M21 21l-4.3-4.3M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" /></svg>
           </button>
 
-          {/* Name row: starts right under the banner, beside the lower half of the logo */}
-          <div className="max-w-4xl mx-auto pl-[132px] pr-4 md:pl-[156px] md:pr-8 pt-2 min-h-[56px]">
-            <h1 className="text-[22px] md:text-[26px] leading-tight font-bold flex items-center gap-1.5 min-w-0"><span className="truncate">{store.name}</span>{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-5 h-5 rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></span>}</h1>
-            <p className="text-[14px] md:text-[15px] leading-tight text-gray-500 dark:text-gray-400 truncate">@{store.handle}</p>
+          {/* Half of the logo sits on the banner (negative margin), and the name starts right under the banner beside its lower half */}
+          <div className="relative max-w-4xl mx-auto px-4 md:px-8 flex items-start gap-3">
+            <div className="shrink-0 -mt-12 rounded-[24px] bg-[var(--app-bg)] p-[2px]">
+              <div className="w-[96px] h-[96px] rounded-[22px] bg-white dark:bg-[#0A084B] overflow-hidden flex items-center justify-center text-4xl font-black text-[var(--accent)]">
+                {store.logo_url ? <CachedImage src={store.logo_url} alt="" priority className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
+              </div>
+            </div>
+            <div className="min-w-0 flex-1 pt-2">
+              <h1 className="text-[22px] md:text-[26px] leading-tight font-bold flex items-center gap-1.5 min-w-0"><span className="truncate">{store.name}</span>{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-5 h-5 rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></span>}</h1>
+              <p className="text-[14px] md:text-[15px] leading-tight text-gray-500 dark:text-gray-400 truncate">@{store.handle}</p>
+            </div>
           </div>
 
           <div className="max-w-4xl mx-auto px-4 md:px-8 pt-3">

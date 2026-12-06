@@ -81,21 +81,7 @@ export const haptics = {
   like: () => haptic([10, 40, 14]),
   success: () => haptic([10, 50, 10, 50, 16]),
   warning: () => haptic([18, 60, 18]),
-  longPress: () => {
-    haptic([12, 30, 18]);
-    // iPhone only allows its tick inside a tap or a release, never from a timer. The tick above fires when it is allowed, and this
-    // one is guaranteed: it fires the moment the finger lifts after the press and hold menu has opened.
-    if (canVibrate() || typeof window === "undefined") return;
-    let done = false;
-    const release = () => {
-      if (done) return;
-      done = true;
-      ["touchend", "click"].forEach((t) => window.removeEventListener(t, release, true));
-      haptic(10);
-    };
-    ["touchend", "click"].forEach((t) => window.addEventListener(t, release, { capture: true, passive: true }));
-    setTimeout(() => { done = true; ["touchend", "click"].forEach((t) => window.removeEventListener(t, release, true)); }, 12000);
-  },
+  longPress: () => haptic([12, 30, 18]),
   /** The moment a swipe passes its threshold, like iOS swipe to reply */
   threshold: () => haptic(14),
   /** A switch or checkbox changing: a firmer tick than a plain tap */

@@ -383,15 +383,15 @@ export default function ProfileView({ profileId }: { profileId: string }) {
       )}
       <main ref={swipeRef} className="flex-1 min-w-0 pb-24 md:pb-8 overflow-x-clip">
         <div className="relative">
-          {/* The banner fades into the page at its bottom edge, so there is no hard line. Half of the picture sits on the banner, the name goes right under it. */}
-          <div className="relative">
-            <div className="banner-fade relative h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden">
-              {profile.banner_url && <CachedImage src={profile.banner_url} alt="" priority className="w-full h-full object-cover" />}
-              <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
-            </div>
-            <div className="absolute inset-x-0 bottom-0 pointer-events-none">
-              <div className="max-w-4xl mx-auto px-4 md:px-8">
-                <div className="relative inline-block translate-y-1/2 pointer-events-auto">
+          <div className="banner-fade relative h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden">
+            {profile.banner_url && <CachedImage src={profile.banner_url} alt="" priority className="w-full h-full object-cover" />}
+            {/* Soft shades: top keeps the status bar and glass buttons readable, bottom keeps the name readable on any banner */}
+            <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
+
+            {/* The picture sits on the bottom edge of the banner, with the names beside it */}
+            <div className="absolute inset-x-0 bottom-0 z-[2]">
+              <div className="max-w-4xl mx-auto px-4 md:px-8 flex items-end gap-2">
+                <div className="relative shrink-0">
                   <button onClick={() => profileHasStory && openStory(profileId)} className={profileHasStory ? "cursor-pointer" : "cursor-default"} aria-label="View story">
                     <div className="rounded-full bg-[var(--app-bg)]">
                       <Avatar url={profile.avatar_url} name={profile.username} size={profileHasStory ? 112 : 120} ring={profileHasStory} className="text-4xl" />
@@ -404,17 +404,15 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                     </>
                   )}
                 </div>
+                <div className="min-w-0 flex-1 pb-[60px] flex items-center gap-3">
+                  <div className="min-w-0 text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.45)]">
+                    <h1 className="text-[22px] md:text-[26px] leading-tight font-bold truncate">{profile.display_name}</h1>
+                    <p className="text-[14px] md:text-[15px] leading-tight text-white/80 truncate">@{profile.username}</p>
+                  </div>
+                  <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`glass-pill ${SOFT_GLASS} !h-9 !px-4 shrink-0 !text-[var(--app-text)] ${tab === "outfits" ? "ring-1 ring-[var(--accent)]" : ""}`}>Outfits</button>
+                </div>
               </div>
             </div>
-          </div>
-
-          {/* Name row: starts right under the banner, beside the lower half of the picture */}
-          <div className="max-w-4xl mx-auto pl-[144px] pr-4 md:pl-[168px] md:pr-8 pt-2 min-h-[64px] flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <h1 className="text-[22px] md:text-[26px] leading-tight font-bold truncate">{profile.display_name}</h1>
-              <p className="text-[14px] md:text-[15px] leading-tight text-gray-500 dark:text-gray-400 truncate">@{profile.username}</p>
-            </div>
-            <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`glass-pill ${SOFT_GLASS} !h-9 !px-4 shrink-0 !text-[var(--app-text)] ${tab === "outfits" ? "ring-1 ring-[var(--accent)]" : ""}`}>Outfits</button>
           </div>
 
           <div className="max-w-4xl mx-auto px-4 md:px-8 pt-3">

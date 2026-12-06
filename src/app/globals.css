@@ -853,8 +853,19 @@ main { animation: page-in 0.16s ease-out; }
 .skeleton, .dark .skeleton { opacity: 0; animation: skeleton-sweep 1.7s cubic-bezier(0.4, 0, 0.2, 1) infinite, skeleton-reveal 0.25s ease-out 0.4s forwards; }
 @media (prefers-reduced-motion: reduce) { .skeleton, .dark .skeleton { animation: skeleton-reveal 0s linear 0.4s forwards; } }
 
-/* Banners fade into the page colour at the bottom edge instead of ending in a hard line (profiles and stores) */
-.banner-fade {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 96px), rgba(0, 0, 0, 0.55) calc(100% - 44px), transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 96px), rgba(0, 0, 0, 0.55) calc(100% - 44px), transparent 100%);
+/* Banners blend into the page colour with a long, eased gradient (many stops, so there is no visible band or line) */
+.banner-fade::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 104px; pointer-events: none;
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--app-bg) 0%, transparent) 0%,
+    color-mix(in srgb, var(--app-bg) 2%, transparent) 10%,
+    color-mix(in srgb, var(--app-bg) 7%, transparent) 20%,
+    color-mix(in srgb, var(--app-bg) 15%, transparent) 30%,
+    color-mix(in srgb, var(--app-bg) 27%, transparent) 40%,
+    color-mix(in srgb, var(--app-bg) 42%, transparent) 50%,
+    color-mix(in srgb, var(--app-bg) 58%, transparent) 60%,
+    color-mix(in srgb, var(--app-bg) 73%, transparent) 70%,
+    color-mix(in srgb, var(--app-bg) 86%, transparent) 80%,
+    color-mix(in srgb, var(--app-bg) 95%, transparent) 90%,
+    var(--app-bg) 100%);
 }
