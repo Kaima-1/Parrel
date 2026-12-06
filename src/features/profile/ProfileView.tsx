@@ -405,11 +405,13 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                     </>
                   )}
                 </div>
-                <div className="min-w-0 flex-1 pb-4 text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.45)]">
-                  <h1 className="text-[22px] md:text-[26px] leading-tight font-bold truncate">{profile.display_name}</h1>
-                  <p className="text-[14px] md:text-[15px] leading-tight text-white/80 truncate">@{profile.username}</p>
+                <div className="min-w-0 flex-1 pb-4 flex items-center gap-3">
+                  <div className="min-w-0 text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.45)]">
+                    <h1 className="text-[22px] md:text-[26px] leading-tight font-bold truncate">{profile.display_name}</h1>
+                    <p className="text-[14px] md:text-[15px] leading-tight text-white/80 truncate">@{profile.username}</p>
+                  </div>
+                  <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`glass-pill ${SOFT_GLASS} !h-9 !px-4 shrink-0 !text-[var(--app-text)] ${tab === "outfits" ? "ring-1 ring-[var(--accent)]" : ""}`}>Outfits</button>
                 </div>
-                <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`glass-chip shrink-0 mb-4 ${tab === "outfits" ? "is-on" : ""}`}>Outfits</button>
               </div>
             </div>
           </div>
