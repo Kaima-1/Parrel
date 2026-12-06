@@ -228,7 +228,7 @@ export default function StoreContent() {
             onClick={() => { haptics.select(); setSearchOpen(true); }}
             aria-label={`Search in ${store.name}`}
             className="glass-circle absolute z-[60] md:!top-4 md:!right-4"
-            style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)", right: meId ? "calc(0.75rem + 148px + 8px)" : "0.75rem" }}
+            style={{ position: "absolute", top: "calc(env(safe-area-inset-top, 0px) + 5px)", right: meId ? "calc(0.75rem + 148px + 8px)" : "0.75rem" }}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M21 21l-4.3-4.3M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" /></svg>
           </button>
@@ -344,7 +344,7 @@ export default function StoreContent() {
           </div>
         </div>
 
-        <SwipePane index={TAB_ORDER.indexOf(tab)} count={TAB_ORDER.length} onIndex={(i) => { setTab(TAB_ORDER[i]); settle(); }} className="max-w-5xl mx-auto px-4 md:px-8 min-h-[40dvh]">
+        <SwipePane index={TAB_ORDER.indexOf(tab)} count={TAB_ORDER.length} onIndex={(i) => { setTab(TAB_ORDER[i]); settle(); }} className="max-w-5xl mx-auto px-4 md:px-8 min-h-[100dvh]">
 
           {tab === "home" && (
             <div className="pt-3 space-y-6">
