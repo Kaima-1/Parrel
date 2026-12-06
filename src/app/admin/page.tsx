@@ -5,7 +5,7 @@ import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSwipeTabs } from "@/lib/useSwipeTabs";
+import SwipePane from "@/components/ui/SwipePane";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -32,8 +32,6 @@ export default function AdminPage() {
   const supabase = createClient();
   const [ok, setOk] = useState<boolean | null>(null);
   const [tab, setTab] = useState<Tab>("Overview");
-  const swipeRef = useRef<HTMLDivElement>(null);
-  useSwipeTabs(swipeRef, () => setTab((t) => TABS[Math.max(0, TABS.indexOf(t) - 1)]), () => setTab((t) => TABS[Math.min(TABS.length - 1, TABS.indexOf(t) + 1)]));
   const [toast, setToast] = useState("");
   // Sections already opened stay alive (hidden) so coming back to one is instant; one that has been away a while loads fresh data
   const seen = useRef(new Map<Tab, { epoch: number; at: number }>());
@@ -64,7 +62,7 @@ export default function AdminPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen ui-page transition-colors">
       <Navbar />
-      <main ref={swipeRef} className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 max-w-6xl mx-auto w-full">
+      <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 max-w-6xl mx-auto w-full">
         <div className="max-w-5xl mx-auto">
           <div className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 -mx-4 md:mx-0 px-4 pt-3 pb-2.5 mb-4 ui-header !border-x-0 md:rounded-b-3xl transition-[top] duration-300"><div className="flex items-center gap-3 mb-3">
             <span className="ui-tile !w-11 !h-11 !rounded-[14px]"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg></span>
@@ -76,21 +74,23 @@ export default function AdminPage() {
             </div>
           </div>
           </div>
-          {seen.current.has("Overview") && <div key={seen.current.get("Overview")!.epoch} hidden={tab !== "Overview"} className={tab === "Overview" ? "anim-fade" : undefined}><Overview supabase={supabase} /></div>}
-          {seen.current.has("Disputes") && <div key={seen.current.get("Disputes")!.epoch} hidden={tab !== "Disputes"} className={tab === "Disputes" ? "anim-fade" : undefined}><Disputes supabase={supabase} say={say} /></div>}
-          {seen.current.has("Refunds") && <div key={seen.current.get("Refunds")!.epoch} hidden={tab !== "Refunds"} className={tab === "Refunds" ? "anim-fade" : undefined}><Refunds supabase={supabase} say={say} /></div>}
-          {seen.current.has("Stores") && <div key={seen.current.get("Stores")!.epoch} hidden={tab !== "Stores"} className={tab === "Stores" ? "anim-fade" : undefined}><Stores supabase={supabase} say={say} /></div>}
-          {seen.current.has("Products") && <div key={seen.current.get("Products")!.epoch} hidden={tab !== "Products"} className={tab === "Products" ? "anim-fade" : undefined}><Products supabase={supabase} say={say} /></div>}
-          {seen.current.has("Reports") && <div key={seen.current.get("Reports")!.epoch} hidden={tab !== "Reports"} className={tab === "Reports" ? "anim-fade" : undefined}><Reports supabase={supabase} say={say} /></div>}
-          {seen.current.has("Feedback") && <div key={seen.current.get("Feedback")!.epoch} hidden={tab !== "Feedback"} className={tab === "Feedback" ? "anim-fade" : undefined}><Feedback supabase={supabase} say={say} /></div>}
-          {seen.current.has("Errors") && <div key={seen.current.get("Errors")!.epoch} hidden={tab !== "Errors"} className={tab === "Errors" ? "anim-fade" : undefined}><Errors supabase={supabase} say={say} /></div>}
-          {seen.current.has("Announce") && <div key={seen.current.get("Announce")!.epoch} hidden={tab !== "Announce"} className={tab === "Announce" ? "anim-fade" : undefined}><Announce supabase={supabase} say={say} /></div>}
-          {seen.current.has("Users") && <div key={seen.current.get("Users")!.epoch} hidden={tab !== "Users"} className={tab === "Users" ? "anim-fade" : undefined}><Users supabase={supabase} say={say} /></div>}
-          {seen.current.has("Orders") && <div key={seen.current.get("Orders")!.epoch} hidden={tab !== "Orders"} className={tab === "Orders" ? "anim-fade" : undefined}><Orders supabase={supabase} /></div>}
-          {seen.current.has("Payouts") && <div key={seen.current.get("Payouts")!.epoch} hidden={tab !== "Payouts"} className={tab === "Payouts" ? "anim-fade" : undefined}><Payouts supabase={supabase} /></div>}
-          {seen.current.has("Adverts") && <div key={seen.current.get("Adverts")!.epoch} hidden={tab !== "Adverts"} className={tab === "Adverts" ? "anim-fade" : undefined}><Adverts supabase={supabase} say={say} /></div>}
-          {seen.current.has("Settings") && <div key={seen.current.get("Settings")!.epoch} hidden={tab !== "Settings"} className={tab === "Settings" ? "anim-fade" : undefined}><Settings supabase={supabase} say={say} /></div>}
-          {seen.current.has("Audit") && <div key={seen.current.get("Audit")!.epoch} hidden={tab !== "Audit"} className={tab === "Audit" ? "anim-fade" : undefined}><Audit supabase={supabase} /></div>}
+          <SwipePane index={TABS.indexOf(tab)} count={TABS.length} onIndex={(i) => setTab(TABS[i])} className="min-h-[50dvh]">
+          {seen.current.has("Overview") && <div key={seen.current.get("Overview")!.epoch} hidden={tab !== "Overview"}><Overview supabase={supabase} /></div>}
+          {seen.current.has("Disputes") && <div key={seen.current.get("Disputes")!.epoch} hidden={tab !== "Disputes"}><Disputes supabase={supabase} say={say} /></div>}
+          {seen.current.has("Refunds") && <div key={seen.current.get("Refunds")!.epoch} hidden={tab !== "Refunds"}><Refunds supabase={supabase} say={say} /></div>}
+          {seen.current.has("Stores") && <div key={seen.current.get("Stores")!.epoch} hidden={tab !== "Stores"}><Stores supabase={supabase} say={say} /></div>}
+          {seen.current.has("Products") && <div key={seen.current.get("Products")!.epoch} hidden={tab !== "Products"}><Products supabase={supabase} say={say} /></div>}
+          {seen.current.has("Reports") && <div key={seen.current.get("Reports")!.epoch} hidden={tab !== "Reports"}><Reports supabase={supabase} say={say} /></div>}
+          {seen.current.has("Feedback") && <div key={seen.current.get("Feedback")!.epoch} hidden={tab !== "Feedback"}><Feedback supabase={supabase} say={say} /></div>}
+          {seen.current.has("Errors") && <div key={seen.current.get("Errors")!.epoch} hidden={tab !== "Errors"}><Errors supabase={supabase} say={say} /></div>}
+          {seen.current.has("Announce") && <div key={seen.current.get("Announce")!.epoch} hidden={tab !== "Announce"}><Announce supabase={supabase} say={say} /></div>}
+          {seen.current.has("Users") && <div key={seen.current.get("Users")!.epoch} hidden={tab !== "Users"}><Users supabase={supabase} say={say} /></div>}
+          {seen.current.has("Orders") && <div key={seen.current.get("Orders")!.epoch} hidden={tab !== "Orders"}><Orders supabase={supabase} /></div>}
+          {seen.current.has("Payouts") && <div key={seen.current.get("Payouts")!.epoch} hidden={tab !== "Payouts"}><Payouts supabase={supabase} /></div>}
+          {seen.current.has("Adverts") && <div key={seen.current.get("Adverts")!.epoch} hidden={tab !== "Adverts"}><Adverts supabase={supabase} say={say} /></div>}
+          {seen.current.has("Settings") && <div key={seen.current.get("Settings")!.epoch} hidden={tab !== "Settings"}><Settings supabase={supabase} say={say} /></div>}
+          {seen.current.has("Audit") && <div key={seen.current.get("Audit")!.epoch} hidden={tab !== "Audit"}><Audit supabase={supabase} /></div>}
+          </SwipePane>
         </div>
       </main>
       {toast && <Toast text={toast} onDismiss={() => setToast("")} />}

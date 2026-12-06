@@ -21,7 +21,7 @@ import { haptics } from "@/lib/haptics";
 import { cachedProfile, cacheProfile } from "@/lib/profileCache";
 import FollowPill from "@/components/ui/FollowPill";
 import CachedImage from "@/components/ui/CachedImage";
-import { useSwipeTabs } from "@/lib/useSwipeTabs";
+import SwipePane from "@/components/ui/SwipePane";
 import SuggestToggle from "@/components/ui/SuggestToggle";
 import { useOnlineUsers } from "@/lib/presence";
 
@@ -107,18 +107,10 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const [myFollowing, setMyFollowing] = useState<string[]>([]);
   const { hasStory, openStory, refresh: refreshStories } = useStories();
   const [tab, setTab] = useState<TabKey>("posts");
-  const swipeRef = useRef<HTMLElement>(null);
-  useSwipeTabs(swipeRef, () => setTab((t) => { const k = tabs.map((x) => x.key); return k[Math.max(0, k.indexOf(t) - 1)] as TabKey; }), () => setTab((t) => { const k = tabs.map((x) => x.key); return k[Math.min(k.length - 1, k.indexOf(t) + 1)] as TabKey; }));
   const [tabPosts, setTabPosts] = useState<Record<string, any[]>>({});
   const loadedAt = useRef<Record<string, number>>({});
   const opened = useRef(new Set<TabKey>(["posts"]));
   opened.current.add(tab);
-  const lastTab = useRef<TabKey>(tab);
-  const slide = useRef("anim-fade");
-  if (lastTab.current !== tab) {
-    slide.current = TAB_ORDER.indexOf(tab) > TAB_ORDER.indexOf(lastTab.current) ? "anim-from-right" : "anim-from-left";
-    lastTab.current = tab;
-  }
   const [listType, setListType] = useState<"followers" | "following" | null>(null);
   const [listUsers, setListUsers] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
@@ -391,7 +383,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
           </button>
         </div>
       )}
-      <main ref={swipeRef} className="flex-1 min-w-0 pb-24 md:pb-8 overflow-x-clip">
+      <main className="flex-1 min-w-0 pb-24 md:pb-8 overflow-x-clip">
         <div className="relative">
           <div className="relative h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden">
             {profile.banner_url && <CachedImage src={profile.banner_url} alt="" priority className="w-full h-full object-cover" />}
@@ -501,11 +493,11 @@ export default function ProfileView({ profileId }: { profileId: string }) {
           </div>
         </div>
 
-        <div className="max-w-4xl mx-auto">
+        <SwipePane index={Math.max(0, tabs.findIndex((x) => x.key === tab))} count={tabs.length} onIndex={(i) => setTab(tabs[i].key as TabKey)} className="max-w-4xl mx-auto min-h-[50dvh]">
           {TAB_ORDER.filter((k) => opened.current.has(k)).map((k) => {
             const list: any[] | undefined = k === "posts" ? postItems : tabPosts[k];
             return (
-              <div key={k} hidden={tab !== k} className={tab === k ? slide.current : undefined}>
+              <div key={k} hidden={tab !== k}>
                 {list === undefined ? (
                   <TimelineSkeleton posts={2} />
                 ) : list.length === 0 ? (
@@ -535,7 +527,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
               </div>
             );
           })}
-        </div>
+        </SwipePane>
       </main>
 
       {safetyMenu === "main" && (

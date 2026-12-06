@@ -1,8 +1,10 @@
 import { Skeleton, SkeletonCircle, SkeletonLines, SkeletonRoot } from "@/components/ui/Skeleton";
+import { StaticBottomNav, StaticTopBar } from "@/components/layout/NavChrome";
 
 // The same frame the real pages use: a narrow rail on desktop and a bottom bar on phones.
 // It is drawn here too because the app bar is part of each page, so it is not on screen while a page loads.
 export function AppShellSkeleton({ children, topBar = true }: { children: React.ReactNode; topBar?: boolean }) {
+  // The phone's top and bottom bars are the real looking ones (see NavChrome), so only the content area is a placeholder
   return (
     <div className="flex flex-col md:flex-row h-[100dvh] bg-[var(--app-bg)] overflow-hidden">
       <aside className="hidden md:flex w-20 shrink-0 flex-col items-center gap-6 py-6 border-r border-gray-200 dark:border-gray-800">
@@ -10,17 +12,10 @@ export function AppShellSkeleton({ children, topBar = true }: { children: React.
         {Array.from({ length: 6 }).map((_, i) => <SkeletonCircle key={i} size={28} />)}
       </aside>
       <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
-        {topBar && (
-          <div className="md:hidden shrink-0 h-[calc(53px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-            <Skeleton className="h-6 w-24" />
-            <div className="flex gap-4"><SkeletonCircle size={26} /><SkeletonCircle size={26} /></div>
-          </div>
-        )}
-        <div className="flex-1 min-h-0 min-w-0 w-full overflow-hidden">{children}</div>
+        {topBar && <StaticTopBar />}
+        <div className="flex-1 min-h-0 min-w-0 w-full overflow-hidden pb-[calc(56px+env(safe-area-inset-bottom,0px))] md:pb-0">{children}</div>
       </div>
-      <nav className="md:hidden shrink-0 min-h-[56px] border-t border-gray-200 dark:border-gray-800 flex items-center justify-around px-4 pb-[env(safe-area-inset-bottom)]">
-        {Array.from({ length: 4 }).map((_, i) => <div key={i} className="flex flex-col items-center gap-1.5"><SkeletonCircle size={24} /><Skeleton className="h-2 w-8" /></div>)}
-      </nav>
+      <StaticBottomNav />
     </div>
   );
 }

@@ -23,7 +23,7 @@ import CachedImage from "@/components/ui/CachedImage";
 import StoreBanner, { storeSlides } from "@/features/shop/StoreBanner";
 import { formatPrice, productImages } from "@/lib/format";
 import FollowPill from "@/components/ui/FollowPill";
-import { useSwipeTabs, useTabSlide } from "@/lib/useSwipeTabs";
+import SwipePane from "@/components/ui/SwipePane";
 import SuggestToggle from "@/components/ui/SuggestToggle";
 import StoreSearch from "@/features/shop/StoreSearch";
 import AnchoredMenu from "@/components/ui/AnchoredMenu";
@@ -55,7 +55,6 @@ export default function StoreContent() {
   const [reviewViewer, setReviewViewer] = useState<{ items: Attachment[]; start: number } | null>(null);
   const [cat, setCat] = useState("");
   const [tab, setTab] = useState<Tab>("home");
-  const swipeRef = useRef<HTMLElement>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
   const stuckRef = useRef(false);
   const insetRef = useRef(0);
@@ -70,8 +69,6 @@ export default function StoreContent() {
     window.scrollTo({ top: Math.max(0, y), behavior: smooth ? "smooth" : "auto" });
   }, 50);
   const settle = () => { if (stuckRef.current) raiseTabs(false); };
-  useSwipeTabs(swipeRef, () => { setTab((t) => TAB_ORDER[Math.max(0, TAB_ORDER.indexOf(t) - 1)]); settle(); }, () => { setTab((t) => TAB_ORDER[Math.min(3, TAB_ORDER.indexOf(t) + 1)]); settle(); });
-  useTabSlide(swipeRef, TAB_ORDER.indexOf(tab));
   const [meId, setMeId] = useState<string | null>(null);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
@@ -213,7 +210,7 @@ export default function StoreContent() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main ref={swipeRef} className="relative flex-1 min-w-0 pb-24 md:pb-8">
+      <main className="relative flex-1 min-w-0 pb-24 md:pb-8">
         {/* Back button on the banner (cart and bell come from the Navbar), exactly like a profile */}
         <div className="md:hidden absolute z-[60] left-3" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}>
           <button onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} aria-label="Back" className="glass-circle">
@@ -347,7 +344,7 @@ export default function StoreContent() {
           </div>
         </div>
 
-        <div data-tab-panel className="max-w-5xl mx-auto px-4 md:px-8 overflow-x-clip">
+        <SwipePane index={TAB_ORDER.indexOf(tab)} count={TAB_ORDER.length} onIndex={(i) => { setTab(TAB_ORDER[i]); settle(); }} className="max-w-5xl mx-auto px-4 md:px-8 min-h-[40dvh]">
 
           {tab === "home" && (
             <div className="pt-3 space-y-6">
@@ -444,7 +441,7 @@ export default function StoreContent() {
               )}
             </div>
           )}
-        </div>
+        </SwipePane>
       </main>
       <StoreSearch open={searchOpen} onClose={() => setSearchOpen(false)} storeName={store.name} query={query} setQuery={setQuery} products={products} cats={cats} onCategory={pickCategory} onSubmit={submitSearch} />
       {reviewViewer && <MediaViewer simple items={reviewViewer.items} start={reviewViewer.start} onClose={() => setReviewViewer(null)} />}

@@ -14,7 +14,7 @@ import FollowPill from "@/components/ui/FollowPill";
 import { timeAgo } from "@/lib/time";
 import { groupNotifications } from "@/lib/notificationGroups";
 import { confirmUnfollow } from "@/lib/confirm";
-import { useSwipeTabs, useTabSlide } from "@/lib/useSwipeTabs";
+import SwipePane from "@/components/ui/SwipePane";
 
 import CachedImage from "@/components/ui/CachedImage";
 const TEXT: Record<string, string> = {
@@ -58,11 +58,6 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [following, setFollowing] = useState<string[]>([]);
-  // Swipe sideways to move between the filters, and the chosen filter slides to the middle of its row
-  const panelRef = useRef<HTMLDivElement>(null);
-  const move = (step: number) => setFilter((f) => { const i = FILTERS.findIndex((x) => x.key === f); return FILTERS[Math.min(FILTERS.length - 1, Math.max(0, i + step))].key; });
-  useSwipeTabs(panelRef, () => move(-1), () => move(1));
-  useTabSlide(panelRef, FILTERS.findIndex((x) => x.key === filter));
 
   useEffect(() => {
     (async () => {
@@ -140,7 +135,6 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
 
   return (
     <div
-      ref={panelRef}
       data-notif-panel
       className="fixed z-[75] bg-[var(--app-bg)] md:bg-white md:dark:bg-[#0A084B] border-gray-200 dark:border-gray-800 md:border shadow-2xl flex flex-col overflow-hidden
                  inset-0 md:inset-auto md:top-3 md:bottom-3 md:left-[88px] md:w-[400px] md:rounded-2xl anim-side"
@@ -163,7 +157,8 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
         ))}
       </div>
 
-      <div data-tab-panel className="flex-1 overflow-y-auto overflow-x-clip no-scrollbar pb-4">
+      <SwipePane index={Math.max(0, FILTERS.findIndex((x) => x.key === filter))} count={FILTERS.length} onIndex={(i) => setFilter(FILTERS[i].key)} className="flex-1 min-h-0 flex flex-col" innerClassName="flex-1 min-h-0 flex flex-col">
+      <div className="flex-1 overflow-y-auto overflow-x-clip no-scrollbar pb-4">
         {loading ? (
           <LoadingGate delay={150}><div className="p-4"><ListRowsSkeleton rows={6} /></div></LoadingGate>
         ) : grouped.length === 0 ? (
@@ -202,6 +197,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
           ))
         )}
       </div>
+      </SwipePane>
     </div>
   );
 }

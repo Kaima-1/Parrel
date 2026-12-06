@@ -1,5 +1,6 @@
 "use client";
 
+import SwipePane from "@/components/ui/SwipePane";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -234,16 +235,16 @@ export default function ShopHome() {
 
             {/* The grid, with its own tabs */}
             <div ref={gridTop} className="scroll-mt-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px)+12px)] md:scroll-mt-28">
-              <div data-no-swipe className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 -mx-3 px-3 md:mx-0 md:px-0 py-1.5 glass-strong flex gap-5 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
+              <div data-no-swipe role="tablist" aria-label="Shop sections" className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 -mx-3 px-3 md:mx-0 md:px-0 py-1.5 glass-strong flex gap-5 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
                 {TABS.map((t) => (
-                  <button key={t.key} onClick={() => { if (t.key !== tab) { haptics.select(); setTab(t.key); } }} className={`relative h-9 text-[15px] whitespace-nowrap press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
+                  <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { if (t.key !== tab) { haptics.select(); setTab(t.key); } }} className={`relative h-9 text-[15px] whitespace-nowrap press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
                     {t.label}
                     <span className={`absolute left-0 right-0 -bottom-0.5 mx-auto h-[3px] rounded-full bg-[var(--accent)] transition-all ${tab === t.key ? "w-6 opacity-100" : "w-0 opacity-0"}`} />
                   </button>
                 ))}
               </div>
 
-              <div className="mt-3">
+              <SwipePane index={TABS.findIndex((x) => x.key === tab)} count={TABS.length} onIndex={(i) => { haptics.select(); setTab(TABS[i].key); }} className="mt-3 min-h-[50dvh]">
                 {loading && items.length === 0 ? (
                   <LoadingGate delay={0}><ProductGridSkeleton count={6} /></LoadingGate>
                 ) : items.length === 0 ? (
@@ -260,7 +261,7 @@ export default function ShopHome() {
                 {more && <div ref={sentinel} className="h-10" aria-hidden />}
                 {loadingMore && <div className="mt-3"><ProductGridSkeleton count={2} /></div>}
                 {!more && !loading && items.length > 8 && <p className="text-center text-xs text-gray-500 py-8">You have seen it all for now.</p>}
-              </div>
+              </SwipePane>
             </div>
           </div>
         </div>

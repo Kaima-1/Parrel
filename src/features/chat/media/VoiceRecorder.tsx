@@ -44,7 +44,7 @@ export default function VoiceRecorder({ onSend, onCancel }: Props) {
         const s = await navigator.mediaDevices.getUserMedia({ audio: true });
         if (cancelled) return s.getTracks().forEach((t) => t.stop());
         stream.current = s;
-        const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/aac"].find((m) => MediaRecorder.isTypeSupported(m));
+        const mime = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac", "audio/webm;codecs=opus", "audio/webm"].find((m) => MediaRecorder.isTypeSupported(m));
         const rec = new MediaRecorder(s, mime ? { mimeType: mime } : undefined);
         recorder.current = rec;
         rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.current.push(e.data); };

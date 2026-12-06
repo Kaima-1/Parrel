@@ -2,7 +2,7 @@
 import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useRef, useState } from "react";
-import { useSwipeTabs } from "@/lib/useSwipeTabs";
+import SwipePane from "@/components/ui/SwipePane";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -47,7 +47,6 @@ const TABS = [
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const swipeRef = useRef<HTMLElement>(null);
   void router;
   const here = pathname.replace(/\/+$/, "") || "/";
   const active = PANES[here] ? here : null;
@@ -81,7 +80,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const n = TABS[i + dir];
     if (i >= 0 && n) go(n.href);
   };
-  useSwipeTabs(swipeRef, () => goTab(-1), () => goTab(1));
   const supabase = createClient();
   const [store, setStore] = useState<any>(null);
 
@@ -126,7 +124,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </aside>
 
-        <main ref={swipeRef} className="flex-1 min-w-0 pb-32 lg:pb-8">
+        <main className="flex-1 min-w-0 pb-32 lg:pb-8">
           {/* Phone and iPad portrait: glass header with the store and a scrolling tab bar */}
           <div className="lg:hidden ui-header sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40 !px-0 !pb-2.5">
             <div className="flex items-center gap-3 px-4 md:px-7 mb-2.5">
@@ -140,16 +138,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               ))}
             </div>
           </div>
-          <div className="p-4 md:p-7 lg:p-8 max-w-5xl mx-auto lg:mx-0 pb-28 lg:pb-8">
+          <SwipePane enabled={!!active} index={Math.max(0, TABS.findIndex((t) => t.href === active))} count={TABS.length} onIndex={(i) => go(TABS[i].href)} className="p-4 md:p-7 lg:p-8 max-w-5xl mx-auto lg:mx-0 pb-28 lg:pb-8 min-h-[50dvh]">
             {/* Tabs already opened stay mounted and only hide, so nothing reloads when you come back */}
             {Array.from(seen.current.entries()).map(([href, e]) => {
               const Pane = PANES[href];
               const on = href === active;
-              return <div key={`${href}:${e.epoch}`} hidden={!on} className={on ? slide.current : undefined}><Pane /></div>;
+              return <div key={`${href}:${e.epoch}`} hidden={!on}><Pane /></div>;
             })}
             {/* Pages that are not tabs (new product, edit product) draw as usual */}
             {!active && children}
-          </div>
+          </SwipePane>
         </main>
       </div>
     </div>

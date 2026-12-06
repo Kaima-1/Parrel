@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Toast from "@/components/ui/Toast";
 import OrderNote from "@/features/dashboard/OrderNote";
+import SwipePane from "@/components/ui/SwipePane";
 import { formatPrice } from "@/lib/format";
 import { toCsv } from "@/lib/importRules";
 import { DISPUTE_LABEL, STATUS_BADGE, STATUS_LABEL, orderNumber, sellerCanCancel, sellerCanPack, sellerCanShip, transitionOrder } from "@/lib/orders";
@@ -124,14 +125,15 @@ export default function DashboardOrders() {
       </div>
 
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by order number or customer" className="w-full rounded-full px-4 h-11 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 ui-glass" />
-      <div className="flex gap-2 overflow-x-auto no-scrollbar">
+      <div role="tablist" aria-label="Order filters" className="flex gap-2 overflow-x-auto no-scrollbar">
         {TABS.map((t) => (
-          <button key={t.key} onClick={() => setTab(t.key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${tab === t.key ? "ui-btn" : "hover:bg-gray-100 dark:hover:bg-gray-800 ui-glass"}`}>
+          <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${tab === t.key ? "ui-btn" : "hover:bg-gray-100 dark:hover:bg-gray-800 ui-glass"}`}>
             {t.label} <span className="opacity-60">{counts[t.key]}</span>
           </button>
         ))}
       </div>
 
+      <SwipePane index={Math.max(0, TABS.findIndex((x) => x.key === tab))} count={TABS.length} onIndex={(i) => setTab(TABS[i].key)} className="min-h-[40dvh]">
       {visible.length === 0 ? (
         <div className="p-12 text-center text-gray-500 ui-card">{orders.length === 0 ? "No orders yet. Share your store to get your first sale." : "No orders in this list."}</div>
       ) : (
@@ -219,6 +221,7 @@ export default function DashboardOrders() {
           })}
         </div>
       )}
+      </SwipePane>
 
       {sheet && <ActionSheet sheet={sheet} onClose={() => setSheet(null)} onShip={async (t, u) => { const ok = await act(sheet.order.id, "shipped", { trackingText: t, trackingUrl: u }); if (ok) setSheet(null); }} onCancel={async (r) => { const ok = await act(sheet.order.id, "cancelled", { note: r }); if (ok) setSheet(null); }} onRespond={async (text) => {
         const { error } = await supabase.rpc("respond_dispute", { p_dispute_id: sheet.order.dispute.id, p_response: text, p_photos: [] });
