@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
 import { getCache, setCache } from "@/lib/cache";
+import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
 import Navbar from "@/components/layout/Navbar";
 import PostCard from "@/features/feed/components/PostCard";
 import LoadingGate from "@/components/ui/LoadingGate";
@@ -15,13 +16,16 @@ interface FeedCache { posts: any[]; followingIds: string[]; hasMore: boolean }
 
 export default function FeedPage() {
   // The last feed is remembered, so coming back to Home shows it instantly while fresh posts load quietly
-  const cached = getCache<FeedCache>("feed");
-  const [posts, setPosts] = useState<any[]>(cached?.posts ?? []);
-  const [loading, setLoading] = useState(!cached);
-  const [hasMore, setHasMore] = useState(cached?.hasMore ?? false);
+  const [posts, setPosts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [user, setUser] = useState<any>(null);
-  const [followingIds, setFollowingIds] = useState<string[]>(cached?.followingIds ?? []);
+  const [followingIds, setFollowingIds] = useState<string[]>([]);
+  useIsoLayoutEffect(() => {
+    const c = getCache<FeedCache>("feed");
+    if (c) { setPosts(c.posts); setHasMore(c.hasMore); setFollowingIds(c.followingIds); setLoading(false); }
+  }, []);
   const postsRef = useRef(posts);
   postsRef.current = posts;
   const sentinel = useRef<HTMLDivElement>(null);

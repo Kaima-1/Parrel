@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import ProductCard from "@/features/shop/ProductCard";
 import { ProductGridSkeleton } from "@/components/ui/PageSkeletons";
 import { getCache, setCache } from "@/lib/cache";
+import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
 
 const SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id )";
 
@@ -17,8 +18,12 @@ export default function YouMightAlsoLike({ excludeIds, categories }: { excludeId
   const exKey = excludeIds.slice().sort().join(",");
   const catKey = categories.slice().sort().join(",");
   const cacheKey = `cart:more:${catKey}`;
-  const [items, setItems] = useState<any[]>(() => getCache<any[]>(cacheKey) ?? []);
-  const [loading, setLoading] = useState(items.length === 0);
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  useIsoLayoutEffect(() => {
+    const c = getCache<any[]>(cacheKey);
+    if (c && c.length) { setItems(c); setLoading(false); }
+  }, [cacheKey]);
 
   useEffect(() => {
     let alive = true;

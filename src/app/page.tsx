@@ -12,6 +12,7 @@ import { CATEGORIES } from "@/lib/categories";
 import { getCache, setCache } from "@/lib/cache";
 import { formatPrice, productImages } from "@/lib/format";
 import { haptics } from "@/lib/haptics";
+import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
 
 // ---------------------------------------------------------------------------------------------
 // Shop: the home page. Laid out like the big shopping apps.
@@ -45,13 +46,17 @@ export default function ShopHome() {
   const [tab, setTab] = useState<Tab>("foryou");
   const [cat, setCat] = useState<string>("all");
   const key = `shop:${tab}:${cat}`;
-  const cached = getCache<Slice>(key);
-  const [items, setItems] = useState<any[]>(cached?.items ?? []);
-  const [more, setMore] = useState(cached?.more ?? false);
-  const [loading, setLoading] = useState(!cached);
+  // Everything starts empty so the first render matches the server; the device cache is applied right after hydration
+  const [items, setItems] = useState<any[]>([]);
+  const [more, setMore] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [deals, setDeals] = useState<any[]>(() => getCache<any[]>("shop:deals-rail") ?? []);
-  const [adverts, setAdverts] = useState<Advert[]>(() => getCache<Advert[]>("shop:adverts") ?? []);
+  const [deals, setDeals] = useState<any[]>([]);
+  const [adverts, setAdverts] = useState<Advert[]>([]);
+  useIsoLayoutEffect(() => {
+    const d = getCache<any[]>("shop:deals-rail"); if (d) setDeals(d);
+    const a = getCache<Advert[]>("shop:adverts"); if (a) setAdverts(a);
+  }, []);
   const [slide, setSlide] = useState(0);
   const busy = useRef(false);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -85,7 +90,7 @@ export default function ShopHome() {
     return { rows, full };
   }, [supabase]);
 
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     const mine = ++reqId.current;
     const hit = getCache<Slice>(key);
     if (hit) { setItems(hit.items); setMore(hit.more); setLoading(false); } else { setLoading(true); setItems([]); }

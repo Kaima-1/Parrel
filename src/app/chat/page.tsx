@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import MediaTray from "@/features/chat/MediaTray";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { getCache, setCache } from "@/lib/cache";
+import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import VideoEditor from "@/features/media/VideoEditor";
@@ -110,7 +111,7 @@ function ChatContent() {
   const [myProfile, setMyProfile] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
   // The chat list is remembered between visits, so coming back to Messages shows it straight away
-  const [activeChats, setActiveChats] = useState<any[]>(() => getCache<any[]>("chats") ?? []);
+  const [activeChats, setActiveChats] = useState<any[]>([]);
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [followingIds, setFollowingIds] = useState<string[]>([]);
 
@@ -147,7 +148,11 @@ function ChatContent() {
   const [attachMenu, setAttachMenu] = useState(false);
   const [showJump, setShowJump] = useState(false);
   const [missed, setMissed] = useState(0);
-  const [chatsLoaded, setChatsLoaded] = useState(() => !!getCache("chats"));
+  const [chatsLoaded, setChatsLoaded] = useState(false);
+  useIsoLayoutEffect(() => {
+    const c = getCache<any[]>("chats");
+    if (c) { setActiveChats(c); setChatsLoaded(true); }
+  }, []);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlderUi, setLoadingOlderUi] = useState(false);

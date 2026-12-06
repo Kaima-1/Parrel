@@ -12,6 +12,7 @@ import ProductCard from "@/features/shop/ProductCard";
 import ExplorePosts, { PostTab } from "@/features/explore/ExplorePosts";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
 import { getCache, setCache } from "@/lib/cache";
+import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
 import { isVideoUrl } from "@/lib/social";
 
 import CachedImage from "@/components/ui/CachedImage";
@@ -63,10 +64,14 @@ export default function ExplorePage() {
   const supabase = createClient();
   const router = useRouter();
 
-  const cached = getCache<Data>("explore2");
-  const [base, setBase] = useState<Data>(cached ?? EMPTY);
+  const [base, setBase] = useState<Data>(EMPTY);
   const [extra, setExtra] = useState<Data>(EMPTY); // extra matches found on the server while typing
-  const [loading, setLoading] = useState(!cached);
+  const [loading, setLoading] = useState(true);
+  // The device cache is applied right after hydration (not during the first render) so the HTML matches the server
+  useIsoLayoutEffect(() => {
+    const c = getCache<Data>("explore2");
+    if (c) { setBase(c); setLoading(false); }
+  }, []);
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
