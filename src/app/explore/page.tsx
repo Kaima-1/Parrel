@@ -1,5 +1,5 @@
 "use client";
-import LoadingGate from "@/components/ui/LoadingGate";
+import { ExploreContentSkeleton } from "@/components/ui/PageSkeletons";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -235,13 +235,7 @@ export default function ExplorePage() {
   const empty = (text: string) => <div className="text-center py-16 px-6 text-gray-500">{text}</div>;
 
   const content = () => {
-    if (loading) {
-      return (
-        <LoadingGate>
-          <div className="grid grid-cols-2 gap-3 mt-4">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton aspect-[4/5] rounded-3xl" />)}</div>
-        </LoadingGate>
-      );
-    }
+    if (loading) return <ExploreContentSkeleton kind={main} />;
     if (elsewhere) {
       return (
         <div className="text-center py-14 px-6">

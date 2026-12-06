@@ -210,9 +210,9 @@ export function PageSkeleton() {
 
 // ---- Patch 24: skeletons that match the redesigned pages ----
 
-export function ProductGridSkeleton({ count = 6 }: { count?: number }) {
+export function ProductGridSkeleton({ count = 6, className = "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-4" }: { count?: number; className?: string }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-4">
+    <div className={className}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="rounded-3xl overflow-hidden border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B]">
           <Skeleton className="aspect-[4/5] w-full rounded-none" />
@@ -366,4 +366,64 @@ export function FormPaneSkeleton() {
 }
 export function FormSkeleton() {
   return <Page><FormPaneSkeleton /></Page>;
+}
+
+
+// ---- Explore: each pill waits with the shape of its own content, in the same grid, spacing and card sizes the page uses ----
+
+export type ExploreKind = "shop" | "posts" | "stores" | "people";
+
+export function ExploreContentSkeleton({ kind = "shop" }: { kind?: ExploreKind }) {
+  if (kind === "posts") return <div className="-mx-4 md:mx-0"><TimelineSkeleton posts={2} /></div>;
+  if (kind === "stores") {
+    return (
+      <SkeletonRoot label="Loading stores">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 p-3.5 rounded-3xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B]">
+              <Skeleton className="w-14 h-14 !rounded-2xl shrink-0" />
+              <div className="flex-1 space-y-2"><Skeleton className="h-4 w-[60%]" /><Skeleton className="h-3 w-[35%]" /></div>
+              <Skeleton className="h-8 w-[60px] rounded-full shrink-0" />
+            </div>
+          ))}
+        </div>
+      </SkeletonRoot>
+    );
+  }
+  if (kind === "people") {
+    return (
+      <SkeletonRoot label="Loading people">
+        <div className="rounded-3xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] overflow-hidden">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 px-4 min-h-[68px] border-b border-gray-100 dark:border-gray-800 last:border-0">
+              <SkeletonCircle size={46} />
+              <div className="flex-1 space-y-2"><Skeleton className="h-4 w-[45%]" /><Skeleton className="h-3 w-[28%]" /></div>
+            </div>
+          ))}
+        </div>
+      </SkeletonRoot>
+    );
+  }
+  return (
+    <SkeletonRoot label="Loading products">
+      <ProductGridSkeleton count={6} className="-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5" />
+    </SkeletonRoot>
+  );
+}
+
+// The whole Explore screen while its page loads: search bar, the four pills, then the shop grid
+export function ExplorePageSkeleton() {
+  return (
+    <AppShellSkeleton>
+      <SkeletonRoot label="Loading explore">
+        <div className="h-full overflow-hidden px-4 md:px-8 max-w-6xl mx-auto w-full">
+          <div className="pt-2 pb-2">
+            <Skeleton className="h-12 w-full rounded-full" />
+            <div className="flex gap-2 mt-2.5 overflow-hidden">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-12 w-[84px] rounded-full shrink-0" />)}</div>
+          </div>
+          <div className="mt-3"><ExploreContentSkeleton kind="shop" /></div>
+        </div>
+      </SkeletonRoot>
+    </AppShellSkeleton>
+  );
 }

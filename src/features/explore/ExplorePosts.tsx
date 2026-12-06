@@ -1,14 +1,15 @@
 "use client";
-import LoadingGate from "@/components/ui/LoadingGate";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
 import { getFollowingIds, hydratePosts } from "@/lib/social";
 import PostCard from "@/features/feed/components/PostCard";
-import { FeedSkeleton } from "@/components/ui/PageSkeletons";
+import { TimelineSkeleton } from "@/components/ui/PageSkeletons";
 
 export type PostTab = "trending" | "latest" | "following";
+
+let kept: { key: string; me: any; following: string[]; full: any[] } | null = null;
 
 // Hot score: engagement counts for more than raw age, but newer posts still rise
 const hot = (p: any) => {
@@ -20,18 +21,24 @@ const hot = (p: any) => {
 /** Explore posts look exactly like the home feed: full post cards, no thumbnails, no text/media split. */
 export default function ExplorePosts({ posts, tab, emptyText }: { posts: any[]; tab: PostTab; emptyText: string }) {
   const supabase = useMemo(() => createClient(), []);
-  const [me, setMe] = useState<any>(null);
-  const [following, setFollowing] = useState<string[]>([]);
-  const [full, setFull] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const key = posts.map((p) => p.id).join(",");
+  // Trending, Latest and Following share the same posts, so what was prepared for one page is kept: the next page opens at once
+  // (no skeleton, nothing to wait for) and the list refreshes quietly behind it.
+  const hit = kept && kept.key === key ? kept : null;
+  const [me, setMe] = useState<any>(hit?.me ?? null);
+  const [following, setFollowing] = useState<string[]>(hit?.following ?? []);
+  const [full, setFull] = useState<any[]>(hit?.full ?? []);
+  const [loading, setLoading] = useState(!hit);
 
   const load = useCallback(async () => {
     const { data: { user } } = await getAuthUser(supabase);
+    const ids = user ? await getFollowingIds(supabase, user.id) : [];
+    const hydrated = await hydratePosts(supabase, posts);
     setMe(user);
-    if (user) setFollowing(await getFollowingIds(supabase, user.id));
-    setFull(await hydratePosts(supabase, posts));
+    setFollowing(ids);
+    setFull(hydrated);
     setLoading(false);
+    kept = { key, me: user, following: ids, full: hydrated };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase, key]);
 
@@ -44,7 +51,7 @@ export default function ExplorePosts({ posts, tab, emptyText }: { posts: any[]; 
     return byDate;
   }, [full, tab, following, me]);
 
-  if (loading) return <LoadingGate><FeedSkeleton posts={2} /></LoadingGate>;
+  if (loading) return <div className="-mx-4 md:mx-0"><TimelineSkeleton posts={2} /></div>;
   if (list.length === 0) return <p className="text-gray-500 text-center py-14 px-6">{tab === "following" ? "Posts from people you follow show up here." : emptyText}</p>;
 
   return (
