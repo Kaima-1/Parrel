@@ -234,13 +234,13 @@ export default function StoreContent() {
           </button>
 
           {/* The logo sits across the bottom edge of the banner, and the name goes under the banner beside it */}
-          <div className="relative z-10 max-w-4xl mx-auto px-4 md:px-8 -mt-[66px] flex items-start gap-3">
-            <div className="relative shrink-0 rounded-[34px] bg-[var(--app-bg)] p-[6px]">
-              <div className="w-[112px] h-[112px] rounded-[28px] bg-white dark:bg-[#0A084B] overflow-hidden flex items-center justify-center text-4xl font-black text-[var(--accent)]">
+          <div className="relative z-10 max-w-4xl mx-auto px-4 md:px-8 -mt-[50px] flex items-start gap-3">
+            <div className="relative shrink-0 rounded-[24px] bg-[var(--app-bg)] p-[2px]">
+              <div className="w-[96px] h-[96px] rounded-[22px] bg-white dark:bg-[#0A084B] overflow-hidden flex items-center justify-center text-4xl font-black text-[var(--accent)]">
                 {store.logo_url ? <CachedImage src={store.logo_url} alt="" priority className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
               </div>
             </div>
-            <div className="min-w-0 flex-1 pt-[78px]">
+            <div className="min-w-0 flex-1 pt-[56px]">
               <h1 className="text-[22px] md:text-[26px] leading-tight font-bold flex items-center gap-1.5 min-w-0"><span className="truncate">{store.name}</span>{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-5 h-5 rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></span>}</h1>
               <p className="text-[14px] md:text-[15px] leading-tight text-gray-500 dark:text-gray-400 truncate">@{store.handle}</p>
             </div>
