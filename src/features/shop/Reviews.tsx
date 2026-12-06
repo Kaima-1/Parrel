@@ -13,6 +13,7 @@ import ReviewReply from "@/features/shop/ReviewReply";
 import MediaViewer from "@/features/chat/media/MediaViewer";
 import type { Attachment } from "@/features/chat/media/types";
 
+import CachedImage from "@/components/ui/CachedImage";
 // Ratings and reviews laid out like the App Store: a big average with a bar for each star count, a row of "Most Helpful"
 // review cards you swipe through, See All, and a Write a Review sheet where buyers can add photos and videos.
 
@@ -101,7 +102,7 @@ export default function Reviews({ productId, me, isOwner, variantNames }: Props)
         <div className="flex gap-2 overflow-x-auto no-scrollbar" data-no-swipe>
           {r.media_urls.map((u: string, i: number) => (
             <button key={u} onClick={() => setViewer({ items: mediaItems(r.media_urls), start: i })} className="relative w-20 h-20 shrink-0 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800">
-              {isVideoUrl(u) ? <><video src={`${u}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /><span className="absolute inset-0 flex items-center justify-center"><span className="w-7 h-7 rounded-full bg-black/55 flex items-center justify-center"><svg className="w-3.5 h-3.5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></span></> : <img src={u} alt="" loading="lazy" className="w-full h-full object-cover" />}
+              {isVideoUrl(u) ? <><video src={`${u}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /><span className="absolute inset-0 flex items-center justify-center"><span className="w-7 h-7 rounded-full bg-black/55 flex items-center justify-center"><svg className="w-3.5 h-3.5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></span></> : <CachedImage src={u} alt="" loading="lazy" className="w-full h-full object-cover" />}
             </button>
           ))}
         </div>
@@ -258,7 +259,7 @@ function WriteReview({ productId, me, existing, variantNames, onClose, onSaved }
 function Thumb({ url, video, onRemove }: { url: string; video: boolean; onRemove: () => void }) {
   return (
     <div className="relative w-20 h-20 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800">
-      {video ? <video src={`${url}#t=0.1`} muted playsInline className="w-full h-full object-cover" /> : <img src={url} alt="" className="w-full h-full object-cover" />}
+      {video ? <video src={`${url}#t=0.1`} muted playsInline className="w-full h-full object-cover" /> : <CachedImage src={url} alt="" className="w-full h-full object-cover" />}
       <button onClick={onRemove} aria-label="Remove" className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white text-sm flex items-center justify-center">×</button>
     </div>
   );

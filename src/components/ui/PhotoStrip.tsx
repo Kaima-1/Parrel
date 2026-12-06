@@ -5,6 +5,7 @@ import MediaViewer from "@/features/chat/media/MediaViewer";
 import type { Attachment } from "@/features/chat/media/types";
 import { isVideoUrl } from "@/lib/social";
 
+import CachedImage from "@/components/ui/CachedImage";
 /** A row of small pictures or videos that open in the plain viewer (swipe between them, no save button). Used for evidence and review photos. */
 export default function PhotoStrip({ urls, size = 64, className = "" }: { urls: string[]; size?: number; className?: string }) {
   const [open, setOpen] = useState<number | null>(null);
@@ -21,7 +22,7 @@ export default function PhotoStrip({ urls, size = 64, className = "" }: { urls: 
                 <span className="absolute inset-0 flex items-center justify-center"><span className="w-7 h-7 rounded-full bg-black/55 flex items-center justify-center"><svg className="w-3.5 h-3.5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></span>
               </>
             ) : (
-              <img src={u} alt="" className="w-full h-full object-cover" />
+              <CachedImage src={u} alt="" className="w-full h-full object-cover" />
             )}
           </button>
         ))}

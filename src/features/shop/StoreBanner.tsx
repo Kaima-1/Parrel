@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
+import CachedImage from "@/components/ui/CachedImage";
 export type BannerSlide = { id: string; title?: string; text?: string; image_url?: string; button?: string; target?: "items" | "deals" };
 
 // Reads the slides of a store, falling back to the old single banner columns
@@ -37,7 +38,7 @@ export default function StoreBanner({ slides, onOpen }: { slides: BannerSlide[];
         const on = k === active;
         return (
           <div key={s.id} aria-hidden={!on} className={`absolute inset-0 px-5 md:px-10 flex items-center transition-opacity duration-700 ease-in-out ${on ? "opacity-100 z-[1]" : "opacity-0 pointer-events-none"}`}>
-            {s.image_url && <img src={s.image_url} alt="" decoding="async" draggable={false} className="absolute inset-0 w-full h-full object-cover" />}
+            {s.image_url && <CachedImage src={s.image_url} alt="" decoding="async" draggable={false} className="absolute inset-0 w-full h-full object-cover" />}
             {s.image_url && <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/25 to-transparent" />}
             <div className="relative min-w-0 max-w-[78%] flex flex-col items-start gap-1">
               {s.title && <h2 className="text-[22px] md:text-3xl font-black leading-tight break-words">{s.title}</h2>}

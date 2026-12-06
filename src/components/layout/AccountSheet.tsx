@@ -79,6 +79,7 @@ export default function AccountSheet({ mode = "menu", onClose }: Props) {
   const logout = async () => {
     setBusy("logout");
     if (meId) removeAccount(meId);
+    clearCache();
     await supabase.auth.signOut({ scope: "local" });
     window.location.href = "/login";
   };

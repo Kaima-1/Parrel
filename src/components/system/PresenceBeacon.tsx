@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
 import { startPresence } from "@/lib/presence";
+import { bindCacheUser } from "@/lib/cache";
 
 /** Tells Parrel this person is active while the app is open, so "Active" shows next to their name for others */
 export default function PresenceBeacon() {
@@ -13,7 +14,7 @@ export default function PresenceBeacon() {
     const t = setTimeout(async () => {
       try {
         const { data: { user } } = await getAuthUser(supabase);
-        if (!off && user) startPresence(supabase, user.id);
+        if (!off && user) { bindCacheUser(user.id); startPresence(supabase, user.id); }
       } catch { /* not signed in */ }
     }, 1200);
     return () => { off = true; clearTimeout(t); };

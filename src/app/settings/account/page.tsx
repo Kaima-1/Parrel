@@ -1,5 +1,6 @@
 "use client";
 
+import { clearCache } from "@/lib/cache";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -57,6 +58,7 @@ export default function AccountSettings() {
 
   const signOutEverywhere = async () => {
     if (!(await confirmAsk({ title: "Log out of all devices?", body: "You will be logged out here and on every phone or computer where you are signed in.", confirmLabel: "Log out everywhere", danger: true }))) return;
+    clearCache();
     await supabase.auth.signOut({ scope: "global" });
     window.location.href = "/login";
   };

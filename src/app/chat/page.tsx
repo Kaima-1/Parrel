@@ -159,6 +159,9 @@ function ChatContent() {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [peerHidden, setPeerHidden] = useState<Set<string>>(new Set());
   const [deleteAsk, setDeleteAsk] = useState<any[] | null>(null);
+  // Deleting one photo or video out of a message that holds several
+  const [deleteAtt, setDeleteAtt] = useState<{ m: any; url: string } | null>(null);
+  const [hiddenAtt, setHiddenAtt] = useState<Set<string>>(new Set());
   const [chatDeleteAsk, setChatDeleteAsk] = useState<any>(null);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [fileView, setFileView] = useState<Attachment | null>(null);
@@ -280,14 +283,16 @@ function ChatContent() {
     setShowDetails(false);
     setShowEmoji(false);
     setReplyTo(null);
-    setMessages([]);
+    // The last messages seen in this chat are drawn at once while the fresh ones load
+    const kept = cached ? getCache<any[]>(`msgs:${cached}`) : undefined;
+    setMessages(kept && kept.length ? kept : []);
     setReactions([]);
     setHasMore(false);
     setShowJump(false);
     setMissed(0);
     setOtherTyping(false);
     setSendError("");
-    setMessagesLoading(true);
+    setMessagesLoading(!(kept && kept.length));
     try {
       const convId = cached ?? (await getOrCreateConversation(supabase, me.id, other.id));
       if (openingId.current !== other.id) return;
@@ -300,6 +305,9 @@ function ChatContent() {
       setMessages(msgs);
       setMessagesLoading(false);
       // Messages this person deleted for themselves on another device (works once the hidden_messages table exists)
+      if (msgs.length) supabase.from("hidden_attachments").select("message_id, url").eq("user_id", me.id).in("message_id", msgs.map((x: any) => x.id)).then(({ data }) => {
+        if (data?.length) setHiddenAtt((prev) => new Set([...prev, ...data.map((r: any) => `${r.message_id}|${r.url}`)]));
+      });
       if (msgs.length) supabase.from("hidden_messages").select("message_id").eq("user_id", me.id).in("message_id", msgs.map((x: any) => x.id)).then(({ data }) => {
         if (data?.length) setHidden((prev) => new Set([...prev, ...data.map((r: any) => r.message_id)]));
       });
@@ -762,6 +770,13 @@ function ChatContent() {
     }
   };
 
+  // Keeps the latest messages of the open chat on this device
+  useEffect(() => {
+    if (!conversationId || messages.length === 0) return;
+    const t = setTimeout(() => setCache(`msgs:${conversationId}`, messages.filter((m) => !String(m.id).startsWith("temp")).slice(-60)), 800);
+    return () => clearTimeout(t);
+  }, [conversationId, messages]);
+
   // ---------- Deleting ----------
   // A deleted message disappears at once and the toast offers Undo for five seconds before it is really removed.
   const removeMessages = (list: any[], scope: "me" | "everyone") => {
@@ -805,6 +820,55 @@ function ChatContent() {
         setToast(null);
       },
     });
+  };
+  // Deleting one photo or video leaves the rest of the message alone
+  const attKey = (id: string, url: string) => `${id}|${url}`;
+  const hiddenAttKey = (uid: string) => `parrel:hidden-atts:${uid}`;
+  const removeAttachment = (m: any, url: string, scope: "me" | "everyone") => {
+    if (!user) return;
+    const k = attKey(m.id, url);
+    const key = `att:${scope}:${k}`;
+    haptic(10);
+    setHiddenAtt((prev) => new Set([...prev, k]));
+    if (scope === "me") {
+      try { const all = JSON.parse(localStorage.getItem(hiddenAttKey(user.id)) || "[]"); localStorage.setItem(hiddenAttKey(user.id), JSON.stringify(Array.from(new Set([...all, k])).slice(-2000))); } catch { /* storage unavailable */ }
+    }
+    const unhide = () => setHiddenAtt((prev) => { const n = new Set(prev); n.delete(k); return n; });
+    const commit = async () => {
+      pendingDeletes.current.delete(key);
+      if (scope === "me") { supabase.from("hidden_attachments").upsert({ user_id: user.id, message_id: m.id, url }).then(() => {}); return; }
+      const fresh = messagesRef.current.find((x) => x.id === m.id) || m;
+      const left = (fresh.attachments || []).filter((a: any) => a.url !== url);
+      const { error } = await supabase.from("messages").update({ attachments: left }).eq("id", m.id).eq("sender_id", user.id);
+      if (error) { console.error(error); unhide(); setSendError("Could not delete. Please try again."); return; }
+      setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, attachments: left } : x)));
+      unhide();
+      refreshChats(user.id);
+    };
+    const timer = setTimeout(commit, 5000);
+    pendingDeletes.current.set(key, { timer, commit });
+    setToast({
+      text: "Deleted",
+      undo: () => {
+        clearTimeout(timer);
+        pendingDeletes.current.delete(key);
+        unhide();
+        if (scope === "me") { try { const all = JSON.parse(localStorage.getItem(hiddenAttKey(user.id)) || "[]"); localStorage.setItem(hiddenAttKey(user.id), JSON.stringify(all.filter((x: string) => x !== k))); } catch { /* ignore */ } }
+        setToast(null);
+      },
+    });
+  };
+  useEffect(() => {
+    if (!user) return;
+    try { setHiddenAtt(new Set(JSON.parse(localStorage.getItem(hiddenAttKey(user.id)) || "[]"))); } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+  // From the viewer: one item of a many-item message asks first, a single item deletes the message as before
+  const askDeleteItem = (id: string, item?: { url: string }) => {
+    const m = messageById(id);
+    if (!m) return;
+    const live = (m.attachments || []).filter((a: any) => !hiddenAtt.has(attKey(m.id, a.url)));
+    if (item && live.length > 1) setDeleteAtt({ m, url: item.url }); else setDeleteAsk([m]);
   };
   // Leaving the page finishes any delete that is still waiting
   useEffect(() => {
@@ -855,34 +919,47 @@ function ChatContent() {
     }
   };
 
+  // One request instead of a read then a write
   const saveChatSetting = async (otherId: string, updates: Record<string, boolean>) => {
-    const { data: existing } = await supabase.from("chat_settings").select("id").eq("user_id", user.id).eq("other_user_id", otherId).maybeSingle();
-    const { error } = existing
-      ? await supabase.from("chat_settings").update(updates).eq("id", existing.id)
-      : await supabase.from("chat_settings").insert({ user_id: user.id, other_user_id: otherId, ...updates });
+    const { error } = await supabase.from("chat_settings").upsert({ user_id: user.id, other_user_id: otherId, ...updates }, { onConflict: "user_id,other_user_id" });
     if (error) throw error;
   };
 
-  const handleQuickAction = async (action: "read" | "unread" | "pin" | "mute" | "delete", chat: any) => {
-    try {
-      const updates: Record<string, boolean> = {};
-      if (action === "read") {
-        // Clears the unread count and the dot together
-        await supabase.from("messages").update({ is_read: true }).eq("conversation_id", chat.conversationId).neq("sender_id", user.id).eq("is_read", false);
-        updates.is_unread = false;
+  const sortChats = (list: any[]) => list.slice().sort((a, b) => {
+    if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+    const ta = a.lastMessage ? new Date(a.lastMessage.created_at).getTime() : 0;
+    const tb = b.lastMessage ? new Date(b.lastMessage.created_at).getTime() : 0;
+    return tb - ta;
+  });
+
+  // The screen changes the moment you tap. The server is told in the background and the change is undone only if it fails.
+  const handleQuickAction = (action: "read" | "unread" | "pin" | "mute" | "delete", chat: any) => {
+    const updates: Record<string, boolean> = {};
+    const local: Record<string, any> = {};
+    if (action === "read") { updates.is_unread = false; local.isUnread = false; local.unreadCount = 0; }
+    if (action === "mute") { updates.is_muted = !chat.isMuted; local.isMuted = !chat.isMuted; }
+    if (action === "pin") { updates.is_pinned = !chat.isPinned; local.isPinned = !chat.isPinned; }
+    if (action === "unread") { updates.is_unread = true; local.isUnread = true; }
+    const before = activeChatsRef.current;
+    haptic(8);
+    setQuickMenu(null);
+    let next: any[];
+    if (action === "delete") next = before.filter((c) => c.user.id !== chat.user.id);
+    else next = sortChats(before.map((c) => (c.user.id === chat.user.id ? { ...c, ...local } : c)));
+    setActiveChats(next);
+    setCache("chats", next);
+    if (action === "delete") { updates.is_deleted = true; if (selectedUser?.id === chat.user.id) closeChat(); }
+    (async () => {
+      try {
+        if (action === "read") await supabase.from("messages").update({ is_read: true }).eq("conversation_id", chat.conversationId).neq("sender_id", user.id).eq("is_read", false);
+        await saveChatSetting(chat.user.id, updates);
+      } catch (err) {
+        console.error(err);
+        setActiveChats(before);
+        setCache("chats", before);
+        setSendError("Could not update that chat. Please try again.");
       }
-      if (action === "mute") updates.is_muted = !chat.isMuted;
-      if (action === "pin") updates.is_pinned = !chat.isPinned;
-      if (action === "unread") updates.is_unread = true;
-      if (action === "delete") updates.is_deleted = true;
-      await saveChatSetting(chat.user.id, updates);
-      setQuickMenu(null);
-      if (action === "delete" && selectedUser?.id === chat.user.id) { closeChat(); }
-      await fetchActiveChats(user.id);
-    } catch (err) {
-      console.error(err);
-      setSendError("Could not update that chat. Please try again.");
-    }
+    })();
   };
 
   // Details page: share, report and block the person in this chat
@@ -925,7 +1002,19 @@ function ChatContent() {
   // ---------- Derived ----------
   const formatTime = (d: string) => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   // Messages this person deleted for themselves are left out everywhere
-  const visible = useMemo(() => messages.filter((m) => !hidden.has(m.id) && !peerHidden.has(m.id)), [messages, hidden, peerHidden]);
+  const visible = useMemo(() => {
+    const out: any[] = [];
+    for (const m of messages) {
+      if (hidden.has(m.id) || peerHidden.has(m.id)) continue;
+      if (m.attachments?.length && hiddenAtt.size) {
+        const left = m.attachments.filter((a: any) => !hiddenAtt.has(`${m.id}|${a.url}`));
+        if (left.length === m.attachments.length) { out.push(m); continue; }
+        if (left.length === 0 && !(m.content || "").trim()) continue;
+        out.push({ ...m, attachments: left });
+      } else out.push(m);
+    }
+    return out;
+  }, [messages, hidden, peerHidden, hiddenAtt]);
   const personName = (id: string) => (user && id === user.id ? "You" : selectedUser?.display_name || selectedUser?.username || "Contact");
   const metaFor = (m: any) => ({ messageId: m.id, senderName: personName(m.sender_id), at: m.created_at, mine: !!user && m.sender_id === user.id });
   // Every photo and video in the chat, oldest first, so the viewer can move through all of them
@@ -1343,7 +1432,7 @@ function ChatContent() {
           onAllMedia={() => { setViewer(null); setShowDetails(true); setDetailsTab((d) => ({ tab: "media", n: (d?.n || 0) + 1 })); }}
           onShare={(it) => { const m = messageById(it.meta?.messageId); if (m) setForwardMsg(m); }}
           onReply={(id) => { const m = messageById(id); if (m) { setViewer(null); setReplyTo(m); } }}
-          onDelete={(id) => { const m = messageById(id); if (m) setDeleteAsk([m]); }}
+          onDelete={(id, item) => askDeleteItem(id, item)}
         />
       )}
       {fileView && (
@@ -1355,6 +1444,20 @@ function ChatContent() {
           onDelete={(id) => { const m = messageById(id); if (m) setDeleteAsk([m]); }}
         />
       )}
+      {deleteAtt && (() => {
+        const mine = !!user && deleteAtt.m.sender_id === user.id;
+        return (
+          <ChoiceSheet
+            title="Delete this item?"
+            message="The rest of the message stays."
+            choices={[
+              ...(mine ? [{ label: "Delete for everyone", hint: "Removed from both chats", danger: true, onClick: () => { setViewer(null); removeAttachment(deleteAtt.m, deleteAtt.url, "everyone"); } }] : []),
+              { label: "Delete for me", hint: "Only removed from your view", danger: !mine, onClick: () => { setViewer(null); removeAttachment(deleteAtt.m, deleteAtt.url, "me"); } },
+            ]}
+            onClose={() => setDeleteAtt(null)}
+          />
+        );
+      })()}
       {deleteAsk && (() => {
         const mine = !!user && deleteAsk.every((m) => m.sender_id === user.id);
         const n = deleteAsk.length;

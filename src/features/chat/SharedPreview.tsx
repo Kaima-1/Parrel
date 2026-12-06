@@ -9,6 +9,7 @@ import Avatar from "@/components/ui/Avatar";
 import { formatPrice } from "@/lib/format";
 import { isVideoUrl } from "@/lib/social";
 
+import CachedImage from "@/components/ui/CachedImage";
 const IMAGE_URL = /\.(png|jpe?g|gif|webp|avif|heic)(\?.*)?$/i;
 const POST_PATH = /^\/post\/([0-9a-f-]{36})$/i;
 const PRODUCT_PATH = /^\/product\/([0-9a-f-]{36})$/i;
@@ -126,7 +127,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
   if (info.kind === "image") {
     return (
       <button onClick={() => onOpenMedia?.(info.url!)} className={`block ${radius} overflow-hidden border border-black/10 dark:border-white/10 max-w-[260px] bg-gray-100 dark:bg-gray-800`}>
-        <span className="block relative aspect-[4/5] w-[250px] max-w-full"><img src={info.url} alt="Shared photo" loading="lazy" draggable={false} className="absolute inset-0 w-full h-full object-cover" /></span>
+        <span className="block relative aspect-[4/5] w-[250px] max-w-full"><CachedImage src={info.url} alt="Shared photo" loading="lazy" draggable={false} className="absolute inset-0 w-full h-full object-cover" /></span>
       </button>
     );
   }
@@ -145,7 +146,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
           <span className="text-sm font-bold truncate">{author?.username ? `@${author.username}` : "Post"}</span>
         </div>
         {img ? (
-          isVideoUrl(img) ? <video src={img} muted playsInline className="w-full aspect-square object-cover" /> : <img src={img} alt="" loading="lazy" className="w-full aspect-square object-cover" />
+          isVideoUrl(img) ? <video src={img} muted playsInline className="w-full aspect-square object-cover" /> : <CachedImage src={img} alt="" loading="lazy" className="w-full aspect-square object-cover" />
         ) : (
           <div className="mx-3 mb-1 p-3 rounded-xl bg-gray-50 dark:bg-[#0A084B]"><p className="text-sm line-clamp-5 break-words">{data?.content || "Loading..."}</p></div>
         )}
@@ -175,7 +176,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
     if (missing) return gone("store");
     return (
       <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
-        <div className="w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 flex items-center justify-center font-bold text-gray-400">{data?.logo_url ? <img src={data.logo_url} alt="" className="w-full h-full object-cover" /> : data?.name?.charAt(0)}</div>
+        <div className="w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 flex items-center justify-center font-bold text-gray-400">{data?.logo_url ? <CachedImage src={data.logo_url} alt="" className="w-full h-full object-cover" /> : data?.name?.charAt(0)}</div>
         <div className="min-w-0 flex-1"><p className="text-sm font-bold truncate">{data?.name || "Store"}</p><p className="text-[11px] font-semibold text-blue-500">Visit store</p></div>
       </Link>
     );

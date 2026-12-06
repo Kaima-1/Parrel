@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
  * the original link is used and the browser's own cache still applies.
  */
 const STORE = "parrel-media-v1";
-const MAX_FILES = 160;
+const MAX_FILES = 400;
 const MAX_IMAGE = 8 * 1024 * 1024;
 const MAX_VIDEO = 40 * 1024 * 1024;
 

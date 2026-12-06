@@ -14,6 +14,7 @@ import { CATEGORIES, categoryLabel } from "@/lib/categories";
 import { getCache, setCache } from "@/lib/cache";
 import { isVideoUrl } from "@/lib/social";
 
+import CachedImage from "@/components/ui/CachedImage";
 // ---------------------------------------------------------------------------------------------
 // Explore
 //   Under the search bar there is one row of pills: Shop, Posts, Stores, People. No heading.
@@ -210,7 +211,7 @@ export default function ExplorePage() {
   const storeCard = (s: any) => (
     <Link key={s.id} href={`/store/${s.handle}`} className="flex items-center gap-3 p-3.5 bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 active:scale-[0.98] transition min-w-0">
       <div className="w-14 h-14 rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">
-        {s.logo_url ? <img src={s.logo_url} alt="" className="w-full h-full object-cover" /> : s.name?.charAt(0)}
+        {s.logo_url ? <CachedImage src={s.logo_url} alt="" className="w-full h-full object-cover" /> : s.name?.charAt(0)}
       </div>
       <div className="min-w-0 flex-1"><p className="font-bold truncate"><Highlight text={s.name} words={words} /></p><p className="text-xs text-gray-500 truncate">@{s.handle}</p></div>
       <span className="h-8 px-3.5 rounded-full bg-gray-100 dark:bg-white/10 text-xs font-semibold flex items-center shrink-0">Visit</span>

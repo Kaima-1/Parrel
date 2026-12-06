@@ -15,6 +15,7 @@ import { timeAgo } from "@/lib/time";
 import { groupNotifications } from "@/lib/notificationGroups";
 import { confirmUnfollow } from "@/lib/confirm";
 
+import CachedImage from "@/components/ui/CachedImage";
 const TEXT: Record<string, string> = {
   like: "liked your post.",
   comment: "commented on your post.",
@@ -184,7 +185,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
                       <FollowPill size="sm" label="Follow back" on={following.includes(n.actor.id)} onClick={() => toggleFollow(n.actor.id, n.actor.username)} />
                     ) : thumb ? (
                       <Link href={`/post/${n.post_id}`} onClick={(e) => { e.preventDefault(); goAfterLayer(`/post/${n.post_id}${n.type === "mention" ? "?from=tag" : ""}`); }} className="shrink-0">
-                        <img src={thumb} alt="" className="w-11 h-11 rounded-lg object-cover" />
+                        <CachedImage src={thumb} alt="" className="w-11 h-11 rounded-lg object-cover" />
                       </Link>
                     ) : null}
                   </div>

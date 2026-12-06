@@ -7,7 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
 import { isVideoUrl } from "@/lib/social";
 import { timeAgo } from "@/lib/time";
-
+
+import CachedImage from "@/components/ui/CachedImage";
 export interface StoryGroup {
   user: { id: string; username: string; display_name?: string; avatar_url: string | null };
   stories: { id: string; user_id: string; media_url: string; created_at: string }[];
@@ -105,7 +106,7 @@ export default function StoryViewer({ groups, startGroup, currentUserId, onClose
         {isVideoUrl(story.media_url) ? (
           <video key={story.id} src={story.media_url} autoPlay playsInline controls={false} onEnded={next} className="w-full h-full object-contain" />
         ) : (
-          <img key={story.id} src={story.media_url} alt="Story" className="w-full h-full object-contain" />
+          <CachedImage key={story.id} src={story.media_url} alt="Story" className="w-full h-full object-contain" />
         )}
 
         <button aria-label="Previous" onClick={prev} className="absolute left-0 top-20 bottom-0 w-1/3 z-10" />

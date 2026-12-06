@@ -1,4 +1,5 @@
 "use client";
+import { clearCache } from "@/lib/cache";
 import { getAuthUser } from "@/lib/auth";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -60,6 +61,7 @@ export default function DataSettings() {
     const res = await fetch("/api/account/delete", { method: "POST" });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) { setToast(json.error || "Could not delete the account."); setBusy(false); return; }
+    clearCache();
     await supabase.auth.signOut();
     router.push("/signup");
   };

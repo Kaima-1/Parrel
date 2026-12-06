@@ -17,7 +17,7 @@ interface Props {
   onAllMedia?: () => void;
   onShare?: (item: Attachment) => void;
   onReply?: (messageId: string) => void;
-  onDelete?: (messageId: string) => void;
+  onDelete?: (messageId: string, item: Attachment) => void;
   /** A plain viewer: no menu, no download, no share. Used for review photos. */
   simple?: boolean;
 }
@@ -189,7 +189,7 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
             {onShare && action("Share", PATH.share, () => onShare(item))}
             {action("Save", PATH.save, save)}
             {meta && onReply && action("Reply", PATH.reply, () => onReply(meta.messageId))}
-            {meta && onDelete && action("Delete", PATH.trash, () => onDelete(meta.messageId), true)}
+            {meta && onDelete && action("Delete", PATH.trash, () => onDelete(meta.messageId, item), true)}
           </div>}
         </div>
       )}

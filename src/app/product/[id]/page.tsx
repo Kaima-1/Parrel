@@ -23,7 +23,8 @@ import RecentlyViewed from "@/features/shop/RecentlyViewed";
 import { addToLocalCart, readCart } from "@/lib/cart";
 import { formatPrice, productImages } from "@/lib/format";
 import { categoryLabel } from "@/lib/categories";
-
+
+import CachedImage from "@/components/ui/CachedImage";
 type Tab = "description" | "delivery";
 
 export default function ProductPage() {
@@ -140,7 +141,7 @@ export default function ProductPage() {
               </div>
               {gallery.length > 1 && (
                 <div className="hidden md:flex gap-2 mt-3 overflow-x-auto no-scrollbar">
-                  {gallery.map((src, i) => <button key={src} onClick={() => scrollTo(i)} className={`w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 transition-colors ${i === imageIndex ? "border-black dark:border-white" : "border-transparent opacity-70 hover:opacity-100"}`}><img src={src} alt="" className="w-full h-full object-cover" /></button>)}
+                  {gallery.map((src, i) => <button key={src} onClick={() => scrollTo(i)} className={`w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 transition-colors ${i === imageIndex ? "border-black dark:border-white" : "border-transparent opacity-70 hover:opacity-100"}`}><CachedImage src={src} alt="" className="w-full h-full object-cover" /></button>)}
                 </div>
               )}
             </div>
@@ -181,7 +182,7 @@ export default function ProductPage() {
                       const out = v.stock <= 0;
                       return v.image_url ? (
                         <button key={v.id} onClick={() => chooseVariant(v)} disabled={out} aria-pressed={on} className={`flex items-center gap-2 h-14 pl-1.5 pr-4 rounded-full border-2 transition-colors ${on ? "border-black dark:border-white bg-gray-100 dark:bg-gray-800" : "border-gray-200 dark:border-gray-700"} ${out ? "opacity-40" : ""}`}>
-                          <span className="w-11 h-11 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-800 shrink-0"><img src={v.image_url} alt="" className="w-full h-full object-cover" /></span>
+                          <span className="w-11 h-11 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-800 shrink-0"><CachedImage src={v.image_url} alt="" className="w-full h-full object-cover" /></span>
                           <span className={`text-sm font-semibold ${out ? "line-through" : ""}`}>{v.name}</span>
                         </button>
                       ) : (
@@ -214,7 +215,7 @@ export default function ProductPage() {
                 <div className="p-4 rounded-3xl bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800">
                   <p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Sold by</p>
                   <Link href={`/store/${product.stores?.handle}`} className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">{product.stores?.logo_url ? <img src={product.stores.logo_url} alt="" className="w-full h-full object-cover" /> : product.stores?.name?.charAt(0)}</div>
+                    <div className="w-10 h-10 rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden flex items-center justify-center font-bold text-gray-400 shrink-0">{product.stores?.logo_url ? <CachedImage src={product.stores.logo_url} alt="" className="w-full h-full object-cover" /> : product.stores?.name?.charAt(0)}</div>
                     <span className="font-semibold truncate">{product.stores?.name}</span>
                   </Link>
                 </div>

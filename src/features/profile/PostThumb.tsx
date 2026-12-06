@@ -6,6 +6,7 @@ import { isVideoUrl, PostCounts } from "@/lib/social";
 import Link from "next/link";
 import ProductImage from "@/components/ui/ProductImage";
 
+import CachedImage from "@/components/ui/CachedImage";
 const short = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 
 // Sizes below use container units (cqw = 1 percent of the tile width), so every element scales with the tile
@@ -15,7 +16,7 @@ const bodySize = (t: string) => (t.length <= 30 ? { size: "11cqw", clamp: 4, wei
 
 const TileAvatar = ({ url, name, px }: { url?: string | null; name?: string | null; px: string }) => (
   <span className="rounded-full overflow-hidden shrink-0 bg-gray-200 dark:bg-gray-700 flex items-center justify-center font-bold uppercase text-gray-500" style={{ width: px, height: px, fontSize: `calc(${px} * 0.45)` }}>
-    {url ? <img src={url} alt="" className="w-full h-full object-cover" /> : name?.charAt(0)}
+    {url ? <CachedImage src={url} alt="" className="w-full h-full object-cover" /> : name?.charAt(0)}
   </span>
 );
 
@@ -91,7 +92,7 @@ export function PostThumb({ post, counts, caption, onOpen }: ThumbProps) {
 
   return (
     <button onClick={onOpen} className="group relative block w-full aspect-[3/4] overflow-hidden bg-gray-100 dark:bg-[#0A084B]">
-      {isVideoUrl(first) ? <video src={first} muted playsInline className="w-full h-full object-cover" /> : <img src={first} alt="" loading="lazy" className="w-full h-full object-cover" />}
+      {isVideoUrl(first) ? <video src={first} muted playsInline className="w-full h-full object-cover" /> : <CachedImage src={first} alt="" loading="lazy" className="w-full h-full object-cover" />}
       <MediaBadge count={images.length} video={isVideoUrl(first)} />
       {/* Hover: likes and comments */}
       <div className="hidden md:flex absolute inset-0 items-center justify-center gap-5 bg-black/45 text-white text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity">
