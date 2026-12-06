@@ -284,10 +284,10 @@ export function StorePageSkeleton() {
       <SkeletonRoot label="Loading store">
         <div className="h-full overflow-hidden">
           <div className="relative">
-            <Skeleton className="w-full h-[11.5rem] md:h-60 rounded-none" />
+            <Skeleton className="w-full h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 rounded-none" />
             <div className="absolute top-3 left-3"><SkeletonCircle size={44} className="!bg-white/20" /></div>
             <div className="absolute top-3 right-3 flex gap-2"><SkeletonCircle size={44} className="!bg-white/20" /><SkeletonCircle size={44} className="!bg-white/20" /></div>
-            <div className="absolute inset-x-4 bottom-3 flex items-end gap-3 max-w-5xl mx-auto"><Skeleton className="w-[104px] h-[104px] !rounded-[22px] !bg-white/25 shrink-0" /><div className="pb-2 space-y-2 flex-1"><Skeleton className="h-6 w-40 !bg-white/25" /><Skeleton className="h-3.5 w-20 !bg-white/20" /></div></div>
+            <div className="relative z-10 max-w-5xl mx-auto px-4 md:px-8 -mt-[66px] flex items-start gap-3"><div className="shrink-0 rounded-[34px] bg-[var(--app-bg)] p-[6px]"><Skeleton className="w-[112px] h-[112px] !rounded-[28px]" /></div><div className="pt-[78px] space-y-2 flex-1"><Skeleton className="h-6 w-40" /><Skeleton className="h-3.5 w-20" /></div></div>
           </div>
           <div className="max-w-5xl mx-auto px-4 md:px-8 pt-3 space-y-3">
             <SkeletonLines lines={2} className="max-w-md" />

@@ -19,7 +19,7 @@ export type IconName = keyof typeof ICONS;
 
 // Lines that would disappear inside a solid fill are drawn again on top in the background colour
 const DETAIL: Partial<Record<IconName, string>> = {
-  shop: "M9.5 20v-5h5v5",
+  shop: "M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M9.5 20v-5h5v5",
   feed: "M8 7h5m-5 10h8",
   chat: "M8 12h.01M12 12h.01M16 12h.01",
 };
