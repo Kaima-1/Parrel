@@ -250,6 +250,12 @@ export default function StoreContent() {
           </div>
 
           <div className="max-w-4xl mx-auto px-4 md:px-8 pt-3">
+            {store.location && (
+              <div className="inline-flex items-center gap-1.5 h-8 px-3 mb-2.5 max-w-full rounded-full ui-glass text-[13px] font-semibold">
+                <svg className="w-4 h-4 shrink-0 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <span className="truncate">{store.location}</span>
+              </div>
+            )}
             <p className="text-gray-800 dark:text-gray-200 max-w-lg whitespace-pre-wrap break-words mb-4">{store.description || "No description yet."}</p>
             <div className="flex items-center gap-x-4 mb-4 text-sm">
               <div className="flex gap-1 py-2 whitespace-nowrap"><span className="font-bold">{products.length}</span><span className="text-gray-500 dark:text-gray-400">{products.length === 1 ? "Product" : "Products"}</span></div>
