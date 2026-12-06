@@ -1,21 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+// A loading screen appears the moment a page has nothing to show yet. It used to wait a moment while moving around the app,
+// but the route's own loading screen is already on screen by then, so waiting left a blank gap (skeleton, blank, skeleton) that
+// read as flicker. Now the skeleton stays continuous from the tap until the content arrives.
+// Kept for old callers: markAppWarm and the delay prop do nothing any more.
 
-// A loading screen should appear when something is really loading, not flash on every tap.
-// - On a fresh load or a browser refresh it shows straight away.
-// - While moving around the app it waits a moment, so quick loads never show it at all.
-// Pages call markAppWarm() once the first screen has been used (see NavigationState).
+export const markAppWarm = () => {};
 
-let warm = false;
-export const markAppWarm = () => { warm = true; };
-
-export default function LoadingGate({ children, delay = 220 }: { children: React.ReactNode; delay?: number }) {
-  const [show, setShow] = useState(() => !warm);
-  useEffect(() => {
-    if (show) return;
-    const t = setTimeout(() => setShow(true), delay);
-    return () => clearTimeout(t);
-  }, [show, delay]);
-  return show ? <>{children}</> : null;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export default function LoadingGate({ children }: { children: React.ReactNode; delay?: number }) {
+  return <>{children}</>;
 }

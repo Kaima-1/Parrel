@@ -7,6 +7,27 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
+import dynamic from "next/dynamic";
+import type { ComponentType } from "react";
+import { haptics } from "@/lib/haptics";
+
+// Every dashboard tab is one page: a tab is built the first time you open it and then stays alive (hidden) while you use the others,
+// so going back to a tab you have already seen is instant, with no skeleton and no reload. The address bar still changes for each tab.
+const PANES: Record<string, ComponentType> = {
+  "/dashboard": dynamic(() => import("./page")),
+  "/dashboard/products": dynamic(() => import("./products/page")),
+  "/dashboard/orders": dynamic(() => import("./orders/page")),
+  "/dashboard/reviews": dynamic(() => import("./reviews/page")),
+  "/dashboard/questions": dynamic(() => import("./questions/page")),
+  "/dashboard/customers": dynamic(() => import("./customers/page")),
+  "/dashboard/payouts": dynamic(() => import("./payouts/page")),
+  "/dashboard/ads": dynamic(() => import("./ads/page")),
+  "/dashboard/discounts": dynamic(() => import("./discounts/page")),
+  "/dashboard/import": dynamic(() => import("./import/page")),
+  "/dashboard/plan": dynamic(() => import("./plan/page")),
+  "/dashboard/settings": dynamic(() => import("./settings/page")),
+};
+const STALE_MS = 5 * 60 * 1000; // a tab that has been away this long loads fresh data when you come back
 
 const TABS = [
   { name: "Overview", href: "/dashboard", icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
@@ -27,10 +48,38 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const router = useRouter();
   const swipeRef = useRef<HTMLElement>(null);
+  void router;
+  const here = pathname.replace(/\/+$/, "") || "/";
+  const active = PANES[here] ? here : null;
+
+  // Which tabs have been opened, and when each one was last on screen
+  const seen = useRef(new Map<string, { epoch: number; at: number }>());
+  const last = useRef<string | null | undefined>(undefined);
+  const slide = useRef<"anim-from-right" | "anim-from-left" | "anim-fade">("anim-fade");
+  if (active !== last.current) {
+    const prev = last.current;
+    if (prev) { const e = seen.current.get(prev); if (e) e.at = Date.now(); }
+    if (active) {
+      const e = seen.current.get(active);
+      if (!e) seen.current.set(active, { epoch: 0, at: Date.now() });
+      else if (!prev || Date.now() - e.at > STALE_MS) { e.epoch += 1; e.at = Date.now(); }
+      const a = TABS.findIndex((t) => t.href === active), b = prev ? TABS.findIndex((t) => t.href === prev) : -1;
+      slide.current = b < 0 ? "anim-fade" : a > b ? "anim-from-right" : "anim-from-left";
+    }
+    last.current = active;
+  }
+
+  // Moves to a tab without leaving the page
+  const go = (href: string) => {
+    if (href === active) return;
+    haptics.select();
+    window.history.pushState(null, "", href);
+    window.scrollTo(0, 0);
+  };
   const goTab = (dir: -1 | 1) => {
-    const i = TABS.findIndex((t) => (t.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(t.href)));
+    const i = TABS.findIndex((t) => t.href === active);
     const n = TABS[i + dir];
-    if (i >= 0 && n) router.push(n.href);
+    if (i >= 0 && n) go(n.href);
   };
   useSwipeTabs(swipeRef, () => goTab(-1), () => goTab(1));
   const supabase = createClient();
@@ -67,7 +116,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
             <nav className="flex flex-col gap-0.5 flex-1 overflow-y-auto no-scrollbar" aria-label="Store dashboard">
               {TABS.map((t) => (
-                <Link key={t.href} href={t.href} aria-current={isActive(t.href) ? "page" : undefined} className={`flex items-center gap-3 px-3 h-11 rounded-2xl text-sm font-semibold transition-colors ${isActive(t.href) ? "bg-[var(--tile-bg)] text-[var(--accent)]" : "text-gray-600 dark:text-gray-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`}>
+                <Link key={t.href} href={t.href} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go(t.href); }} aria-current={isActive(t.href) ? "page" : undefined} className={`flex items-center gap-3 px-3 h-11 rounded-2xl text-sm font-semibold transition-colors ${isActive(t.href) ? "bg-[var(--tile-bg)] text-[var(--accent)]" : "text-gray-600 dark:text-gray-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`}>
                   <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={t.icon} /></svg>
                   {t.name}
                 </Link>
@@ -87,11 +136,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
             <div className="ui-seg mx-4 md:mx-7" role="tablist" aria-label="Store dashboard">
               {TABS.map((t) => (
-                <Link key={t.href} href={t.href} aria-current={isActive(t.href) ? "page" : undefined} className={`ui-seg-item ${isActive(t.href) ? "on" : "text-gray-600 dark:text-gray-300"}`}>{t.name}</Link>
+                <Link key={t.href} href={t.href} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); go(t.href); }} aria-current={isActive(t.href) ? "page" : undefined} className={`ui-seg-item ${isActive(t.href) ? "on" : "text-gray-600 dark:text-gray-300"}`}>{t.name}</Link>
               ))}
             </div>
           </div>
-          <div className="p-4 md:p-7 lg:p-8 max-w-5xl mx-auto lg:mx-0 pb-28 lg:pb-8">{children}</div>
+          <div className="p-4 md:p-7 lg:p-8 max-w-5xl mx-auto lg:mx-0 pb-28 lg:pb-8">
+            {/* Tabs already opened stay mounted and only hide, so nothing reloads when you come back */}
+            {Array.from(seen.current.entries()).map(([href, e]) => {
+              const Pane = PANES[href];
+              const on = href === active;
+              return <div key={`${href}:${e.epoch}`} hidden={!on} className={on ? slide.current : undefined}><Pane /></div>;
+            })}
+            {/* Pages that are not tabs (new product, edit product) draw as usual */}
+            {!active && children}
+          </div>
         </main>
       </div>
     </div>
