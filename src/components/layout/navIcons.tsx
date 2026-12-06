@@ -17,19 +17,11 @@ export const ICONS = {
 };
 export type IconName = keyof typeof ICONS;
 
-// Lines that would disappear inside a solid fill are drawn again on top in the background colour
-const DETAIL: Partial<Record<IconName, string>> = {
-  shop: "M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M9.5 20v-5h5v5",
-  feed: "M8 7h5m-5 10h8",
-  chat: "M8 12h.01M12 12h.01M16 12h.01",
-};
-
 export function Icon({ name, className = "w-6 h-6", filled = false }: { name: IconName; className?: string; filled?: boolean }) {
-  // The page you are on is a solid filled icon in the accent colour; the others are plain outlines
+  // Selected icons keep every line of the outline (a solid fill hid the detail) and get a soft tint plus a heavier stroke
   return (
-    <svg className={className} fill={filled ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={ICONS[name]} />
-      {filled && DETAIL[name] && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={name === "chat" ? 2.4 : 1.9} stroke="var(--app-bg)" fill="none" d={DETAIL[name]} />}
+    <svg className={className} fill={filled ? "currentColor" : "none"} fillOpacity={filled ? 0.16 : undefined} stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={filled ? 2.2 : 1.9} d={ICONS[name]} />
     </svg>
   );
 }

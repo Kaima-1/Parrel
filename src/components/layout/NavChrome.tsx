@@ -16,7 +16,7 @@ export function StaticBottomNav() {
       {[NAV.shop, NAV.feed, NAV.messages, NAV.profile].map((l) => {
         const on = isNavActive(pathname, l.href);
         return (
-          <Link key={l.href} href={l.href} prefetch aria-label={l.label} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full select-none ${on ? "text-[var(--accent)]" : "text-[#8C8AB0]"}`}>
+          <Link key={l.href} href={l.href} prefetch aria-label={l.label} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 min-h-[56px] w-full select-none ${on ? "text-[var(--accent)]" : "text-gray-400"}`}>
             <span className="relative w-7 h-7 flex items-center justify-center"><Icon name={l.icon} filled={on} /></span>
             <span className={`text-[10px] leading-none ${on ? "font-bold" : "font-medium"}`}>{l.label === "Messages" ? "Chats" : l.label}</span>
           </Link>
