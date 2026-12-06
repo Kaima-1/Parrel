@@ -1,4 +1,5 @@
 import { createBrowserClient } from '@supabase/ssr'
+import { withSessionCache } from '@/lib/sessionCache'
 
 // After a write that can create an alert (a chat message, a notification, an order action), ask the server to deliver
 // any waiting alerts. Delayed a little and limited, so a burst of writes causes one call.
@@ -32,6 +33,6 @@ export function createClient() {
   return createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { global: { fetch: nudgingFetch } }
+    { global: { fetch: withSessionCache(nudgingFetch) } }
   )
 }

@@ -23,13 +23,18 @@ import CachedImage from "@/components/ui/CachedImage";
 import StoreBanner, { storeSlides } from "@/features/shop/StoreBanner";
 import { formatPrice, productImages } from "@/lib/format";
 import FollowPill from "@/components/ui/FollowPill";
-import { useSwipeTabs } from "@/lib/useSwipeTabs";
+import { useSwipeTabs, useTabSlide } from "@/lib/useSwipeTabs";
+import SuggestToggle from "@/components/ui/SuggestToggle";
+import StoreSearch from "@/features/shop/StoreSearch";
 import AnchoredMenu from "@/components/ui/AnchoredMenu";
 import { useOnlineUsers } from "@/lib/presence";
 
 type Sort = "recommended" | "newest" | "price_asc" | "price_desc";
 type Tab = "home" | "items" | "deals" | "reviews";
 const onSale = (p: any) => p.compare_at_price && Number(p.compare_at_price) > Number(p.price);
+// One size for every product card in the store (New arrivals, You may also like, Items, Deals). Only the Deals row on Home is smaller.
+const RAIL_ITEM = "shrink-0 w-[calc(50%-5px)] md:w-[200px] snap-start";
+const GRID = "grid grid-cols-2 md:grid-cols-[repeat(auto-fill,200px)] gap-2.5 md:gap-4 auto-rows-fr";
 const pct = (p: any) => Math.round((1 - Number(p.price) / Number(p.compare_at_price)) * 100);
 
 export default function StoreContent() {
@@ -51,8 +56,22 @@ export default function StoreContent() {
   const [cat, setCat] = useState("");
   const [tab, setTab] = useState<Tab>("home");
   const swipeRef = useRef<HTMLElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const stuckRef = useRef(false);
+  const insetRef = useRef(0);
+  const [stuck, setStuck] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const TAB_ORDER: Tab[] = ["home", "items", "deals", "reviews"];
-  useSwipeTabs(swipeRef, () => { setTab((t) => TAB_ORDER[Math.max(0, TAB_ORDER.indexOf(t) - 1)]); window.scrollTo({ top: 0 }); }, () => { setTab((t) => TAB_ORDER[Math.min(3, TAB_ORDER.indexOf(t) + 1)]); window.scrollTo({ top: 0 }); });
+  // Lifts the tab row to the top of the screen (smoothly), so the section under it is what you see
+  const raiseTabs = (smooth = true) => setTimeout(() => {
+    const a = anchorRef.current;
+    if (!a) return;
+    const y = a.getBoundingClientRect().top + window.scrollY - insetRef.current;
+    window.scrollTo({ top: Math.max(0, y), behavior: smooth ? "smooth" : "auto" });
+  }, 50);
+  const settle = () => { if (stuckRef.current) raiseTabs(false); };
+  useSwipeTabs(swipeRef, () => { setTab((t) => TAB_ORDER[Math.max(0, TAB_ORDER.indexOf(t) - 1)]); settle(); }, () => { setTab((t) => TAB_ORDER[Math.min(3, TAB_ORDER.indexOf(t) + 1)]); settle(); });
+  useTabSlide(swipeRef, TAB_ORDER.indexOf(tab));
   const [meId, setMeId] = useState<string | null>(null);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
@@ -63,6 +82,27 @@ export default function StoreContent() {
   const [menu, setMenu] = useState(false);
   const [note, setNote] = useState("");
   const online = useOnlineUsers();
+
+  // The glass strip over the status bar only appears once the tab row has reached the top, so the banner touches the top of the screen
+  useEffect(() => {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)";
+    document.body.appendChild(probe);
+    insetRef.current = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+    probe.remove();
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const a = anchorRef.current;
+      if (!a) return;
+      const now = a.getBoundingClientRect().top <= insetRef.current + 1;
+      if (now !== stuckRef.current) { stuckRef.current = now; setStuck(now); }
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    check();
+    return () => { window.removeEventListener("scroll", onScroll); if (raf) cancelAnimationFrame(raf); };
+  }, [loading]);
 
   useEffect(() => {
     if (!handle) return;
@@ -114,6 +154,11 @@ export default function StoreContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, products, reviews, loading]);
 
+  const words = query.trim().toLowerCase();
+  const reviewsShown = reviews && words
+    ? reviews.filter((r) => `${r.title || ""} ${r.body || ""} ${productById[r.product_id]?.title || ""}`.toLowerCase().includes(words))
+    : reviews;
+
   if (loading) return <LoadingGate><StorePageSkeleton /></LoadingGate>;
   if (!store) return <div className="p-8 text-center text-gray-500 min-h-screen bg-[var(--app-bg)]">Store not found.</div>;
 
@@ -157,10 +202,12 @@ export default function StoreContent() {
   const dealsVisible = deals.filter((p) => !query.trim() || p.title?.toLowerCase().includes(query.trim().toLowerCase()));
   const alsoLike = [...products].sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || +new Date(b.created_at || 0) - +new Date(a.created_at || 0));
   const bannerSlides = storeSlides(store);
-  const goItems = (key = "") => { setCat(key); setTab("items"); haptics.select(); window.scrollTo({ top: 0 }); };
+  const goItems = (key = "") => { setCat(key); setTab("items"); haptics.select(); raiseTabs(); };
+  const pickCategory = (key: string) => { setQuery(""); setCat(key); setTab("items"); setSearchOpen(false); raiseTabs(); };
+  const submitSearch = () => { setCat(""); setTab("items"); setSearchOpen(false); raiseTabs(); };
   const rail = (list: any[]) => (
     <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 snap-x">
-      {list.map((p) => <div key={p.id} className="shrink-0 w-[44%] md:w-[200px] snap-start"><ProductCard product={p} showStore={false} /></div>)}
+      {list.map((p) => <div key={p.id} className={RAIL_ITEM}><ProductCard product={p} showStore={false} /></div>)}
     </div>
   );
   return (
@@ -177,19 +224,28 @@ export default function StoreContent() {
           <div className="relative h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 w-full bg-[#5a001e] dark:bg-gradient-to-br dark:from-[#5a001e] dark:to-[#0A084B] overflow-hidden">
             {store.banner_url && <CachedImage src={store.banner_url} alt="" priority className="w-full h-full object-cover" />}
             <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
-            <span aria-hidden className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
-            <div className="absolute inset-x-0 bottom-0">
-              <div className="max-w-4xl mx-auto px-4 md:px-8 flex items-end gap-2.5">
-                <div className="relative shrink-0 rounded-[26px] bg-[var(--app-bg)] p-[4px]">
-                  <div className="w-[104px] h-[104px] rounded-[22px] bg-white dark:bg-[#0A084B] overflow-hidden flex items-center justify-center text-4xl font-black text-[var(--accent)]">
-                    {store.logo_url ? <CachedImage src={store.logo_url} alt="" priority className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
-                  </div>
-                </div>
-                <div className="min-w-0 flex-1 pb-4 text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.45)]">
-                  <h1 className="text-[22px] md:text-[26px] leading-tight font-bold flex items-center gap-1.5 min-w-0"><span className="truncate">{store.name}</span>{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-5 h-5 rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></span>}</h1>
-                  <p className="text-[14px] md:text-[15px] leading-tight text-white/80 truncate">@{store.handle}</p>
-                </div>
+          </div>
+
+          {/* Search: a glass button on the banner, on the same row as the cart, just to the left of it */}
+          <button
+            onClick={() => { haptics.select(); setSearchOpen(true); }}
+            aria-label={`Search in ${store.name}`}
+            className="glass-circle absolute z-[60] md:!top-4 md:!right-4"
+            style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)", right: meId ? "calc(0.75rem + 148px + 8px)" : "0.75rem" }}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M21 21l-4.3-4.3M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" /></svg>
+          </button>
+
+          {/* The logo sits across the bottom edge of the banner, and the name goes under the banner beside it */}
+          <div className="relative max-w-4xl mx-auto px-4 md:px-8 -mt-[50px] flex items-end gap-3">
+            <div className="relative shrink-0 rounded-[24px] bg-[var(--app-bg)] p-[2px]">
+              <div className="w-[96px] h-[96px] rounded-[22px] bg-white dark:bg-[#0A084B] overflow-hidden flex items-center justify-center text-4xl font-black text-[var(--accent)]">
+                {store.logo_url ? <CachedImage src={store.logo_url} alt="" priority className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
               </div>
+            </div>
+            <div className="min-w-0 flex-1 pb-1.5">
+              <h1 className="text-[22px] md:text-[26px] leading-tight font-bold flex items-center gap-1.5 min-w-0"><span className="truncate">{store.name}</span>{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-5 h-5 rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></span>}</h1>
+              <p className="text-[14px] md:text-[15px] leading-tight text-gray-500 dark:text-gray-400 truncate">@{store.handle}</p>
             </div>
           </div>
 
@@ -202,15 +258,11 @@ export default function StoreContent() {
               {isOwner ? (
                 <>
                   <Link href="/dashboard" className="ui-btn !shadow-[0_4px_10px_-9px_var(--accent)] h-10 px-4 text-sm press">Manage store</Link>
-                  <Link href="/store/settings" className="glass-pill !text-[var(--app-text)] !px-4 !text-[13.5px]">Store settings</Link>
                 </>
               ) : (
                 <>
                   <FollowPill mode="text" on={isFollowing} busy={followBusy} onClick={toggleFollow} />
-                  <button onClick={toggleSuggest} aria-label={suggestOpen ? "Hide suggested stores" : "Show suggested stores"} aria-expanded={suggestOpen} className="glass-pill !p-0 w-10 shrink-0 !text-[var(--app-text)] grid place-items-center">
-                    <svg className={`col-start-1 row-start-1 w-5 h-5 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${suggestOpen ? "opacity-0 rotate-90 scale-50" : "opacity-100 rotate-0 scale-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v6m3-3h-6M13 7a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
-                    <svg className={`col-start-1 row-start-1 w-5 h-5 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${suggestOpen ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-50"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
-                  </button>
+                  <SuggestToggle open={suggestOpen} onClick={toggleSuggest} label={suggestOpen ? "Hide suggested stores" : "Show suggested stores"} />
                 </>
               )}
             </div>
@@ -251,22 +303,23 @@ export default function StoreContent() {
         </div>
 
         {/* Tabs stay glued to the top while the page scrolls */}
-        <div aria-hidden className="md:hidden fixed top-0 inset-x-0 z-[41] glass-bar pointer-events-none h-[env(safe-area-inset-top,0px)]" />
+        {stuck && <div aria-hidden className="md:hidden fixed top-0 inset-x-0 z-[41] glass-bar pointer-events-none h-[env(safe-area-inset-top,0px)]" />}
+        <div ref={anchorRef} aria-hidden />
         <div className="sticky top-[env(safe-area-inset-top,0px)] md:top-0 z-40 glass-bar mt-1">
           <div className="max-w-5xl mx-auto px-3 md:px-8">
             <div className="flex" role="tablist" aria-label="Store sections">
               {([["home", "Home"], ["items", "Items"], ["deals", "Deals"], ["reviews", "Reviews"]] as [Tab, string][]).map(([t, label]) => (
-                <button key={t} role="tab" aria-selected={tab === t} onClick={() => { haptics.select(); setTab(t); }} className={`flex-1 md:flex-none md:px-8 h-11 text-[15px] font-bold relative ${tab === t ? "text-[var(--app-text)]" : "text-gray-400"}`}>
+                <button key={t} role="tab" aria-selected={tab === t} onClick={() => { haptics.select(); setTab(t); settle(); }} className={`flex-1 md:flex-none md:px-8 h-11 text-[15px] font-bold relative ${tab === t ? "text-[var(--app-text)]" : "text-gray-400"}`}>
                   {label}{tab === t && <span className="absolute bottom-0 inset-x-8 h-[3px] rounded-full bg-[var(--accent)]" />}
                 </button>
               ))}
             </div>
-            {(tab === "items" || tab === "deals") && (
-              <div className="pt-1 pb-1">
-                <div className="relative">
-                  <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search in ${store.name}`} className="w-full bg-black/[0.06] dark:bg-[#0A084B] rounded-full pl-5 pr-11 h-10 text-[15px] border border-transparent" />
-                  <svg aria-hidden className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M21 21l-4.3-4.3M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" /></svg>
-                </div>
+            {words && tab !== "home" && (
+              <div className="pt-1.5 pb-1">
+                <span className="inline-flex items-center gap-1 h-8 pl-3.5 pr-1 rounded-full ui-glass text-[13px] font-bold max-w-full">
+                  <span className="truncate">Results for &quot;{query.trim()}&quot;</span>
+                  <button onClick={() => setQuery("")} aria-label="Clear search" className="w-6 h-6 rounded-full grid place-items-center text-gray-500 dark:text-gray-400"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.6} d="M6 18L18 6M6 6l12 12" /></svg></button>
+                </span>
               </div>
             )}
             {tab === "items" && (
@@ -288,15 +341,15 @@ export default function StoreContent() {
           </div>
         </div>
 
-        <div className="max-w-5xl mx-auto px-4 md:px-8">
+        <div data-tab-panel className="max-w-5xl mx-auto px-4 md:px-8 overflow-x-clip">
 
           {tab === "home" && (
             <div className="pt-3 space-y-6">
-              {bannerSlides.length > 0 && <div className="-mx-2.5 md:mx-0"><StoreBanner slides={bannerSlides} onOpen={(t) => { haptics.select(); setTab(t); window.scrollTo({ top: 0 }); }} /></div>}
+              {bannerSlides.length > 0 && <div className="-mx-2.5 md:mx-0"><StoreBanner slides={bannerSlides} onOpen={(t) => { haptics.select(); setTab(t); raiseTabs(); }} /></div>}
               {products.length === 0 && <div className="bg-black/[0.03] dark:bg-[#0A084B]/60 p-10 text-center rounded-3xl"><p className="text-gray-500">This store hasn&apos;t added any products yet.</p></div>}
               {deals.length > 0 && (
                 <section>
-                  <div className="flex items-center justify-between mb-2.5"><h2 className="flex items-center gap-1.5 text-[17px] font-black"><span className="text-[var(--accent)]">⚡</span> Deals</h2><button onClick={() => { haptics.select(); setTab("deals"); window.scrollTo({ top: 0 }); }} className="text-[13px] font-bold text-[var(--accent)] press">See all</button></div>
+                  <div className="flex items-center justify-between mb-2.5"><h2 className="flex items-center gap-1.5 text-[17px] font-black"><span className="text-[var(--accent)]">⚡</span> Deals</h2><button onClick={() => { haptics.select(); setTab("deals"); raiseTabs(); }} className="text-[13px] font-bold text-[var(--accent)] press">See all</button></div>
                   <div className="-mx-4 px-4 md:mx-0 md:px-0 flex gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1">
                     {deals.slice(0, 12).map((p) => (
                       <Link key={p.id} href={`/product/${p.id}`} className="w-[132px] md:w-[170px] shrink-0 snap-start press">
@@ -314,7 +367,7 @@ export default function StoreContent() {
               {alsoLike.length > 0 && (
                 <section className="cv-auto">
                   <h2 className="font-extrabold text-[17px] mb-2.5">You may also like</h2>
-                  <div className="-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
+                  <div className={GRID}>
                     {alsoLike.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}
                   </div>
                 </section>
@@ -327,7 +380,7 @@ export default function StoreContent() {
               {dealsVisible.length === 0 ? (
                 <div className="bg-black/[0.03] dark:bg-[#0A084B]/60 p-10 text-center rounded-3xl"><p className="text-gray-500">{deals.length === 0 ? "No deals right now." : "No deals match your search."}</p></div>
               ) : (
-                <div className="-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
+                <div className={GRID}>
                   {dealsVisible.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}
                 </div>
               )}
@@ -339,7 +392,7 @@ export default function StoreContent() {
               {visible.length === 0 ? (
                 <div className="bg-black/[0.03] dark:bg-[#0A084B]/60 p-10 text-center rounded-3xl"><p className="text-gray-500">{products.length === 0 ? "This store hasn't added any products yet." : "No products match your search."}</p></div>
               ) : (
-                <div className="-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
+                <div className={GRID}>
                   {visible.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}
                 </div>
               )}
@@ -348,17 +401,17 @@ export default function StoreContent() {
 
           {tab === "reviews" && (
             <div className="pt-4 pb-6 max-w-2xl">
-              {reviews === null ? (
+              {reviewsShown === null ? (
                 <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="space-y-2"><div className="flex items-center gap-3"><div className="skeleton w-10 h-10 rounded-full" /><div className="skeleton h-4 w-32" /></div><div className="skeleton h-3.5 w-[85%]" /><div className="skeleton h-3.5 w-[60%]" /></div>)}</div>
-              ) : reviews.length === 0 ? (
-                <p className="text-center text-gray-500 py-12">No reviews yet.</p>
+              ) : reviewsShown.length === 0 ? (
+                <p className="text-center text-gray-500 py-12">{words ? "No reviews match your search." : "No reviews yet."}</p>
               ) : (
                 <>
                   <div className="flex items-center gap-4 pb-4 mb-2 border-b border-[var(--glass-line)]">
-                    <span className="text-[40px] font-black leading-none">{(reviews.reduce((a, r) => a + (r.rating || 0), 0) / reviews.length).toFixed(1)}</span>
-                    <div><Stars value={reviews.reduce((a, r) => a + (r.rating || 0), 0) / reviews.length} size={18} /><p className="text-[13px] text-gray-500 mt-1">{reviews.length} review{reviews.length === 1 ? "" : "s"}</p></div>
+                    <span className="text-[40px] font-black leading-none">{(reviewsShown.reduce((a, r) => a + (r.rating || 0), 0) / reviewsShown.length).toFixed(1)}</span>
+                    <div><Stars value={reviewsShown.reduce((a, r) => a + (r.rating || 0), 0) / reviewsShown.length} size={18} /><p className="text-[13px] text-gray-500 mt-1">{reviewsShown.length} review{reviewsShown.length === 1 ? "" : "s"}</p></div>
                   </div>
-                  {reviews.map((r) => (
+                  {reviewsShown.map((r) => (
                     <div key={r.id} className="py-4 border-b border-[var(--glass-line)] last:border-b-0">
                       <div className="flex items-center gap-3">
                         <Avatar url={r.profiles?.avatar_url} name={r.profiles?.username} size={36} />
@@ -387,6 +440,7 @@ export default function StoreContent() {
           )}
         </div>
       </main>
+      <StoreSearch open={searchOpen} onClose={() => setSearchOpen(false)} storeName={store.name} query={query} setQuery={setQuery} products={products} cats={cats} onCategory={pickCategory} onSubmit={submitSearch} />
       {reviewViewer && <MediaViewer simple items={reviewViewer.items} start={reviewViewer.start} onClose={() => setReviewViewer(null)} />}
       {menu && (
         <AnchoredMenu

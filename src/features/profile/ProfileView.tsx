@@ -22,7 +22,8 @@ import { haptics } from "@/lib/haptics";
 import { cachedProfile, cacheProfile } from "@/lib/profileCache";
 import FollowPill from "@/components/ui/FollowPill";
 import CachedImage from "@/components/ui/CachedImage";
-import { useSwipeTabs } from "@/lib/useSwipeTabs";
+import { useSwipeTabs, useTabSlide } from "@/lib/useSwipeTabs";
+import SuggestToggle from "@/components/ui/SuggestToggle";
 import { useOnlineUsers } from "@/lib/presence";
 
 type TabKey = "posts" | "reposts" | "saved" | "tagged" | "outfits";
@@ -77,7 +78,7 @@ function StorePill({ href }: { href: string }) {
       aria-label="View store"
       className={`ui-btn ${SOFT_ACCENT} !p-0 !gap-0 h-10 shrink-0 inline-flex items-center overflow-hidden active:scale-95 motion-reduce:transition-none`}
     >
-      <span className="w-[42px] h-10 shrink-0 flex items-center justify-center">
+      <span className="w-[56px] h-10 shrink-0 flex items-center justify-center">
         <svg className="w-[21px] h-[21px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={SHOP} /></svg>
       </span>
       <span className="grid transition-[grid-template-columns,opacity] duration-[480ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none" style={{ gridTemplateColumns: open ? "1fr" : "0fr", opacity: open ? 1 : 0 }}>
@@ -104,6 +105,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const [tab, setTab] = useState<TabKey>("posts");
   const swipeRef = useRef<HTMLElement>(null);
   useSwipeTabs(swipeRef, () => setTab((t) => { const k = tabs.map((x) => x.key); return k[Math.max(0, k.indexOf(t) - 1)] as TabKey; }), () => setTab((t) => { const k = tabs.map((x) => x.key); return k[Math.min(k.length - 1, k.indexOf(t) + 1)] as TabKey; }));
+  useTabSlide(swipeRef, Math.max(0, ['posts','reposts','saved','tagged','outfits'].indexOf(tab)));
   const [tabPosts, setTabPosts] = useState<Record<string, any[]>>({});
   const [tabLoading, setTabLoading] = useState(false);
   const [listType, setListType] = useState<"followers" | "following" | null>(null);
@@ -379,7 +381,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
           </button>
         </div>
       )}
-      <main ref={swipeRef} className="flex-1 min-w-0 pb-24 md:pb-8">
+      <main ref={swipeRef} className="flex-1 min-w-0 pb-24 md:pb-8 overflow-x-clip">
         <div className="relative">
           <div className="relative h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 w-full bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 overflow-hidden">
             {profile.banner_url && <CachedImage src={profile.banner_url} alt="" priority className="w-full h-full object-cover" />}
@@ -407,6 +409,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                   <h1 className="text-[22px] md:text-[26px] leading-tight font-bold truncate">{profile.display_name}</h1>
                   <p className="text-[14px] md:text-[15px] leading-tight text-white/80 truncate">@{profile.username}</p>
                 </div>
+                <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`glass-chip shrink-0 mb-4 ${tab === "outfits" ? "is-on" : ""}`}>Outfits</button>
               </div>
             </div>
           </div>
@@ -429,7 +432,6 @@ export default function ProfileView({ profileId }: { profileId: string }) {
               {showFollowers && <button onClick={() => openList("followers")} className="flex gap-1 py-2 hover:opacity-70 whitespace-nowrap shrink-0"><span className="font-bold">{fmt(counts.followers)}</span><span className="text-gray-500 dark:text-gray-400">Followers</span></button>}
               {showFollowing && <button onClick={() => openList("following")} className="flex gap-1 py-2 hover:opacity-70 whitespace-nowrap shrink-0"><span className="font-bold">{fmt(counts.following)}</span><span className="text-gray-500 dark:text-gray-400">Following</span></button>}
               {showPosts && <div className="flex gap-1 py-2 whitespace-nowrap shrink-0"><span className="font-bold">{fmt(postCount)}</span><span className="text-gray-500 dark:text-gray-400">Posts</span></div>}
-              <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`glass-pill ${SOFT_GLASS} !h-9 !px-4 shrink-0 !text-[var(--app-text)] ${tab === "outfits" ? "ring-1 ring-[var(--accent)]" : ""}`}>Outfits</button>
             </div>
 
             <div className={`flex items-center gap-1.5 mb-3 ${isOwn ? "flex-wrap" : ""}`}>
@@ -440,12 +442,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                   <FollowPill on={isFollowing} busy={busy} onClick={toggleFollow} />
                   {store && <StorePill href={`/store/${store.handle}`} />}
                   <Link href={`/chat?sellerId=${profile.id}`} className={`glass-pill ${SOFT_GLASS} !px-2.5 !text-[13.5px] !text-[var(--app-text)]`}>Message</Link>
-                  {me && (
-                    <button onClick={toggleSuggest} aria-label={suggestOpen ? "Hide suggested accounts" : "Show suggested accounts"} aria-expanded={suggestOpen} className={`glass-pill ${SOFT_GLASS} !p-0 w-10 shrink-0 !text-[var(--app-text)] grid place-items-center`}>
-                      <svg className={`col-start-1 row-start-1 w-5 h-5 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${suggestOpen ? "opacity-0 rotate-90 scale-50" : "opacity-100 rotate-0 scale-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v6m3-3h-6M13 7a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
-                      <svg className={`col-start-1 row-start-1 w-5 h-5 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${suggestOpen ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-50"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
-                    </button>
-                  )}
+                  {me && <SuggestToggle open={suggestOpen} onClick={toggleSuggest} label={suggestOpen ? "Hide suggested accounts" : "Show suggested accounts"} className={SOFT_GLASS} />}
                 </>
               )}
             </div>
@@ -492,7 +489,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
           </div>
         </div>
 
-        <div className="max-w-4xl mx-auto">
+        <div data-tab-panel className="max-w-4xl mx-auto">
           {items === undefined || (tabLoading && items.length === 0) ? (
             <LoadingGate><div className="divide-y divide-gray-200 dark:divide-gray-800">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="flex gap-3 px-4 py-4"><div className="skeleton w-10 h-10 rounded-full shrink-0" /><div className="flex-1 space-y-2"><div className="skeleton h-3 w-1/3 rounded" /><div className="skeleton h-3 w-full rounded" /><div className="skeleton h-3 w-2/3 rounded" /></div></div>)}</div></LoadingGate>
           ) : shown.length === 0 ? (

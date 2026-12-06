@@ -4,7 +4,7 @@ import LoadingGate from "@/components/ui/LoadingGate";
 import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -14,6 +14,7 @@ import FollowPill from "@/components/ui/FollowPill";
 import { timeAgo } from "@/lib/time";
 import { groupNotifications } from "@/lib/notificationGroups";
 import { confirmUnfollow } from "@/lib/confirm";
+import { useSwipeTabs, useTabSlide } from "@/lib/useSwipeTabs";
 
 import CachedImage from "@/components/ui/CachedImage";
 const TEXT: Record<string, string> = {
@@ -57,6 +58,11 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [following, setFollowing] = useState<string[]>([]);
+  // Swipe sideways to move between the filters, and the chosen filter slides to the middle of its row
+  const panelRef = useRef<HTMLDivElement>(null);
+  const move = (step: number) => setFilter((f) => { const i = FILTERS.findIndex((x) => x.key === f); return FILTERS[Math.min(FILTERS.length - 1, Math.max(0, i + step))].key; });
+  useSwipeTabs(panelRef, () => move(-1), () => move(1));
+  useTabSlide(panelRef, FILTERS.findIndex((x) => x.key === filter));
 
   useEffect(() => {
     (async () => {
@@ -134,6 +140,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
 
   return (
     <div
+      ref={panelRef}
       data-notif-panel
       className="fixed z-[75] bg-[var(--app-bg)] md:bg-white md:dark:bg-[#0A084B] border-gray-200 dark:border-gray-800 md:border shadow-2xl flex flex-col overflow-hidden
                  inset-0 md:inset-auto md:top-3 md:bottom-3 md:left-[88px] md:w-[400px] md:rounded-2xl anim-side"
@@ -148,15 +155,15 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
         {items.length > 0 && <button onClick={clearAll} className="text-sm font-semibold text-blue-500 hover:text-blue-600">Clear all</button>}
       </div>
 
-      <div className="flex gap-2 px-5 pb-3 overflow-x-auto no-scrollbar shrink-0">
+      <div role="tablist" aria-label="Notification types" className="flex gap-2 px-5 pb-3 overflow-x-auto no-scrollbar shrink-0">
         {FILTERS.map((f) => (
-          <button key={f.key} onClick={() => setFilter(f.key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${filter === f.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700"}`}>
+          <button key={f.key} role="tab" aria-selected={filter === f.key} onClick={() => setFilter(f.key)} className={`px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${filter === f.key ? "bg-black text-white dark:bg-white dark:text-black" : "bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700"}`}>
             {f.label}
           </button>
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-4">
+      <div data-tab-panel className="flex-1 overflow-y-auto overflow-x-clip no-scrollbar pb-4">
         {loading ? (
           <LoadingGate delay={150}><div className="p-4"><ListRowsSkeleton rows={6} /></div></LoadingGate>
         ) : grouped.length === 0 ? (

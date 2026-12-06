@@ -830,3 +830,20 @@ a, button, [role="button"], label, select, summary, input { touch-action: manipu
 /* Quicker taps: no double-tap delay on controls, and instant pressed feedback */
 button, a, [role="button"], [role="tab"], summary, label, select { touch-action: manipulation; }
 button:active:not(:disabled), [role="tab"]:active { transition-duration: 60ms; }
+
+/* Banner glass chip (Outfits beside the profile name): same glass as the round banner buttons, always white text */
+.glass-chip {
+  display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border-radius: 9999px; white-space: nowrap;
+  font-size: 14px; font-weight: 700; color: #fff; text-shadow: none;
+  background: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)), rgba(0, 0, 23, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+.glass-chip:active { transform: scale(0.94); }
+.glass-chip.is-on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+
+/* A page softly fades in when it opens, instead of cutting in. Opacity only, so fixed bars and sticky tabs are never affected. */
+@keyframes page-in { from { opacity: 0.4; } to { opacity: 1; } }
+main { animation: page-in 0.16s ease-out; }
+@media (prefers-reduced-motion: reduce) { main { animation: none; } }
