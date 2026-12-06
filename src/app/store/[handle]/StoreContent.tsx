@@ -212,7 +212,7 @@ export default function StoreContent() {
       <Navbar />
       <main className="relative flex-1 min-w-0 pb-24 md:pb-8">
         {/* Back button on the banner (cart and bell come from the Navbar), exactly like a profile */}
-        <div className="md:hidden absolute z-[60] left-3" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}>
+        <div className={`md:hidden absolute z-[60] left-3 ${searchOpen ? "invisible" : ""}`} style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}>
           <button onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} aria-label="Back" className="glass-circle">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg>
           </button>
@@ -228,7 +228,7 @@ export default function StoreContent() {
             onClick={() => { haptics.select(); setSearchOpen(true); }}
             aria-label={`Search in ${store.name}`}
             className="glass-circle absolute z-[60] md:!top-4 md:!right-4"
-            style={{ position: "absolute", top: "calc(env(safe-area-inset-top, 0px) + 5px)", right: meId ? "calc(0.75rem + 148px + 8px)" : "0.75rem" }}
+            style={{ position: "absolute", visibility: searchOpen ? "hidden" : undefined, top: "calc(env(safe-area-inset-top, 0px) + 5px)", right: meId ? "calc(0.75rem + 148px + 8px)" : "0.75rem" }}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M21 21l-4.3-4.3M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" /></svg>
           </button>
@@ -443,7 +443,7 @@ export default function StoreContent() {
           )}
         </SwipePane>
       </main>
-      <StoreSearch open={searchOpen} onClose={() => setSearchOpen(false)} storeName={store.name} query={query} setQuery={setQuery} products={products} cats={cats} onCategory={pickCategory} onSubmit={submitSearch} />
+      <StoreSearch leaveRoomForButtons={!!meId} open={searchOpen} onClose={() => setSearchOpen(false)} storeName={store.name} query={query} setQuery={setQuery} products={products} cats={cats} onCategory={pickCategory} onSubmit={submitSearch} />
       {reviewViewer && <MediaViewer simple items={reviewViewer.items} start={reviewViewer.start} onClose={() => setReviewViewer(null)} />}
       {menu && (
         <AnchoredMenu

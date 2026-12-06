@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocalSrc } from "@/lib/mediaCache";
+import { useLocalSrc, localSync } from "@/lib/mediaCache";
 
 type Props = React.ImgHTMLAttributes<HTMLImageElement> & { src?: string | null; priority?: boolean };
 
@@ -8,14 +8,17 @@ type Props = React.ImgHTMLAttributes<HTMLImageElement> & { src?: string | null; 
 export default function CachedImage({ src, priority = false, onLoad, alt = "", loading, ...rest }: Props) {
   const { src: local, onLoaded } = useLocalSrc(src);
   if (!local) return null;
+  // A picture already on the device is painted in the same frame as the page: no lazy start and no background decode, which is
+  // what made photos and avatars blink in again on every page change. Pictures not seen yet keep the gentle lazy loading.
+  const warm = !!src && localSync(src) != null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       {...rest}
       src={local}
       alt={alt}
-      loading={priority ? "eager" : loading ?? "lazy"}
-      decoding="async"
+      loading={priority || warm ? "eager" : loading ?? "lazy"}
+      decoding={warm ? "sync" : "async"}
       {...(priority ? { fetchPriority: "high" as const } : {})}
       onLoad={(e) => { onLoaded(); onLoad?.(e); }}
     />

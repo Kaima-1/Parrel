@@ -20,6 +20,8 @@ interface Props {
   onCategory: (key: string) => void;
   /** Enter was pressed without picking anything: show matching items, deals and reviews */
   onSubmit: () => void;
+  /** On a phone the cart, bell and menu stay on the banner: the field stops just before them instead of running under them */
+  leaveRoomForButtons?: boolean;
 }
 
 /**
@@ -27,7 +29,7 @@ interface Props {
  * matching categories (tap one to show that category's items). Enter without picking applies the words to the Items,
  * Deals and Reviews tabs.
  */
-export default function StoreSearch({ open, onClose, storeName, query, setQuery, products, cats, onCategory, onSubmit }: Props) {
+export default function StoreSearch({ open, onClose, storeName, query, setQuery, products, cats, onCategory, onSubmit, leaveRoomForButtons = true }: Props) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const q = query.trim().toLowerCase();
@@ -48,8 +50,8 @@ export default function StoreSearch({ open, onClose, storeName, query, setQuery,
   return (
     <div className="fixed inset-0 z-[320]" data-popup data-no-swipe>
       <button aria-label="Close search" onClick={onClose} className="absolute inset-0 scrim-plain anim-fade cursor-default" />
-      <div className="relative px-3 md:max-w-xl md:mx-auto" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}>
-        <div className="flex items-center gap-2 anim-pop origin-top">
+      <div className="relative px-3 md:max-w-xl md:mx-auto" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 5px)" }}>
+        <div className={`flex items-center gap-2 anim-pop origin-top ${leaveRoomForButtons ? "max-md:pr-[156px]" : ""}`}>
           <div className="relative flex-1">
             <svg aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M21 21l-4.3-4.3M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" /></svg>
             <input
@@ -63,9 +65,10 @@ export default function StoreSearch({ open, onClose, storeName, query, setQuery,
               aria-label={`Search in ${storeName}`}
               className="ui-field !rounded-full !py-0 h-11 !pl-11 !pr-10 caret-[#2f8cff] [&::-webkit-search-cancel-button]:hidden"
             />
+            {!query && <button onClick={onClose} aria-label="Close search" className="md:hidden absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full grid place-items-center text-gray-400 press"><svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 6l12 12M18 6L6 18" /></svg></button>}
             {query && <button onMouseDown={(e) => e.preventDefault()} onClick={() => { setQuery(""); input.current?.focus(); }} aria-label="Clear search" className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full grid place-items-center text-gray-400"><svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M6 18L18 6M6 6l12 12" /></svg></button>}
           </div>
-          <button onClick={onClose} className="h-11 px-2 text-[15px] font-semibold text-[var(--accent)] press">Close</button>
+          <button onClick={onClose} className="max-md:hidden h-11 px-2 text-[15px] font-semibold text-[var(--accent)] press">Close</button>
         </div>
 
         <div className="mt-2 glass-pop rounded-[24px] shadow-2xl p-2 max-h-[min(60dvh,460px)] overflow-y-auto no-scrollbar anim-pop origin-top">
