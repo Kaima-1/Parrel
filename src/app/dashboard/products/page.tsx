@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
+import { DashboardPaneSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -156,7 +156,7 @@ export default function DashboardProducts() {
     { key: "low", label: "Low stock" }, { key: "out", label: "Out of stock" },
   ];
 
-  if (loading) return <LoadingGate><DashboardSkeleton /></LoadingGate>;
+  if (loading) return <LoadingGate><DashboardPaneSkeleton /></LoadingGate>;
 
   return (
     <div className="space-y-4">

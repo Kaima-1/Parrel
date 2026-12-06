@@ -112,28 +112,50 @@ export function ChatPageSkeleton() {
   );
 }
 
-// Same shape as the real profile: banner, avatar overlapping it, name block, buttons, tabs, then posts
+// A column of posts with no stories row, the way the profile and explore timelines read
+export function TimelineSkeleton({ posts = 2 }: { posts?: number }) {
+  return (
+    <SkeletonRoot label="Loading posts">
+      <div className="md:pt-2 max-w-[560px] mx-auto">
+        {Array.from({ length: posts }).map((_, i) => <PostCardSkeleton key={i} />)}
+      </div>
+    </SkeletonRoot>
+  );
+}
+
+// Same shape as the real profile, measure for measure: full width banner (with the phone status bar room), picture on its bottom edge,
+// chip, bio, counts, buttons, tab row, then posts. Same sizes as the page so nothing jumps when the real profile replaces it.
 export function ProfileSkeleton() {
   return (
     <SkeletonRoot label="Loading profile">
+      <div className="relative">
+        <Skeleton className="w-full h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 !rounded-none" />
+        <div className="absolute top-3 left-3" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}><SkeletonCircle size={44} className="!bg-white/20" /></div>
+        <div className="absolute right-3 flex gap-2" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}><SkeletonCircle size={44} className="!bg-white/20" /><SkeletonCircle size={44} className="!bg-white/20" /></div>
+        <div className="absolute inset-x-0 bottom-0">
+          <div className="max-w-4xl mx-auto px-4 md:px-8 flex items-end gap-2">
+            <SkeletonCircle size={120} className="!bg-white/25" />
+            <div className="min-w-0 flex-1 pb-4 flex items-center gap-3">
+              <div className="flex-1 space-y-2"><Skeleton className="h-6 w-36 !bg-white/25" /><Skeleton className="h-3.5 w-24 !bg-white/20" /></div>
+              <Skeleton className="h-9 w-[88px] rounded-full !bg-white/25 shrink-0" />
+            </div>
+          </div>
+        </div>
+      </div>
       <div className="max-w-4xl mx-auto">
-        {/* Banner with glass buttons, the picture and name sitting on it, like the real profile */}
-        <div className="relative">
-          <Skeleton className="w-full h-[11.5rem] md:h-60 rounded-none !rounded-b-none" />
-          <div className="absolute top-3 left-3"><SkeletonCircle size={44} className="!bg-white/20" /></div>
-          <div className="absolute top-3 right-3 flex gap-2"><SkeletonCircle size={44} className="!bg-white/20" /><SkeletonCircle size={44} className="!bg-white/20" /></div>
-          <div className="absolute inset-x-4 bottom-4 flex items-end gap-3"><SkeletonCircle size={104} className="!bg-white/25" /><div className="pb-2 space-y-2 flex-1"><Skeleton className="h-6 w-36 !bg-white/25" /><Skeleton className="h-3.5 w-24 !bg-white/20" /></div></div>
+        <div className="px-4 md:px-8 pt-3">
+          <Skeleton className="h-8 w-28 rounded-full mb-2.5" />
+          <div className="mb-4 h-12 max-w-lg flex flex-col justify-between py-1.5"><Skeleton className="h-3.5 w-full" /><Skeleton className="h-3.5 w-[62%]" /></div>
+          <div className="flex items-center gap-x-4 mb-4 h-9"><Skeleton className="h-4 w-20" /><Skeleton className="h-4 w-20" /></div>
+          <div className="flex items-center gap-1.5 mb-3"><Skeleton className="h-10 w-28 rounded-full" /><Skeleton className="h-10 w-14 rounded-full" /><Skeleton className="h-10 w-10 rounded-full" /></div>
+          <div className="mb-2" />
         </div>
-        <div className="px-4 pt-4 space-y-3">
-          <Skeleton className="h-8 w-24 rounded-full" />
-          <SkeletonLines lines={2} className="max-w-sm" />
-          <div className="flex gap-5"><Skeleton className="h-4 w-20" /><Skeleton className="h-4 w-20" /><Skeleton className="h-4 w-16" /></div>
-          <div className="flex gap-2"><Skeleton className="h-10 w-20 rounded-full" /><Skeleton className="h-10 w-24 rounded-full" /><Skeleton className="h-10 w-10 rounded-full" /><Skeleton className="h-10 w-10 rounded-full" /></div>
+        <div className="border-t border-gray-200 dark:border-gray-800 mt-2">
+          <div className="flex border-b border-gray-200 dark:border-gray-800">
+            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="flex-1 min-h-[52px] flex items-center justify-center"><Skeleton className="h-4 w-14" /></div>)}
+          </div>
         </div>
-        <div className="mt-5 flex border-y border-[var(--card-edge)]">
-          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="flex-1 py-4 flex justify-center"><Skeleton className="h-4 w-14" /></div>)}
-        </div>
-        <div className="mt-3"><PostCardSkeleton /></div>
+        <TimelineSkeleton posts={2} />
       </div>
     </SkeletonRoot>
   );
@@ -310,10 +332,11 @@ export function OrdersSkeleton() {
   );
 }
 
-// Seller dashboard pages: title, a row of numbers, then rows with a picture, two lines and a status
-export function DashboardSkeleton() {
+// Seller dashboard pages: title, a row of numbers, then rows with a picture, two lines and a status.
+// The Pane version is only the content, for inside the dashboard (which already shows its own header and tab bar, so no second app frame).
+export function DashboardPaneSkeleton() {
   return (
-    <Page wide>
+    <SkeletonRoot label="Loading">
       <div className="flex items-center justify-between mb-5"><Skeleton className="h-7 w-40" /><Skeleton className="h-10 w-28 rounded-full" /></div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="rounded-3xl bg-black/[0.04] dark:bg-[#0A084B] p-4 space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}</div>
       <div className="rounded-3xl bg-black/[0.04] dark:bg-[#0A084B] divide-y divide-transparent">
@@ -321,20 +344,26 @@ export function DashboardSkeleton() {
           <div key={i} className="flex items-center gap-3 p-4"><Skeleton className="w-12 h-12 rounded-2xl shrink-0" /><div className="flex-1 space-y-2"><Skeleton className="h-3.5 w-[45%]" /><Skeleton className="h-3 w-[25%]" /></div><Skeleton className="h-6 w-16 rounded-full" /></div>
         ))}
       </div>
-    </Page>
+    </SkeletonRoot>
   );
 }
+export function DashboardSkeleton() {
+  return <Page wide><DashboardPaneSkeleton /></Page>;
+}
 
-// Forms: a title, labelled fields, a button
-export function FormSkeleton() {
+// Forms: a title, labelled fields, a button (the Pane version is only the content, for inside a page that already has its frame)
+export function FormPaneSkeleton() {
   return (
-    <Page>
+    <SkeletonRoot label="Loading">
       <Skeleton className="h-7 w-48 mb-2" />
       <Skeleton className="h-3.5 w-64 max-w-full mb-6" />
       <div className="space-y-5">
         {Array.from({ length: 5 }).map((_, i) => <div key={i} className="space-y-2"><Skeleton className="h-3 w-24" /><Skeleton className="h-12 w-full rounded-2xl" /></div>)}
       </div>
       <Skeleton className="h-12 w-full rounded-full mt-8" />
-    </Page>
+    </SkeletonRoot>
   );
+}
+export function FormSkeleton() {
+  return <Page><FormPaneSkeleton /></Page>;
 }

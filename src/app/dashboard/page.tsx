@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ShareModal from "@/components/ui/ShareModal";
 import { BarRow, Panel, Spark, Tile, Icon } from "@/components/ui/Surface";
+import { DashboardPaneSkeleton } from "@/components/ui/PageSkeletons";
 
 export default function DashboardOverview() {
   const [kpis, setKpis] = useState({ revenue: 0, orders: 0, customers: 0, low_stock: 0 });
@@ -85,7 +86,7 @@ export default function DashboardOverview() {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range]);
-  if (loading) return <div className="animate-pulse space-y-4"><div className="h-40 bg-black/10 dark:bg-white/10 rounded-[28px]"></div><div className="h-64 bg-black/10 dark:bg-white/10 rounded-[28px]"></div></div>;
+  if (loading) return <DashboardPaneSkeleton />;
 
   const checklist = [
     { label: "Add your store logo and banner", done: !!(store?.logo_url || store?.banner_url), href: "/dashboard/settings" },

@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
+import { DashboardPaneSkeleton } from "@/components/ui/PageSkeletons";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -36,7 +36,7 @@ export default function DashboardQuestions() {
     load();
   };
 
-  if (rows === null) return <LoadingGate><DashboardSkeleton /></LoadingGate>;
+  if (rows === null) return <LoadingGate><DashboardPaneSkeleton /></LoadingGate>;
   const waiting = rows.filter((r) => !r.answer).length;
   const visible = filter === "waiting" ? rows.filter((r) => !r.answer) : rows;
 

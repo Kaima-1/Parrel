@@ -1,7 +1,7 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { showToast } from "@/lib/toast";
-import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
+import { DashboardPaneSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useState, useEffect } from "react";
@@ -67,7 +67,7 @@ export default function DashboardAds() {
     showToast("Campaign created successfully!");
   };
 
-  if (loading) return <LoadingGate><DashboardSkeleton /></LoadingGate>;
+  if (loading) return <LoadingGate><DashboardPaneSkeleton /></LoadingGate>;
 
   return (
     <div className="space-y-8">

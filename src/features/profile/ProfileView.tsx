@@ -1,11 +1,10 @@
 "use client";
 import BottomSheet from "@/components/ui/BottomSheet";
 import { showToast } from "@/lib/toast";
-import LoadingGate from "@/components/ui/LoadingGate";
-import { ProfileSkeleton, AppShellSkeleton } from "@/components/ui/PageSkeletons";
+import { ProfileSkeleton, AppShellSkeleton, TimelineSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trackView } from "@/lib/track";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,11 +21,16 @@ import { haptics } from "@/lib/haptics";
 import { cachedProfile, cacheProfile } from "@/lib/profileCache";
 import FollowPill from "@/components/ui/FollowPill";
 import CachedImage from "@/components/ui/CachedImage";
-import { useSwipeTabs, useTabSlide } from "@/lib/useSwipeTabs";
+import { useSwipeTabs } from "@/lib/useSwipeTabs";
 import SuggestToggle from "@/components/ui/SuggestToggle";
 import { useOnlineUsers } from "@/lib/presence";
 
 type TabKey = "posts" | "reposts" | "saved" | "tagged" | "outfits";
+
+// Every section is part of this one page: a section is built the first time it opens and then stays alive (hidden) while you use the others,
+// so coming back to it is instant, with no skeleton and no reload. A section that has been away longer than this refreshes quietly.
+const TAB_ORDER: TabKey[] = ["posts", "reposts", "saved", "tagged", "outfits"];
+const TAB_STALE_MS = 3 * 60 * 1000;
 
 // Quieter glow than the global button shadows, for this page only
 const SOFT_ACCENT = "!shadow-[0_4px_10px_-9px_var(--accent)]";
@@ -105,9 +109,16 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const [tab, setTab] = useState<TabKey>("posts");
   const swipeRef = useRef<HTMLElement>(null);
   useSwipeTabs(swipeRef, () => setTab((t) => { const k = tabs.map((x) => x.key); return k[Math.max(0, k.indexOf(t) - 1)] as TabKey; }), () => setTab((t) => { const k = tabs.map((x) => x.key); return k[Math.min(k.length - 1, k.indexOf(t) + 1)] as TabKey; }));
-  useTabSlide(swipeRef, Math.max(0, ['posts','reposts','saved','tagged','outfits'].indexOf(tab)));
   const [tabPosts, setTabPosts] = useState<Record<string, any[]>>({});
-  const [tabLoading, setTabLoading] = useState(false);
+  const loadedAt = useRef<Record<string, number>>({});
+  const opened = useRef(new Set<TabKey>(["posts"]));
+  opened.current.add(tab);
+  const lastTab = useRef<TabKey>(tab);
+  const slide = useRef("anim-fade");
+  if (lastTab.current !== tab) {
+    slide.current = TAB_ORDER.indexOf(tab) > TAB_ORDER.indexOf(lastTab.current) ? "anim-from-right" : "anim-from-left";
+    lastTab.current = tab;
+  }
   const [listType, setListType] = useState<"followers" | "following" | null>(null);
   const [listUsers, setListUsers] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
@@ -157,7 +168,6 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     setStore(storeData);
     setMyFollowing(following);
     setIsFollowing(following.includes(profileId));
-    setTabPosts({});
     await loadCounts();
     setReady(true);
   }, [profileId, router, supabase, loadCounts]);
@@ -205,7 +215,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   // Reposts, Saved and Tagged load on demand. 
   const loadTab = useCallback(async (key: TabKey) => {
     if (key === "posts" || !me) return;
-    setTabLoading(true);
+    loadedAt.current[key] = Date.now();
     try {
       const embed = "post:posts ( *, profiles ( display_name, username, avatar_url ) )";
       const pick = (r: any) => (Array.isArray(r.post) ? r.post[0] : r.post);
@@ -237,14 +247,15 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     } catch (err) {
       console.error(err);
       setTabPosts((prev) => ({ ...prev, [key]: [] }));
-    } finally {
-      setTabLoading(false);
     }
   }, [me, profileId, supabase, posts]);
 
+  // First visit loads the section; a later visit after a few minutes refreshes it in the background while the old list stays on screen
   useEffect(() => {
-    if (tab !== "posts" && tabPosts[tab] === undefined) loadTab(tab);
-  }, [tab, tabPosts, loadTab]);
+    if (tab === "posts" || !me) return;
+    const at = loadedAt.current[tab];
+    if (at === undefined || Date.now() - at > TAB_STALE_MS) loadTab(tab);
+  }, [tab, me, loadTab]);
 
   const addStory = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -341,8 +352,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     { key: "tagged", label: "Tagged" },
   ];
   // Every section is a timeline of full posts, like a Twitter profile.
-  const items: any[] = tab === "posts" ? posts.map((p) => ({ kind: "post", post: p })) : tabPosts[tab];
-  const shown = items || [];
+  const postItems = useMemo(() => posts.map((p) => ({ kind: "post", post: p })), [posts]);
   const postCount = posts.length;
   const showFollowers = profile?.show_followers !== false;
   const showFollowing = profile?.show_following === true;
@@ -360,7 +370,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     outfits: "No outfits yet. Posts with a product attached show up here.",
   };
 
-  if (!ready) return <AppShellSkeleton><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>;
+  if (!ready) return <AppShellSkeleton topBar={false}><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>;
   if (!profile) {
     return (
       <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100">
@@ -491,34 +501,40 @@ export default function ProfileView({ profileId }: { profileId: string }) {
           </div>
         </div>
 
-        <div data-tab-panel className="max-w-4xl mx-auto">
-          {items === undefined || (tabLoading && items.length === 0) ? (
-            <LoadingGate><div className="divide-y divide-gray-200 dark:divide-gray-800">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="flex gap-3 px-4 py-4"><div className="skeleton w-10 h-10 rounded-full shrink-0" /><div className="flex-1 space-y-2"><div className="skeleton h-3 w-1/3 rounded" /><div className="skeleton h-3 w-full rounded" /><div className="skeleton h-3 w-2/3 rounded" /></div></div>)}</div></LoadingGate>
-          ) : shown.length === 0 ? (
-            isOwn && tab === "posts" ? (
-              <div className="min-h-[50dvh] flex flex-col items-center justify-center gap-4 px-6 text-center">
-                <p className="text-gray-500">{emptyText[tab]}</p>
-                <Link href="/create" className="px-8 h-11 inline-flex items-center rounded-full bg-blue-500 text-white font-bold hover:bg-blue-600 active:scale-95 transition">Post</Link>
+        <div className="max-w-4xl mx-auto">
+          {TAB_ORDER.filter((k) => opened.current.has(k)).map((k) => {
+            const list: any[] | undefined = k === "posts" ? postItems : tabPosts[k];
+            return (
+              <div key={k} hidden={tab !== k} className={tab === k ? slide.current : undefined}>
+                {list === undefined ? (
+                  <TimelineSkeleton posts={2} />
+                ) : list.length === 0 ? (
+                  isOwn && k === "posts" ? (
+                    <div className="min-h-[50dvh] flex flex-col items-center justify-center gap-4 px-6 text-center">
+                      <p className="text-gray-500">{emptyText[k]}</p>
+                      <Link href="/create" className="px-8 h-11 inline-flex items-center rounded-full bg-blue-500 text-white font-bold hover:bg-blue-600 active:scale-95 transition">Post</Link>
+                    </div>
+                  ) : (
+                    <p className="text-gray-500 text-center py-12 px-6">{emptyText[k]}</p>
+                  )
+                ) : (
+                  <>
+                    {isOwn && k === "posts" && (
+                      <div className="flex justify-center py-4">
+                        <Link href="/create" className="px-8 h-10 inline-flex items-center rounded-full bg-blue-500 text-white text-[15px] font-bold hover:bg-blue-600 active:scale-95 transition">Post</Link>
+                      </div>
+                    )}
+                    <ProfileTimeline
+                      items={list}
+                      me={me}
+                      followingIds={myFollowing}
+                      reposter={k === "reposts" ? { id: profile.id, username: profile.username, displayName: profile.display_name, avatar: profile.avatar_url } : undefined}
+                    />
+                  </>
+                )}
               </div>
-            ) : (
-              <p className="text-gray-500 text-center py-12 px-6">{emptyText[tab]}</p>
-            )
-          ) : (
-            <>
-            {isOwn && tab === "posts" && (
-              <div className="flex justify-center py-4">
-                <Link href="/create" className="px-8 h-10 inline-flex items-center rounded-full bg-blue-500 text-white text-[15px] font-bold hover:bg-blue-600 active:scale-95 transition">Post</Link>
-              </div>
-            )}
-            <ProfileTimeline
-              key={`${tab}-${shown.length}`}
-              items={shown}
-              me={me}
-              followingIds={myFollowing}
-              reposter={tab === "reposts" ? { id: profile.id, username: profile.username, displayName: profile.display_name, avatar: profile.avatar_url } : undefined}
-            />
-            </>
-          )}
+            );
+          })}
         </div>
       </main>
 

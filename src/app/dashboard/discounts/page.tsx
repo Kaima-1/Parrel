@@ -1,7 +1,7 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { confirmAsk } from "@/lib/confirm";
-import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
+import { DashboardPaneSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useState } from "react";
@@ -111,7 +111,7 @@ export default function DashboardDiscounts() {
     return r;
   };
 
-  if (loading) return <LoadingGate><DashboardSkeleton /></LoadingGate>;
+  if (loading) return <LoadingGate><DashboardPaneSkeleton /></LoadingGate>;
   const active = discounts.filter((d) => d.is_active && !expired(d) && !spent(d)).length;
 
   return (

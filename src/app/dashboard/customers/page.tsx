@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
+import { DashboardPaneSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useMemo, useState } from "react";
@@ -84,7 +84,7 @@ export default function DashboardCustomers() {
   const totalRevenue = customers.reduce((n, c) => n + c.totalSpent, 0);
   const repeat = customers.filter((c) => c.orderCount > 1).length;
 
-  if (loading) return <LoadingGate><DashboardSkeleton /></LoadingGate>;
+  if (loading) return <LoadingGate><DashboardPaneSkeleton /></LoadingGate>;
 
   return (
     <div className="space-y-5">

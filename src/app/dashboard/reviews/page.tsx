@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
+import { DashboardPaneSkeleton } from "@/components/ui/PageSkeletons";
 import MediaViewer from "@/features/chat/media/MediaViewer";
 import type { Attachment } from "@/features/chat/media/types";
 import { isVideoUrl } from "@/lib/social";
@@ -40,7 +40,7 @@ export default function DashboardReviews() {
   const shown = useMemo(() => (rows || []).filter((r) => (filter === "photos" ? r.media_urls?.length > 0 : filter === "low" ? r.rating <= 3 : true)), [rows, filter]);
   const avg = rows && rows.length ? rows.reduce((n, r) => n + r.rating, 0) / rows.length : 0;
 
-  if (!rows) return <LoadingGate><DashboardSkeleton /></LoadingGate>;
+  if (!rows) return <LoadingGate><DashboardPaneSkeleton /></LoadingGate>;
   return (
     <div className="space-y-4 max-w-3xl">
       <div>

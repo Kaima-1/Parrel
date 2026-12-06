@@ -1,7 +1,7 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { confirmAsk } from "@/lib/confirm";
-import { DashboardSkeleton } from "@/components/ui/PageSkeletons";
+import { DashboardPaneSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -92,7 +92,7 @@ function PlanInner() {
     setBusy(false);
   };
 
-  if (loading) return <LoadingGate><DashboardSkeleton /></LoadingGate>;
+  if (loading) return <LoadingGate><DashboardPaneSkeleton /></LoadingGate>;
 
   const paid = usage && usage.plan?.toLowerCase() !== "free";
   const limits = usage?.limits || {};

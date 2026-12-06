@@ -1,5 +1,4 @@
 "use client";
-import LoadingGate from "@/components/ui/LoadingGate";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -8,7 +7,7 @@ import PostCard from "@/features/feed/components/PostCard";
 import ProductImage from "@/components/ui/ProductImage";
 import { formatPrice } from "@/lib/format";
 import { hydratePosts } from "@/lib/social";
-import { FeedSkeleton } from "@/components/ui/PageSkeletons";
+import { TimelineSkeleton } from "@/components/ui/PageSkeletons";
 
 interface Item { kind: "post" | "product"; post?: any; product?: any; caption?: string | null; at?: string }
 
@@ -56,7 +55,7 @@ export default function ProfileTimeline({ items, me, followingIds, reposter }: P
 
   useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [items]);
 
-  if (loading) return <LoadingGate><FeedSkeleton posts={2} /></LoadingGate>;
+  if (loading) return <TimelineSkeleton posts={2} />;
 
   return (
     <div className="md:pt-2">

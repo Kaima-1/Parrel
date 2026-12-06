@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { FormSkeleton } from "@/components/ui/PageSkeletons";
+import { FormPaneSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useState } from "react";
@@ -141,7 +141,7 @@ export default function StoreSettings() {
     fetchData();
   };
 
-  if (loading) return <LoadingGate><FormSkeleton /></LoadingGate>;
+  if (loading) return <LoadingGate><FormPaneSkeleton /></LoadingGate>;
 
   return (
     <div className="space-y-8">
