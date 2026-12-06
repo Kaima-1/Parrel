@@ -13,6 +13,7 @@ import ConnectionBanner from "@/components/system/ConnectionBanner";
 import ViewportSync from "@/components/system/ViewportSync";
 import ChatAlerts from "@/components/system/ChatAlerts";
 import PresenceBeacon from "@/components/system/PresenceBeacon";
+import SeenTracker from "@/components/system/SeenTracker";
 import TabRowBehavior from "@/components/system/TabRowBehavior";
 import HapticsHost from "@/components/system/HapticsHost";
 import PressPrefetch from "@/components/system/PressPrefetch";
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ChatAlerts />
           <PresenceBeacon />
           <TabRowBehavior />
+          <SeenTracker />
           <HapticsHost />
           <PressPrefetch />
           <SiteNotice />

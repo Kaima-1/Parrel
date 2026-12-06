@@ -67,13 +67,13 @@ export default function AccountSheet({ mode = "menu", onClose }: Props) {
       return;
     }
     clearCache();
-    window.location.replace("/");
+    window.location.replace("/profile");
   };
 
   const addAccount = () => {
     setBusy("add");
     clearLocalSession();
-    window.location.href = "/login?add=1";
+    window.location.href = "/login?add=1&next=%2Fprofile";
   };
 
   const logout = async () => {

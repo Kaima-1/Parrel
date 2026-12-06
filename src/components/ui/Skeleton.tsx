@@ -1,3 +1,10 @@
+"use client";
+
+import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
+import { hasSeenPage } from "@/lib/seenPages";
+
 // Building blocks for loading screens. Everything shimmers together and respects dark mode and reduced motion.
 
 export function Skeleton({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
@@ -19,10 +26,14 @@ export function SkeletonLines({ lines = 3, className = "" }: { lines?: number; c
   );
 }
 
-// Screen readers hear one short message instead of a pile of empty boxes
+// Screen readers hear one short message instead of a pile of empty boxes.
+// A page that has already loaded within the time frame (see seenPages.ts) draws no skeleton: the space stays, the boxes are not shown.
 export function SkeletonRoot({ children, label = "Loading" }: { children: React.ReactNode; label?: string }) {
+  const path = usePathname() || "/";
+  const [warm, setWarm] = useState(() => hasSeenPage(path));
+  useIsoLayoutEffect(() => { setWarm(hasSeenPage(path)); }, [path]);
   return (
-    <div role="status" aria-busy="true" aria-live="polite" className="w-full min-w-0">
+    <div role="status" aria-busy="true" aria-live="polite" suppressHydrationWarning style={warm ? { visibility: "hidden" } : undefined} className="w-full min-w-0">
       <span className="sr-only">{label}</span>
       {children}
     </div>
