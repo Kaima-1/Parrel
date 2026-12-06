@@ -23,6 +23,7 @@ export default function StoreProfileSettings() {
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
   const [description, setDescription] = useState("");
+  const [location, setLocation] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const [phone, setPhone] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
@@ -40,7 +41,7 @@ export default function StoreProfileSettings() {
       setUserId(user.id);
       const { data } = await supabase.from("stores").select("*").eq("owner_id", user.id).maybeSingle();
       if (!data) return router.replace("/store/create");
-      setStoreId(data.id); setName(data.name || ""); setHandle(data.handle || ""); setDescription(data.description || "");
+      setStoreId(data.id); setName(data.name || ""); setHandle(data.handle || ""); setDescription(data.description || ""); setLocation(data.location || "");
       setAnnouncement(data.announcement || ""); setPhone(data.contact_phone || ""); setLogoUrl(data.logo_url || ""); setBannerUrl(data.banner_url || "");
       setLoading(false);
       const { count } = await supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", data.id);
@@ -69,7 +70,7 @@ export default function StoreProfileSettings() {
     if (h.length < 3) return setError("The store handle needs at least 3 letters or numbers.");
     setSaving(true); setError("");
     const { error: saveErr } = await supabase.from("stores").update({
-      name: name.trim(), handle: h, description: description.trim(), announcement: announcement.trim() || null,
+      name: name.trim(), handle: h, location: location.trim() || null, description: description.trim(), announcement: announcement.trim() || null,
       contact_phone: phone.trim() || null, logo_url: logoUrl || null, banner_url: bannerUrl || null,
     }).eq("id", storeId);
     if (saveErr) { setSaving(false); return setError(saveErr.code === "23505" ? "That handle is already taken." : "Could not save your changes."); }
@@ -107,6 +108,10 @@ export default function StoreProfileSettings() {
           <section className="ui-card p-4 md:p-5 space-y-3 md:space-y-4">
             <div><label className="block text-[13px] font-semibold text-gray-500 mb-1.5 px-1">Store name</label><input type="text" value={name} onChange={(e) => setName(e.target.value)} required className="ui-field" /></div>
             <div><label className="block text-[13px] font-semibold text-gray-500 mb-1.5 px-1">Store handle</label><input type="text" value={handle} onChange={(e) => setHandle(e.target.value)} required autoCapitalize="none" autoCorrect="off" className="ui-field" /></div>
+            <div>
+              <div className="flex items-baseline justify-between mb-1.5 px-1"><label className="text-[13px] font-semibold text-gray-500">Location</label><span className="text-xs text-gray-500">{location.length}/40</span></div>
+              <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} maxLength={40} className="ui-field" placeholder="Where is your store based? (optional)" />
+            </div>
             <div>
               <div className="flex items-baseline justify-between mb-1.5 px-1"><label className="text-[13px] font-semibold text-gray-500">About the store</label><span className="text-xs text-gray-500">{description.length}/300</span></div>
               <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={300} className="ui-field resize-none !rounded-3xl md:min-h-[96px]" placeholder="What does your store sell?" />

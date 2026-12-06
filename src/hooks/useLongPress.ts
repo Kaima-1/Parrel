@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { haptic } from "@/lib/haptics";
+import { haptics } from "@/lib/haptics";
 
 interface Options {
   onLongPress: () => void;
@@ -67,7 +67,7 @@ export function useLongPress({ onLongPress, ms = 450 }: Options) {
         fired.current = true;
         setPressing(false);
         window.getSelection()?.removeAllRanges();
-        haptic([12, 30, 18]);
+        haptics.longPress();
         callback.current();
       }, ms);
     },

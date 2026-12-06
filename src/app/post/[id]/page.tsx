@@ -69,7 +69,6 @@ export default function SinglePostPage() {
   const [viewer, setViewer] = useState<number | null>(null);
   const [sheet, setSheet] = useState<null | "menu" | "share">(null);
   const [toast, setToast] = useState("");
-  const busy = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const attached = useAttachedProduct(id);
 
@@ -111,27 +110,39 @@ export default function SinglePostPage() {
   const urls: string[] = post?.image_urls || (post?.image_url ? [post.image_url] : []);
 
   // Likes, saves and reposts update the screen first and are undone if the server says no
-  const toggle = async (table: "likes" | "saves" | "reposts", list: any[], on: boolean) => {
+  const wantedRef = useRef<Record<string, boolean>>({});
+  const runningRef = useRef<Record<string, boolean>>({});
+  const toggle = (table: "likes" | "saves" | "reposts", list: any[], on: boolean) => {
     if (!uid) return needLogin();
-    if (busy.current) return;
-    busy.current = true;
     const key = table;
-    const before = post[key];
-    setPost((p: any) => ({ ...p, [key]: on ? list.filter((x: any) => x.user_id !== uid) : [...list, { user_id: uid, post_id: id }] }));
-    try {
-      if (on) {
-        const { error } = await supabase.from(table).delete().eq("post_id", id).eq("user_id", uid);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from(table).insert({ post_id: id, user_id: uid });
-        if (error) throw error;
-        if (table === "likes") await notify(supabase, post.user_id, uid, "like", id);
-        if (table === "reposts") await notify(supabase, post.user_id, uid, "repost", id);
-      }
-    } catch {
-      setPost((p: any) => ({ ...p, [key]: before }));
-      say("That did not go through. Try again.");
-    } finally { busy.current = false; }
+    // While an earlier tap on the same button is still saving, the newest tap decides the final state
+    const wasOn = runningRef.current[key] ? wantedRef.current[key] : on;
+    wantedRef.current[key] = !wasOn;
+    setPost((p: any) => ({ ...p, [key]: wasOn ? (p[key] || list).filter((x: any) => x.user_id !== uid) : [...(p[key] || list).filter((x: any) => x.user_id !== uid), { user_id: uid, post_id: id }] }));
+    if (runningRef.current[key]) return;
+    runningRef.current[key] = true;
+    void (async () => {
+      let confirmed = wasOn;
+      try {
+        while (confirmed !== wantedRef.current[key]) {
+          const target = wantedRef.current[key];
+          if (!target) {
+            const { error } = await supabase.from(table).delete().eq("post_id", id).eq("user_id", uid);
+            if (error) throw error;
+          } else {
+            const { error } = await supabase.from(table).insert({ post_id: id, user_id: uid });
+            if (error) throw error;
+            if (table === "likes") void notify(supabase, post.user_id, uid, "like", id);
+            if (table === "reposts") void notify(supabase, post.user_id, uid, "repost", id);
+          }
+          confirmed = target;
+        }
+      } catch {
+        wantedRef.current[key] = confirmed;
+        setPost((p: any) => ({ ...p, [key]: confirmed ? [...(p[key] || []).filter((x: any) => x.user_id !== uid), { user_id: uid, post_id: id }] : (p[key] || []).filter((x: any) => x.user_id !== uid) }));
+        say("That did not go through. Try again.");
+      } finally { runningRef.current[key] = false; }
+    })();
   };
 
   const toggleFollow = async () => {

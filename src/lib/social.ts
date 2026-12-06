@@ -106,7 +106,7 @@ export async function setFollow(supabase: any, meId: string, targetId: string, f
   if (follow) {
     const { error } = await supabase.from("follows").insert({ follower_id: meId, following_id: targetId });
     if (error && error.code !== "23505") throw error;
-    if (!error) await notify(supabase, targetId, meId, "follow");
+    if (!error) void notify(supabase, targetId, meId, "follow");
   } else {
     const { error } = await supabase.from("follows").delete().eq("follower_id", meId).eq("following_id", targetId);
     if (error) throw error;

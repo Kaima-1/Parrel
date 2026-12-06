@@ -221,9 +221,21 @@ export default function StoreContent() {
           </button>
         </div>
         <div className="relative">
-          <div className="relative h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 w-full bg-[#5a001e] dark:bg-gradient-to-br dark:from-[#5a001e] dark:to-[#0A084B] overflow-hidden">
-            {store.banner_url && <CachedImage src={store.banner_url} alt="" priority className="w-full h-full object-cover" />}
-            <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
+          {/* Same layout as a profile: the banner fades into the page, half of the logo sits on it, the name goes right under it */}
+          <div className="relative">
+            <div className="banner-fade relative h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 w-full bg-[#5a001e] dark:bg-gradient-to-br dark:from-[#5a001e] dark:to-[#0A084B] overflow-hidden">
+              {store.banner_url && <CachedImage src={store.banner_url} alt="" priority className="w-full h-full object-cover" />}
+              <span aria-hidden className="md:hidden absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none" />
+            </div>
+            <div className="absolute inset-x-0 bottom-0 pointer-events-none">
+              <div className="max-w-4xl mx-auto px-4 md:px-8">
+                <div className="relative inline-block translate-y-1/2 rounded-[24px] bg-[var(--app-bg)] p-[2px]">
+                  <div className="w-[96px] h-[96px] rounded-[22px] bg-white dark:bg-[#0A084B] overflow-hidden flex items-center justify-center text-4xl font-black text-[var(--accent)]">
+                    {store.logo_url ? <CachedImage src={store.logo_url} alt="" priority className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Search: a glass button on the banner, on the same row as the cart, just to the left of it */}
@@ -236,20 +248,19 @@ export default function StoreContent() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M21 21l-4.3-4.3M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" /></svg>
           </button>
 
-          {/* The logo sits across the bottom edge of the banner, and the name goes under the banner beside it */}
-          <div className="relative max-w-4xl mx-auto px-4 md:px-8 -mt-[50px] flex items-end gap-3">
-            <div className="relative shrink-0 rounded-[24px] bg-[var(--app-bg)] p-[2px]">
-              <div className="w-[96px] h-[96px] rounded-[22px] bg-white dark:bg-[#0A084B] overflow-hidden flex items-center justify-center text-4xl font-black text-[var(--accent)]">
-                {store.logo_url ? <CachedImage src={store.logo_url} alt="" priority className="w-full h-full object-cover" /> : store.name?.charAt(0)?.toUpperCase() || "S"}
-              </div>
-            </div>
-            <div className="min-w-0 flex-1 pb-1.5">
-              <h1 className="text-[22px] md:text-[26px] leading-tight font-bold flex items-center gap-1.5 min-w-0"><span className="truncate">{store.name}</span>{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-5 h-5 rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></span>}</h1>
-              <p className="text-[14px] md:text-[15px] leading-tight text-gray-500 dark:text-gray-400 truncate">@{store.handle}</p>
-            </div>
+          {/* Name row: starts right under the banner, beside the lower half of the logo */}
+          <div className="max-w-4xl mx-auto pl-[132px] pr-4 md:pl-[156px] md:pr-8 pt-2 min-h-[56px]">
+            <h1 className="text-[22px] md:text-[26px] leading-tight font-bold flex items-center gap-1.5 min-w-0"><span className="truncate">{store.name}</span>{verified && <span title="Verified store" aria-label="Verified store" className="inline-flex w-5 h-5 rounded-full bg-sky-500 text-white items-center justify-center shrink-0"><svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg></span>}</h1>
+            <p className="text-[14px] md:text-[15px] leading-tight text-gray-500 dark:text-gray-400 truncate">@{store.handle}</p>
           </div>
 
           <div className="max-w-4xl mx-auto px-4 md:px-8 pt-3">
+            {store.location && (
+              <div className="inline-flex items-center gap-1.5 h-8 px-3 mb-2.5 max-w-full rounded-full ui-glass text-[13px] font-semibold">
+                <svg className="w-4 h-4 shrink-0 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <span className="truncate">{store.location}</span>
+              </div>
+            )}
             <p className="text-gray-800 dark:text-gray-200 max-w-lg whitespace-pre-wrap break-words mb-4">{store.description || "No description yet."}</p>
             <div className="flex items-center gap-x-4 mb-4 text-sm">
               <div className="flex gap-1 py-2 whitespace-nowrap"><span className="font-bold">{products.length}</span><span className="text-gray-500 dark:text-gray-400">{products.length === 1 ? "Product" : "Products"}</span></div>

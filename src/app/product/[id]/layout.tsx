@@ -1,4 +1,4 @@
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import { abs, clip, firstImage, jsonLd, pageMeta, publicClient } from "@/lib/server/seo";
 
@@ -22,7 +22,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   });
 }
 
-export default async function ProductLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
+// The structured data for search engines loads in its own boundary, so the page and its loading screen never wait for the database
+async function ProductJsonLd({ params }: { params: Promise<{ id: string }> }) {
   const p = await getProduct((await params).id);
   return (
     <>
@@ -58,6 +59,14 @@ export default async function ProductLayout({ children, params }: { children: Re
           }}
         />
       )}
+    </>
+  );
+}
+
+export default function ProductLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
+  return (
+    <>
+      <Suspense fallback={null}><ProductJsonLd params={params} /></Suspense>
       {children}
     </>
   );

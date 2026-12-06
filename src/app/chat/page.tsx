@@ -909,6 +909,8 @@ function ChatContent() {
         const { error } = await supabase.from("message_reactions").update({ emoji }).eq("id", mine.id);
         if (error) throw error;
       } else {
+        // Shows at once; the real row replaces this one when the server answers
+        setReactions((prev) => [...prev, { id: `tmp-${Date.now()}`, message_id: m.id, user_id: user.id, emoji, created_at: new Date().toISOString() }]);
         const { error } = await supabase.from("message_reactions").insert({ message_id: m.id, user_id: user.id, emoji });
         if (error) throw error;
         loadReactions();

@@ -15,6 +15,7 @@ import ChatAlerts from "@/components/system/ChatAlerts";
 import PresenceBeacon from "@/components/system/PresenceBeacon";
 import TabRowBehavior from "@/components/system/TabRowBehavior";
 import HapticsHost from "@/components/system/HapticsHost";
+import PressPrefetch from "@/components/system/PressPrefetch";
 import SiteNotice from "@/components/system/SiteNotice";
 import "./globals.css";
 
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PresenceBeacon />
           <TabRowBehavior />
           <HapticsHost />
+          <PressPrefetch />
           <SiteNotice />
         </ThemeProvider>
       </body>

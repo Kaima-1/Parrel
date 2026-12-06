@@ -149,17 +149,17 @@ export default function EditProfilePage() {
             </div>
             <div>
               <div className="flex items-baseline justify-between mb-1.5 px-1">
-                <label className="text-[13px] font-semibold text-gray-500">Bio</label>
-                <span className="text-xs text-gray-500">{bio.length}/160</span>
-              </div>
-              <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={2} maxLength={160} className="ui-field resize-none !rounded-3xl md:min-h-[96px]" placeholder="Tell us about yourself..." />
-            </div>
-            <div>
-              <div className="flex items-baseline justify-between mb-1.5 px-1">
                 <label className="text-[13px] font-semibold text-gray-500">Location</label>
                 <span className="text-xs text-gray-500">{location.length}/40</span>
               </div>
               <input type="text" value={location} onChange={(e) => setLocation(e.target.value)} maxLength={40} className="ui-field" placeholder="Where are you based? (optional)" />
+            </div>
+            <div>
+              <div className="flex items-baseline justify-between mb-1.5 px-1">
+                <label className="text-[13px] font-semibold text-gray-500">Bio</label>
+                <span className="text-xs text-gray-500">{bio.length}/160</span>
+              </div>
+              <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={2} maxLength={160} className="ui-field resize-none !rounded-3xl md:min-h-[96px]" placeholder="Tell us about yourself..." />
             </div>
             {error && <p className="text-sm text-red-500 px-1">{error}</p>}
           </section>

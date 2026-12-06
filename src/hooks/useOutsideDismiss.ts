@@ -30,13 +30,13 @@ export function useOutsideDismiss(active: boolean, inside: (target: Element) => 
     const onDown = (e: PointerEvent) => {
       lastType = e.pointerType || "mouse";
       downInside = isInside(e.target as Element);
-      if (lastType === "mouse" && !downInside && Date.now() - since > 300) closeRef.current();
+      if (lastType === "mouse" && !downInside && Date.now() - since > 150) closeRef.current();
     };
     const onClick = (e: MouseEvent) => {
       if (lastType === "mouse") return;
       const t = e.target as Element;
       // A tap that started inside the popup is never outside, even if the thing tapped was replaced while it re-drew (emoji lists reorder)
-      if (downInside || !t.isConnected || Date.now() - since < 350) return;
+      if (downInside || !t.isConnected || Date.now() - since < 180) return;
       if (isInside(t)) return;
       e.preventDefault();
       e.stopPropagation();

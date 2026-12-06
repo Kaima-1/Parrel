@@ -304,29 +304,42 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   const togglePanel = (type: PanelType) => setPanel((p) => (p === type ? null : type));
 
   // ---------- Handlers ----------
-  const handleLike = async () => {
-    if (!guardAuth() || busy.current) return;
-    busy.current = true;
-    const was = flags.liked;
+  // Every tap changes the heart at once. The server is brought up to date in the background, and extra taps while it is busy are
+  // never dropped: the last tap decides where it ends up.
+  const likeWanted = useRef(false);
+  const handleLike = () => {
+    if (!guardAuth()) return;
+    const was = busy.current ? likeWanted.current : flags.liked;
     if (was) haptics.tap(); else { haptics.like(); setLikePop((n) => n + 1); }
     setFlags((f) => ({ ...f, liked: !was, likes: f.likes + (was ? -1 : 1) }));
-    try {
-      if (was) {
-        const { error } = await supabase.from("likes").delete().eq("post_id", post.id).eq("user_id", me);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("likes").insert({ post_id: post.id, user_id: me });
-        if (error) throw error;
-        await notify(supabase, post.user_id, me!, "like", post.id);
+    likeWanted.current = !was;
+    if (busy.current) return;
+    busy.current = true;
+    void (async () => {
+      let confirmed = was;
+      try {
+        while (confirmed !== likeWanted.current) {
+          const target = likeWanted.current;
+          if (target) {
+            const { error } = await supabase.from("likes").insert({ post_id: post.id, user_id: me });
+            if (error) throw error;
+            void notify(supabase, post.user_id, me!, "like", post.id);
+          } else {
+            const { error } = await supabase.from("likes").delete().eq("post_id", post.id).eq("user_id", me);
+            if (error) throw error;
+          }
+          confirmed = target;
+        }
+        onUpdate?.();
+      } catch (err) {
+        console.error(err);
+        likeWanted.current = confirmed;
+        setFlags((f) => ({ ...f, liked: confirmed, likes: f.likes + (f.liked === confirmed ? 0 : confirmed ? 1 : -1) }));
+        setToast("Could not update like.");
+      } finally {
+        busy.current = false;
       }
-      onUpdate?.();
-    } catch (err) {
-      console.error(err);
-      setFlags((f) => ({ ...f, liked: was, likes: f.likes + (was ? 1 : -1) }));
-      setToast("Could not update like.");
-    } finally {
-      busy.current = false;
-    }
+    })();
   };
 
   // Tap media: opens the preview right away
