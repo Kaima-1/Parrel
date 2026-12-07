@@ -85,7 +85,7 @@ function StorePill({ href }: { href: string }) {
       <span className="w-[56px] h-10 shrink-0 flex items-center justify-center">
         <svg className="w-[21px] h-[21px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={SHOP} /></svg>
       </span>
-      <span className="grid transition-[grid-template-columns,opacity] duration-[480ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none" style={{ gridTemplateColumns: open ? "1fr" : "0fr", opacity: open ? 1 : 0 }}>
+      <span className="grid transition-[grid-template-columns,opacity,margin] duration-[480ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none" style={{ gridTemplateColumns: open ? "1fr" : "0fr", opacity: open ? 1 : 0, marginLeft: open ? -8 : 0 }}>
         <span className="overflow-hidden min-w-0"><span className="block whitespace-nowrap text-[13.5px] font-bold pr-3.5">View store</span></span>
       </span>
     </Link>
