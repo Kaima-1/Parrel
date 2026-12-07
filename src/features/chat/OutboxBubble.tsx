@@ -37,7 +37,7 @@ export default function OutboxBubble({ item, onRetry, onRemove }: { item: Outbox
     const m = Math.floor(item.voiceSeconds / 60), sec = String(Math.round(item.voiceSeconds % 60)).padStart(2, "0");
     return (
       <div className="flex flex-col items-end" data-outbox={item.id}>
-        <div className="flex items-center gap-3 rounded-[22px] bg-blue-600 text-white pl-3 pr-5 py-2.5 min-w-[200px]">
+        <div className="flex items-center gap-3 rounded-[22px] bg-[var(--bubble-me)] text-white pl-3 pr-5 py-2.5 min-w-[200px]">
           {failed ? (
             <button onClick={onRetry} aria-label="Retry sending" className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center press"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M4 4v5h5M20 20v-5h-5M5.6 15A8 8 0 0018.4 9M18.4 9A8 8 0 005.6 15" /></svg></button>
           ) : (
@@ -98,7 +98,7 @@ export default function OutboxBubble({ item, onRetry, onRemove }: { item: Outbox
           )}
         </div>
       </div>
-      {item.caption && <div className="mt-1 max-w-[250px] px-4 py-2.5 rounded-[22px] text-[15px] break-words bg-blue-600 text-white">{item.caption}</div>}
+      {item.caption && <div className="mt-1 w-fit max-w-[250px] px-4 py-2.5 rounded-[22px] text-[15px] break-words [overflow-wrap:anywhere] bg-[var(--bubble-me)] text-white">{item.caption}</div>}
       <Status item={item} total={total} failed={failed} onRemove={onRemove} size={first ? formatBytes(first.size) : ""} />
     </div>
   );
@@ -125,7 +125,7 @@ function FileUpload({ item, total, failed, onRetry, onRemove, audio = false }: {
   const ext = (f.name.split(".").pop() || "file").toLowerCase().slice(0, 4);
   return (
     <div className="flex flex-col items-end" data-outbox={item.id}>
-      <div className="w-[260px] max-w-[78vw] rounded-[22px] bg-blue-600 text-white p-3">
+      <div className="w-[260px] max-w-[78vw] rounded-[22px] bg-[var(--bubble-me)] text-white p-3">
         <div className="flex items-center gap-3">
           <span className={`w-11 h-11 rounded-xl flex items-center justify-center text-[11px] font-black uppercase shrink-0 ${audio ? "bg-purple-500" : EXT_COLOR[ext] || "bg-gray-500"}`}>
             {audio ? <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19V6l12-3v13M9 19a3 3 0 11-6 0 3 3 0 016 0zm12-3a3 3 0 11-6 0 3 3 0 016 0z" /></svg> : ext}
@@ -142,7 +142,7 @@ function FileUpload({ item, total, failed, onRetry, onRemove, audio = false }: {
         </div>
         <div className="mt-3 h-1.5 rounded-full bg-white/25 overflow-hidden"><div className="h-full rounded-full bg-white transition-[width] duration-200" style={{ width: `${Math.max(3, Math.round(total * 100))}%` }} /></div>
       </div>
-      {item.caption && <div className="mt-1 max-w-[260px] px-4 py-2.5 rounded-[22px] text-[15px] break-words bg-blue-600 text-white">{item.caption}</div>}
+      {item.caption && <div className="mt-1 max-w-[260px] px-4 py-2.5 rounded-[22px] text-[15px] break-words bg-[var(--bubble-me)] text-white">{item.caption}</div>}
       <Status item={item} total={total} failed={failed} onRemove={onRemove} />
     </div>
   );

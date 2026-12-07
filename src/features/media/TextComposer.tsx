@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { haptics } from "@/lib/haptics";
-import { FONTS, fontOf, MARKUP_COLORS, readableOn, type TextFont, type TextItem, type TextStyle } from "@/features/media/markup";
+import { createClient } from "@/lib/supabase/client";
+import { getFollowingIds } from "@/lib/social";
+import Avatar from "@/components/ui/Avatar";
+import ColorSlider from "@/features/media/ColorSlider";
+import { ApplyTool } from "@/features/media/EditorControls";
+import { FONTS, fontOf, hasBox, readableOn, softBack, type TextFont, type TextItem, type TextStyle } from "@/features/media/markup";
 
 interface Props {
   /** The text being edited, or null for a new one */
@@ -12,7 +17,8 @@ interface Props {
   onCancel: () => void;
 }
 
-const STYLES: TextStyle[] = ["plain", "box", "outline"];
+const STYLES: TextStyle[] = ["plain", "box", "soft", "outline"];
+const RECENT_KEY = "parrel_recent_locations";
 const PREVIEW_W = 340;
 const SIZE_MIN = 0.04, SIZE_MAX = 0.16;
 
@@ -30,6 +36,15 @@ export default function TextComposer({ initial, onDone, onCancel }: Props) {
   const [size, setSize] = useState(initial ? initial.size * initial.scale : 0.085);
   const [fonts, setFonts] = useState(true);
   const [vv, setVv] = useState<{ top: number; h: number } | null>(null);
+  const supabase = useMemo(() => createClient(), []);
+  const [caret, setCaret] = useState(0);
+  const [people, setPeople] = useState<any[]>([]);
+  const [locOpen, setLocOpen] = useState(false);
+  const [loc, setLoc] = useState("");
+  const [recents, setRecents] = useState<string[]>([]);
+  const meId = useRef<string | null>(null);
+  const followIds = useRef<string[] | null>(null);
+  const locInput = useRef<HTMLInputElement>(null);
 
   // Follow the visible area: when the keyboard opens the page can scroll on iPhone, which used to push the top bar away
   useEffect(() => {
@@ -58,9 +73,75 @@ export default function TextComposer({ initial, onDone, onCancel }: Props) {
   }, []);
   const keepKeyboard = () => { const el = area.current; if (el && document.activeElement !== el) el.focus(); };
 
+  // ---- Mentions: an @ before the cursor lists the people whose name matches ----
+  const mention = useMemo(() => {
+    const m = text.slice(0, caret).match(/(^|\s)@([A-Za-z0-9_.]{0,30})$/);
+    return m ? { q: m[2], start: caret - m[2].length - 1 } : null;
+  }, [text, caret]);
+  useEffect(() => {
+    if (!mention) { setPeople([]); return; }
+    let off = false;
+    const t = setTimeout(async () => {
+      try {
+        if (!meId.current) meId.current = (await supabase.auth.getUser()).data.user?.id ?? null;
+        const me = meId.current;
+        let rows: any[] = [];
+        if (mention.q) {
+          const q = mention.q.replace(/[%_]/g, "");
+          let query = supabase.from("profiles").select("id, username, display_name, avatar_url").or(`username.ilike.${q}%,display_name.ilike.${q}%`).limit(8);
+          if (me) query = query.neq("id", me);
+          const { data } = await query;
+          rows = (data || []).sort((a: any, b: any) => Number(b.username?.toLowerCase().startsWith(q.toLowerCase())) - Number(a.username?.toLowerCase().startsWith(q.toLowerCase())));
+        } else if (me) {
+          if (!followIds.current) followIds.current = await getFollowingIds(supabase, me);
+          if (followIds.current.length) {
+            const { data } = await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", followIds.current.slice(0, 40)).limit(8);
+            rows = data || [];
+          }
+        }
+        if (!off) setPeople(rows.slice(0, 6));
+      } catch { if (!off) setPeople([]); }
+    }, 140);
+    return () => { off = true; clearTimeout(t); };
+  }, [mention, supabase]);
+
+  const putCaret = (pos: number) => requestAnimationFrame(() => { const el = area.current; if (!el) return; el.focus(); el.setSelectionRange(pos, pos); setCaret(pos); });
+  const insertAt = (piece: string) => {
+    const el = area.current;
+    const a = el?.selectionStart ?? text.length, b = el?.selectionEnd ?? a;
+    const lead = piece === "@" && a > 0 && !/\s/.test(text[a - 1]) ? " " : "";
+    const next = (text.slice(0, a) + lead + piece + text.slice(b)).slice(0, 200);
+    setText(next);
+    putCaret(Math.min(next.length, a + lead.length + piece.length));
+  };
+  const pickMention = (u: any) => {
+    if (!mention) return;
+    haptics.select();
+    const next = (text.slice(0, mention.start) + "@" + u.username + " " + text.slice(caret)).slice(0, 200);
+    setText(next);
+    setPeople([]);
+    putCaret(Math.min(next.length, mention.start + u.username.length + 2));
+  };
+
+  // ---- Location: type a place or pick one you used lately ----
+  const openLoc = () => {
+    haptics.select();
+    try { setRecents(JSON.parse(localStorage.getItem(RECENT_KEY) || "[]").slice(0, 5)); } catch { setRecents([]); }
+    setLoc(""); setLocOpen(true);
+    setTimeout(() => locInput.current?.focus(), 30);
+  };
+  const addLoc = (name: string) => {
+    const v = name.trim();
+    if (!v) return;
+    haptics.success();
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify([v, ...recents.filter((x) => x !== v)].slice(0, 5))); } catch { /* ignore */ }
+    setLocOpen(false);
+    insertAt(`\u{1F4CD} ${v}`);
+  };
+
   const f = fontOf(font);
   const fs = size * PREVIEW_W;
-  const pad = style === "box" ? fs * 0.34 : 0;
+  const pad = hasBox(style) ? fs * 0.34 : 0;
   const finish = () => {
     haptics.success();
     if (!text.trim()) return onCancel();
@@ -74,9 +155,11 @@ export default function TextComposer({ initial, onDone, onCancel }: Props) {
   };
   const shown = f.upper ? text.toUpperCase() : text;
   const fg = style === "box" ? readableOn(color) : color;
+  const backing = style === "box" ? color : style === "soft" ? softBack(color) : "transparent";
   const glyphShadow = style === "outline"
     ? "-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 2px 0 #000"
     : style === "plain" ? "0 1px 8px rgba(0,0,0,.5)" : "none";
+  const caretColor = style === "box" && fg === "#000000" ? "#000" : style === "soft" && readableOn(color) === "#000000" ? "#000" : "#fff";
 
   // Size bar: drag anywhere on it. It never takes focus, so the keyboard stays open
   const setFromY = (clientY: number) => {
@@ -100,18 +183,18 @@ export default function TextComposer({ initial, onDone, onCancel }: Props) {
         <div className="flex items-center gap-2">
           <button onPointerDown={(e) => e.preventDefault()} onClick={() => { haptics.select(); setFonts((v) => !v); }} aria-label="Text styles" aria-pressed={fonts} className={`h-10 min-w-10 px-3.5 rounded-full flex items-center justify-center press text-[15px] ${fonts ? "bg-white text-black" : glass}`} style={{ fontFamily: f.family, fontWeight: f.weight }}>Aa</button>
           <button onPointerDown={(e) => e.preventDefault()} onClick={cycleStyle} aria-label="Text background" className={`h-10 w-10 rounded-full ${glass} flex items-center justify-center press`}>
-            <span className={`w-6 h-6 rounded-md flex items-center justify-center text-[14px] font-extrabold leading-none ${style === "box" ? "bg-white text-black" : style === "outline" ? "border-2 border-white" : "border border-dashed border-white/60"}`}>A</span>
+            <span className={`w-6 h-6 rounded-md flex items-center justify-center text-[14px] font-extrabold leading-none ${style === "box" ? "bg-white text-black" : style === "soft" ? "bg-white/35 text-white" : style === "outline" ? "border-2 border-white" : "border border-dashed border-white/60"}`}>A</span>
           </button>
         </div>
-        <button onPointerDown={(e) => e.preventDefault()} onClick={finish} className="h-10 px-5 rounded-full bg-white/20 backdrop-blur-xl border border-white/20 text-[15px] font-bold press">Done</button>
+        <ApplyTool onClick={finish} label="Apply text" />
       </div>
 
       {/* The words, with a background that hugs every line */}
       <div className="relative flex-1 min-h-0 flex items-center justify-center pl-16 pr-6" onClick={keepKeyboard}>
         <div className="relative w-full max-w-[360px] max-h-full overflow-y-auto no-scrollbar">
           <div aria-hidden style={{ ...base, color: fg, textShadow: glyphShadow, WebkitTextStroke: undefined }}>
-            {style === "box"
-              ? <span style={{ background: color, color: fg, padding: `${fs * 0.04}px ${pad}px`, borderRadius: fs * 0.3, WebkitBoxDecorationBreak: "clone", boxDecorationBreak: "clone" }}>{shown}</span>
+            {hasBox(style)
+              ? <span style={{ background: backing, color: fg, padding: `${fs * 0.04}px ${pad}px`, borderRadius: fs * 0.3, WebkitBoxDecorationBreak: "clone", boxDecorationBreak: "clone" }}>{shown}</span>
               : shown}
             {"\u200b"}
             {!shown && <span style={{ color: "rgba(255,255,255,.4)" }}>Type something</span>}
@@ -119,13 +202,15 @@ export default function TextComposer({ initial, onDone, onCancel }: Props) {
           <textarea
             ref={area}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart ?? e.target.value.length); }}
+            onSelect={(e) => setCaret((e.target as HTMLTextAreaElement).selectionStart ?? 0)}
+            onKeyUp={(e) => setCaret((e.target as HTMLTextAreaElement).selectionStart ?? 0)}
             maxLength={200}
             aria-label="Text"
             enterKeyHint="enter"
             autoCapitalize="sentences"
             className="absolute inset-0 w-full h-full resize-none bg-transparent outline-none overflow-hidden"
-            style={{ ...base, paddingLeft: pad, paddingRight: pad, color: "transparent", WebkitTextFillColor: "transparent", caretColor: fg === "#000000" && style === "box" ? "#000" : "#fff" }}
+            style={{ ...base, paddingLeft: pad, paddingRight: pad, color: "transparent", WebkitTextFillColor: "transparent", caretColor }}
           />
         </div>
       </div>
@@ -153,23 +238,69 @@ export default function TextComposer({ initial, onDone, onCancel }: Props) {
         <span className="text-[11px] font-bold text-white/80 leading-none">A</span>
       </div>
 
-      {/* Above the keyboard: fonts, then colours */}
-      <div className="shrink-0 pb-[max(0.6rem,env(safe-area-inset-bottom))]" onPointerDown={(e) => e.preventDefault()}>
+      {/* Above the keyboard: fonts, the colour bar, then Mention and Location */}
+      <div className="shrink-0 relative" onPointerDown={(e) => e.preventDefault()}>
+        {/* People list for an @ */}
+        {mention && people.length > 0 && !locOpen && (
+          <div role="listbox" aria-label="People to mention" className="absolute bottom-full inset-x-3 mb-2 rounded-[26px] bg-[#0b0a3a]/85 backdrop-blur-2xl border border-white/15 shadow-2xl overflow-hidden anim-pop">
+            <p className="px-4 pt-3 pb-1 text-[11px] font-bold tracking-wide text-white/50 uppercase">{mention.q ? "People" : "People you follow"}</p>
+            <div className="max-h-[210px] overflow-y-auto overscroll-contain no-scrollbar pb-1.5">
+              {people.map((u) => (
+                <button key={u.id} role="option" onPointerDown={(e) => e.preventDefault()} onClick={() => pickMention(u)} className="w-full flex items-center gap-3 px-3 py-1.5 text-left active:bg-white/10">
+                  <Avatar url={u.avatar_url} name={u.username} size={34} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-bold leading-tight truncate">{u.display_name || u.username}</span>
+                    <span className="block text-[12.5px] text-white/55 leading-tight truncate">@{u.username}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {/* Place picker */}
+        {locOpen && (
+          <div className="absolute bottom-full inset-x-3 mb-2 rounded-[26px] bg-[#0b0a3a]/85 backdrop-blur-2xl border border-white/15 shadow-2xl p-3 anim-pop" onPointerDown={(e) => e.stopPropagation()} role="dialog" aria-label="Add location">
+            <div className="flex items-center gap-2">
+              <input
+                ref={locInput}
+                value={loc}
+                onChange={(e) => setLoc(e.target.value.slice(0, 60))}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addLoc(loc); } }}
+                placeholder="Where are you?"
+                enterKeyHint="done"
+                className="flex-1 min-w-0 h-10 px-4 rounded-full bg-white/10 border border-white/15 text-[15px] text-white placeholder-white/40 outline-none"
+                style={{ fontSize: 16 }}
+              />
+              <button onClick={() => addLoc(loc)} disabled={!loc.trim()} className="h-10 px-4 rounded-full bg-white text-black text-[14px] font-bold press disabled:opacity-40">Add</button>
+              <button onClick={() => { setLocOpen(false); putCaret(text.length); }} aria-label="Close" className="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center press"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.6} d="M6 18L18 6M6 6l12 12" /></svg></button>
+            </div>
+            {recents.length > 0 && (
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {recents.map((r) => <button key={r} onClick={() => addLoc(r)} className="h-8 px-3.5 rounded-full bg-white/10 border border-white/15 text-[13.5px] font-semibold press max-w-full truncate">{r}</button>)}
+              </div>
+            )}
+          </div>
+        )}
+
         {fonts && (
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-2.5">
+          <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar px-4 pb-2.5">
             {FONTS.map((x) => (
-              <button key={x.key} onPointerDown={(e) => e.preventDefault()} onClick={() => { haptics.select(); setFont(x.key); }} aria-pressed={font === x.key}
-                className={`shrink-0 h-9 px-4 rounded-full text-[15px] whitespace-nowrap press border ${font === x.key ? "bg-white text-black border-white" : "bg-white/10 backdrop-blur-xl border-white/20"}`}
-                style={{ fontFamily: x.family, fontWeight: x.weight, textTransform: x.upper ? "uppercase" : undefined }}>{x.label}</button>
+              <button key={x.key} onPointerDown={(e) => e.preventDefault()} onClick={() => { haptics.select(); setFont(x.key); }} aria-pressed={font === x.key} aria-label={`${x.label} style`}
+                className={`shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-[19px] leading-none press transition-transform ${font === x.key ? "bg-white text-black scale-105" : "bg-white/12 backdrop-blur-xl text-white"}`}
+                style={{ fontFamily: x.family, fontWeight: x.weight }}>Aa</button>
             ))}
           </div>
         )}
-        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar px-5 pb-1">
-          {MARKUP_COLORS.map((c) => (
-            <button key={c} onPointerDown={(e) => e.preventDefault()} onClick={() => { haptics.select(); setColor(c); }} aria-label={`Colour ${c}`} aria-pressed={color === c}
-              className={`shrink-0 w-8 h-8 rounded-full border-2 press ${color === c ? "border-white scale-110" : "border-white/35"}`} style={{ background: c }} />
-          ))}
+        <div className="px-5 pb-2.5"><ColorSlider value={color} onChange={setColor} keepFocus /></div>
+        <div className="flex items-stretch border-t border-white/10 bg-black/45 backdrop-blur-xl">
+          <button onPointerDown={(e) => e.preventDefault()} onClick={() => { haptics.select(); setLocOpen(false); insertAt("@"); }} className="flex-1 h-12 flex items-center justify-center gap-2.5 text-[15px] font-bold press">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d="M16 12a4 4 0 11-8 0 4 4 0 018 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-3.5 7.1" /></svg>Mention
+          </button>
+          <button onPointerDown={(e) => e.preventDefault()} onClick={openLoc} className="flex-1 h-12 flex items-center justify-center gap-2.5 text-[15px] font-bold press">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" /></svg>Location
+          </button>
         </div>
+        <div className="h-[env(safe-area-inset-bottom)] bg-black/45" />
       </div>
     </div>,
     document.body

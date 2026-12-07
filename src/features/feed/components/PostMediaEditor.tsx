@@ -9,12 +9,18 @@ import MarkupLayer from "@/features/media/MarkupLayer";
 import TextComposer from "@/features/media/TextComposer";
 import CropFrame, { FULL_BOX, fitBox, isFullBox, type CropBox } from "@/features/media/CropFrame";
 import { EDIT_ICON } from "@/features/media/editorIcons";
-import { drawStrokes, drawTexts, MARKUP_COLORS, type Stroke, type TextItem } from "@/features/media/markup";
+import { drawStrokes, drawTexts, MARKUP_COLORS, type Stroke, type StrokeKind, type TextItem } from "@/features/media/markup";
+import { useEditHistory } from "@/features/media/useEditHistory";
+import DrawPanel from "@/features/media/DrawPanel";
+import { ApplyTool, HdChip, UndoRedo } from "@/features/media/EditorControls";
 
 interface Props {
   file: File;
   onDone: (file: File) => void;
   onCancel: () => void;
+  /** Opened from the chat tray: shows the HD chip (original quality) in the top bar */
+  hd?: boolean;
+  onHd?: (v: boolean) => void;
 }
 
 
@@ -35,7 +41,7 @@ type Tab = "filters" | "adjust" | "crop" | "draw";
 
 
 /** A proper photo editor for posts: filters, light and colour, crop with zoom and straighten, rotate and flip, plus words you type on the photo and drawing. */
-export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
+export default function PostMediaEditor({ file, onDone, onCancel, hd, onHd }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [source, setSource] = useState<ImageBitmap | null>(null);
   const [name, setName] = useState(file.name);
@@ -51,7 +57,9 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
   const [panY, setPanY] = useState(0);
   const [aspectKey, setAspectKey] = useState("free");
   const [box, setBox] = useState<CropBox>(FULL_BOX);
-  const [glow, setGlow] = useState(false);
+  const [drawKind, setDrawKind] = useState<StrokeKind>("pen");
+  const [drawEmoji, setDrawEmoji] = useState("");
+  const stageRef = useRef<HTMLDivElement>(null);
   // Words and drawing live on the picture frame, so they stay in place while the look changes
   const [texts, setTexts] = useState<TextItem[]>([]);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
@@ -62,6 +70,12 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
   const kbRef = useRef<HTMLInputElement>(null);
   const markupRef = useRef({ texts, strokes });
   markupRef.current = { texts, strokes };
+  // One undo and redo for everything: looks, crop, words and drawing
+  const snap = useMemo(() => ({ filter, adjust, quarter, flip, angle, zoom, panX, panY, aspectKey, box, texts, strokes }), [filter, adjust, quarter, flip, angle, zoom, panX, panY, aspectKey, box, texts, strokes]);
+  const history = useEditHistory(snap, (v) => {
+    setFilter(v.filter); setAdjust(v.adjust); setQuarter(v.quarter); setFlip(v.flip); setAngle(v.angle); setZoom(v.zoom); setPanX(v.panX); setPanY(v.panY);
+    setAspectKey(v.aspectKey); setBox(v.box); setTexts(v.texts); setStrokes(v.strokes);
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -76,7 +90,7 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
   }, []);
   useEffect(() => { load(file, file.name); }, [file, load]);
 
-  const reset = () => { setFilter("Original"); setAdjust(ZERO); setQuarter(0); setFlip(false); setAngle(0); setZoom(1); setPanX(0); setPanY(0); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); haptics.tap(); };
+  const reset = () => { setFilter("Original"); setAdjust(ZERO); setQuarter(0); setFlip(false); setAngle(0); setZoom(1); setPanX(0); setPanY(0); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); history.clear(); haptics.tap(); };
 
   // Draws the whole edit onto a canvas at the wanted size
   const render = useCallback((canvas: HTMLCanvasElement, maxSide: number, withMarkup = false) => {
@@ -116,13 +130,54 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
     return () => cancelAnimationFrame(id);
   }, [render, source]);
 
+  // Two fingers on the photo in crop mode: pinch to zoom, move both to slide it
+  const live = useRef({ zoom, panX, panY });
+  live.current = { zoom, panX, panY };
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || tab !== "crop") return;
+    let d0 = 0, z0 = 1, px0 = 0, py0 = 0, mx = 0, my = 0, on = false;
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+    const mid = (t: TouchList) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+    const start = (e: TouchEvent) => {
+      if (e.touches.length !== 2) return;
+      on = true; d0 = dist(e.touches); z0 = live.current.zoom; px0 = live.current.panX; py0 = live.current.panY;
+      const m = mid(e.touches); mx = m.x; my = m.y;
+      e.preventDefault();
+    };
+    const move = (e: TouchEvent) => {
+      if (!on || e.touches.length < 2) return;
+      e.preventDefault();
+      const r = canvasRef.current?.getBoundingClientRect();
+      if (!r || !r.width) return;
+      const z = Math.min(4, Math.max(1, z0 * (dist(e.touches) / d0)));
+      const m = mid(e.touches);
+      const lim = z - 1;
+      setZoom(Math.round(z * 100) / 100);
+      setPanX(Math.max(-lim, Math.min(lim, px0 + (2 * (m.x - mx)) / r.width)));
+      setPanY(Math.max(-lim, Math.min(lim, py0 + (2 * (m.y - my)) / r.height)));
+    };
+    const end = (e: TouchEvent) => { if (e.touches.length < 2) on = false; };
+    el.addEventListener("touchstart", start, { passive: false });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    return () => { el.removeEventListener("touchstart", start); el.removeEventListener("touchmove", move); el.removeEventListener("touchend", end); el.removeEventListener("touchcancel", end); };
+  }, [tab]);
+  // Zooming out never leaves the photo off to one side
+  useEffect(() => {
+    const lim = zoom - 1;
+    setPanX((p) => Math.max(-lim, Math.min(lim, p)));
+    setPanY((p) => Math.max(-lim, Math.min(lim, p)));
+  }, [zoom]);
+
   const done = async () => {
     if (saving) return;
     setSaving(true);
     haptics.success();
     try {
       const c = document.createElement("canvas");
-      render(c, 1600, true);
+      render(c, hd ? 3000 : 1600, true);
       let out = c;
       if (!isFullBox(box)) {
         const sx = Math.round(box.x * c.width), sy = Math.round(box.y * c.height);
@@ -131,7 +186,7 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
         out.width = sw; out.height = sh;
         out.getContext("2d")?.drawImage(c, sx, sy, sw, sh, 0, 0, sw, sh);
       }
-      const blob: Blob | null = await new Promise((res) => out.toBlob(res, "image/jpeg", 0.9));
+      const blob: Blob | null = await new Promise((res) => out.toBlob(res, "image/jpeg", hd ? 0.96 : 0.9));
       if (!blob) throw new Error("no blob");
       onDone(new File([blob], name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }));
     } catch {
@@ -180,21 +235,31 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
 
   return createPortal(
     <div className="fixed inset-0 z-[600] bg-[#000017] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit photo">
-      {/* Top: close on the left, the big Next style button on the right */}
-      <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between">
-        <button onClick={() => { haptics.tap(); onCancel(); }} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
-        <p className="text-[15px] font-bold">Edit photo</p>
-        <button onClick={done} disabled={saving || !source} className="h-10 px-5 rounded-full bg-white/20 backdrop-blur-xl border border-white/20 text-white text-[15px] font-bold disabled:opacity-50 press">{saving ? "Saving..." : "Done"}</button>
-      </div>
+      {/* Top: close on the left. In a tool (crop, draw) the round tick finishes the tool; the Done pill saves the photo. */}
+      {(() => {
+        const inTool = tab === "crop" || tab === "draw";
+        return (
+          <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
+            <button onClick={() => { haptics.tap(); onCancel(); }} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press shrink-0">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+            {onHd ? <HdChip on={!!hd} onChange={onHd} /> : <p className="text-[15px] font-bold truncate">{inTool ? (tab === "crop" ? "Crop" : "Draw") : "Edit photo"}</p>}
+            <div className="flex items-center gap-2 shrink-0">
+              <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} disabled={saving} />
+              {inTool
+                ? <ApplyTool onClick={() => { setTab("filters"); setPanel(true); }} label={tab === "crop" ? "Apply crop" : "Apply drawing"} />
+                : <button onClick={done} disabled={saving || !source} className="h-10 px-5 rounded-full bg-white/20 backdrop-blur-xl border border-white/20 text-white text-[15px] font-bold disabled:opacity-50 press">{saving ? "Saving..." : "Done"}</button>}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* The picture, as large as it can be */}
-      <div className="relative flex-1 min-h-0 flex items-center justify-center px-2" onClick={() => setPanel((v) => !v)}>
+      <div ref={stageRef} className="relative flex-1 min-h-0 flex items-center justify-center px-2" onClick={() => setPanel((v) => !v)}>
         {source ? <canvas ref={canvasRef} className="max-w-full max-h-full rounded-[28px] touch-none" onClick={(e) => e.stopPropagation()} /> : <div className="skeleton w-48 h-64 rounded-2xl" />}
         {source && (
           <MarkupLayer target={canvasRef} texts={texts} setTexts={setTexts} strokes={strokes} setStrokes={setStrokes}
-            mode={tab === "draw" ? "draw" : tab === "crop" ? "off" : "text"} color={penColor} glow={glow} brush={pen} hideId={composer?.id ?? null}
+            mode={tab === "draw" ? "draw" : tab === "crop" ? "off" : "text"} color={penColor} kind={drawKind} emoji={drawEmoji} brush={pen} hideId={composer?.id ?? null}
             onEdit={(id) => openText(id)} onBackgroundTap={() => setPanel((v) => !v)} />
         )}
         {source && <CropFrame target={canvasRef} box={box} setBox={setBox} ratio={lockRatio} active={tab === "crop"} />}
@@ -241,28 +306,11 @@ export default function PostMediaEditor({ file, onDone, onCancel }: Props) {
                   <button onClick={() => { haptics.tap(); setFlip((f) => !f); }} aria-label="Flip" className={`h-9 px-3 rounded-full text-[13px] font-semibold flex items-center justify-center press shrink-0 ${flip ? "bg-white text-black" : "bg-white/12"}`}>Flip</button>
                 </div>
                 {slider("Straighten", angle, -20, 20, setAngle, 0.5)}
-                {slider("Zoom", zoom, 1, 3, setZoom, 0.05)}
-                <p className="text-[11px] text-white/50">Drag the corners or edges of the border to crop. Drag inside it to move it.</p>
+                {slider("Zoom", zoom, 1, 4, setZoom, 0.05)}
+                <p className="text-[11px] text-white/50">Drag the corners or edges to crop. Pinch with two fingers to zoom the photo.</p>
               </div>
             )}
-            {tab === "draw" && (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-0.5">
-                  <button onClick={() => { haptics.select(); setGlow((g) => !g); }} aria-label="Glow" aria-pressed={glow} className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center press border ${glow ? "bg-white text-black border-white shadow-[0_0_14px_rgba(255,255,255,.7)]" : "bg-white/10 backdrop-blur-xl border-white/20"}`}><svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={EDIT_ICON.glow} /></svg></button>
-                  <span className="w-px h-6 bg-white/20 shrink-0" />
-                  {MARKUP_COLORS.map((c) => (
-                    <button key={c} onClick={() => { haptics.select(); setPenColor(c); }} aria-label={`Colour ${c}`} aria-pressed={penColor === c} className={`shrink-0 w-8 h-8 rounded-full border-2 press ${penColor === c ? "border-white scale-110" : "border-white/35"}`} style={{ background: c }} />
-                  ))}
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="w-2 h-2 rounded-full bg-white/80 shrink-0" />
-                  <input type="range" min={0.004} max={0.04} step={0.002} value={pen} onChange={(e) => setPen(Number(e.target.value))} aria-label="Brush size" className="flex-1 accent-white h-6" />
-                  <span className="w-5 h-5 rounded-full bg-white/80 shrink-0" />
-                  <button onClick={() => { haptics.tap(); setStrokes((a) => a.slice(0, -1)); }} disabled={!strokes.length} aria-label="Undo" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press disabled:opacity-30 shrink-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={EDIT_ICON.undo} /></svg></button>
-                </div>
-                <p className="text-[11px] text-white/50">Draw with your finger on the photo.</p>
-              </div>
-            )}
+            {tab === "draw" && <DrawPanel kind={drawKind} setKind={setDrawKind} emoji={drawEmoji} setEmoji={setDrawEmoji} color={penColor} setColor={setPenColor} pen={pen} setPen={setPen} />}
           </div>
         )}
 

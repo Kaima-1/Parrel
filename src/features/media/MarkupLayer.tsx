@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { haptics } from "@/lib/haptics";
-import { drawStrokes, drawTexts, hitText, type Stroke, type TextItem } from "@/features/media/markup";
+import { drawStrokes, drawTexts, hitText, type Stroke, type StrokeKind, type TextItem } from "@/features/media/markup";
 
 interface Props {
   /** The element that shows the picture (a photo canvas or the video frame). The layer sits exactly on top of it. */
@@ -14,8 +14,10 @@ interface Props {
   /** off: the layer only shows what was added. text: move, pinch and tap words. draw: paint with a finger. */
   mode: "off" | "text" | "draw";
   color: string;
-  /** Draw with a neon glow */
-  glow?: boolean;
+  /** How the finger draws: plain, glow, blur (pixelate) or emoji */
+  kind?: StrokeKind;
+  /** The emoji for an emoji line */
+  emoji?: string;
   /** Brush width as a share of the frame width */
   brush: number;
   /** A text that is open in the composer is hidden here so it is not drawn twice */
@@ -30,7 +32,7 @@ type Gesture = { id: number; sx: number; sy: number; ox: number; oy: number; mov
  * Words and drawing on top of a photo or video: drag words to move them, pinch to resize and turn them, tap to edit,
  * drop them on the bin to remove. In draw mode a finger paints. Shared by the photo and the video editor.
  */
-export default function MarkupLayer({ target, texts, setTexts, strokes, setStrokes, mode, color, glow, brush, hideId, onEdit, onBackgroundTap }: Props) {
+export default function MarkupLayer({ target, texts, setTexts, strokes, setStrokes, mode, color, kind = "pen", emoji, brush, hideId, onEdit, onBackgroundTap }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const bin = useRef<HTMLDivElement>(null);
   const [rect, setRect] = useState({ l: 0, t: 0, w: 0, h: 0 });
@@ -69,9 +71,12 @@ export default function MarkupLayer({ target, texts, setTexts, strokes, setStrok
     const ctx = cv.getContext("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, W, H);
-    drawStrokes(ctx, draft ? [...strokes, draft] : strokes, W, H);
+    // Blur lines pixelate the picture under them, so give the layer a view of it
+    const el = target.current;
+    const backdrop: CanvasImageSource | null = el instanceof HTMLCanvasElement ? el : (el?.querySelector("video") as HTMLVideoElement | null)?.readyState ? (el!.querySelector("video") as HTMLVideoElement) : null;
+    drawStrokes(ctx, draft ? [...strokes, draft] : strokes, W, H, backdrop);
     drawTexts(ctx, texts, W, H, hideId);
-  }, [rect, texts, strokes, draft, hideId]);
+  }, [rect, texts, strokes, draft, hideId, target]);
 
   const norm = (e: React.PointerEvent) => {
     const r = canvas.current!.getBoundingClientRect();
@@ -85,7 +90,7 @@ export default function MarkupLayer({ target, texts, setTexts, strokes, setStrok
     const { nx, ny } = norm(e);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (mode === "draw") {
-      const d: Stroke = { color, glow: !!glow, size: brush, pts: [{ x: nx, y: ny }] };
+      const d: Stroke = { color, kind, emoji: kind === "emoji" ? emoji : undefined, size: brush, pts: [{ x: nx, y: ny }] };
       draftRef.current = d; setDraft(d);
       return;
     }

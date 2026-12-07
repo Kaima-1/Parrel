@@ -369,7 +369,7 @@ export default function StoreContent() {
               )}
               {newest.length > 0 && <section><div className="flex items-center justify-between mb-2.5"><h2 className="font-extrabold text-[17px]">New arrivals</h2><button onClick={() => goItems()} className="text-[13px] font-bold text-[var(--accent)]">See all</button></div>{rail(newest)}</section>}
               {alsoLike.length > 0 && (
-                <section className="cv-auto">
+                <section>
                   <h2 className="font-extrabold text-[17px] mb-2.5">You may also like</h2>
                   <div className={GRID}>
                     {alsoLike.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}

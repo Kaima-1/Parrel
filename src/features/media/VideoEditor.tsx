@@ -8,7 +8,10 @@ import MarkupLayer from "@/features/media/MarkupLayer";
 import TextComposer from "@/features/media/TextComposer";
 import CropFrame, { FULL_BOX, fitBox, isFullBox, type CropBox } from "@/features/media/CropFrame";
 import { EDIT_ICON } from "@/features/media/editorIcons";
-import { drawStrokes, drawTexts, MARKUP_COLORS, type Stroke, type TextItem } from "@/features/media/markup";
+import { drawStrokes, drawTexts, MARKUP_COLORS, type Stroke, type StrokeKind, type TextItem } from "@/features/media/markup";
+import { useEditHistory } from "@/features/media/useEditHistory";
+import DrawPanel from "@/features/media/DrawPanel";
+import { ApplyTool, UndoRedo } from "@/features/media/EditorControls";
 
 interface Props {
   /** The video to edit. A File (from the device) or a Blob (from the camera). */
@@ -57,7 +60,9 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
   const [aspectKey, setAspectKey] = useState("free");
   const [box, setBox] = useState<CropBox>(FULL_BOX);
   const [frameRatio, setFrameRatio] = useState(9 / 16);
-  const [glow, setGlow] = useState(false);
+  const [drawKind, setDrawKind] = useState<StrokeKind>("pen");
+  const [drawEmoji, setDrawEmoji] = useState("");
+  const stageRef = useRef<HTMLDivElement>(null);
   const [tool, setTool] = useState<Tool>("trim");
   const [playing, setPlaying] = useState(false);
   const [thumbs, setThumbs] = useState<string[]>([]);
@@ -75,6 +80,16 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
   markupRef.current = { texts, strokes };
   const range = useRef({ start: 0, end: 0 });
   range.current = { start, end };
+
+  // One undo and redo for everything: trim, speed, sound, crop, words and drawing
+  const snap = useMemo(() => ({ start, end, speed, mute, aspectKey, box, texts, strokes }), [start, end, speed, mute, aspectKey, box, texts, strokes]);
+  const history = useEditHistory(snap, (v) => {
+    setStart(v.start); setEnd(v.end); setSpeed(v.speed); setMute(v.mute); setAspectKey(v.aspectKey); setBox(v.box); setTexts(v.texts); setStrokes(v.strokes);
+    range.current = { start: v.start, end: v.end };
+  });
+
+  // Reading the clip's length sets the trim range; that is the starting point, not something to undo
+  useEffect(() => { if (duration) history.clear(); }, [duration]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const canExport = typeof window !== "undefined" && typeof MediaRecorder !== "undefined" && !!pickMime();
   const changed = start > 0.05 || (duration > 0 && end < duration - 0.05) || speed !== 1 || mute || !isFullBox(box) || texts.length > 0 || strokes.length > 0;
@@ -156,6 +171,31 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
+
+  // Two fingers on the video in crop mode: spread to zoom in (a tighter crop), pinch to zoom back out
+  const boxLive = useRef(box);
+  boxLive.current = box;
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || tool !== "crop") return;
+    let d0 = 0, b0: CropBox = FULL_BOX, on = false;
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+    const start2 = (e: TouchEvent) => { if (e.touches.length !== 2) return; on = true; d0 = dist(e.touches); b0 = boxLive.current; e.preventDefault(); };
+    const move = (e: TouchEvent) => {
+      if (!on || e.touches.length < 2) return;
+      e.preventDefault();
+      const k = Math.max(0.12 / Math.min(b0.w, b0.h), Math.min(1 / Math.max(b0.w, b0.h), d0 / dist(e.touches)));
+      const w = b0.w * k, h = b0.h * k;
+      const cx = b0.x + b0.w / 2, cy = b0.y + b0.h / 2;
+      setBox({ x: Math.min(1 - w, Math.max(0, cx - w / 2)), y: Math.min(1 - h, Math.max(0, cy - h / 2)), w, h });
+    };
+    const end2 = (e: TouchEvent) => { if (e.touches.length < 2) on = false; };
+    el.addEventListener("touchstart", start2, { passive: false });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end2);
+    el.addEventListener("touchcancel", end2);
+    return () => { el.removeEventListener("touchstart", start2); el.removeEventListener("touchmove", move); el.removeEventListener("touchend", end2); el.removeEventListener("touchcancel", end2); };
+  }, [tool]);
 
   // ----- Saving: play the chosen part once into a recorder -----
   const save = async () => {
@@ -253,26 +293,36 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
 
   return createPortal(
     <div className="fixed inset-0 z-[620] bg-[#000017] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit video">
-      {/* Top: close on the left, Done on the right, same as the photo editor */}
-      <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between">
-        <button onClick={() => { haptics.tap(); onCancel(); }} disabled={busy} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press disabled:opacity-40">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
-        {changed && !busy
-          ? <button onClick={() => { haptics.tap(); setStart(0); setEnd(duration); setSpeed(1); setMute(false); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); if (video.current) video.current.currentTime = 0; }} className="h-9 px-4 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 text-[13px] font-semibold press">Reset</button>
-          : <p className="text-[15px] font-bold">Edit video</p>}
-        <button onClick={save} disabled={busy || !duration} className="h-10 px-5 rounded-full bg-white/20 backdrop-blur-xl border border-white/20 text-white text-[15px] font-bold disabled:opacity-50 press tabular-nums">{busy ? `${Math.round((progress || 0) * 100)}%` : "Done"}</button>
-      </div>
+      {/* Top: close on the left. In a tool (crop, draw) the round tick finishes the tool; the Done pill saves the video. */}
+      {(() => {
+        const inTool = tool === "crop" || tool === "draw";
+        return (
+          <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
+            <button onClick={() => { haptics.tap(); onCancel(); }} disabled={busy} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press disabled:opacity-40 shrink-0">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+            {changed && !busy && !inTool
+              ? <button onClick={() => { haptics.tap(); setStart(0); setEnd(duration); setSpeed(1); setMute(false); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); history.clear(); if (video.current) video.current.currentTime = 0; }} className="h-9 px-4 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 text-[13px] font-semibold press shrink-0">Reset</button>
+              : <p className="text-[15px] font-bold truncate">{inTool ? (tool === "crop" ? "Crop" : "Draw") : "Edit video"}</p>}
+            <div className="flex items-center gap-2 shrink-0">
+              <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} disabled={busy} />
+              {inTool
+                ? <ApplyTool onClick={() => setTool("trim")} label={tool === "crop" ? "Apply crop" : "Apply drawing"} />
+                : <button onClick={save} disabled={busy || !duration} className="h-10 px-5 rounded-full bg-white/20 backdrop-blur-xl border border-white/20 text-white text-[15px] font-bold disabled:opacity-50 press tabular-nums">{busy ? `${Math.round((progress || 0) * 100)}%` : "Done"}</button>}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* The video, as large as it can be, with words and drawing on top */}
-      <div className="relative flex-1 min-h-0 flex items-center justify-center px-2" onClick={toggle}>
+      <div ref={stageRef} className="relative flex-1 min-h-0 flex items-center justify-center px-2" onClick={toggle}>
         <div ref={frameRef} className="relative max-w-full max-h-full overflow-hidden rounded-[28px] bg-black" style={{ maxHeight: "100%" }}>
           <video ref={video} src={url} playsInline loop={false} preload="auto" onLoadedMetadata={onMeta} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} className="max-h-full max-w-full block" />
           {!playing && !busy && <span className="absolute inset-0 flex items-center justify-center pointer-events-none"><span className="w-16 h-16 rounded-full bg-black/45 backdrop-blur-xl border border-white/20 flex items-center justify-center"><svg className="w-8 h-8 ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></span>}
           {mute && <span className="absolute top-2 right-2 h-7 px-2.5 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 text-[11px] font-bold flex items-center">Sound off</span>}
         </div>
         <MarkupLayer target={frameRef} texts={texts} setTexts={setTexts} strokes={strokes} setStrokes={setStrokes}
-          mode={busy ? "off" : tool === "draw" ? "draw" : tool === "crop" ? "off" : "text"} color={penColor} glow={glow} brush={pen} hideId={composer?.id ?? null}
+          mode={busy ? "off" : tool === "draw" ? "draw" : tool === "crop" ? "off" : "text"} color={penColor} kind={drawKind} emoji={drawEmoji} brush={pen} hideId={composer?.id ?? null}
           onEdit={(id) => openText(id)} onBackgroundTap={toggle} />
         <CropFrame target={frameRef} box={box} setBox={setBox} ratio={(() => { const a = ASPECTS.find((x) => x.key === aspectKey); return !a || a.ratio === null ? null : a.ratio === "orig" ? frameRatio : a.ratio; })()} active={tool === "crop" && !busy} />
         {busy && <div className="absolute inset-x-6 bottom-3 h-1.5 rounded-full bg-white/20 overflow-hidden"><div className="h-full bg-white" style={{ width: `${(progress || 0) * 100}%` }} /></div>}
@@ -312,26 +362,10 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
           {tool === "crop" && (
             <div className="space-y-2">
               <div className="flex gap-2 overflow-x-auto no-scrollbar">{ASPECTS.map((a) => <button key={a.key} onClick={() => { haptics.select(); setAspectKey(a.key); setBox(fitBox(a.ratio === "orig" ? null : a.ratio, frameRatio)); }} className={chip(aspectKey === a.key)}>{a.label}</button>)}</div>
-              <p className="text-[11px] text-white/50">Drag the corners or edges of the border to crop. Drag inside it to move it.</p>
+              <p className="text-[11px] text-white/50">Drag the corners or edges to crop. Spread two fingers to zoom in.</p>
             </div>
           )}
-          {tool === "draw" && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-0.5">
-                <button onClick={() => { haptics.select(); setGlow((g) => !g); }} aria-label="Glow" aria-pressed={glow} className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center press border ${glow ? "bg-white text-black border-white shadow-[0_0_14px_rgba(255,255,255,.7)]" : "bg-white/10 backdrop-blur-xl border-white/20"}`}><svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={EDIT_ICON.glow} /></svg></button>
-                <span className="w-px h-6 bg-white/20 shrink-0" />
-                {MARKUP_COLORS.map((c) => (
-                  <button key={c} onClick={() => { haptics.select(); setPenColor(c); }} aria-label={`Colour ${c}`} aria-pressed={penColor === c} className={`shrink-0 w-8 h-8 rounded-full border-2 press ${penColor === c ? "border-white scale-110" : "border-white/35"}`} style={{ background: c }} />
-                ))}
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="w-2 h-2 rounded-full bg-white/80 shrink-0" />
-                <input type="range" min={0.004} max={0.04} step={0.002} value={pen} onChange={(e) => setPen(Number(e.target.value))} aria-label="Brush size" className="flex-1 accent-white h-6" />
-                <span className="w-5 h-5 rounded-full bg-white/80 shrink-0" />
-                <button onClick={() => { haptics.tap(); setStrokes((a) => a.slice(0, -1)); }} disabled={!strokes.length} aria-label="Undo" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press disabled:opacity-30 shrink-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={EDIT_ICON.undo} /></svg></button>
-              </div>
-            </div>
-          )}
+          {tool === "draw" && <DrawPanel kind={drawKind} setKind={setDrawKind} emoji={drawEmoji} setEmoji={setDrawEmoji} color={penColor} setColor={setPenColor} pen={pen} setPen={setPen} />}
         </div>
 
         {/* Tool strip: compact tiles with the icon and label together */}

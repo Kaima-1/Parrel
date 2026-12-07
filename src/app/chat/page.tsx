@@ -1339,13 +1339,16 @@ function ChatContent() {
                       ))}
                       <button onClick={() => setAttachMenu(true)} aria-label="Add more" className="w-[72px] h-[72px] rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center text-2xl text-gray-400 shrink-0">+</button>
                     </div>
-                    {pendingPreviews.some((p) => p.kind === "image") && (
-                      <button type="button" onClick={() => { haptic(6); setPendingHd((v) => !v); }} aria-pressed={pendingHd} className={`mt-2 inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-bold transition-all active:scale-95 ${pendingHd ? "bg-pink-500 text-white" : "bg-gray-200 dark:bg-[#16146A] text-gray-700 dark:text-gray-200"}`}>
-                        HD <span className="font-medium opacity-80">{pendingHd ? "Original quality" : "Compressed"}</span>
-                      </button>
-                    )}
                     {pendingPreviews.every((p) => p.kind === "image" || p.kind === "video") && (
-                      <div className="mt-2"><ViewModePicker mode={pendingMode} seconds={pendingSeconds} allowTimer={!hasVideo} onChange={(m, s) => { setPendingMode(m); setPendingSeconds(s); }} /></div>
+                      <div className="mt-2 flex items-center gap-2 flex-wrap">
+                        <ViewModePicker mode={pendingMode} seconds={pendingSeconds} allowTimer={!hasVideo} onChange={(m, s) => { setPendingMode(m); setPendingSeconds(s); }} />
+                        {pendingPreviews.some((p) => p.kind === "image") && (
+                          <button type="button" onClick={() => { haptic(6); setPendingHd((v) => !v); }} aria-pressed={pendingHd} aria-label={pendingHd ? "HD on, original quality" : "HD off, compressed"} className={`h-12 px-4 rounded-full inline-flex items-center gap-2 backdrop-blur-xl border transition-all active:scale-95 ${pendingHd ? "bg-[var(--accent)]/25 border-[var(--accent)]/60 text-[var(--app-text)] shadow-[0_0_18px_-4px_var(--accent)]" : "bg-white/40 dark:bg-white/10 border-white/50 dark:border-white/15 text-[var(--app-text)]"}`}>
+                            <span className={`text-[13px] font-black tracking-wide ${pendingHd ? "text-[var(--accent)]" : ""}`}>HD</span>
+                            <span className="text-[11px] font-semibold opacity-70 leading-tight text-left">{pendingHd ? "Original" : "Compressed"}</span>
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
@@ -1552,6 +1555,8 @@ function ChatContent() {
         // The same editor as the post page: filters, edit sliders, ratio and draw
         <PostMediaEditor
           file={pending[editIndex]}
+          hd={pendingHd}
+          onHd={setPendingHd}
           onCancel={() => setEditIndex(null)}
           onDone={(edited) => {
             setPending((all) => all.map((f, i) => (i === editIndex ? edited : f)));

@@ -38,6 +38,8 @@ export default function CropFrame({ target, box, setBox, ratio, active }: Props)
   const root = useRef<HTMLDivElement>(null);
   const [rect, setRect] = useState({ l: 0, t: 0, w: 0, h: 0 });
   const drag = useRef<{ h: Handle; b: CropBox; id: number } | null>(null);
+  // Fingers currently down: with two, it is a pinch (handled by the editor), not a border drag
+  const down = useRef(new Set<number>());
 
   useEffect(() => {
     let raf = 0;
@@ -56,7 +58,7 @@ export default function CropFrame({ target, box, setBox, ratio, active }: Props)
   }, [target]);
 
   const begin = (h: Handle) => (e: React.PointerEvent) => {
-    if (!active) return;
+    if (!active || down.current.size > 1) return;
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { h, b: box, id: e.pointerId };
@@ -109,7 +111,7 @@ export default function CropFrame({ target, box, setBox, ratio, active }: Props)
   );
 
   return (
-    <div ref={root} onClick={(e) => e.stopPropagation()} className={`absolute ${active ? "" : "pointer-events-none"}`} style={{ left: rect.l, top: rect.t, width: rect.w, height: rect.h }}>
+    <div ref={root} onClick={(e) => e.stopPropagation()} onPointerDownCapture={(e) => { down.current.add(e.pointerId); if (down.current.size > 1) drag.current = null; }} onPointerUpCapture={(e) => down.current.delete(e.pointerId)} onPointerCancelCapture={(e) => down.current.delete(e.pointerId)} className={`absolute ${active ? "" : "pointer-events-none"}`} style={{ left: rect.l, top: rect.t, width: rect.w, height: rect.h }}>
       {/* Dim what will be cut away */}
       <div className="absolute inset-x-0 top-0 bg-black/60 pointer-events-none" style={{ height: pct(box.y) }} />
       <div className="absolute inset-x-0 bottom-0 bg-black/60 pointer-events-none" style={{ height: pct(1 - box.y - box.h) }} />
