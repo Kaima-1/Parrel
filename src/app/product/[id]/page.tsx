@@ -273,7 +273,7 @@ export default function ProductPage() {
           {related.length > 0 && (
             <section className="mt-10 px-4 md:px-0">
               <div className="flex items-center justify-between mb-4"><h2 className="text-xl font-bold">More from {product.stores?.name}</h2><Link href={`/store/${product.stores?.handle}`} className="text-sm font-semibold text-blue-600 dark:text-blue-400">View store</Link></div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5 auto-rows-fr">{related.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}</div>
+              <div className="-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5 auto-rows-fr">{related.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}</div>
             </section>
           )}
         </div>

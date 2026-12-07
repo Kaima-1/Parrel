@@ -1,5 +1,6 @@
 "use client";
 
+import { productMatches } from "@/lib/productSearch";
 import { useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import CachedImage from "@/components/ui/CachedImage";
@@ -42,7 +43,7 @@ export default function StoreSearch({ open, onClose, storeName, query, setQuery,
     return () => window.removeEventListener("keydown", esc);
   }, [open, onClose]);
 
-  const matchedProducts = useMemo(() => (q ? products.filter((p) => p.title?.toLowerCase().includes(q)).slice(0, 5) : []), [products, q]);
+  const matchedProducts = useMemo(() => (q ? products.filter((p) => productMatches(q, p)).slice(0, 5) : []), [products, q]);
   const matchedCats = useMemo(() => cats.filter((c) => !q || c.label.toLowerCase().includes(q) || (c.short || "").toLowerCase().includes(q)).slice(0, 6), [cats, q]);
 
   if (!open) return null;

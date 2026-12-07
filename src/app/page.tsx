@@ -219,7 +219,7 @@ export default function ShopHome() {
                   <h2 className="flex items-center gap-1.5 text-[17px] font-black"><span className="text-[var(--accent)]">⚡</span> Deals</h2>
                   <button onClick={() => pickTab("deals")} className="text-[13px] font-bold text-[var(--accent)] press">See all</button>
                 </div>
-                <div data-no-swipe className="-mx-3 px-3 md:mx-0 md:px-0 flex gap-2.5 overflow-x-auto no-scrollbar snap-x-row pb-1">
+                <div data-no-swipe className="-mx-3 px-1.5 md:mx-0 md:px-0 flex gap-2.5 overflow-x-auto no-scrollbar snap-x-row pb-1">
                   {deals.map((p) => (
                     <Link key={p.id} href={`/product/${p.id}`} className="w-[132px] md:w-[170px] shrink-0 press">
                       <div className="relative aspect-square rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800">
@@ -244,7 +244,7 @@ export default function ShopHome() {
                 ))}
               </div>
 
-              <SwipePane index={TABS.findIndex((x) => x.key === tab)} count={TABS.length} onIndex={(i) => { haptics.select(); setTab(TABS[i].key); }} className="mt-3 min-h-[50dvh]">
+              <SwipePane index={TABS.findIndex((x) => x.key === tab)} count={TABS.length} onIndex={(i) => { haptics.select(); setTab(TABS[i].key); }} className="mt-3 -mx-1.5 md:mx-0 min-h-[50dvh]">
                 {loading && items.length === 0 ? (
                   <LoadingGate delay={0}><ProductGridSkeleton count={6} /></LoadingGate>
                 ) : items.length === 0 ? (
@@ -254,7 +254,7 @@ export default function ShopHome() {
                     {cat !== "all" && <button onClick={() => setCat("all")} className="mt-4 h-10 px-5 rounded-full bg-[var(--accent)] text-white text-sm font-bold press">Show everything</button>}
                   </div>
                 ) : (
-                  <div className="-mx-1.5 md:mx-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-4 auto-rows-fr">
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-4 auto-rows-fr">
                     {items.map((p) => <ProductCard key={p.id} product={p} />)}
                   </div>
                 )}

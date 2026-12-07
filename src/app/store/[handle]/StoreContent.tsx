@@ -11,6 +11,7 @@ import Navbar from "@/components/layout/Navbar";
 import ShareModal from "@/components/ui/ShareModal";
 import ProductCard from "@/features/shop/ProductCard";
 import { CATEGORIES } from "@/lib/categories";
+import { productMatches } from "@/lib/productSearch";
 import { haptics } from "@/lib/haptics";
 import Stars from "@/components/ui/Stars";
 import Avatar from "@/components/ui/Avatar";
@@ -34,7 +35,7 @@ type Tab = "home" | "items" | "deals" | "reviews";
 const onSale = (p: any) => p.compare_at_price && Number(p.compare_at_price) > Number(p.price);
 // One size for every product card in the store (New arrivals, You may also like, Items, Deals). Only the Deals row on Home is smaller.
 const RAIL_ITEM = "shrink-0 w-[calc(50%-5px)] md:w-[200px] snap-start";
-const GRID = "grid grid-cols-2 md:grid-cols-[repeat(auto-fill,200px)] gap-2.5 md:gap-4 auto-rows-fr";
+const GRID = "-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-[repeat(auto-fill,200px)] gap-2.5 md:gap-4 auto-rows-fr";
 const pct = (p: any) => Math.round((1 - Number(p.price) / Number(p.compare_at_price)) * 100);
 
 export default function StoreContent() {
@@ -132,7 +133,7 @@ export default function StoreContent() {
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = products.filter((p) => (!q || p.title?.toLowerCase().includes(q)) && (!cat || p.category === cat));
+    const list = products.filter((p) => (!q || productMatches(q, p)) && (!cat || p.category === cat));
     if (sort === "newest") return [...list].sort((a, b) => +new Date(b.created_at || 0) - +new Date(a.created_at || 0));
     if (sort === "price_asc") return [...list].sort((a, b) => a.price - b.price);
     if (sort === "price_desc") return [...list].sort((a, b) => b.price - a.price);
@@ -196,14 +197,14 @@ export default function StoreContent() {
     try { await setFollow(supabase, meId, ownerId, !was); } catch { setMyFollowing((p) => (was ? [...p, ownerId] : p.filter((x) => x !== ownerId))); }
   };
   const deals = products.filter(onSale);
-  const dealsVisible = deals.filter((p) => !query.trim() || p.title?.toLowerCase().includes(query.trim().toLowerCase()));
+  const dealsVisible = deals.filter((p) => !query.trim() || productMatches(query, p));
   const alsoLike = [...products].sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || +new Date(b.created_at || 0) - +new Date(a.created_at || 0));
   const bannerSlides = storeSlides(store);
   const goItems = (key = "") => { setCat(key); setTab("items"); haptics.select(); raiseTabs(); };
   const pickCategory = (key: string) => { setQuery(""); setCat(key); setTab("items"); setSearchOpen(false); raiseTabs(); };
   const submitSearch = () => { setCat(""); setTab("items"); setSearchOpen(false); raiseTabs(); };
   const rail = (list: any[]) => (
-    <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 snap-x">
+    <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-4 px-2.5 md:mx-0 md:px-0 snap-x">
       {list.map((p) => <div key={p.id} className={RAIL_ITEM}><ProductCard product={p} showStore={false} /></div>)}
     </div>
   );
@@ -353,7 +354,7 @@ export default function StoreContent() {
               {deals.length > 0 && (
                 <section>
                   <div className="flex items-center justify-between mb-2.5"><h2 className="flex items-center gap-1.5 text-[17px] font-black"><span className="text-[var(--accent)]">⚡</span> Deals</h2><button onClick={() => { haptics.select(); setTab("deals"); raiseTabs(); }} className="text-[13px] font-bold text-[var(--accent)] press">See all</button></div>
-                  <div className="-mx-4 px-4 md:mx-0 md:px-0 flex gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1">
+                  <div className="-mx-4 px-1.5 md:mx-0 md:px-0 flex gap-2.5 overflow-x-auto no-scrollbar snap-x pb-1">
                     {deals.slice(0, 12).map((p) => (
                       <Link key={p.id} href={`/product/${p.id}`} className="w-[132px] md:w-[170px] shrink-0 snap-start press">
                         <div className="relative aspect-square rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800">

@@ -14,6 +14,8 @@ import VideoEditor from "@/features/media/VideoEditor";
 import { ReplyBar } from "@/features/chat/ReplyChip";
 import { DetailsSkeleton } from "@/components/ui/PageSkeletons";
 import Avatar from "@/components/ui/Avatar";
+import { useOnlineUsers } from "@/lib/presence";
+import { rememberPreview } from "@/lib/localPreview";
 import MessageBubble from "@/features/chat/MessageBubble";
 import { MENU_CARD } from "@/components/ui/menuStyles";
 import SharedHistory, { Tab as DetailsTab } from "@/features/chat/SharedHistory";
@@ -173,6 +175,7 @@ function ChatContent() {
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [fileView, setFileView] = useState<Attachment | null>(null);
   const pendingDeletes = useRef<Map<string, { timer: any; commit: () => void }>>(new Map());
+  const onlineUsers = useOnlineUsers();
   const [otherTyping, setOtherTyping] = useState(false);
   const [otherVoice, setOtherVoice] = useState(false);
   const [otherOnline, setOtherOnline] = useState(false);
@@ -705,6 +708,8 @@ function ChatContent() {
         const url = await uploadMedia(supabase, user.id, f, "chat", (p) => patch((o) => ({ ...o, progress: o.progress.map((x, idx) => (idx === i ? p : x)) })), { hd: item.hd });
         const fileKind = kindFromFile(f, f.name);
         const dims = item.voiceSeconds === undefined && (fileKind === "image" || fileKind === "video") ? await measureFile(f, fileKind) : null;
+        // The sent message shows the same picture straight away instead of flashing empty while the uploaded copy loads
+        if (item.voiceSeconds === undefined && (fileKind === "image" || fileKind === "video")) await Promise.race([rememberPreview(url, f, fileKind), new Promise((r) => setTimeout(r, 700))]);
         done[i] = item.voiceSeconds !== undefined ? { url, kind: "audio", mime: f.type, duration: item.voiceSeconds } as Attachment : { url, kind: fileKind, name: f.name, size: f.size, mime: f.type, ...(dims || {}) };
         patch((o) => ({ ...o, done: [...done] }));
       }
@@ -1163,7 +1168,10 @@ function ChatContent() {
               const unread = chat.unreadCount > 0 || chat.isUnread;
               return (
                 <LongPressArea key={chat.conversationId} onClick={() => openChat(chat.user)} onLongPress={() => setChatSheet(chat)} className={`relative flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-[#0A084B] transition-colors ${selectedUser?.id === chat.user.id ? "bg-gray-50 dark:bg-[#0A084B]" : ""}`}>
-                  <Avatar url={story ? story.media_url : chat.user.avatar_url} name={chat.user.username} size={52} ring={!!story} userId={chat.user.id} username={chat.user.username} />
+                  <span className="relative shrink-0">
+                    <Avatar url={story ? story.media_url : chat.user.avatar_url} name={chat.user.username} size={52} ring={!!story} userId={chat.user.id} username={chat.user.username} />
+                    {onlineUsers.has(chat.user.id) && <span aria-label="Active now" className="absolute bottom-0 right-0 w-[15px] h-[15px] rounded-full bg-emerald-500 border-[3px] border-[var(--app-bg)] pointer-events-none" />}
+                  </span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className={`truncate ${unread ? "font-bold" : "font-medium"}`}>{chat.user.display_name || chat.user.username}</p>

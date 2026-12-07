@@ -10,6 +10,7 @@ import { useSwipeReply } from "@/hooks/useSwipeReply";
 import CachedImage from "@/components/ui/CachedImage";
 import ActionOverlay from "@/components/ui/ActionOverlay";
 import AudioPlayer from "@/features/chat/media/AudioPlayer";
+import { localPreviewFor } from "@/lib/localPreview";
 import { Attachment, QUICK_REACTIONS, formatBytes } from "@/features/chat/media/types";
 import dynamic from "next/dynamic";
 // The emoji library and its list of emoji only download when it is first opened
@@ -90,11 +91,14 @@ function MediaGrid({ items, onOpen }: { items: Attachment[]; onOpen: (index: num
         <button key={a.url} onClick={() => onOpen(i)} className={`relative overflow-hidden bg-gray-200 dark:bg-gray-800 ${single ? "" : "aspect-square"} ${items.length === 3 && i === 0 ? "col-span-2 !aspect-[2/1]" : ""}`} style={single ? { aspectRatio: clampRatio(ratio) } : undefined}>
           {a.kind === "video" ? (
             <>
-              <video src={`${a.url}#t=0.1`} preload="metadata" muted playsInline onLoadedMetadata={(e) => { const v = e.currentTarget; if (single && v.videoHeight) setMeasured(v.videoWidth / v.videoHeight); }} className="absolute inset-0 w-full h-full object-cover" />
+              <video src={`${a.url}#t=0.1`} poster={localPreviewFor(a.url)} preload="metadata" muted playsInline onLoadedMetadata={(e) => { const v = e.currentTarget; if (single && v.videoHeight) setMeasured(v.videoWidth / v.videoHeight); }} className="absolute inset-0 w-full h-full object-cover" />
               <span className="absolute inset-0 flex items-center justify-center"><span className="w-12 h-12 rounded-full bg-black/55 backdrop-blur-sm flex items-center justify-center"><svg className="w-6 h-6 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></span>
             </>
           ) : (
-            <CachedImage src={a.url} alt="" draggable={false} onLoad={(e) => { const im = e.currentTarget; if (single && im.naturalHeight) setMeasured(im.naturalWidth / im.naturalHeight); }} className="absolute inset-0 w-full h-full object-cover" />
+            <>
+              {localPreviewFor(a.url) && <img src={localPreviewFor(a.url)} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />}
+              <CachedImage src={a.url} alt="" draggable={false} onLoad={(e) => { const im = e.currentTarget; if (single && im.naturalHeight) setMeasured(im.naturalWidth / im.naturalHeight); }} className="absolute inset-0 w-full h-full object-cover" />
+            </>
           )}
           {extra > 0 && i === 3 && <span className="absolute inset-0 bg-black/55 flex items-center justify-center text-white text-2xl font-bold">+{extra}</span>}
         </button>
@@ -228,7 +232,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
   if (isSecret) body = secretCard();
   else if (atts.length > 0) {
     body = (
-      <div className="flex flex-col gap-1.5 items-inherit">
+      <div className={`flex flex-col gap-1.5 ${isMe ? "items-end" : "items-start"}`}>
         {media.length > 0 && <MediaGrid items={media} onOpen={(i) => onOpenMedia(media, i)} />}
         {audio.map((a) => (
           <div key={a.url} className={`px-3 py-2.5 rounded-[22px] ${bubble}`}><AudioPlayer src={a.url} duration={a.duration} isMe={isMe} /></div>
@@ -239,7 +243,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
             <span className="min-w-0"><span className="block text-sm font-semibold truncate">{f.name || "File"}</span><span className="block text-xs opacity-75">{formatBytes(f.size)} · Tap to open</span></span>
           </button>
         ))}
-        {hasCaption && <div className={`px-4 py-2.5 rounded-[22px] text-[15px] break-words ${bubble}`}><LongText text={message.content} linkClass={linkCls} /></div>}
+        {hasCaption && <div className={`w-fit max-w-full px-4 py-2.5 rounded-[22px] text-[15px] break-words [overflow-wrap:anywhere] ${bubble}`}><LongText text={message.content} linkClass={linkCls} /></div>}
       </div>
     );
   } else if (shared) {
