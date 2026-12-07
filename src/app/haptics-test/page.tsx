@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { attachIosTick } from "@/lib/iosTick";
-import { needsIosSwitch } from "@/lib/haptics";
+import { haptics, hapticsEnabled, needsIosSwitch } from "@/lib/haptics";
 
 const BUILD = "haptics-test v1 · b1df450";
 
@@ -44,6 +44,20 @@ function UseShipped() {
   );
 }
 
+/** The path the app has always used on iOS 18: clicking a hidden label from script */
+function ScriptedTap() {
+  const [fired, setFired] = useState(0);
+  return (
+    <button
+      data-no-haptic
+      onClick={() => { haptics.tap(); setFired((f) => f + 1); }}
+      className="w-full h-14 rounded-xl bg-amber-300 text-black font-semibold"
+    >
+      Tap me (scripted tick, fires: {fired})
+    </button>
+  );
+}
+
 export default function HapticsTestPage() {
   const [info, setInfo] = useState<string[]>([]);
   const [labels, setLabels] = useState(0);
@@ -57,6 +71,8 @@ export default function HapticsTestPage() {
     rows.push(`navigator.vibrate: ${typeof navigator.vibrate === "function" ? "present" : "missing"}`);
     rows.push(`needs iOS switch: ${needsIosSwitch() ? "YES" : "no"}`);
     rows.push(`reduced motion: ${window.matchMedia("(prefers-reduced-motion: reduce)").matches}`);
+    rows.push(`app haptics setting: ${hapticsEnabled() ? "on" : "OFF"}`);
+    try { rows.push(`saved setting: ${localStorage.getItem("parrel:haptics") ?? "(never set, defaults to on)"}`); } catch { rows.push("saved setting: unreadable"); }
     rows.push("system haptics setting cannot be read from a page");
     // Read the page once it has been given its switches, and show what this device reports
     const t = setTimeout(() => {
@@ -104,6 +120,10 @@ export default function HapticsTestPage() {
 
         <Row title="E · Button with the shipped overlay" hint="A real button, given the switch exactly the way the app does it.">
           <UseShipped />
+        </Row>
+
+        <Row title="F · Scripted tick" hint="No switch: this calls the app's haptics function directly, which is what every other screen uses.">
+          <ScriptedTap />
         </Row>
 
         <div className="rounded-2xl border border-white/15 bg-black/40 p-4 text-[11px] leading-relaxed text-white/70">
