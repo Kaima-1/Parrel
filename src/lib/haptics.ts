@@ -13,7 +13,6 @@ let enabled = true;
 const KEY = "parrel:haptics";
 try { if (typeof localStorage !== "undefined") enabled = localStorage.getItem(KEY) !== "off"; } catch { /* storage unavailable */ }
 
-const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const canVibrate = () => typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
 
 /** True on an iPhone or iPad, where the only haptic is a real switch under the finger */
@@ -82,7 +81,9 @@ export function setHapticsEnabled(on: boolean) {
 
 /** A number is one tap of that many milliseconds. An array is vibrate, pause, vibrate... like navigator.vibrate. */
 export function haptic(pattern: number | number[] = 8) {
-  if (!enabled || reduced()) return;
+  // Reduce Motion is about what the eye sees. A phone set to it still wants its buttons to feel like buttons,
+  // and the app has its own switch for people who want silence.
+  if (!enabled) return;
   const now = Date.now();
   if (now - last < 24) return;
   last = now;
