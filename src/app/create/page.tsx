@@ -323,7 +323,7 @@ export default function CreatePage() {
                             {previews.length > 1 && <span className="absolute top-1.5 left-1.5 h-6 min-w-6 px-1.5 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white text-[11px] font-bold flex items-center justify-center pointer-events-none">{i + 1}</span>}
                             <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between pointer-events-none">
                               {i > 0 ? <button onClick={() => move(i, -1)} aria-label="Move earlier" className="pointer-events-auto glass-circle !w-7 !h-7"><Ico d={I.left} className="w-3.5 h-3.5" w={2.4} /></button> : <span className="w-7" />}
-                              <span className="w-7 h-7 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white flex items-center justify-center" aria-hidden><Ico d={I.edit} className="w-3.5 h-3.5" w={2} /></span>
+                              <span className="h-7 px-2.5 rounded-full bg-black/35 backdrop-blur-xl border border-white/25 text-white text-[11px] font-bold flex items-center gap-1" aria-hidden><Ico d={I.edit} className="w-3 h-3" w={2.2} />Edit</span>
                               {i < previews.length - 1 ? <button onClick={() => move(i, 1)} aria-label="Move later" className="pointer-events-auto glass-circle !w-7 !h-7"><Ico d={I.right} className="w-3.5 h-3.5" w={2.4} /></button> : <span className="w-7" />}
                             </div>
                           </div>

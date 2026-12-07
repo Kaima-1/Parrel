@@ -123,7 +123,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
   const [library, setLibrary] = useState(false);
   const { suggested } = useEmojiSuggestions(6);
   const react = (emoji: string) => { recordEmoji(emoji); onReact(emoji); setPopup(null); };
-  const { pressing, bind } = useLongPress({ onLongPress: () => { if (selectionMode) onSelectToggle?.(); else onStartSelect?.(); }, ms: LONG_PRESS_MS });
+  const { pressing, bind } = useLongPress({ onLongPress: () => { if (selectionMode) onSelectToggle?.(); else setSheet(true); }, ms: LONG_PRESS_MS });
   // Swipe your own bubble to the left, or the other person's to the right, to reply
   const swipe = useSwipeReply({ dir: isMe ? -1 : 1, onReply: () => { haptic(10); onReply(); }, disabled: selectionMode });
 
@@ -186,13 +186,12 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
     setTimeout(() => setSaved(""), 2200);
   };
   const bubbleActions: OverlayAction[] = [
-    ...(onStartSelect ? [{ label: "Select", icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z", onClick: () => { setSheet(false); setPopup(null); onStartSelect(); } }] : []),
     { label: "Reply", icon: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6", onClick: () => { setSheet(false); setPopup(null); onReply(); } },
     { label: "Forward", icon: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8", onClick: () => { setSheet(false); setPopup(null); onForward(); } },
     ...(copyText && !isSecret ? [{ label: "Copy", hint: atts.length ? "Copies the link to the file" : undefined, icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z", onClick: () => { setSheet(false); copy(); } }] : []),
     ...(savable.length > 0 ? [{ label: savable.length > 1 ? `Save ${savable.length} items` : "Save", hint: "Keeps a copy on your device", icon: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4", onClick: () => { setSheet(false); setPopup(null); void saveAll(); } }] : []),
     ...(copyText && !isSecret && typeof navigator !== "undefined" && "share" in navigator ? [{ label: "Share", icon: "M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v13", onClick: () => { setSheet(false); setPopup(null); (navigator as any).share({ text: message.content || undefined, url: !message.content && atts[0]?.url ? atts[0].url : undefined }).catch(() => {}); } }] : []),
-    { label: "Delete", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => { setSheet(false); setPopup(null); onDelete(); } },
+    { label: "Delete", danger: true, icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => { setSheet(false); setPopup(null); if (onStartSelect) onStartSelect(); else onDelete(); } },
   ];
 
   // Exactly three quick actions on hover: emoji, forward, more

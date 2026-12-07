@@ -145,28 +145,14 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
   useEffect(() => {
     const el = lane.current;
     if (!el || !selecting) return;
-    // Press on an item and keep the finger down for a moment: from then on every item you pass is selected, in any direction,
-    // and the list scrolls by itself near the top and bottom edge (like the Photos app). A quick sideways swipe also selects.
-    let hold: any = null;
-    const onStart = (e: TouchEvent) => {
-      clearTimeout(hold);
-      const k = keyAt(e.touches[0].clientX, e.touches[0].clientY);
-      if (!k) { sweep.current = null; return; }
-      const sw = { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: (selectedRef.current.has(k) ? "remove" : "add") as "add" | "remove", locked: false, seen: new Set<string>() };
-      sweep.current = sw;
-      hold = setTimeout(() => {
-        if (sweep.current !== sw || sw.locked) return;
-        sw.locked = true;
-        apply(k);
-        if (!raf) raf = requestAnimationFrame(auto);
-      }, 280);
-    };
-    // While a drag selection is going, the list scrolls by itself when the finger nears the top or bottom edge,
-    // so the selection never stalls at the edge of the screen.
+    // Drag straight away, like the Photos app: the item you touch is the anchor and every item you pass is picked up,
+    // in any direction. There is no press and hold before it starts.
     let scroller: HTMLElement | null = el.parentElement;
     while (scroller && scroller !== document.body && !(scroller.scrollHeight > scroller.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
     let fy = 0, fx = 0, raf = 0;
     const EDGE = 130;
+    // While a drag selection is going, the list scrolls by itself when the finger nears the top or bottom edge,
+    // so the selection never stalls at the edge of the screen.
     const auto = () => {
       raf = 0;
       if (!sweep.current?.locked || !scroller || scroller === document.body) return;
@@ -180,22 +166,27 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
         raf = requestAnimationFrame(auto);
       } else raf = requestAnimationFrame(auto);
     };
+    const onStart = (e: TouchEvent) => {
+      const k = keyAt(e.touches[0].clientX, e.touches[0].clientY);
+      if (!k) { sweep.current = null; return; }
+      sweep.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: (selectedRef.current.has(k) ? "remove" : "add") as "add" | "remove", locked: false, seen: new Set<string>() };
+    };
     const onMove = (e: TouchEvent) => {
       const sw = sweep.current;
       if (!sw) return;
       const t = e.touches[0];
       fx = t.clientX; fy = t.clientY;
-      if (sw.locked && !raf) raf = requestAnimationFrame(auto);
       if (!sw.locked) {
-        const dx = Math.abs(t.clientX - sw.x), dy = Math.abs(t.clientY - sw.y);
-        if (dx > 10 || dy > 10) clearTimeout(hold); // moved before the hold: a normal scroll or a sideways swipe
-        // A mostly sideways drag starts selecting. A mostly vertical one is a normal scroll.
-        if (dx > 12 && dx > dy * 1.1) { sw.locked = true; apply(keyAt(sw.x, sw.y)); if (!raf) raf = requestAnimationFrame(auto); } else return;
+        // A tiny wobble is still a tap. Anything more starts selecting at once, with no press and hold.
+        if (Math.abs(t.clientX - sw.x) < 8 && Math.abs(t.clientY - sw.y) < 8) return;
+        sw.locked = true;
+        apply(keyAt(sw.x, sw.y));
+        if (!raf) raf = requestAnimationFrame(auto);
       }
       e.preventDefault();
       apply(keyAt(t.clientX, t.clientY));
     };
-    const onEnd = () => { clearTimeout(hold); sweep.current = null; if (raf) cancelAnimationFrame(raf); raf = 0; };
+    const onEnd = () => { sweep.current = null; if (raf) cancelAnimationFrame(raf); raf = 0; };
     el.addEventListener("touchstart", onStart, { passive: true });
     el.addEventListener("touchmove", onMove, { passive: false });
     el.addEventListener("touchend", onEnd);
@@ -364,7 +355,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
       ))}
 
       {tab === "posts" && (g.posts.length === 0 ? empty("No posts shared yet.") : (
-        <div className="grid grid-cols-2 gap-2">{g.posts.map((e) => renderItem(e, <SharedPreview content={e.message.content} fluid />))}</div>
+        <div className="space-y-2">{g.posts.map((e) => renderItem(e, <SharedPreview content={e.message.content} fluid />))}</div>
       ))}
 
       {tab === "products" && (g.products.length === 0 ? empty("No products or stores shared yet.") : (
