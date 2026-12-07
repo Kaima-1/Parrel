@@ -808,12 +808,14 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             {commentsCount > 0 && <span className={count}>{formatCount(commentsCount)}</span>}
           </button>
 
-          <div className="relative flex items-center">
-            <button onClick={toggleRepost} aria-label={flags.reposted ? "Undo repost" : "Repost"} className="press min-h-[40px] min-w-[34px] flex items-center">
-              <svg className={`w-[25px] h-[25px] ${flags.reposted ? "text-green-500" : "text-gray-900 dark:text-gray-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-            </button>
-            {flags.reposts > 0 && <button data-panel-trigger={post.id} onClick={() => togglePanel("reposts")} aria-label="See who reposted this" className={`${count} -ml-0.5 pr-1 min-h-[40px]`}>{formatCount(flags.reposts)}</button>}
-          </div>
+          {!post.reposts_off && (
+            <div className="relative flex items-center">
+              <button onClick={toggleRepost} aria-label={flags.reposted ? "Undo repost" : "Repost"} className="press min-h-[40px] min-w-[34px] flex items-center">
+                <svg className={`w-[25px] h-[25px] ${flags.reposted ? "text-green-500" : "text-gray-900 dark:text-gray-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+              </button>
+              {flags.reposts > 0 && !(post.hide_share_count && !isOwn) && <button data-panel-trigger={post.id} onClick={() => togglePanel("reposts")} aria-label="See who reposted this" className={`${count} -ml-0.5 pr-1 min-h-[40px]`}>{formatCount(flags.reposts)}</button>}
+            </div>
+          )}
 
           <button onClick={() => { haptics.tap(); setShareOpen(true); }} aria-label="Share" className={actionBtn}>
             <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>

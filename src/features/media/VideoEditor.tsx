@@ -8,6 +8,7 @@ import MarkupLayer from "@/features/media/MarkupLayer";
 import TextComposer from "@/features/media/TextComposer";
 import CropFrame, { FULL_BOX, fitBox, isFullBox, type CropBox } from "@/features/media/CropFrame";
 import { EDIT_ICON } from "@/features/media/editorIcons";
+import { confirmAsk } from "@/lib/confirm";
 import { drawStrokes, drawTexts, MARKUP_COLORS, type Stroke, type StrokeKind, type TextItem } from "@/features/media/markup";
 import { useEditHistory } from "@/features/media/useEditHistory";
 import DrawPanel from "@/features/media/DrawPanel";
@@ -28,7 +29,7 @@ interface Props {
   footer?: ReactNode;
 }
 
-type Tool = "trim" | "speed" | "sound" | "crop" | "draw";
+type Tool = "trim" | "speed" | "sound" | "crop" | "text" | "draw";
 const SPEEDS = [0.5, 1, 1.5, 2];
 const ASPECTS: { key: string; label: string; ratio: number | null | "orig" }[] = [
   { key: "free", label: "Free", ratio: null },
@@ -71,7 +72,9 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
   const [drawKind, setDrawKind] = useState<StrokeKind>("pen");
   const [drawEmoji, setDrawEmoji] = useState("");
   const stageRef = useRef<HTMLDivElement>(null);
-  const [tool, setTool] = useState<Tool>("trim");
+  const [tool, setTool] = useState<Tool | null>(null);
+  // The edit snapshot taken when a tool was opened; another tool only opens once this one has been applied
+  const [modeStart, setModeStart] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [thumbs, setThumbs] = useState<string[]>([]);
   const [progress, setProgress] = useState<number | null>(null);
@@ -101,6 +104,25 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
 
   const canExport = typeof window !== "undefined" && typeof MediaRecorder !== "undefined" && !!pickMime();
   const changed = start > 0.05 || (duration > 0 && end < duration - 0.05) || speed !== 1 || mute || !isFullBox(box) || texts.length > 0 || strokes.length > 0;
+  const modeDirty = useMemo(() => modeStart != null && JSON.stringify(snap) !== modeStart, [modeStart, snap]);
+  const openTool = (k: Tool) => {
+    if (tool === k && modeStart != null) { haptics.select(); return; }
+    if (tool && modeStart && JSON.stringify(snap) !== modeStart) { haptics.warning(); return; }
+    setModeStart(JSON.stringify(snap));
+    setTool(k);
+    haptics.select();
+  };
+  const applyTool = () => {
+    haptics.success();
+    setModeStart(null);
+    setTool(null);
+    setComposer(null);
+  };
+  const closeEditor = async () => {
+    if (changed && !(await confirmAsk({ title: "Discard your changes?", confirmLabel: "Discard", danger: true }))) return;
+    haptics.tap();
+    onCancel();
+  };
 
   // ----- Metadata and the thumbnail strip -----
   const onMeta = () => {
@@ -289,7 +311,7 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
   const pctS = duration ? (start / duration) * 100 : 0;
   const pctE = duration ? (end / duration) * 100 : 100;
 
-  const tiles: { k: Tool | "text"; label: string; d: string }[] = [
+  const tiles: { k: Tool; label: string; d: string }[] = [
     { k: "trim", label: "Trim", d: EDIT_ICON.trim },
     { k: "speed", label: "Speed", d: EDIT_ICON.speed },
     { k: "sound", label: mute ? "Muted" : "Sound", d: mute ? EDIT_ICON.soundOff : EDIT_ICON.soundOn },
@@ -301,24 +323,29 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
 
   return createPortal(
     <div className="fixed inset-0 z-[620] bg-[#000017] text-white flex flex-col select-none anim-fade" role="dialog" aria-modal="true" aria-label="Edit video">
-      {/* Top: close on the left. In a tool (crop, draw) the round tick finishes the tool; the Done pill saves the video. */}
+      {/* Top: close on the left. In any tool the round tick applies it; the Done pill saves the video. */}
       {(() => {
-        const inTool = tool === "crop" || tool === "draw";
+        const inTool = tool != null;
+        const toolTitle = tool === "crop" ? "Crop" : tool === "draw" ? "Draw" : tool === "text" ? "Text" : tool === "trim" ? "Trim" : tool === "speed" ? "Speed" : "Sound";
         return (
-          <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2">
-            <button onClick={() => { haptics.tap(); onCancel(); }} disabled={busy} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press disabled:opacity-40 shrink-0">
+          <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+            <button onClick={closeEditor} disabled={busy} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press disabled:opacity-40 shrink-0">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
-            <div className="flex items-center gap-1.5 min-w-0">
-              {changed && !busy && !inTool && <button onClick={() => { haptics.tap(); setStart(0); setEnd(duration); setSpeed(1); setMute(false); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); history.clear(); if (video.current) video.current.currentTime = 0; }} className="h-9 px-3.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 text-[13px] font-semibold press shrink-0">Reset</button>}
-              {onHd && !inTool && <HdChip on={!!hd} onChange={onHd} compact />}
-              {!onHd && !(changed && !busy && !inTool) && <p className="text-[15px] font-bold truncate">{inTool ? (tool === "crop" ? "Crop" : "Draw") : "Edit video"}</p>}
-              {onHd && inTool && <p className="text-[15px] font-bold truncate">{tool === "crop" ? "Crop" : "Draw"}</p>}
+            <div className="flex items-center justify-center gap-1.5 min-w-0 overflow-hidden">
+              {inTool ? (
+                <p className="text-[15px] font-bold truncate whitespace-nowrap">{toolTitle}</p>
+              ) : (
+                <>
+                  {changed && !busy && <button onClick={() => { haptics.tap(); setStart(0); setEnd(duration); setSpeed(1); setMute(false); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); history.clear(); if (video.current) video.current.currentTime = 0; }} className="h-9 px-3.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 text-[13px] font-semibold press shrink-0">Reset</button>}
+                  {onHd ? <HdChip on={!!hd} onChange={onHd} compact /> : !(changed && !busy) && <p className="text-[15px] font-bold truncate whitespace-nowrap">Edit video</p>}
+                </>
+              )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} disabled={busy} />
               {inTool
-                ? <ApplyTool onClick={() => setTool("trim")} label={tool === "crop" ? "Apply crop" : "Apply drawing"} />
+                ? <ApplyTool onClick={applyTool} label="Apply" />
                 : <DonePill onClick={save} disabled={busy || !duration} busyText={busy ? `${Math.round((progress || 0) * 100)}%` : undefined} label={doneLabel} />}
             </div>
           </div>
@@ -333,8 +360,8 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
           {mute && <span className="absolute top-2 right-2 h-7 px-2.5 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 text-[11px] font-bold flex items-center">Sound off</span>}
         </div>
         <MarkupLayer target={frameRef} texts={texts} setTexts={setTexts} strokes={strokes} setStrokes={setStrokes}
-          mode={busy ? "off" : tool === "draw" ? "draw" : tool === "crop" ? "off" : "text"} color={penColor} kind={drawKind} emoji={drawEmoji} brush={pen} hideId={composer?.id ?? null}
-          onEdit={(id) => openText(id)} onBackgroundTap={toggle} />
+          mode={busy ? "off" : tool === "draw" ? "draw" : tool === "text" ? "text" : "off"} color={penColor} kind={drawKind} emoji={drawEmoji} brush={pen} hideId={composer?.id ?? null}
+          onEdit={(id) => { openTool("text"); openText(id); }} onBackgroundTap={toggle} />
         <CropFrame target={frameRef} box={box} setBox={setBox} ratio={(() => { const a = ASPECTS.find((x) => x.key === aspectKey); return !a || a.ratio === null ? null : a.ratio === "orig" ? frameRatio : a.ratio; })()} active={tool === "crop" && !busy} />
         {busy && <div className="absolute inset-x-6 bottom-3 h-1.5 rounded-full bg-white/20 overflow-hidden"><div className="h-full bg-white" style={{ width: `${(progress || 0) * 100}%` }} /></div>}
       </div>
@@ -342,6 +369,7 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
 
       {/* Options for the chosen tool: a glass sheet above the tool strip */}
       <div className="shrink-0 w-full md:max-w-[620px] md:mx-auto">
+        {tool && (
         <div className="mx-2 mb-2 rounded-[28px] bg-white/[0.08] backdrop-blur-2xl border border-white/10 px-3 pt-3 pb-3 anim-pop min-h-[78px] flex flex-col justify-center">
           {tool === "trim" && (
             <div>
@@ -377,16 +405,19 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
             </div>
           )}
           {tool === "draw" && <DrawPanel kind={drawKind} setKind={setDrawKind} emoji={drawEmoji} setEmoji={setDrawEmoji} color={penColor} setColor={setPenColor} pen={pen} setPen={setPen} />}
+          {tool === "text" && <p className="text-center text-[12px] text-white/60 py-2">Tap a word on the video to edit it, or tap Text again to add one.</p>}
         </div>
+        )}
 
         {footer && <div className="px-3 pb-1.5 flex items-center gap-2">{footer}</div>}
 
         {/* Tool strip: compact tiles with the icon and label together */}
         <div className="flex items-center justify-center gap-1.5 px-2 pt-1 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
           {tiles.map((t) => {
-            const on = t.k === "text" ? !!composer : t.k === tool;
+            const on = t.k === tool;
+            const locked = modeDirty && t.k !== tool;
             return (
-              <button key={t.k} disabled={busy || !duration} onClick={() => { haptics.select(); if (t.k === "text") openText(null); else setTool(t.k as Tool); }} className={`flex-1 max-w-[62px] h-[52px] rounded-2xl flex flex-col items-center justify-center gap-0.5 press disabled:opacity-40 ${on ? "bg-white/90 text-black" : "bg-white/[0.08] text-white"} backdrop-blur-xl border border-white/20`}>
+              <button key={t.k} disabled={busy || !duration || locked} onClick={() => { if (t.k === "text") { openTool("text"); openText(null); } else openTool(t.k); }} className={`flex-1 max-w-[62px] h-[52px] rounded-2xl flex flex-col items-center justify-center gap-0.5 press disabled:opacity-25 ${on ? "bg-white/90 text-black" : `bg-white/[0.08] text-white ${tool ? "opacity-55" : ""}`} backdrop-blur-xl border border-white/20`}>
                 <svg className="w-[19px] h-[19px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={t.d} /></svg>
                 <span className="text-[10.5px] font-bold">{t.label}</span>
               </button>
@@ -400,11 +431,13 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
       {composer && (
         <TextComposer
           initial={editing}
-          onCancel={() => setComposer(null)}
+          onCancel={() => { setComposer(null); setTool(null); setModeStart(null); }}
           onDone={(v) => {
             if (composer.id != null) setTexts((all) => all.map((t) => (t.id === composer.id ? { ...t, ...v, scale: 1 } : t)));
             else setTexts((all) => [...all, { id: nextId.current++, x: 0.5, y: 0.5, rot: 0, scale: 1, ...v }]);
             setComposer(null);
+            setTool(null);
+            setModeStart(null);
           }}
         />
       )}

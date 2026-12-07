@@ -297,7 +297,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
             </span>
           )}
           {/* Selected tint is an overlay, so the picture itself never moves or resizes */}
-          {selecting && on && <span className="absolute inset-0 z-10 ring-2 ring-inset ring-blue-500 rounded-[inherit] bg-blue-500/20 pointer-events-none" />}
+          {selecting && on && <span className="absolute inset-0 z-10 ring-2 ring-inset ring-blue-500 rounded-2xl bg-blue-500/20 pointer-events-none" />}
         </div>
         {!selecting && (
           <button onClick={() => openMenu()} aria-label="Quick actions" className="hidden md:flex absolute top-1.5 right-1.5 z-20 w-8 h-8 rounded-full bg-black/60 text-white items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"><Icon d={P.more} cls="w-5 h-5" /></button>

@@ -163,6 +163,11 @@ html, body { overscroll-behavior-y: none; }
 /* Visible, readable disabled controls */
 button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 
+/* A mouse shows the hand over anything you can press, including in the photo and video editors */
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="tab"], summary, select, label[for] { cursor: pointer; }
+}
+
 /* Screen reader only text */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 

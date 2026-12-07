@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { haptics } from "@/lib/haptics";
 import { drawStrokes, drawTexts, hitText, type Stroke, type StrokeKind, type TextItem } from "@/features/media/markup";
 
@@ -34,6 +34,8 @@ type Gesture = { id: number; sx: number; sy: number; ox: number; oy: number; mov
  */
 export default function MarkupLayer({ target, texts, setTexts, strokes, setStrokes, mode, color, kind = "pen", emoji, brush, hideId, onEdit, onBackgroundTap }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** Finished strokes are painted here once, so moving a word no longer repaints every line on every frame. */
+  const base = useRef<HTMLCanvasElement | null>(null);
   const bin = useRef<HTMLDivElement>(null);
   const [rect, setRect] = useState({ l: 0, t: 0, w: 0, h: 0 });
   const [draft, setDraft] = useState<Stroke | null>(null);
@@ -44,24 +46,63 @@ export default function MarkupLayer({ target, texts, setTexts, strokes, setStrok
   const draftRef = useRef<Stroke | null>(null);
   const overRef = useRef(false);
 
-  // Follow the picture: its size changes with the crop, the screen and the keyboard
+  // Follow the picture: its size changes with the crop, the screen and the keyboard.
+  // Measuring on every animation frame forced a layout many times a second; the observers below only fire when
+  // something actually moves or resizes, which keeps dragging smooth even after a long editing session.
   useEffect(() => {
-    let raf = 0;
-    const tick = () => {
+    const measure = () => {
       const el = target.current, cv = canvas.current;
       const parent = cv?.offsetParent as HTMLElement | null;
-      if (el && parent) {
-        const r = el.getBoundingClientRect(), p = parent.getBoundingClientRect();
-        const next = { l: Math.round((r.left - p.left) * 10) / 10, t: Math.round((r.top - p.top) * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 };
-        setRect((o) => (o.l === next.l && o.t === next.t && o.w === next.w && o.h === next.h ? o : next));
-      }
-      raf = requestAnimationFrame(tick);
+      if (!el || !parent) return;
+      const r = el.getBoundingClientRect(), p = parent.getBoundingClientRect();
+      const next = { l: Math.round((r.left - p.left) * 10) / 10, t: Math.round((r.top - p.top) * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 };
+      setRect((o) => (o.l === next.l && o.t === next.t && o.w === next.w && o.h === next.h ? o : next));
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    measure();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (ro) {
+      if (target.current) ro.observe(target.current);
+      const parent = canvas.current?.offsetParent;
+      if (parent) ro.observe(parent);
+    }
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
+    window.visualViewport?.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("scroll", measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, true);
+      window.visualViewport?.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("scroll", measure);
+    };
   }, [target]);
 
-  // Draw what has been added
+  // Blur lines pixelate the picture under them, so the layer needs a view of it
+  const backdropFor = useCallback((): CanvasImageSource | null => {
+    const el = target.current;
+    if (!el) return null;
+    if (el instanceof HTMLCanvasElement) return el;
+    const v = el.querySelector("video") as HTMLVideoElement | null;
+    return v && v.readyState ? v : null;
+  }, [target]);
+
+  // Paint the finished lines into the offscreen canvas only when they change, not on every drag frame
+  useEffect(() => {
+    const cv = canvas.current;
+    if (!cv || !rect.w || !rect.h) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(rect.w * dpr), H = Math.round(rect.h * dpr);
+    let b = base.current;
+    if (!b) { b = document.createElement("canvas"); base.current = b; }
+    if (b.width !== W || b.height !== H) { b.width = W; b.height = H; }
+    const bctx = b.getContext("2d");
+    if (!bctx) return;
+    bctx.clearRect(0, 0, W, H);
+    drawStrokes(bctx, strokes, W, H, backdropFor());
+  }, [rect, strokes, backdropFor]);
+
+  // Draw what is on top: the line picture, the line being drawn and the words
   useEffect(() => {
     const cv = canvas.current;
     if (!cv || !rect.w || !rect.h) return;
@@ -71,12 +112,10 @@ export default function MarkupLayer({ target, texts, setTexts, strokes, setStrok
     const ctx = cv.getContext("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, W, H);
-    // Blur lines pixelate the picture under them, so give the layer a view of it
-    const el = target.current;
-    const backdrop: CanvasImageSource | null = el instanceof HTMLCanvasElement ? el : (el?.querySelector("video") as HTMLVideoElement | null)?.readyState ? (el!.querySelector("video") as HTMLVideoElement) : null;
-    drawStrokes(ctx, draft ? [...strokes, draft] : strokes, W, H, backdrop);
+    if (base.current && base.current.width === W && base.current.height === H) ctx.drawImage(base.current, 0, 0);
+    if (draft) drawStrokes(ctx, [draft], W, H, backdropFor());
     drawTexts(ctx, texts, W, H, hideId);
-  }, [rect, texts, strokes, draft, hideId, target]);
+  }, [rect, texts, draft, hideId, backdropFor]);
 
   const norm = (e: React.PointerEvent) => {
     const r = canvas.current!.getBoundingClientRect();
@@ -137,7 +176,9 @@ export default function MarkupLayer({ target, texts, setTexts, strokes, setStrok
     const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
     if (!g.moved && Math.hypot(dx, dy) < 6) return;
     if (!g.moved) { g.moved = true; setDragging(true); }
-    setTexts((all) => all.map((t) => (t.id === g.id ? { ...t, x: Math.max(0, Math.min(1, g.ox + dx / r.width)), y: Math.max(0, Math.min(1, g.oy + dy / r.height)) } : t)));
+    // Words can travel past the picture border (towards the bin below it) instead of stopping dead at the edge.
+    // The bin check below follows the finger, so dropping it down there still removes it.
+    setTexts((all) => all.map((t) => (t.id === g.id ? { ...t, x: Math.max(-0.6, Math.min(1.6, g.ox + dx / r.width)), y: Math.max(-0.6, Math.min(1.6, g.oy + dy / r.height)) } : t)));
     const b = bin.current?.getBoundingClientRect();
     const over = !!b && e.clientX > b.left - 14 && e.clientX < b.right + 14 && e.clientY > b.top - 14 && e.clientY < b.bottom + 14;
     if (over !== overRef.current) { overRef.current = over; setOverBin(over); if (over) haptics.threshold(); }
@@ -170,7 +211,7 @@ export default function MarkupLayer({ target, texts, setTexts, strokes, setStrok
         onPointerUp={finish}
         onPointerCancel={finish}
         onClick={(e) => e.stopPropagation()}
-        className={`absolute touch-none ${mode === "off" ? "pointer-events-none" : ""}`}
+        className={`absolute touch-none ${mode === "off" ? "pointer-events-none" : mode === "draw" ? "cursor-crosshair" : "cursor-move"}`}
         style={{ left: rect.l, top: rect.t, width: rect.w, height: rect.h }}
       />
       {dragging && (

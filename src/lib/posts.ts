@@ -9,7 +9,7 @@ export interface NewProductInput {
   /** Simple variations: one photo each. Names and prices are filled in later in store management. */
   variations?: File[];
 }
-export interface PostExtras { location?: string; comments_off?: boolean; hide_like_count?: boolean }
+export interface PostExtras { location?: string; comments_off?: boolean; hide_like_count?: boolean; hide_share_count?: boolean; reposts_off?: boolean; hide_from_profile?: boolean }
 export interface PostProductOptions { productId?: string | null; newProduct?: NewProductInput | null; onProgress?: (fraction: number) => void; extras?: PostExtras }
 
 export async function createPost(supabase: any, userId: string, content: string, files: File[], product: PostProductOptions = {}): Promise<{ id: string }> {
@@ -25,6 +25,9 @@ export async function createPost(supabase: any, userId: string, content: string,
   if (ex.location?.trim()) extra.location = ex.location.trim();
   if (ex.comments_off) extra.comments_off = true;
   if (ex.hide_like_count) extra.hide_like_count = true;
+  if (ex.hide_share_count) extra.hide_share_count = true;
+  if (ex.reposts_off) extra.reposts_off = true;
+  if (ex.hide_from_profile) extra.hide_from_profile = true;
   const base = { user_id: userId, content: content.trim(), image_urls: urls };
   let { data: created, error } = await supabase.from("posts").insert({ ...base, ...extra }).select("id").single();
   if (error && Object.keys(extra).length > 0) {

@@ -149,8 +149,10 @@ export default function ProfileView({ profileId }: { profileId: string }) {
       .select("*, profiles ( display_name, username, avatar_url )")
       .eq("user_id", profileId)
       .order("created_at", { ascending: false });
-    // Pinned posts come first (newest pin first), then the rest by date
-    const ordered = [...(postsData || [])].sort((a: any, b: any) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0) || (a.pinned_at && b.pinned_at ? (a.pinned_at < b.pinned_at ? 1 : -1) : 0));
+    // Pinned posts come first (newest pin first), then the rest by date. A post hidden from the profile
+    // stays visible to its owner (so it can be unhidden from More options) but not to anyone else.
+    const visiblePosts = (postsData || []).filter((p: any) => profileId === user.id || !p.hide_from_profile);
+    const ordered = [...visiblePosts].sort((a: any, b: any) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0) || (a.pinned_at && b.pinned_at ? (a.pinned_at < b.pinned_at ? 1 : -1) : 0));
     setPosts(ordered);
 
     const [{ data: storeData }, following] = await Promise.all([

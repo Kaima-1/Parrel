@@ -292,12 +292,24 @@ export default function TextComposer({ initial, onDone, onCancel }: Props) {
           </div>
         )}
         <div className="px-5 pb-2.5"><ColorSlider value={color} onChange={setColor} keepFocus /></div>
-        <div className="flex items-stretch border-t border-white/10 bg-black/45 backdrop-blur-xl">
-          <button onPointerDown={(e) => e.preventDefault()} onClick={() => { haptics.select(); setLocOpen(false); insertAt("@"); }} className="flex-1 h-12 flex items-center justify-center gap-2.5 text-[15px] font-bold press">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d="M16 12a4 4 0 11-8 0 4 4 0 018 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-3.5 7.1" /></svg>Mention
+        <div className="flex items-center gap-2 px-3 pb-3 pt-2 bg-black/45 backdrop-blur-xl border-t border-white/10">
+          <button onPointerDown={(e) => e.preventDefault()} onClick={() => { haptics.select(); setLocOpen(false); insertAt("@"); }} className="flex-1 min-w-0 h-12 rounded-2xl bg-white/[0.08] border border-white/12 flex items-center gap-2.5 px-3 press active:bg-white/15">
+            <span className="w-8 h-8 rounded-xl bg-sky-400/20 text-sky-200 flex items-center justify-center shrink-0">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d="M16 12a4 4 0 11-8 0 4 4 0 018 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-3.5 7.1" /></svg>
+            </span>
+            <span className="min-w-0 text-left">
+              <span className="block text-[14px] font-bold leading-tight">Mention</span>
+              <span className="block text-[10.5px] text-white/45 leading-tight truncate">Tag someone</span>
+            </span>
           </button>
-          <button onPointerDown={(e) => e.preventDefault()} onClick={openLoc} className="flex-1 h-12 flex items-center justify-center gap-2.5 text-[15px] font-bold press">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" /></svg>Location
+          <button onPointerDown={(e) => e.preventDefault()} onClick={openLoc} className="flex-1 min-w-0 h-12 rounded-2xl bg-white/[0.08] border border-white/12 flex items-center gap-2.5 px-3 press active:bg-white/15">
+            <span className="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-200 flex items-center justify-center shrink-0">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" /></svg>
+            </span>
+            <span className="min-w-0 text-left">
+              <span className="block text-[14px] font-bold leading-tight">Place</span>
+              <span className="block text-[10.5px] text-white/45 leading-tight truncate">Add a location</span>
+            </span>
           </button>
         </div>
         <div className="h-[env(safe-area-inset-bottom)] bg-black/45" />

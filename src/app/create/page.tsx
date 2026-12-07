@@ -66,6 +66,9 @@ export default function CreatePage() {
   const [locSheet, setLocSheet] = useState(false);
   const [commentsOff, setCommentsOff] = useState(false);
   const [hideLikes, setHideLikes] = useState(false);
+  const [hideShares, setHideShares] = useState(false);
+  const [repostsOff, setRepostsOff] = useState(false);
+  const [hideFromProfile, setHideFromProfile] = useState(false);
   const [fresh, setFresh] = useState(false); // the attached product is the new one from the form
   const [plusMenu, setPlusMenu] = useState(false);
   const [caret, setCaret] = useState(0);
@@ -119,13 +122,16 @@ export default function CreatePage() {
       if (d.location) setLocation(String(d.location));
       setCommentsOff(!!d.commentsOff);
       setHideLikes(!!d.hideLikes);
+      setHideShares(!!d.hideShares);
+      setRepostsOff(!!d.repostsOff);
+      setHideFromProfile(!!d.hideFromProfile);
       showToast("Draft restored");
     } catch { /* no draft */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const saveDraft = () => {
     try {
-      localStorage.setItem("parrel_post_draft", JSON.stringify({ text, location, commentsOff, hideLikes }));
+      localStorage.setItem("parrel_post_draft", JSON.stringify({ text, location, commentsOff, hideLikes, hideShares, repostsOff, hideFromProfile }));
       showToast(files.length > 0 ? "Draft saved. Photos and videos are not kept in drafts." : "Draft saved");
       haptics.success();
     } catch { showToast("Could not save the draft."); }
@@ -234,8 +240,8 @@ export default function CreatePage() {
     setError("");
     try {
       await createPost(supabase, me.id, text, files, fresh && storeId
-        ? { newProduct: { storeId, title: draft.title, price: parseFloat(draft.price), category: draft.category, stock: parseInt(draft.stock) || 0, variations }, onProgress: setProgress, extras: { location, comments_off: commentsOff, hide_like_count: hideLikes } }
-        : { productId: product?.id || null, onProgress: setProgress, extras: { location, comments_off: commentsOff, hide_like_count: hideLikes } });
+        ? { newProduct: { storeId, title: draft.title, price: parseFloat(draft.price), category: draft.category, stock: parseInt(draft.stock) || 0, variations }, onProgress: setProgress, extras: { location, comments_off: commentsOff, hide_like_count: hideLikes, hide_share_count: hideShares, reposts_off: repostsOff, hide_from_profile: hideFromProfile } }
+        : { productId: product?.id || null, onProgress: setProgress, extras: { location, comments_off: commentsOff, hide_like_count: hideLikes, hide_share_count: hideShares, reposts_off: repostsOff, hide_from_profile: hideFromProfile } });
       try { localStorage.removeItem("parrel_post_draft"); } catch { /* ignore */ }
       window.dispatchEvent(new Event("parrel:post-created"));
       router.replace("/profile");
@@ -361,6 +367,9 @@ export default function CreatePage() {
                         {([
                           ["Turn off commenting", commentsOff, () => setCommentsOff((v) => !v)],
                           ["Hide like count on this post", hideLikes, () => setHideLikes((v) => !v)],
+                          ["Hide repost count on this post", hideShares, () => setHideShares((v) => !v)],
+                          ["Turn off reposting", repostsOff, () => setRepostsOff((v) => !v)],
+                          ["Hide from your profile", hideFromProfile, () => setHideFromProfile((v) => !v)],
                         ] as [string, boolean, () => void][]).map(([label, on, flip]) => (
                           <div key={label} className="flex items-center gap-4 min-h-[52px]">
                             <span className="flex-1 text-[15.5px] font-semibold">{label}</span>

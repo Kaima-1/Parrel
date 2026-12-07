@@ -280,9 +280,9 @@ export default function SinglePostPage() {
 
                 <p className="mt-3 text-[14px] text-gray-500">{fullDate(post.created_at)}</p>
 
-                {(likes.length > 0 || comments.length > 0 || (post.reposts || []).length > 0 || (post.saves || []).length > 0) && (
+                {(likes.length > 0 || comments.length > 0 || ((post.reposts || []).length > 0 && !(post.hide_share_count && !isOwn)) || (post.saves || []).length > 0) && (
                   <div className="mt-3 py-3 border-y border-[var(--card-edge)] flex flex-wrap gap-x-5 gap-y-1 text-[14.5px] text-gray-500">
-                    {stat((post.reposts || []).length, "Repost", "Reposts")}
+                    {!(post.hide_share_count && !isOwn) && stat((post.reposts || []).length, "Repost", "Reposts")}
                     {stat(comments.length, "Reply", "Replies")}
                     {!(post.hide_like_count && !isOwn) && stat(likes.length, "Like", "Likes")}
                     {stat((post.saves || []).length, "Save", "Saves")}
@@ -291,7 +291,7 @@ export default function SinglePostPage() {
 
                 <div className="flex items-center border-b border-[var(--card-edge)] mt-0.5">
                   {!viewOnly && <ActionBtn d={I.comment} label="Reply" onClick={() => inputRef.current?.focus()} />}
-                  <ActionBtn d={I.repost} label={reposted ? "Undo repost" : "Repost"} on={reposted} color="text-emerald-500" onClick={() => toggle("reposts", post.reposts || [], reposted)} />
+                  {!post.reposts_off && <ActionBtn d={I.repost} label={reposted ? "Undo repost" : "Repost"} on={reposted} color="text-emerald-500" onClick={() => toggle("reposts", post.reposts || [], reposted)} />}
                   <ActionBtn d={I.heart} label={liked ? "Unlike" : "Like"} on={liked} color="text-red-500" onClick={() => { if (!liked) haptics.like(); toggle("likes", likes, liked); }} />
                   <ActionBtn d={I.save} label={saved ? "Remove from saved" : "Save"} on={saved} color="text-[var(--accent)]" onClick={() => toggle("saves", post.saves || [], saved)} />
                   <ActionBtn d={I.share} label="Share" onClick={() => setSheet("share")} />

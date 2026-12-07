@@ -41,6 +41,11 @@ interface Props {
   onOpenMedia: (items: Attachment[], index: number) => void;
   onOpenFile: (file: Attachment) => void;
   onOpenSecret: () => void;
+  /** Selecting several messages at once: a circle sits left of every bubble and a tap ticks it */
+  selectionMode?: boolean;
+  selected?: boolean;
+  onStartSelect?: () => void;
+  onSelectToggle?: () => void;
 }
 
 type Popup = null | { kind: "emoji" | "more"; top: number; left: number };
@@ -107,7 +112,7 @@ function MediaGrid({ items, onOpen }: { items: Attachment[]; onOpen: (index: num
   );
 }
 
-function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, onReact, onReply, onForward, onDelete, onOpenMedia, onOpenFile, onOpenSecret }: Props) {
+function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, onReact, onReply, onForward, onDelete, onOpenMedia, onOpenFile, onOpenSecret, selectionMode = false, selected = false, onStartSelect, onSelectToggle }: Props) {
   // Links are a different colour from the bubble text so they read as links: light blue on your bubble, blue on theirs
   const linkCls = isMe ? "text-sky-200" : "text-blue-600 dark:text-sky-300";
   const [popup, setPopup] = useState<Popup>(null);
@@ -118,9 +123,9 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
   const [library, setLibrary] = useState(false);
   const { suggested } = useEmojiSuggestions(6);
   const react = (emoji: string) => { recordEmoji(emoji); onReact(emoji); setPopup(null); };
-  const { pressing, bind } = useLongPress({ onLongPress: () => setSheet(true), ms: LONG_PRESS_MS });
+  const { pressing, bind } = useLongPress({ onLongPress: () => { if (selectionMode) onSelectToggle?.(); else onStartSelect?.(); }, ms: LONG_PRESS_MS });
   // Swipe your own bubble to the left, or the other person's to the right, to reply
-  const swipe = useSwipeReply({ dir: isMe ? -1 : 1, onReply: () => { haptic(10); onReply(); } });
+  const swipe = useSwipeReply({ dir: isMe ? -1 : 1, onReply: () => { haptic(10); onReply(); }, disabled: selectionMode });
 
   const atts: Attachment[] = message.attachments || [];
   const mode: string = message.view_mode || "keep";
@@ -181,6 +186,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
     setTimeout(() => setSaved(""), 2200);
   };
   const bubbleActions: OverlayAction[] = [
+    ...(onStartSelect ? [{ label: "Select", icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z", onClick: () => { setSheet(false); setPopup(null); onStartSelect(); } }] : []),
     { label: "Reply", icon: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6", onClick: () => { setSheet(false); setPopup(null); onReply(); } },
     { label: "Forward", icon: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8", onClick: () => { setSheet(false); setPopup(null); onForward(); } },
     ...(copyText && !isSecret ? [{ label: "Copy", hint: atts.length ? "Copies the link to the file" : undefined, icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z", onClick: () => { setSheet(false); copy(); } }] : []),
@@ -260,7 +266,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
   }
 
   return (
-    <div id={`msg-${message.id}`} className={`flex flex-col rounded-2xl ${isMe ? "items-end" : "items-start"}`}>
+    <div id={`msg-${message.id}`} className={`flex flex-col rounded-2xl ${isMe ? "items-end" : "items-start"} ${selectionMode ? "pl-10" : ""}`}>
       {replyTo && <ReplyQuote replyTo={replyTo} isMe={isMe} />}
 
       <div className={`group/msg relative max-w-[84%] md:max-w-[62%] swipe-lane ${isMe ? "items-end" : "items-start"}`} {...swipe.bind}>
@@ -271,11 +277,19 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
         <div
           {...bind}
           style={{ WebkitTouchCallout: "none", transform: swipe.dx ? `translateX(${swipe.dx}px)` : undefined, transition: swipe.dragging ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)" } as React.CSSProperties}
-          className={`touch-nosel ${pressing && !swipe.dragging ? "scale-[0.96] brightness-90" : "scale-100"} ${bubbleClass}`}
+          className={`touch-nosel relative ${pressing && !swipe.dragging ? "scale-[0.96] brightness-90" : "scale-100"} ${bubbleClass}`}
         >
           {body}
+          {selectionMode && (
+            <>
+              <span onClick={onSelectToggle} className={`absolute inset-0 z-30 rounded-[22px] ${selected ? "ring-2 ring-inset ring-blue-500 bg-blue-500/15" : ""}`} />
+              <button onClick={onSelectToggle} aria-label={selected ? "Deselect message" : "Select message"} aria-pressed={selected} className={`absolute -left-10 top-1/2 -translate-y-1/2 z-40 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${selected ? "bg-blue-500 border-blue-500 text-white" : "border-gray-400 dark:border-gray-500 bg-[var(--app-bg)]"}`}>
+                {selected && <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+              </button>
+            </>
+          )}
         </div>
-        {actions}
+        {!selectionMode && actions}
       </div>
 
       {popup?.kind === "emoji" && (
@@ -325,4 +339,4 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
 // Handlers are read through a ref on the page, so only real changes redraw a bubble. Sending or receiving one message no longer redraws the whole history.
 const sameReactions = (a: Props["reactions"], b: Props["reactions"]) => a === b || (a.length === b.length && a.every((r, i) => r.id === b[i].id && r.emoji === b[i].emoji && r.user_id === b[i].user_id));
 export default memo(MessageBubble, (a, b) =>
-  a.message === b.message && a.replyTo === b.replyTo && a.isMe === b.isMe && a.isLastMine === b.isLastMine && a.myId === b.myId && sameReactions(a.reactions, b.reactions));
+  a.message === b.message && a.replyTo === b.replyTo && a.isMe === b.isMe && a.isLastMine === b.isLastMine && a.myId === b.myId && a.selectionMode === b.selectionMode && a.selected === b.selected && sameReactions(a.reactions, b.reactions));

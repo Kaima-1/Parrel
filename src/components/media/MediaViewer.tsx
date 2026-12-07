@@ -664,10 +664,12 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
               <svg {...iconStroke()} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.comment} /></svg>
               {flags.comments > 0 && <span className="text-[14px] font-semibold tabular-nums">{formatCount(flags.comments)}</span>}
             </button>
-            <button onClick={repost} aria-label={flags.reposted ? "Undo repost" : "Repost"} aria-pressed={flags.reposted} className="flex items-center gap-1.5 press">
-              <svg {...iconStroke(false, flags.reposted ? "text-green-400" : "")} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.repost} /></svg>
-              {flags.reposts > 0 && <span className="text-[14px] font-semibold tabular-nums">{formatCount(flags.reposts)}</span>}
-            </button>
+            {!post.raw?.reposts_off && (
+              <button onClick={repost} aria-label={flags.reposted ? "Undo repost" : "Repost"} aria-pressed={flags.reposted} className="flex items-center gap-1.5 press">
+                <svg {...iconStroke(false, flags.reposted ? "text-green-400" : "")} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.repost} /></svg>
+                {flags.reposts > 0 && !(post.raw?.hide_share_count && !isOwn) && <span className="text-[14px] font-semibold tabular-nums">{formatCount(flags.reposts)}</span>}
+              </button>
+            )}
             <button onClick={() => { haptics.tap(); setPanel("share"); }} aria-label="Share" className="press">
               <svg {...iconStroke()} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.share} /></svg>
             </button>

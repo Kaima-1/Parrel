@@ -171,6 +171,10 @@ function ChatContent() {
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [peerHidden, setPeerHidden] = useState<Set<string>>(new Set());
   const [deleteAsk, setDeleteAsk] = useState<any[] | null>(null);
+  // Selecting several messages by pressing and holding one, then tapping the rest
+  const [selectingMsgs, setSelectingMsgs] = useState(false);
+  const [selectedMsgs, setSelectedMsgs] = useState<Set<string>>(new Set());
+  const [clearChatAsk, setClearChatAsk] = useState(false);
   // Deleting one photo or video out of a message that holds several
   const [deleteAtt, setDeleteAtt] = useState<{ m: any; url: string } | null>(null);
   const [hiddenAtt, setHiddenAtt] = useState<Set<string>>(new Set());
@@ -820,10 +824,26 @@ function ChatContent() {
     return () => clearTimeout(t);
   }, [conversationId, messages]);
 
+  // ---------- Selecting several messages ----------
+  const startMessageSelect = (id: string) => { haptic(10); setSelectingMsgs(true); setSelectedMsgs(new Set([id])); };
+  const toggleMessageSelect = (id: string) => {
+    haptic(5);
+    setSelectedMsgs((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      if (n.size === 0) setSelectingMsgs(false);
+      return n;
+    });
+  };
+  const stopMessageSelect = () => { setSelectingMsgs(false); setSelectedMsgs(new Set()); };
+  useEffect(() => { setSelectingMsgs(false); setSelectedMsgs(new Set()); }, [conversationId]);
+
   // ---------- Deleting ----------
   // A deleted message disappears at once and the toast offers Undo for five seconds before it is really removed.
   const removeMessages = (list: any[], scope: "me" | "everyone") => {
     if (!user || list.length === 0) return;
+    setSelectingMsgs(false);
+    setSelectedMsgs(new Set());
     const ids = list.map((m) => m.id);
     const key = `${scope}:${ids.join(",")}`;
     setHidden((prev) => new Set([...prev, ...ids]));
@@ -1087,7 +1107,7 @@ function ChatContent() {
 
   // Always-current handlers behind one stable reference, so message bubbles can skip redrawing
   const H = useRef<any>({});
-  H.current = { react, setReplyTo, setForwardMsg, setDeleteAsk, openBubbleMedia, setFileView, metaFor, openSecret };
+  H.current = { react, setReplyTo, setForwardMsg, setDeleteAsk, openBubbleMedia, setFileView, metaFor, openSecret, startMessageSelect, toggleMessageSelect };
 
   // The message list is rebuilt only when messages or reactions change, so typing in the box never redraws the history
   const messageList = useMemo(() => {
@@ -1121,12 +1141,16 @@ function ChatContent() {
             onOpenMedia={(items, i) => H.current.openBubbleMedia(m, items, i)}
             onOpenFile={(f) => H.current.setFileView({ ...f, meta: H.current.metaFor(m) })}
             onOpenSecret={() => H.current.openSecret(m)}
+            selectionMode={selectingMsgs}
+            selected={selectedMsgs.has(m.id)}
+            onStartSelect={() => H.current.startMessageSelect(m.id)}
+            onSelectToggle={() => H.current.toggleMessageSelect(m.id)}
           />
         ))}
       </div>
     ));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, reactions, user, selectedUser]);
+  }, [visible, reactions, user, selectedUser, selectingMsgs, selectedMsgs]);
 
 
   const friendStories = stories.filter((s) => s.user_id === user?.id || followingIds.includes(s.user_id));
@@ -1144,6 +1168,7 @@ function ChatContent() {
   if (!mounted || !user) return <LoadingGate><ChatPageSkeleton /></LoadingGate>;
 
   const selectedChat = selectedUser ? activeChats.find((c) => c.user.id === selectedUser.id) : null;
+  const selectedMessages = visible.filter((m) => selectedMsgs.has(m.id));
   const selectedStory = selectedUser ? latestStoryFor(selectedUser.id) : null;
   const filteredChats = activeChats.filter((c) => c.user.username?.toLowerCase().includes(searchQuery.toLowerCase()));
   const sharedPhotos = messages.filter((m) => classifyMessage(m.content).kind === "image").slice(-9).reverse();
@@ -1268,28 +1293,42 @@ function ChatContent() {
         <div className={`relative flex-1 min-w-0 min-h-0 flex-col bg-[var(--app-bg)] ${selectedUser ? "flex" : "hidden md:flex"}`}>
           {selectedUser ? (
             <>
-              <div className="absolute top-0 inset-x-0 z-20 room-bar flex items-center justify-between glass-bar">
-                <div className="flex items-center gap-3 min-w-0">
-                  <button onClick={closeChat} aria-label="Back" className="md:hidden p-2 -ml-2 text-gray-600 dark:text-gray-300">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+              {selectingMsgs ? (
+                <div className="absolute top-0 inset-x-0 z-30 room-bar flex items-center justify-between glass-bar px-3">
+                  <button onClick={stopMessageSelect} aria-label="Cancel selection" className="p-2 -ml-2 text-gray-600 dark:text-gray-300">
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M6 18L18 6M6 6l12 12" /></svg>
                   </button>
-                  {/* The picture opens the story when there is one to watch, otherwise it opens the details page like the name does */}
-                  <div className="relative shrink-0">
-                    {selectedStory ? (
-                      <Avatar url={selectedStory.media_url} name={selectedUser.username} size={40} ring userId={selectedUser.id} username={selectedUser.username} />
-                    ) : (
-                      <button data-details-trigger onClick={() => setShowDetails((v) => !v)} aria-label="Conversation details" className="block rounded-full">
-                        <Avatar url={selectedUser.avatar_url} name={selectedUser.username} size={40} ring={false} />
-                      </button>
-                    )}
-                    {otherOnline && <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-green-500 border-2 border-[var(--app-bg)] pointer-events-none" />}
+                  <p className="font-bold text-sm min-w-0 truncate">{selectedMsgs.size} selected</p>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button onClick={() => setSelectedMsgs(new Set(visible.map((m) => m.id)))} className="h-9 px-3 rounded-full text-sm font-bold text-[var(--accent)] active:bg-[var(--accent)]/10">{selectedMsgs.size === visible.length ? "None" : "All"}</button>
+                    <button onClick={() => { if (selectedMessages.length === 1) setForwardMsg(selectedMessages[0]); }} disabled={selectedMessages.length !== 1} className="h-9 px-3 rounded-full text-sm font-semibold active:bg-black/5 dark:active:bg-white/10 disabled:opacity-35">Share</button>
+                    <button onClick={() => { if (selectedMessages.length) setDeleteAsk(selectedMessages); }} disabled={!selectedMessages.length} className="h-9 px-4 rounded-full bg-red-500 text-white text-sm font-bold disabled:opacity-35 press">Delete</button>
                   </div>
-                  <button data-details-trigger onClick={() => setShowDetails((v) => !v)} aria-label="Conversation details" className="min-w-0 text-left press">
-                    <h3 className="font-bold text-sm md:text-base leading-tight truncate">{selectedUser.display_name}</h3>
-                    {otherOnline && <p className="text-xs truncate text-gray-500">Active now</p>}
-                  </button>
                 </div>
-              </div>
+              ) : (
+                <div className="absolute top-0 inset-x-0 z-20 room-bar flex items-center justify-between glass-bar">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <button onClick={closeChat} aria-label="Back" className="md:hidden p-2 -ml-2 text-gray-600 dark:text-gray-300">
+                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+                    </button>
+                    {/* The picture opens the story when there is one to watch, otherwise it opens the details page like the name does */}
+                    <div className="relative shrink-0">
+                      {selectedStory ? (
+                        <Avatar url={selectedStory.media_url} name={selectedUser.username} size={40} ring userId={selectedUser.id} username={selectedUser.username} />
+                      ) : (
+                        <button data-details-trigger onClick={() => setShowDetails((v) => !v)} aria-label="Conversation details" className="block rounded-full">
+                          <Avatar url={selectedUser.avatar_url} name={selectedUser.username} size={40} ring={false} />
+                        </button>
+                      )}
+                      {otherOnline && <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-green-500 border-2 border-[var(--app-bg)] pointer-events-none" />}
+                    </div>
+                    <button data-details-trigger onClick={() => setShowDetails((v) => !v)} aria-label="Conversation details" className="min-w-0 text-left press">
+                      <h3 className="font-bold text-sm md:text-base leading-tight truncate">{selectedUser.display_name}</h3>
+                      {otherOnline && <p className="text-xs truncate text-gray-500">Active now</p>}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="relative flex-1 min-h-0">
                 <div ref={scrollerRef} onScroll={onScrollMessages} style={{ overflowAnchor: "none" }} className="h-full overflow-y-auto overflow-x-hidden no-scrollbar overscroll-contain px-4 pb-4 md:px-6 md:pb-6 pt-[calc(max(0.75rem,env(safe-area-inset-top))+4.75rem)]">
@@ -1348,23 +1387,23 @@ function ChatContent() {
                   <div className="mb-3 p-3 rounded-2xl bg-gray-50 dark:bg-[#0A084B] anim-pop">
                     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
                       {pendingPreviews.map((p, i) => (
-                        <div key={p.url} className="relative w-[72px] h-[72px] rounded-xl overflow-hidden shrink-0 bg-gray-200 dark:bg-gray-800 flex items-center justify-center">
+                        <div key={p.url} className="relative w-24 h-24 rounded-xl overflow-hidden shrink-0 bg-gray-200 dark:bg-gray-800 flex items-center justify-center">
                           {p.kind === "image" ? (
                             <button onClick={() => setEditIndex(i)} aria-label="Edit photo" className="absolute inset-0"><img src={p.url} alt="" className="w-full h-full object-cover" /></button>
                           ) : p.kind === "video" ? <button onClick={() => setVideoEdit({ index: i })} aria-label="Edit video" className="absolute inset-0"><video src={`${p.url}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /></button> : <span className="text-[10px] font-semibold px-1 text-center break-all line-clamp-3">{p.file.name}<br />{formatBytes(p.file.size)}</span>}
-                          {(p.kind === "image" || p.kind === "video") && <span className="absolute bottom-0.5 left-0.5 px-1.5 py-0.5 rounded-full bg-black/65 text-white text-[9px] font-bold pointer-events-none">Edit</span>}
-                          <button onClick={() => setPending((all) => all.filter((_, idx) => idx !== i))} aria-label="Remove" className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white text-[11px] leading-none">x</button>
+                          {(p.kind === "image" || p.kind === "video") && <span aria-hidden className="pointer-events-none absolute bottom-2 left-2 h-9 px-3.5 rounded-full glass text-white text-xs font-bold flex items-center gap-1.5" style={{ background: "rgba(10, 8, 75,.6)" }}><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6" /></svg>Edit</span>}
+                          <button onClick={() => setPending((all) => all.filter((_, idx) => idx !== i))} aria-label="Remove" className="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center press"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg></button>
                         </div>
                       ))}
-                      <button onClick={() => setAttachMenu(true)} aria-label="Add more" className="w-[72px] h-[72px] rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center text-2xl text-gray-400 shrink-0">+</button>
+                      <button onClick={() => setAttachMenu(true)} aria-label="Add more" className="w-24 h-24 rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center text-2xl text-gray-400 shrink-0">+</button>
                     </div>
                     {pendingPreviews.every((p) => p.kind === "image" || p.kind === "video") && (
                       <div className="mt-2 flex items-center gap-2 flex-wrap">
                         <ViewModePicker mode={pendingMode} seconds={pendingSeconds} allowTimer={!hasVideo} onChange={(m, s) => { setPendingMode(m); setPendingSeconds(s); }} />
                         {pendingPreviews.some((p) => p.kind === "image") && (
-                          <button type="button" onClick={() => { haptic(6); setPendingHd((v) => !v); }} aria-pressed={pendingHd} aria-label={pendingHd ? "HD on, original quality" : "HD off, compressed"} className={`h-12 px-4 rounded-full inline-flex items-center gap-2 backdrop-blur-xl border transition-all active:scale-95 ${pendingHd ? "bg-[var(--accent)]/25 border-[var(--accent)]/60 text-[var(--app-text)] shadow-[0_0_18px_-4px_var(--accent)]" : "bg-white/40 dark:bg-white/10 border-white/50 dark:border-white/15 text-[var(--app-text)]"}`}>
+                          <button type="button" onClick={() => { haptic(6); setPendingHd((v) => !v); }} aria-pressed={pendingHd} aria-label={pendingHd ? "HD on, original quality" : "HD off, compressed"} className={`h-12 px-4 rounded-full inline-flex items-center justify-center gap-2 backdrop-blur-xl border transition-all active:scale-95 ${pendingHd ? "bg-[var(--accent)]/25 border-[var(--accent)]/60 text-[var(--app-text)] shadow-[0_0_18px_-4px_var(--accent)]" : "bg-white/40 dark:bg-white/10 border-white/50 dark:border-white/15 text-[var(--app-text)]"}`}>
                             <span className={`text-[13px] font-black tracking-wide ${pendingHd ? "text-[var(--accent)]" : ""}`}>HD</span>
-                            <span className="text-[11px] font-semibold opacity-70 leading-tight text-left">{pendingHd ? "Original" : "Compressed"}</span>
+                            {pendingHd && <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current" />}
                           </button>
                         )}
                       </div>
@@ -1537,6 +1576,14 @@ function ChatContent() {
           onClose={() => setChatDeleteAsk(null)}
         />
       )}
+      {clearChatAsk && (
+        <ChoiceSheet
+          title="Clear this chat?"
+          message="Every message disappears for you. The other person keeps their copy, and new messages still arrive."
+          choices={[{ label: "Clear chat", danger: true, onClick: () => { setClearChatAsk(false); removeMessages(visible, "me"); } }]}
+          onClose={() => setClearChatAsk(false)}
+        />
+      )}
       {toast && (() => {
         const inRoom = !!toast.undo && !!selectedUser;
         if (inRoom && !showDetails) return null;
@@ -1549,6 +1596,7 @@ function ChatContent() {
           onClose={() => setDetailsMenu((m) => (m === "main" ? null : m))}
           actions={[
             { label: "Share profile", icon: "M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z", onClick: () => { shareDetailsPerson(); } },
+            { label: "Clear chat", icon: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16", onClick: () => { setDetailsMenu(null); setClearChatAsk(true); } },
             { label: "Report", icon: "M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z", onClick: () => setTimeout(() => setDetailsMenu("report"), 0) },
             { label: "Block", danger: true, icon: "M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636", onClick: () => setTimeout(() => setDetailsMenu("block"), 0) },
           ]}

@@ -177,7 +177,7 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
       {!secret && (
         <div className={`shrink-0 z-20 bg-gradient-to-t from-black via-black/90 to-transparent pt-4 transition-opacity duration-200 ${chrome ? "opacity-100" : "opacity-0 pointer-events-none"}`}>
           {items.length > 1 && (
-            <div ref={strip} className="flex gap-1 px-3 pb-2 overflow-x-auto no-scrollbar">
+            <div ref={strip} className="flex gap-1 px-3 py-1 pb-2 overflow-x-auto no-scrollbar">
               {items.map((it, i) => (
                 <button key={`${it.url}-${i}`} onClick={() => { setZoom(false); setIndex(i); }} aria-label={`Item ${i + 1}`} className={`relative shrink-0 h-12 rounded-md overflow-hidden transition-all duration-200 ${i === index ? "w-12 ring-2 ring-white" : "w-9 opacity-60"}`}>
                   {it.kind === "video" ? <video src={`${it.url}#t=0.1`} preload="metadata" muted playsInline className="w-full h-full object-cover" /> : <img src={it.url} alt="" loading="lazy" className="w-full h-full object-cover" />}
