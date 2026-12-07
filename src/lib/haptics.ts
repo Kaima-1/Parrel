@@ -25,6 +25,18 @@ export const needsIosSwitch = () =>
   typeof window !== "undefined" && isAppleTouch() && !canVibrate() && !!window.matchMedia?.("(pointer: coarse)").matches;
 
 /**
+ * The scripted switch click (`hiddenLabel.click()`) still plays a tick below iOS 26.5. There it is the better
+ * route: it can be played from any real gesture, including the release of a long hold. Above 26.5 only a real
+ * finger on a real switch ticks, so the switch has to sit under the finger.
+ */
+export const scriptedTickWorks = () => {
+  if (typeof navigator === "undefined") return false;
+  const m = navigator.userAgent.match(/OS (\d+)[_.](\d+)/);
+  if (!m) return false;
+  return Number(m[1]) * 100 + Number(m[2]) < 2605;
+};
+
+/**
  * A finger went down on one of the hidden switches, so iOS is going to play its own tick for that tap.
  * Ticks fired from script in the same gesture would be a second buzz (and are ignored by iOS 26.5 and newer),
  * so they stay quiet until the gesture either lifts or turns into a scroll.

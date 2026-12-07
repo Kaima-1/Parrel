@@ -1,6 +1,6 @@
 "use client";
 
-import { clearNativePress, endNativePress, markNativePress, needsIosSwitch } from "@/lib/haptics";
+import { clearNativePress, endNativePress, markNativePress, needsIosSwitch, scriptedTickWorks } from "@/lib/haptics";
 
 /**
  * iPhone haptics, the only way that still works.
@@ -16,6 +16,8 @@ import { clearNativePress, endNativePress, markNativePress, needsIosSwitch } fro
 
 export const TICK_MARK = "data-ios-tick";
 const HOST_MARK = "data-ios-tick-host";
+/** Marks an area where a finger press is a long press, so nothing inside it needs its own switch */
+const HOLD_MARK = "data-ios-hold";
 
 /** Elements that should never be wrapped: their own tap matters more than the tick */
 const SKIP = `a[href],input,textarea,select,label,summary,option,[contenteditable],[${TICK_MARK}]`;
@@ -44,8 +46,13 @@ function under(host: HTMLElement, label: HTMLElement, x: number, y: number): HTM
 }
 
 /** Puts the switch over an element, once. Safe to call again after React has re-rendered it. */
-export function attachIosTick(host: HTMLElement) {
+export function attachIosTick(host: HTMLElement, forLongPress = false) {
   if (!needsIosSwitch() || !host.isConnected) return;
+  if (forLongPress) host.setAttribute(HOLD_MARK, "");
+  // Older iOS can play the tick from script, on any real gesture including the release of a long hold.
+  // That route never misses, so a hold area and everything in it is left uncovered there: a slow lift still
+  // ticks, and a tap inside it ticked from the click already.
+  if (scriptedTickWorks() && (forLongPress || host.closest(`[${HOLD_MARK}]`))) return;
   if (host.querySelector(`:scope > label[${TICK_MARK}]`)) return;
   if (host.closest("[data-no-haptic]") || host.closest("[contenteditable]") || host.closest("a[href]")) return;
   if (host.matches(SKIP)) return;

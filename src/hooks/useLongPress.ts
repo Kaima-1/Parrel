@@ -47,8 +47,8 @@ export function useLongPress({ onLongPress, ms = 450 }: Options) {
     el.addEventListener("selectstart", block);
     el.addEventListener("contextmenu", block);
     el.addEventListener("dragstart", block);
-    // The phone needs a real switch under the finger for the hold to tick
-    attachIosTick(el);
+    // The phone needs a real switch under the finger for the hold to tick on iOS 26.5 and newer
+    attachIosTick(el, true);
     cleanup.current = () => {
       el.removeEventListener("selectstart", block);
       el.removeEventListener("contextmenu", block);
