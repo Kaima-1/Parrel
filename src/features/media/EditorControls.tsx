@@ -44,7 +44,7 @@ export function HdChip({ on, onChange, compact = false }: { on: boolean; onChang
 export function DonePill({ onClick, disabled, busyText, label = "Done" }: { onClick: () => void; disabled?: boolean; busyText?: string; label?: string }) {
   const send = label === "Send";
   return (
-    <button onClick={onClick} disabled={disabled} className="h-10 px-5 rounded-full bg-white/20 backdrop-blur-xl border border-white/20 text-white text-[15px] font-bold disabled:opacity-50 press tabular-nums inline-flex items-center gap-1.5">
+    <button onClick={onClick} disabled={disabled} className="h-10 px-4 rounded-full bg-white/20 backdrop-blur-xl border border-white/20 text-white text-[14.5px] font-bold disabled:opacity-50 press tabular-nums inline-flex items-center gap-1.5">
       {busyText ?? label}
       {send && !busyText && <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>}
     </button>

@@ -268,15 +268,17 @@ export default function PostMediaEditor({ file, onDone, onCancel, hd, onHd, done
       {/* Top: close on the left. In any tool the round tick applies it; the Done pill saves the photo. */}
       {(() => {
         const inTool = tab != null;
+        const title = tab === "crop" ? "Crop" : tab === "draw" ? "Draw" : tab === "text" ? "Text" : "Edit photo";
         return (
-          <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
-            <button onClick={closeEditor} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press shrink-0">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
-            </button>
-            <div className="flex items-center justify-center min-w-0 overflow-hidden">
-              {onHd ? <HdChip on={!!hd} onChange={onHd} /> : <p className="text-[15px] font-bold truncate whitespace-nowrap">{tab === "crop" ? "Crop" : tab === "draw" ? "Draw" : tab === "text" ? "Text" : "Edit photo"}</p>}
+          <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button onClick={closeEditor} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press shrink-0">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+              {onHd && <HdChip on={!!hd} onChange={onHd} compact />}
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <p className="min-w-0 truncate text-center text-[15px] font-bold">{title}</p>
+            <div className="flex items-center gap-1.5 shrink-0">
               <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} disabled={saving} />
               {inTool
                 ? <ApplyTool onClick={applyMode} label="Apply" />

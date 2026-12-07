@@ -123,6 +123,11 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
     haptics.tap();
     onCancel();
   };
+  const resetVideo = () => {
+    haptics.tap();
+    setStart(0); setEnd(duration); setSpeed(1); setMute(false); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); history.clear();
+    if (video.current) video.current.currentTime = 0;
+  };
 
   // ----- Metadata and the thumbnail strip -----
   const onMeta = () => {
@@ -328,21 +333,26 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
         const inTool = tool != null;
         const toolTitle = tool === "crop" ? "Crop" : tool === "draw" ? "Draw" : tool === "text" ? "Text" : tool === "trim" ? "Trim" : tool === "speed" ? "Speed" : "Sound";
         return (
-          <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
-            <button onClick={closeEditor} disabled={busy} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press disabled:opacity-40 shrink-0">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
-            </button>
-            <div className="flex items-center justify-center gap-1.5 min-w-0 overflow-hidden">
+          <div className="shrink-0 px-3 pt-[max(0.6rem,env(safe-area-inset-top))] pb-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button onClick={closeEditor} disabled={busy} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press disabled:opacity-40 shrink-0">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+              {onHd && <HdChip on={!!hd} onChange={onHd} compact />}
+            </div>
+            <div className="flex items-center justify-center min-w-0">
               {inTool ? (
-                <p className="text-[15px] font-bold truncate whitespace-nowrap">{toolTitle}</p>
+                <p className="min-w-0 truncate text-[15px] font-bold">{toolTitle}</p>
+              ) : changed && !busy ? (
+                <button onClick={resetVideo} aria-label="Reset all edits" className="h-9 px-2.5 min-[360px]:px-3.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 text-[13px] font-semibold press shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={EDIT_ICON.reset} /></svg>
+                  <span className="hidden min-[360px]:inline">Reset</span>
+                </button>
               ) : (
-                <>
-                  {changed && !busy && <button onClick={() => { haptics.tap(); setStart(0); setEnd(duration); setSpeed(1); setMute(false); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); history.clear(); if (video.current) video.current.currentTime = 0; }} className="h-9 px-3.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 text-[13px] font-semibold press shrink-0">Reset</button>}
-                  {onHd ? <HdChip on={!!hd} onChange={onHd} compact /> : !(changed && !busy) && <p className="text-[15px] font-bold truncate whitespace-nowrap">Edit video</p>}
-                </>
+                <p className="min-w-0 truncate text-[15px] font-bold">Edit video</p>
               )}
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} disabled={busy} />
               {inTool
                 ? <ApplyTool onClick={applyTool} label="Apply" />
