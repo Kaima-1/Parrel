@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 // The emoji library and its list of emoji only download when it is first opened
 const EmojiLibrary = dynamic(() => import("@/components/ui/EmojiLibrary"), { ssr: false });
 import { recordEmoji, useEmojiSuggestions } from "@/lib/emojiStore";
+import { haptics } from "@/lib/haptics";
 import { MENU_CARD } from "@/components/ui/menuStyles";
 import PopRow from "@/components/ui/PopRow";
 
@@ -36,7 +37,7 @@ const EMOJI_STACK = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",san
 export default function ActionOverlay({ preview, align = "left", actions, onReact, onClose, meta }: Props) {
   const [library, setLibrary] = useState(false);
   const { suggested } = useEmojiSuggestions(6);
-  const react = (emoji: string) => { recordEmoji(emoji); onReact?.(emoji); };
+  const react = (emoji: string) => { haptics.select(); recordEmoji(emoji); onReact?.(emoji); };
 
   useEffect(() => {
     window.getSelection()?.removeAllRanges();

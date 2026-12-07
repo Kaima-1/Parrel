@@ -81,7 +81,28 @@ export const haptics = {
   like: () => haptic([10, 40, 14]),
   success: () => haptic([10, 50, 10, 50, 16]),
   warning: () => haptic([18, 60, 18]),
-  longPress: () => haptic([12, 30, 18]),
+  /**
+   * Long press. Android can buzz straight from the press timer. iPhone cannot: Safari only gives its Taptic tick
+   * inside a real gesture, and the press timer is not one. So on iPhone the tick is played when the finger lifts,
+   * which is the first real gesture after the press has been recognised. One tick, every long press.
+   */
+  longPress: () => {
+    if (canVibrate()) { haptic([12, 30, 18]); return; }
+    if (typeof window === "undefined") return;
+    let done = false;
+    const release = () => {
+      if (done) return;
+      done = true;
+      ["pointerup", "touchend", "click"].forEach((t) => window.removeEventListener(t, release, true));
+      haptic(10);
+    };
+    ["pointerup", "touchend", "click"].forEach((t) => window.addEventListener(t, release, { capture: true, passive: true }));
+    // If the finger never lifts (the page changed or the tab went away) stop listening after a while
+    setTimeout(() => {
+      done = true;
+      ["pointerup", "touchend", "click"].forEach((t) => window.removeEventListener(t, release, true));
+    }, 12000);
+  },
   /** The moment a swipe passes its threshold, like iOS swipe to reply */
   threshold: () => haptic(14),
   /** A switch or checkbox changing: a firmer tick than a plain tap */
