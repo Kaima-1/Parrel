@@ -9,12 +9,22 @@ export function isVideoUrl(url?: string | null): boolean {
   return !!url && /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url);
 }
 
-// Shrinks photos before upload so every view downloads far fewer bytes (egress is limited on the free plan)
-async function compressImage(file: File): Promise<File> {
+// Every photo is shrunk before upload so each view downloads far fewer bytes. The size depends on where the photo is used.
+// GIFs, SVGs and documents are never touched.
+type Preset = { max: number; quality: number };
+function presetFor(prefix: string): Preset {
+  if (/avatar|logo/.test(prefix)) return { max: 640, quality: 0.85 };
+  if (/variant/.test(prefix)) return { max: 800, quality: 0.8 };
+  if (/banner|promo|advert/.test(prefix)) return { max: 1600, quality: 0.8 };
+  if (/^(chat|story|dispute)/.test(prefix)) return { max: 1280, quality: 0.78 };
+  return { max: 1440, quality: 0.8 };
+}
+
+async function compressImage(file: File, preset: Preset): Promise<File> {
   if (!file.type.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") return file;
   try {
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 1440 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, preset.max / Math.max(bitmap.width, bitmap.height));
     const w = Math.round(bitmap.width * scale);
     const h = Math.round(bitmap.height * scale);
     const canvas = document.createElement("canvas");
@@ -22,12 +32,23 @@ async function compressImage(file: File): Promise<File> {
     canvas.height = h;
     const ctx = canvas.getContext("2d");
     if (!ctx) return file;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, w, h);
+    // PNG and WebP pictures can have see through parts (logos), so they keep them
+    const keepAlpha = file.type === "image/png" || file.type === "image/webp";
+    if (!keepAlpha) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); }
     ctx.drawImage(bitmap, 0, 0, w, h);
-    const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.82));
+    bitmap.close?.();
+    const toBlob = (type: string, q?: number): Promise<Blob | null> => new Promise((res) => canvas.toBlob(res, type, q));
+    let blob: Blob | null;
+    let ext = "jpg";
+    if (keepAlpha) {
+      blob = await toBlob("image/webp", preset.quality);
+      if (blob?.type === "image/webp") ext = "webp";
+      else { blob = await toBlob("image/png"); ext = "png"; }
+    } else {
+      blob = await toBlob("image/jpeg", preset.quality);
+    }
     if (!blob || blob.size >= file.size) return file;
-    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + "." + ext, { type: blob.type });
   } catch {
     return file;
   }
@@ -49,11 +70,12 @@ function putWithProgress(url: string, body: Blob, headers: Record<string, string
   });
 }
 
-export async function uploadMedia(supabase: any, userId: string, file: File, prefix: string, onProgress?: (fraction: number) => void): Promise<string> {
+export async function uploadMedia(supabase: any, userId: string, file: File, prefix: string, onProgress?: (fraction: number) => void, opts?: { hd?: boolean }): Promise<string> {
   if (file.type.startsWith("video/") && file.size > MAX_VIDEO_MB * 1024 * 1024) {
     throw new Error(`Videos must be under ${MAX_VIDEO_MB} MB. Trim or compress it and try again.`);
   }
-  const upload = await compressImage(file);
+  // HD sends the photo exactly as it is
+  const upload = opts?.hd ? file : await compressImage(file, presetFor(prefix));
   const ext = (upload.name.split(".").pop() || "bin").toLowerCase();
   const path = `${prefix}-${userId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   // Files go to Cloudflare R2 (free downloads). If R2 is not set up yet, they fall back to Supabase Storage.

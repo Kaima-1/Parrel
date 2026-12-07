@@ -126,13 +126,14 @@ function ChatContent() {
   const [refused, setRefused] = useState<{ id: string; text: string; kind: "words" | "ban"; conversationId: string }[]>([]);
   const [uploading, setUploading] = useState(false);
   // Media on its way: shown in the chat straight away with a progress ring, and kept (with Retry) if it does not go through
-  const [outbox, setOutbox] = useState<(OutboxItem & { mode: ViewMode; seconds: number; done: (Attachment | null)[]; conversationId: string })[]>([]);
+  const [outbox, setOutbox] = useState<(OutboxItem & { mode: ViewMode; seconds: number; done: (Attachment | null)[]; conversationId: string; hd?: boolean })[]>([]);
   const cancelledOutbox = useRef<Set<string>>(new Set());
   const [showEmoji, setShowEmoji] = useState(false);
   const [viewer, setViewer] = useState<{ items: Attachment[]; start: number; mode: ViewMode; timerSeconds?: number | null } | null>(null);
   const [pending, setPending] = useState<File[]>([]);
   const [pendingMode, setPendingMode] = useState<ViewMode>("keep");
   const [pendingSeconds, setPendingSeconds] = useState(5);
+  const [pendingHd, setPendingHd] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [captured, setCaptured] = useState<{ blob: Blob; kind: "image" | "video" } | null>(null);
   const [recordingVoice, setRecordingVoice] = useState(false);
@@ -160,6 +161,7 @@ function ChatContent() {
   const nearBottom = useRef(true);
   const hasVideo = pendingPreviews.some((p) => p.kind === "video");
   useEffect(() => { if (hasVideo && pendingMode === "timer") setPendingMode("keep"); }, [hasVideo, pendingMode]);
+  useEffect(() => { if (pending.length === 0) setPendingHd(false); }, [pending.length]);
   const [forwardMsg, setForwardMsg] = useState<any>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [peerHidden, setPeerHidden] = useState<Set<string>>(new Set());
@@ -676,8 +678,9 @@ function ChatContent() {
       setPending([]);
       setNewMessage("");
       setShowEmoji(false);
-      await sendFiles(files, text, pendingMode, pendingSeconds);
+      await sendFiles(files, text, pendingMode, pendingSeconds, undefined, pendingHd);
       setPendingMode("keep");
+      setPendingHd(false);
       return;
     }
     if (!text) return;
@@ -688,7 +691,7 @@ function ChatContent() {
   };
 
   // Photos, videos and files, uploaded together and sent as one message. The message shows in the chat right away with its progress.
-  const runOutbox = async (item: OutboxItem & { mode: ViewMode; seconds: number; done: (Attachment | null)[]; conversationId: string }) => {
+  const runOutbox = async (item: OutboxItem & { mode: ViewMode; seconds: number; done: (Attachment | null)[]; conversationId: string; hd?: boolean }) => {
     if (!user) return;
     const patch = (fn: (o: typeof item) => typeof item) => setOutbox((list) => list.map((o) => (o.id === item.id ? fn(o) : o)));
     patch((o) => ({ ...o, status: "sending", error: undefined }));
@@ -698,7 +701,7 @@ function ChatContent() {
         if (cancelledOutbox.current.has(item.id)) return;
         if (done[i]) continue; // already uploaded on an earlier try
         const f = item.files[i];
-        const url = await uploadMedia(supabase, user.id, f, "chat", (p) => patch((o) => ({ ...o, progress: o.progress.map((x, idx) => (idx === i ? p : x)) })));
+        const url = await uploadMedia(supabase, user.id, f, "chat", (p) => patch((o) => ({ ...o, progress: o.progress.map((x, idx) => (idx === i ? p : x)) })), { hd: item.hd });
         const fileKind = kindFromFile(f, f.name);
         const dims = item.voiceSeconds === undefined && (fileKind === "image" || fileKind === "video") ? await measureFile(f, fileKind) : null;
         done[i] = item.voiceSeconds !== undefined ? { url, kind: "audio", mime: f.type, duration: item.voiceSeconds } as Attachment : { url, kind: fileKind, name: f.name, size: f.size, mime: f.type, ...(dims || {}) };
@@ -718,9 +721,9 @@ function ChatContent() {
     }
   };
 
-  const sendFiles = async (files: File[], caption: string, mode: ViewMode, seconds: number, voiceSeconds?: number) => {
+  const sendFiles = async (files: File[], caption: string, mode: ViewMode, seconds: number, voiceSeconds?: number, hd = false) => {
     if (!user || !conversationId) return;
-    const item = { id: crypto.randomUUID(), files, caption, progress: files.map(() => 0), status: "sending" as const, mode, seconds, done: files.map(() => null), conversationId, voiceSeconds };
+    const item = { id: crypto.randomUUID(), files, caption, progress: files.map(() => 0), status: "sending" as const, mode, seconds, done: files.map(() => null), conversationId, voiceSeconds, hd };
     setOutbox((list) => [...list, item]);
     void runOutbox(item);
   };
@@ -1317,6 +1320,11 @@ function ChatContent() {
                       ))}
                       <button onClick={() => setAttachMenu(true)} aria-label="Add more" className="w-[72px] h-[72px] rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center text-2xl text-gray-400 shrink-0">+</button>
                     </div>
+                    {pendingPreviews.some((p) => p.kind === "image") && (
+                      <button type="button" onClick={() => { haptic(6); setPendingHd((v) => !v); }} aria-pressed={pendingHd} className={`mt-2 inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-bold transition-all active:scale-95 ${pendingHd ? "bg-pink-500 text-white" : "bg-gray-200 dark:bg-[#16146A] text-gray-700 dark:text-gray-200"}`}>
+                        HD <span className="font-medium opacity-80">{pendingHd ? "Original quality" : "Compressed"}</span>
+                      </button>
+                    )}
                     {pendingPreviews.every((p) => p.kind === "image" || p.kind === "video") && (
                       <div className="mt-2"><ViewModePicker mode={pendingMode} seconds={pendingSeconds} allowTimer={!hasVideo} onChange={(m, s) => { setPendingMode(m); setPendingSeconds(s); }} /></div>
                     )}
