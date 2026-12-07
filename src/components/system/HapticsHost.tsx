@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import { haptics, lastHapticAt } from "@/lib/haptics";
+import { haptics, lastHapticAt, needsIosSwitch } from "@/lib/haptics";
+import { attachIosTick, hasIosTick, TICK_MARK } from "@/lib/iosTick";
 
 const TARGETS = "button, a[href], [role='button'], [role='tab'], [role='option'], [role='menuitem'], [role='switch'], [role='checkbox'], [role='radio'], summary, label[for], input[type='checkbox'], input[type='radio'], input[type='range'], [data-haptic]";
 const FEELS: Record<string, () => void> = { tap: haptics.tap, select: haptics.select, toggle: haptics.toggle, success: haptics.success, warning: haptics.warning, like: haptics.like };
+
+/** The tap targets that get an iPhone switch laid over them, so they tick without script */
+const TICK_TARGETS = "button, [role='button'], [role='tab'], [role='option'], [role='menuitem'], [data-haptic]";
 
 /**
  * One listener gives every button, link, tab, switch and option in the app a haptic tick, so no screen is silent.
@@ -31,5 +35,34 @@ export default function HapticsHost() {
     document.addEventListener("click", onClick, { passive: true });
     return () => document.removeEventListener("click", onClick);
   }, []);
+
+  // iPhone only plays its tick for a finger on a real switch, so a switch is kept under every tap target.
+  // Pages render targets all the time, so every element that arrives gets one too.
+  useEffect(() => {
+    if (!needsIosSwitch() || typeof document === "undefined") return;
+    const cover = (root: ParentNode) => {
+      if (root instanceof HTMLElement && root.matches(TICK_TARGETS)) attachIosTick(root);
+      root.querySelectorAll?.(TICK_TARGETS).forEach((el) => attachIosTick(el as HTMLElement));
+    };
+    cover(document);
+
+    const observer = new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type !== "childList") continue;
+        r.addedNodes.forEach((n) => { if (n instanceof HTMLElement) cover(n); });
+        // React re-rendering the inside of an element can drop the switch: put it back
+        let dropped = false;
+        r.removedNodes.forEach((n) => {
+          if (n instanceof HTMLElement && (n.hasAttribute(TICK_MARK) || !!n.querySelector(`[${TICK_MARK}]`))) dropped = true;
+        });
+        if (!dropped) continue;
+        const host = (r.target as HTMLElement | null)?.closest?.(`${TICK_TARGETS}, [data-ios-tick-host]`) as HTMLElement | null;
+        if (host && !hasIosTick(host)) attachIosTick(host);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
   return null;
 }

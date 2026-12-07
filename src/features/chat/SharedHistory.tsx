@@ -125,7 +125,12 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
   const lane = useRef<HTMLDivElement>(null);
   const sweep = useRef<{ x: number; y: number; mode: "add" | "remove"; locked: boolean; seen: Set<string>; anchor?: number } | null>(null);
   const orderRef = useRef<string[]>([]);
-  const keyAt = (x: number, y: number) => (document.elementFromPoint(x, y) as HTMLElement | null)?.closest?.("[data-item-key]")?.getAttribute("data-item-key") || null;
+  // The iPhone haptic switch sits above the item, so the whole stack is searched for the item under the finger
+  const keyAt = (x: number, y: number) =>
+    (document.elementsFromPoint(x, y) as HTMLElement[])
+      .map((el) => el.closest?.("[data-item-key]") as HTMLElement | null)
+      .find(Boolean)
+      ?.getAttribute("data-item-key") || null;
   // Like iOS Photos: the first item you touch is the anchor, and everything between it and your finger in reading order is
   // picked up, so dragging down (or letting the list scroll while you hold) takes whole rows at a time.
   const apply = (key: string | null) => {

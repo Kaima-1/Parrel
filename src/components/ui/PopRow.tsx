@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { haptics } from "@/lib/haptics";
+import { fromIosTick } from "@/lib/iosTick";
 import { iconFor } from "@/lib/popupIcons";
 
 interface Props {
@@ -42,6 +43,9 @@ export default function PopRow({ label, hint: _hint, icon, danger = false, cente
         const t = e.changedTouches[0];
         if (!d || !t || disabled) return;
         if (Math.hypot(t.clientX - d.x, t.clientY - d.y) > 10 || Date.now() - d.t > 600) return;
+        // On iPhone the finger sits on a hidden switch. Letting this touch through is what makes the row tick,
+        // and the click that follows closes the popup, so nothing falls through to the page underneath.
+        if (fromIosTick(e.target)) return;
         if (e.cancelable) e.preventDefault();
         firedAt.current = Date.now();
         fire();

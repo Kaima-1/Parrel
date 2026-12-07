@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { haptics } from "@/lib/haptics";
+import { attachIosTick, fromIosTick } from "@/lib/iosTick";
 
 interface Options {
   onLongPress: () => void;
@@ -46,6 +47,8 @@ export function useLongPress({ onLongPress, ms = 450 }: Options) {
     el.addEventListener("selectstart", block);
     el.addEventListener("contextmenu", block);
     el.addEventListener("dragstart", block);
+    // The phone needs a real switch under the finger for the hold to tick
+    attachIosTick(el);
     cleanup.current = () => {
       el.removeEventListener("selectstart", block);
       el.removeEventListener("contextmenu", block);
@@ -77,9 +80,14 @@ export function useLongPress({ onLongPress, ms = 450 }: Options) {
     onPointerUp: cancel,
     onPointerCancel: cancel,
     onPointerLeave: cancel,
-    // A long press must not also open the link or media underneath it
+    // A long press must not also open the link or media underneath it. The tap still reaches the hidden
+    // switch, so the system can play its tick, but nothing else on the page hears the click.
     onClickCapture: (e: React.MouseEvent) => {
-      if (fired.current) { e.preventDefault(); e.stopPropagation(); fired.current = false; }
+      if (fired.current) {
+        fired.current = false;
+        if (!fromIosTick(e.target)) e.preventDefault();
+        e.stopPropagation();
+      }
     },
   };
 

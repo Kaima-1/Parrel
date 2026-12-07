@@ -16,6 +16,29 @@ try { if (typeof localStorage !== "undefined") enabled = localStorage.getItem(KE
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const canVibrate = () => typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
 
+/** True on an iPhone or iPad, where the only haptic is a real switch under the finger */
+const isAppleTouch = () => {
+  if (typeof navigator === "undefined") return false;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    ((navigator as Navigator & { platform?: string }).platform === "MacIntel" && navigator.maxTouchPoints > 1);
+};
+export const needsIosSwitch = () =>
+  typeof window !== "undefined" && isAppleTouch() && !canVibrate() && !!window.matchMedia?.("(pointer: coarse)").matches;
+
+/**
+ * A finger went down on one of the hidden switches, so iOS is going to play its own tick for that tap.
+ * Ticks fired from script in the same gesture would be a second buzz (and are ignored by iOS 26.5 and newer),
+ * so they stay quiet until the gesture either lifts or turns into a scroll.
+ */
+let nativeTickAt = 0;
+let nativePress = false;
+export const markNativePress = () => { nativeTickAt = Date.now(); nativePress = true; };
+/** The finger moved away or the touch was cancelled: this is a scroll or a swipe, not a tap on the switch */
+export const clearNativePress = () => { nativeTickAt = 0; nativePress = false; };
+/** The finger lifted; the click that follows is still part of the same tap */
+export const endNativePress = () => { nativePress = false; };
+export const nativePressPending = () => nativePress;
+
 function ensureSwitch() {
   if (typeof document === "undefined" || !document.body) return null;
   if (tick && tick.isConnected) return tick;
@@ -65,6 +88,8 @@ export function haptic(pattern: number | number[] = 8) {
   last = now;
   try {
     if (canVibrate()) { if (navigator.vibrate(pattern)) return; }
+    // The tap already played the system switch tick (iOS 26.5 and newer ignore scripted ticks anyway)
+    if (now - nativeTickAt < 500) return;
     const list = Array.isArray(pattern) ? pattern : [pattern];
     let at = 0;
     list.forEach((ms, i) => {
@@ -82,13 +107,16 @@ export const haptics = {
   success: () => haptic([10, 50, 10, 50, 16]),
   warning: () => haptic([18, 60, 18]),
   /**
-   * Long press. Android can buzz straight from the press timer. iPhone cannot: Safari only gives its Taptic tick
-   * inside a real gesture, and the press timer is not one. So on iPhone the tick is played when the finger lifts,
-   * which is the first real gesture after the press has been recognised. One tick, every long press.
+   * Long press. Android buzzes straight from the press timer. iPhone cannot: Safari only gives its Taptic tick
+   * inside a real gesture, and a timer is not one. Where a real switch sits under the finger (chat bubbles,
+   * menus, buttons) iOS plays that tick itself. Everywhere else the tick is played when the finger lifts, which
+   * is the first real gesture after the press has been recognised. One tick, every long press.
    */
   longPress: () => {
     if (canVibrate()) { haptic([12, 30, 18]); return; }
     if (typeof window === "undefined") return;
+    // The finger is on a real switch, which ticks on its own when it lifts
+    if (nativePressPending()) return;
     let done = false;
     const release = () => {
       if (done) return;
