@@ -646,13 +646,15 @@ function ChatContent() {
   }, [showDetails]);
 
   // ---------- Actions ----------
-  const postMessage = async (content: string, extra?: { attachments?: Attachment[]; view_mode?: ViewMode; timer_seconds?: number | null }) => {
+  const postMessage = async (content: string, extra?: { attachments?: Attachment[]; view_mode?: ViewMode; timer_seconds?: number | null; outboxId?: string }) => {
     if (!conversationId || !user) return;
     setSendError("");
     const id = crypto.randomUUID();
     const fields = extra?.attachments ? { attachments: extra.attachments, view_mode: extra.view_mode || "keep", timer_seconds: extra.timer_seconds ?? null } : {};
     const row = { id, conversation_id: conversationId, sender_id: user.id, content, reply_to_id: replyTo?.id ?? null, is_read: false, created_at: new Date().toISOString(), ...fields };
+    // The upload bubble leaves in the same render that the real message arrives, so the two are never on screen together
     setMessages((prev) => [...prev, row]);
+    if (extra?.outboxId) setOutbox((list) => list.filter((o) => o.id !== extra.outboxId));
     setReplyTo(null);
     haptic(8);
     const { error } = await supabase.from("messages").insert({ id, conversation_id: conversationId, sender_id: user.id, content, reply_to_id: row.reply_to_id, ...fields });
@@ -707,18 +709,22 @@ function ChatContent() {
         const f = item.files[i];
         const url = await uploadMedia(supabase, user.id, f, "chat", (p) => patch((o) => ({ ...o, progress: o.progress.map((x, idx) => (idx === i ? p : x)) })), { hd: item.hd });
         const fileKind = kindFromFile(f, f.name);
-        const dims = item.voiceSeconds === undefined && (fileKind === "image" || fileKind === "video") ? await measureFile(f, fileKind) : null;
+        const dims = item.voiceSeconds === undefined && (fileKind === "image" || fileKind === "video") ? (item.meta?.[i] || await measureFile(f, fileKind)) : null;
         // The sent message shows the same picture straight away instead of flashing empty while the uploaded copy loads
         if (item.voiceSeconds === undefined && (fileKind === "image" || fileKind === "video")) await Promise.race([rememberPreview(url, f, fileKind), new Promise((r) => setTimeout(r, 700))]);
-        done[i] = item.voiceSeconds !== undefined ? { url, kind: "audio", mime: f.type, duration: item.voiceSeconds } as Attachment : { url, kind: fileKind, name: f.name, size: f.size, mime: f.type, ...(dims || {}) };
+        done[i] = item.voiceSeconds !== undefined ? { url, kind: "audio", mime: f.type, duration: item.voiceSeconds } as Attachment : { url, kind: fileKind, name: f.name, size: f.size, mime: f.type, ...(dims ? { width: dims.width, height: dims.height } : {}) };
         patch((o) => ({ ...o, done: [...done] }));
       }
       if (cancelledOutbox.current.has(item.id)) return;
       const atts = done as Attachment[];
       const mediaOnly = atts.every((a) => a.kind === "image" || a.kind === "video");
       const secret = mediaOnly && item.mode !== "keep";
-      const ok = await postMessage(item.caption, { attachments: atts, view_mode: secret ? item.mode : "keep", timer_seconds: secret && item.mode === "timer" ? item.seconds : null });
-      if (ok === false) throw new Error("Not sent");
+      const ok = await postMessage(item.caption, { attachments: atts, view_mode: secret ? item.mode : "keep", timer_seconds: secret && item.mode === "timer" ? item.seconds : null, outboxId: item.id });
+      if (ok === false) {
+        // It was taken off the list when the message appeared, so put it back as a failed upload with Retry
+        setOutbox((list) => (list.some((o) => o.id === item.id) ? list : [...list, { ...item, done, status: "failed" as const, error: "Not sent" }]));
+        throw new Error("Not sent");
+      }
       setOutbox((list) => list.filter((o) => o.id !== item.id));
     } catch (err: any) {
       console.error(err);
@@ -729,7 +735,11 @@ function ChatContent() {
 
   const sendFiles = async (files: File[], caption: string, mode: ViewMode, seconds: number, voiceSeconds?: number, hd = false) => {
     if (!user || !conversationId) return;
-    const item = { id: crypto.randomUUID(), files, caption, progress: files.map(() => 0), status: "sending" as const, mode, seconds, done: files.map(() => null), conversationId, voiceSeconds, hd };
+    // Read the real size of every photo and video first (a few milliseconds) so the bubble is drawn once, in its final shape
+    const meta = voiceSeconds === undefined
+      ? await Promise.all(files.map((f) => { const k = kindFromFile(f, f.name); return k === "image" || k === "video" ? measureFile(f, k) : Promise.resolve(null); }))
+      : undefined;
+    const item = { id: crypto.randomUUID(), files, caption, progress: files.map(() => 0), status: "sending" as const, mode, seconds, done: files.map(() => null), conversationId, voiceSeconds, hd, meta };
     setOutbox((list) => [...list, item]);
     void runOutbox(item);
   };

@@ -65,7 +65,8 @@ button, a, label, select { touch-action: manipulation; }
 
 /* iOS Safari zooms the page when a focused field is smaller than 16px */
 @media (max-width: 767px) {
-  input, textarea, select { font-size: 16px !important; }
+  /* No !important: a field that sets its own size inline (the text editor over photos) keeps it, so its caret matches the words */
+  input, textarea, select { font-size: 16px; }
 }
 
 /* Keep long words and links from stretching layouts */
@@ -144,7 +145,7 @@ html.is-pressing {
 html, body { overscroll-behavior-y: none; }
 
 /* Keyboard and switch users can always see where they are */
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 :focus:not(:focus-visible) { outline: none; }
 
 /* Text fields are at least 16px on touch screens. Smaller text makes iPhones zoom in when a field is tapped. */
@@ -856,3 +857,13 @@ main { animation: page-in 0.16s ease-out; }
 @keyframes skeleton-reveal { from { opacity: 0; } to { opacity: 1; } }
 .skeleton, .dark .skeleton { opacity: 0; animation: skeleton-sweep 1.7s cubic-bezier(0.4, 0, 0.2, 1) infinite, skeleton-reveal 0.25s ease-out 0.4s forwards; }
 @media (prefers-reduced-motion: reduce) { .skeleton, .dark .skeleton { animation: skeleton-reveal 0s linear 0.4s forwards; } }
+
+/* =====================================================================
+   Text fields: shape and caret
+   ===================================================================== */
+/* Fields keep their own rounded shape when tapped: the old global :focus-visible rule gave every focused element a 6px corner, which turned pills into rectangles */
+input, textarea, select { -webkit-tap-highlight-color: transparent; }
+/* Single line fields with a set height: the caret is exactly as tall as the text and sits on the middle line */
+input[class^="h-"], input[class*=" h-"] { line-height: normal; }
+/* Search fields drop the browser's own rounded box so the pill you drew is the pill you see */
+input[type="search"] { -webkit-appearance: none; appearance: none; }

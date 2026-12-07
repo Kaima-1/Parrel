@@ -30,6 +30,7 @@ export default function StoreBanner({ slides, onOpen }: { slides: BannerSlide[];
   const active = Math.min(i, n - 1);
   return (
     <section
+      data-no-swipe
       className="relative overflow-hidden rounded-3xl h-[150px] md:h-[210px] text-white isolate bg-gradient-to-br from-[#5a001e] to-[#0A084B]"
       onTouchStart={(e) => { startX.current = e.touches[0].clientX; setPaused(true); }}
       onTouchEnd={(e) => { setPaused(false); if (startX.current == null) return; const dx = e.changedTouches[0].clientX - startX.current; startX.current = null; if (Math.abs(dx) > 40) setI((s) => (s + (dx < 0 ? 1 : -1) + n) % n); }}

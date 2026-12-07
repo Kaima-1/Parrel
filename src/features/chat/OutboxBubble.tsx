@@ -14,6 +14,8 @@ export interface OutboxItem {
   error?: string;
   /** Set for a voice note: its length in seconds */
   voiceSeconds?: number;
+  /** Real size (and length of videos) of each file, read before the bubble is drawn so it never changes shape while uploading */
+  meta?: ({ width: number; height: number; duration?: number } | null)[];
 }
 
 /**
@@ -29,7 +31,7 @@ export default function OutboxBubble({ item, onRetry, onRemove }: { item: Outbox
   const shown = tiles.slice(0, 4);
   const extra = tiles.length - shown.length;
   const single = shown.length === 1;
-  const { ratios, durations } = useMeasure(tiles);
+  const { ratios, durations } = useMeasure(tiles, item.meta);
   
   if (item.voiceSeconds !== undefined) {
     const m = Math.floor(item.voiceSeconds / 60), sec = String(Math.round(item.voiceSeconds % 60)).padStart(2, "0");
@@ -60,11 +62,12 @@ export default function OutboxBubble({ item, onRetry, onRemove }: { item: Outbox
   if (onlyFile && kind0 === "file") return <FileUpload item={item} total={total} failed={failed} onRetry={onRetry} onRemove={onRemove} />;
   if (onlyFile && kind0 === "audio") return <FileUpload item={item} total={total} failed={failed} onRetry={onRetry} onRemove={onRemove} audio />;
 
+  // Same frame as the sent message (MessageBubble's MediaGrid): same border, gaps, widths and background, so nothing shifts when it is sent
   return (
     <div className="flex flex-col items-end" data-outbox={item.id}>
-      <div className={`relative overflow-hidden rounded-[22px] bg-black/10 dark:bg-white/10 max-w-[78vw] ${single ? "" : "w-[250px] grid grid-cols-2 gap-0.5"}`} style={single ? { width: bubbleWidth(ratios[tiles[0].url]) } : undefined}>
+      <div className={`relative grid ${single ? "grid-cols-1 max-w-full" : "grid-cols-2 w-[250px] md:w-[290px] max-w-full"} gap-0.5 rounded-[22px] overflow-hidden border border-black/10 dark:border-white/10`} style={single ? { width: `min(${bubbleWidth(ratios[tiles[0].url])}px, 78vw)` } : undefined}>
         {shown.map((t, i) => (
-          <div key={t.url} className="relative bg-black/20" style={{ aspectRatio: single ? clampRatio(ratios[t.url]) : 1 }}>
+          <div key={t.url} className={`relative overflow-hidden bg-gray-200 dark:bg-gray-800 ${single ? "" : "aspect-square"} ${tiles.length === 3 && i === 0 ? "col-span-2 !aspect-[2/1]" : ""}`} style={single ? { aspectRatio: clampRatio(ratios[t.url]) } : undefined}>
             {t.kind === "image" ? <img src={t.url} alt="" className="absolute inset-0 w-full h-full object-cover" />
               : t.kind === "video" ? (
                 <>
@@ -146,12 +149,21 @@ function FileUpload({ item, total, failed, onRetry, onRemove, audio = false }: {
 }
 
 /** Reads the real width, height and length of each picture or video, so the bubble can take its shape before it is sent */
-function useMeasure(tiles: { url: string; kind: string }[]) {
-  const [ratios, setRatios] = useState<Record<string, number>>({});
-  const [durations, setDurations] = useState<Record<string, number>>({});
+function useMeasure(tiles: { url: string; kind: string }[], meta?: ({ width: number; height: number; duration?: number } | null)[]) {
+  const [ratios, setRatios] = useState<Record<string, number>>(() => {
+    const r: Record<string, number> = {};
+    tiles.forEach((t, i) => { const m = meta?.[i]; if (m?.width && m?.height) r[t.url] = m.width / m.height; });
+    return r;
+  });
+  const [durations, setDurations] = useState<Record<string, number>>(() => {
+    const d: Record<string, number> = {};
+    tiles.forEach((t, i) => { const m = meta?.[i]; if (m?.duration) d[t.url] = m.duration; });
+    return d;
+  });
   useEffect(() => {
     let live = true;
-    tiles.forEach((t) => {
+    tiles.forEach((t, i) => {
+      if (meta?.[i]?.width) return; // already measured before the bubble was drawn
       if (t.kind === "image") {
         const im = new Image();
         im.onload = () => live && im.naturalHeight && setRatios((p) => ({ ...p, [t.url]: im.naturalWidth / im.naturalHeight }));

@@ -285,7 +285,6 @@ export default function ExplorePage() {
           <div role="tablist" data-no-swipe className="flex gap-2 mt-0.5 pt-2.5 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
             {MAINS.map((m) => {
               const active = main === m.key;
-              const n = counts[m.key];
               return (
                 <button
                   key={m.key}
@@ -296,7 +295,7 @@ export default function ExplorePage() {
                   className={`relative h-12 min-w-[84px] px-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${active ? "bg-black text-white dark:bg-white dark:text-black" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}
                 >
                   <span className={`text-sm font-semibold leading-none whitespace-nowrap transition-transform duration-300 ease-out ${active && pages[m.key].length > 1 ? "-translate-y-[5px]" : ""}`}>{m.label}</span>
-                  {searching && n > 0 && <span aria-label={`${n} results`} className="absolute -top-2 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-pink-500 text-white text-[11px] font-bold leading-none flex items-center justify-center border-2 border-[var(--app-bg)] pointer-events-none">{n > 99 ? "99+" : n}</span>}
+                  
                   <span className={`absolute inset-x-0 bottom-[7px] flex justify-center transition-opacity duration-300 ${active && pages[m.key].length > 1 ? "opacity-100" : "opacity-0"}`}>
                     <PagerDots count={pages[m.key].length} index={idx} active={active} tone={active ? "auto" : "dark"} />
                   </span>
