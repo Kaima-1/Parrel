@@ -168,6 +168,10 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
   button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="tab"], summary, select, label[for] { cursor: pointer; }
 }
 
+/* Tap-only lists and panels (mention and location popups) keep the plain arrow, so the pointer does not flicker row to row.
+   Text fields inside them still get their own I-beam. */
+[data-plain-cursor], [data-plain-cursor] button { cursor: default; }
+
 /* Screen reader only text */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 

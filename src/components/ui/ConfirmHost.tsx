@@ -32,7 +32,7 @@ export default function ConfirmHost() {
   if (!req) return null;
   // The universal confirmation: a short title and line of text, one glass row that explains itself, no Cancel button (tap outside to cancel)
   return createPortal(
-    <div data-popup className="fixed inset-0 z-[500] flex items-end md:items-center justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" role="alertdialog" aria-modal="true" aria-label={req.title} onClick={() => answer(false)}>
+    <div data-popup className="fixed inset-0 z-[700] flex items-end md:items-center justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" role="alertdialog" aria-modal="true" aria-label={req.title} onClick={() => answer(false)}>
       <div className="absolute inset-0 scrim anim-fade" />
       <div className="relative w-full max-w-[320px] anim-sheet-calm md:anim-pop" onClick={(e) => e.stopPropagation()}>
         <div className="glass-pop rounded-[26px] p-1.5 shadow-2xl">

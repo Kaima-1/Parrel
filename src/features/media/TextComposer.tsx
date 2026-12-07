@@ -242,7 +242,7 @@ export default function TextComposer({ initial, onDone, onCancel }: Props) {
       <div className="shrink-0 relative" onPointerDown={(e) => e.preventDefault()}>
         {/* People list for an @ */}
         {mention && people.length > 0 && !locOpen && (
-          <div role="listbox" aria-label="People to mention" className="absolute bottom-full inset-x-3 mb-2 rounded-[26px] bg-[#0b0a3a]/85 backdrop-blur-2xl border border-white/15 shadow-2xl overflow-hidden anim-pop">
+          <div role="listbox" aria-label="People to mention" data-plain-cursor className="absolute bottom-full inset-x-3 mb-2 rounded-[26px] bg-[#0b0a3a]/85 backdrop-blur-2xl border border-white/15 shadow-2xl overflow-hidden anim-pop">
             <p className="px-4 pt-3 pb-1 text-[11px] font-bold tracking-wide text-white/50 uppercase">{mention.q ? "People" : "People you follow"}</p>
             <div className="max-h-[210px] overflow-y-auto overscroll-contain no-scrollbar pb-1.5">
               {people.map((u) => (
@@ -259,7 +259,7 @@ export default function TextComposer({ initial, onDone, onCancel }: Props) {
         )}
         {/* Place picker */}
         {locOpen && (
-          <div className="absolute bottom-full inset-x-3 mb-2 rounded-[26px] bg-[#0b0a3a]/85 backdrop-blur-2xl border border-white/15 shadow-2xl p-3 anim-pop" onPointerDown={(e) => e.stopPropagation()} role="dialog" aria-label="Add location">
+          <div className="absolute bottom-full inset-x-3 mb-2 rounded-[26px] bg-[#0b0a3a]/85 backdrop-blur-2xl border border-white/15 shadow-2xl p-3 anim-pop" data-plain-cursor onPointerDown={(e) => e.stopPropagation()} role="dialog" aria-label="Add location">
             <div className="flex items-center gap-2">
               <input
                 ref={locInput}

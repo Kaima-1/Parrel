@@ -297,7 +297,7 @@ export default function CreatePage() {
                     className="w-full bg-transparent resize-none text-[17px] leading-snug placeholder:text-gray-400 min-h-[120px] px-4 pt-4"
                   />
                   {mention && people.length > 0 && (
-                    <div role="listbox" aria-label="People to mention" className="mx-3 mb-2 rounded-2xl glass-pop overflow-hidden max-h-[228px] overflow-y-auto overscroll-contain no-scrollbar anim-pop">
+                    <div role="listbox" aria-label="People to mention" data-plain-cursor className="mx-3 mb-2 rounded-2xl glass-pop overflow-hidden max-h-[228px] overflow-y-auto overscroll-contain no-scrollbar anim-pop">
                       {people.map((u) => (
                         <button key={u.id} role="option" onPointerDown={(e) => e.preventDefault()} onClick={() => pickMention(u)} className="w-full flex items-center gap-3 px-3 py-2 text-left active:bg-black/5 dark:active:bg-white/10">
                           <Avatar url={u.avatar_url} name={u.username} size={36} />
@@ -400,7 +400,7 @@ export default function CreatePage() {
             <div className="vv-overlay z-[400] flex items-center justify-center px-4" onClick={closeLoc} role="dialog" aria-modal="true" aria-label="Add location">
               <div className="absolute inset-0 scrim anim-fade" />
               {/* In the middle of what is visible: it follows the keyboard, so the keyboard never covers it */}
-              <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-[420px] glass-pop rounded-[28px] p-4 anim-pop">
+              <div onClick={(e) => e.stopPropagation()} data-plain-cursor className="relative w-full max-w-[420px] glass-pop rounded-[28px] p-4 anim-pop">
                 <p className="text-center font-bold mb-3">Add location</p>
                 <div className="relative">
                   <Ico d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" w={1.8} />
