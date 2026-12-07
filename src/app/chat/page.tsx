@@ -29,7 +29,6 @@ import UndoBar from "@/components/ui/UndoBar";
 import AnchoredMenu from "@/components/ui/AnchoredMenu";
 import { loadHiddenLocal, saveHiddenLocal, removeHiddenLocal } from "@/lib/hiddenMessages";
 import CameraCapture from "@/features/chat/media/CameraCapture";
-import MediaEditor from "@/features/chat/media/MediaEditor";
 import PostMediaEditor from "@/features/feed/components/PostMediaEditor";
 import PopRow from "@/components/ui/PopRow";
 import OutboxBubble, { OutboxItem } from "@/features/chat/OutboxBubble";
@@ -147,7 +146,11 @@ function ChatContent() {
     return () => list.forEach((p) => URL.revokeObjectURL(p.url));
   }, [pending]);
   const [editIndex, setEditIndex] = useState<number | null>(null);
-  const [videoEdit, setVideoEdit] = useState<{ from: "pending"; index: number } | { from: "captured" } | null>(null);
+  const [videoEdit, setVideoEdit] = useState<{ index: number } | null>(null);
+  // Camera photo or video: the same editors as the tray, with Retake, view once or timer, and HD
+  const [capMode, setCapMode] = useState<ViewMode>("keep");
+  const [capSeconds, setCapSeconds] = useState(5);
+  const [capHd, setCapHd] = useState(false);
   const [attachMenu, setAttachMenu] = useState(false);
   const [showJump, setShowJump] = useState(false);
   const [missed, setMissed] = useState(0);
@@ -758,10 +761,26 @@ function ChatContent() {
   };
 
   const sendCaptured = async (r: { blob: Blob; mode: ViewMode; seconds: number }) => {
+    const hd = capHd;
     setCaptured(null);
     if (!user) return;
-    await sendFiles([blobToFile(r.blob, "capture")], "", r.mode, r.seconds);
+    await sendFiles([blobToFile(r.blob, "capture")], "", r.mode, r.seconds, undefined, hd);
   };
+  // A new capture starts from the defaults: kept in chat, no HD
+  useEffect(() => { if (!captured) { setCapMode("keep"); setCapSeconds(5); setCapHd(false); } }, [captured]);
+  // The editor needs a File that stays the same between renders
+  const capturedFile = useMemo(() => {
+    if (!captured || captured.kind !== "image") return null;
+    return captured.blob instanceof File ? captured.blob : new File([captured.blob], "capture.jpg", { type: captured.blob.type || "image/jpeg" });
+  }, [captured]);
+  const captureFooter = captured ? (
+    <>
+      <button onClick={() => { setCaptured(null); setCameraOpen(true); }} aria-label="Retake" className="h-12 px-4 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 text-white text-sm font-semibold inline-flex items-center gap-2 press shrink-0">
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>Retake
+      </button>
+      <ViewModePicker mode={capMode} seconds={capSeconds} allowTimer={captured.kind === "image"} onChange={(m, sec) => { setCapMode(m); setCapSeconds(sec); }} dark floating />
+    </>
+  ) : null;
 
   // Opening view once or timer media: it is marked opened first, so it cannot be opened again
   const openSecret = async (m: any) => {
@@ -1332,7 +1351,7 @@ function ChatContent() {
                         <div key={p.url} className="relative w-[72px] h-[72px] rounded-xl overflow-hidden shrink-0 bg-gray-200 dark:bg-gray-800 flex items-center justify-center">
                           {p.kind === "image" ? (
                             <button onClick={() => setEditIndex(i)} aria-label="Edit photo" className="absolute inset-0"><img src={p.url} alt="" className="w-full h-full object-cover" /></button>
-                          ) : p.kind === "video" ? <button onClick={() => setVideoEdit({ from: "pending", index: i })} aria-label="Edit video" className="absolute inset-0"><video src={`${p.url}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /></button> : <span className="text-[10px] font-semibold px-1 text-center break-all line-clamp-3">{p.file.name}<br />{formatBytes(p.file.size)}</span>}
+                          ) : p.kind === "video" ? <button onClick={() => setVideoEdit({ index: i })} aria-label="Edit video" className="absolute inset-0"><video src={`${p.url}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /></button> : <span className="text-[10px] font-semibold px-1 text-center break-all line-clamp-3">{p.file.name}<br />{formatBytes(p.file.size)}</span>}
                           {(p.kind === "image" || p.kind === "video") && <span className="absolute bottom-0.5 left-0.5 px-1.5 py-0.5 rounded-full bg-black/65 text-white text-[9px] font-bold pointer-events-none">Edit</span>}
                           <button onClick={() => setPending((all) => all.filter((_, idx) => idx !== i))} aria-label="Remove" className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white text-[11px] leading-none">x</button>
                         </div>
@@ -1565,16 +1584,23 @@ function ChatContent() {
         />
       )}
       {videoEdit && (() => {
-        const src = videoEdit.from === "captured" ? captured?.blob : pending[videoEdit.index];
+        const src = pending[videoEdit.index];
         if (!src) return null;
-        return <VideoEditor file={src} fileName={(src as File).name || "video"} onCancel={() => setVideoEdit(null)} onDone={(f) => {
-          if (videoEdit.from === "captured") setCaptured({ blob: f, kind: "video" });
-          else setPending((all) => all.map((x, i) => (i === videoEdit.index ? f : x)));
+        return <VideoEditor file={src} fileName={src.name || "video"} onCancel={() => setVideoEdit(null)} hd={pendingHd} onHd={setPendingHd} onDone={(f) => {
+          setPending((all) => all.map((x, i) => (i === videoEdit.index ? f : x)));
           setVideoEdit(null);
         }} />;
       })()}
-      {captured?.kind === "video" && !videoEdit && <button onClick={() => setVideoEdit({ from: "captured" })} className="fixed z-[225] top-[max(0.6rem,env(safe-area-inset-top))] right-3 h-10 px-4 rounded-full bg-white/15 text-white text-sm font-bold flex items-center gap-1.5 press"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6" /></svg>Edit</button>}
-      {captured && <MediaEditor kind={captured.kind} blob={captured.blob} onSend={sendCaptured} onRetake={() => { setCaptured(null); setCameraOpen(true); }} onCancel={() => setCaptured(null)} />}
+      {captured?.kind === "image" && capturedFile && (
+        <PostMediaEditor file={capturedFile} hd={capHd} onHd={setCapHd} doneLabel="Send" footer={captureFooter}
+          onCancel={() => setCaptured(null)}
+          onDone={(edited) => { sendCaptured({ blob: edited, mode: capMode, seconds: capSeconds }); }} />
+      )}
+      {captured?.kind === "video" && (
+        <VideoEditor file={captured.blob} fileName="capture" hd={capHd} onHd={setCapHd} doneLabel="Send" footer={captureFooter}
+          onCancel={() => setCaptured(null)}
+          onDone={(f) => { sendCaptured({ blob: f, mode: capMode, seconds: capSeconds }); }} />
+      )}
 
       {showNewMessageModal && (
         <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 anim-fade" onClick={() => setShowNewMessageModal(false)}>

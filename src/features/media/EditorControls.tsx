@@ -32,11 +32,22 @@ export function ApplyTool({ onClick, label = "Apply" }: { onClick: () => void; l
 }
 
 /** HD chip in glass, for editors opened from the chat tray */
-export function HdChip({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+export function HdChip({ on, onChange, compact = false }: { on: boolean; onChange: (v: boolean) => void; compact?: boolean }) {
   return (
-    <button onClick={() => { haptics.select(); onChange(!on); }} aria-pressed={on} aria-label={on ? "HD on, original quality" : "HD off, compressed"} className={`h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 backdrop-blur-xl border press transition-all ${on ? "bg-white/25 border-white/60 shadow-[0_0_16px_-4px_rgba(255,255,255,.8)]" : "bg-white/10 border-white/20"}`}>
+    <button onClick={() => { haptics.select(); onChange(!on); }} aria-pressed={on} aria-label={on ? "HD on, original quality" : "HD off, compressed"} className={`h-9 ${compact ? "px-3" : "px-3.5"} rounded-full inline-flex items-center gap-1.5 backdrop-blur-xl border press transition-all ${on ? "bg-white/25 border-white/60 shadow-[0_0_16px_-4px_rgba(255,255,255,.8)]" : "bg-white/10 border-white/20"}`}>
       <span className={`text-[13px] font-black tracking-wide ${on ? "text-white" : "text-white/70"}`}>HD</span>
-      <span className="text-[11px] font-semibold text-white/70">{on ? "On" : "Off"}</span>
+      {!compact && <span className="text-[11px] font-semibold text-white/70">{on ? "On" : "Off"}</span>}
+    </button>
+  );
+}
+
+/** The top-right pill that saves the whole edit. In the camera flow it reads Send, with a paper plane. */
+export function DonePill({ onClick, disabled, busyText, label = "Done" }: { onClick: () => void; disabled?: boolean; busyText?: string; label?: string }) {
+  const send = label === "Send";
+  return (
+    <button onClick={onClick} disabled={disabled} className="h-10 px-5 rounded-full bg-white/20 backdrop-blur-xl border border-white/20 text-white text-[15px] font-bold disabled:opacity-50 press tabular-nums inline-flex items-center gap-1.5">
+      {busyText ?? label}
+      {send && !busyText && <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>}
     </button>
   );
 }

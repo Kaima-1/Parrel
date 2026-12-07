@@ -2,7 +2,7 @@
 
 import FilterThumb from "@/components/media/FilterThumb";
 import { applyAdjust, FILTERS, SLIDERS, ZERO, type Adjust } from "@/lib/photoLook";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { haptics } from "@/lib/haptics";
 import MarkupLayer from "@/features/media/MarkupLayer";
@@ -12,7 +12,7 @@ import { EDIT_ICON } from "@/features/media/editorIcons";
 import { drawStrokes, drawTexts, MARKUP_COLORS, type Stroke, type StrokeKind, type TextItem } from "@/features/media/markup";
 import { useEditHistory } from "@/features/media/useEditHistory";
 import DrawPanel from "@/features/media/DrawPanel";
-import { ApplyTool, HdChip, UndoRedo } from "@/features/media/EditorControls";
+import { ApplyTool, DonePill, HdChip, UndoRedo } from "@/features/media/EditorControls";
 
 interface Props {
   file: File;
@@ -21,6 +21,10 @@ interface Props {
   /** Opened from the chat tray: shows the HD chip (original quality) in the top bar */
   hd?: boolean;
   onHd?: (v: boolean) => void;
+  /** The Done pill reads this instead (the camera flow says Send) */
+  doneLabel?: string;
+  /** Extra row above the tool strip, e.g. Retake and the view-once picker in the camera flow */
+  footer?: ReactNode;
 }
 
 
@@ -41,7 +45,7 @@ type Tab = "filters" | "adjust" | "crop" | "draw";
 
 
 /** A proper photo editor for posts: filters, light and colour, crop with zoom and straighten, rotate and flip, plus words you type on the photo and drawing. */
-export default function PostMediaEditor({ file, onDone, onCancel, hd, onHd }: Props) {
+export default function PostMediaEditor({ file, onDone, onCancel, hd, onHd, doneLabel = "Done", footer }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [source, setSource] = useState<ImageBitmap | null>(null);
   const [name, setName] = useState(file.name);
@@ -248,7 +252,7 @@ export default function PostMediaEditor({ file, onDone, onCancel, hd, onHd }: Pr
               <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} disabled={saving} />
               {inTool
                 ? <ApplyTool onClick={() => { setTab("filters"); setPanel(true); }} label={tab === "crop" ? "Apply crop" : "Apply drawing"} />
-                : <button onClick={done} disabled={saving || !source} className="h-10 px-5 rounded-full bg-white/20 backdrop-blur-xl border border-white/20 text-white text-[15px] font-bold disabled:opacity-50 press">{saving ? "Saving..." : "Done"}</button>}
+                : <DonePill onClick={done} disabled={saving || !source} busyText={saving ? (doneLabel === "Send" ? "..." : "Saving...") : undefined} label={doneLabel} />}
             </div>
           </div>
         );
@@ -313,6 +317,8 @@ export default function PostMediaEditor({ file, onDone, onCancel, hd, onHd }: Pr
             {tab === "draw" && <DrawPanel kind={drawKind} setKind={setDrawKind} emoji={drawEmoji} setEmoji={setDrawEmoji} color={penColor} setColor={setPenColor} pen={pen} setPen={setPen} />}
           </div>
         )}
+
+        {footer && <div className="px-3 pb-1.5 flex items-center gap-2">{footer}</div>}
 
         {/* Tool strip: compact tiles with the icon and label together */}
         <div className="flex items-center justify-center gap-2 px-3 pt-1 pb-[max(0.6rem,env(safe-area-inset-bottom))]">

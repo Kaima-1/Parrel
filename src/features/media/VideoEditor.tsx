@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { haptics } from "@/lib/haptics";
 import { fmtTime } from "@/components/media/SeekBar";
@@ -11,7 +11,7 @@ import { EDIT_ICON } from "@/features/media/editorIcons";
 import { drawStrokes, drawTexts, MARKUP_COLORS, type Stroke, type StrokeKind, type TextItem } from "@/features/media/markup";
 import { useEditHistory } from "@/features/media/useEditHistory";
 import DrawPanel from "@/features/media/DrawPanel";
-import { ApplyTool, UndoRedo } from "@/features/media/EditorControls";
+import { ApplyTool, DonePill, HdChip, UndoRedo } from "@/features/media/EditorControls";
 
 interface Props {
   /** The video to edit. A File (from the device) or a Blob (from the camera). */
@@ -19,6 +19,13 @@ interface Props {
   fileName?: string;
   onDone: (file: File) => void;
   onCancel: () => void;
+  /** Opened from the chat: shows the HD chip. HD saves up to 1920 px at a higher bitrate (the 30 MB upload limit still applies). */
+  hd?: boolean;
+  onHd?: (v: boolean) => void;
+  /** The Done pill reads this instead (the camera flow says Send) */
+  doneLabel?: string;
+  /** Extra row above the tools, e.g. Retake and the view-once picker in the camera flow */
+  footer?: ReactNode;
 }
 
 type Tool = "trim" | "speed" | "sound" | "crop" | "draw";
@@ -32,6 +39,7 @@ const ASPECTS: { key: string; label: string; ratio: number | null | "orig" }[] =
   { key: "16:9", label: "16:9", ratio: 16 / 9 },
 ];
 const MAX_SIDE = 1080;
+const MAX_SIDE_HD = 1920;
 
 const pickMime = () => {
   const list = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
@@ -44,7 +52,7 @@ const pickMime = () => {
  * Saving plays the chosen part once into a new file in the browser (no upload to a server), so it takes about as long as the clip.
  * A video that was not changed is passed on as it is, with no re-encoding.
  */
-export default function VideoEditor({ file, fileName = "video", onDone, onCancel }: Props) {
+export default function VideoEditor({ file, fileName = "video", onDone, onCancel, hd, onHd, doneLabel = "Done", footer }: Props) {
   const url = useMemo(() => URL.createObjectURL(file), [file]);
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
 
@@ -208,7 +216,7 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
       const mime = pickMime();
       const vw = v.videoWidth || 720, vh = v.videoHeight || 1280;
       // The whole frame is drawn first (so words and drawing line up), then the crop border cuts it down
-      const k = Math.min(1, MAX_SIDE / Math.max(vw, vh));
+      const k = Math.min(1, (hd ? MAX_SIDE_HD : MAX_SIDE) / Math.max(vw, vh));
       const FW = Math.max(2, Math.round(vw * k)), FH = Math.max(2, Math.round(vh * k));
       const W = Math.max(2, Math.round((box.w * FW) / 2) * 2), H = Math.max(2, Math.round((box.h * FH) / 2) * 2);
       const full = document.createElement("canvas");
@@ -233,7 +241,7 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
       }
       v.muted = false;
       const chunks: Blob[] = [];
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3_500_000 });
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: hd ? 6_000_000 : 3_500_000 });
       rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
       const finished = new Promise<void>((res) => { rec.onstop = () => res(); });
       v.currentTime = start;
@@ -301,14 +309,17 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
             <button onClick={() => { haptics.tap(); onCancel(); }} disabled={busy} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press disabled:opacity-40 shrink-0">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
-            {changed && !busy && !inTool
-              ? <button onClick={() => { haptics.tap(); setStart(0); setEnd(duration); setSpeed(1); setMute(false); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); history.clear(); if (video.current) video.current.currentTime = 0; }} className="h-9 px-4 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 text-[13px] font-semibold press shrink-0">Reset</button>
-              : <p className="text-[15px] font-bold truncate">{inTool ? (tool === "crop" ? "Crop" : "Draw") : "Edit video"}</p>}
+            <div className="flex items-center gap-1.5 min-w-0">
+              {changed && !busy && !inTool && <button onClick={() => { haptics.tap(); setStart(0); setEnd(duration); setSpeed(1); setMute(false); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); history.clear(); if (video.current) video.current.currentTime = 0; }} className="h-9 px-3.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/15 text-[13px] font-semibold press shrink-0">Reset</button>}
+              {onHd && !inTool && <HdChip on={!!hd} onChange={onHd} compact />}
+              {!onHd && !(changed && !busy && !inTool) && <p className="text-[15px] font-bold truncate">{inTool ? (tool === "crop" ? "Crop" : "Draw") : "Edit video"}</p>}
+              {onHd && inTool && <p className="text-[15px] font-bold truncate">{tool === "crop" ? "Crop" : "Draw"}</p>}
+            </div>
             <div className="flex items-center gap-2 shrink-0">
               <UndoRedo undo={history.undo} redo={history.redo} canUndo={history.canUndo} canRedo={history.canRedo} disabled={busy} />
               {inTool
                 ? <ApplyTool onClick={() => setTool("trim")} label={tool === "crop" ? "Apply crop" : "Apply drawing"} />
-                : <button onClick={save} disabled={busy || !duration} className="h-10 px-5 rounded-full bg-white/20 backdrop-blur-xl border border-white/20 text-white text-[15px] font-bold disabled:opacity-50 press tabular-nums">{busy ? `${Math.round((progress || 0) * 100)}%` : "Done"}</button>}
+                : <DonePill onClick={save} disabled={busy || !duration} busyText={busy ? `${Math.round((progress || 0) * 100)}%` : undefined} label={doneLabel} />}
             </div>
           </div>
         );
@@ -367,6 +378,8 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
           )}
           {tool === "draw" && <DrawPanel kind={drawKind} setKind={setDrawKind} emoji={drawEmoji} setEmoji={setDrawEmoji} color={penColor} setColor={setPenColor} pen={pen} setPen={setPen} />}
         </div>
+
+        {footer && <div className="px-3 pb-1.5 flex items-center gap-2">{footer}</div>}
 
         {/* Tool strip: compact tiles with the icon and label together */}
         <div className="flex items-center justify-center gap-1.5 px-2 pt-1 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
