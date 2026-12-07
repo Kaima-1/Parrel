@@ -590,14 +590,15 @@ function ChatContent() {
     const last = messagesRef.current[messagesRef.current.length - 1];
     const el = scrollerRef.current;
     if (!el || !last) return;
-    if (last.sender_id === user?.id || nearBottom.current) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    if (last.sender_id === user?.id) el.scrollTop = el.scrollHeight;
+    else if (nearBottom.current) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     else setMissed((n) => n + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastId]);
   // Media that is being sent appears at the bottom, so scroll to it
   useEffect(() => {
     const el = scrollerRef.current;
-    if (el && outbox.length > 0) requestAnimationFrame(() => el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }));
+    if (el && outbox.length > 0) el.scrollTop = el.scrollHeight;
   }, [outbox.length]);
   useEffect(() => {
     const el = scrollerRef.current;
@@ -791,8 +792,8 @@ function ChatContent() {
     if (!user || list.length === 0) return;
     const ids = list.map((m) => m.id);
     const key = `${scope}:${ids.join(",")}`;
-    haptic(10);
     setHidden((prev) => new Set([...prev, ...ids]));
+    haptic(10);
     if (scope === "me") saveHiddenLocal(user.id, ids);
     const tell = (extra: object) => { if (scope === "everyone") roomChannel.current?.send({ type: "broadcast", event: "del", payload: { ids, from: user.id, ...extra } }); };
     tell({});
@@ -1171,7 +1172,7 @@ function ChatContent() {
                       {chat.lastMessage && <span className="ml-auto text-[11px] text-gray-400 shrink-0">{formatTime(chat.lastMessage.created_at)}</span>}
                     </div>
                     {live[chat.user.id] ? (
-                      <p className="text-sm h-5 flex items-center text-blue-500"><LiveDots voice={live[chat.user.id] === "voice"} /></p>
+                      <p className="text-sm h-5 flex items-center text-gray-500"><LiveDots voice={live[chat.user.id] === "voice"} /></p>
                     ) : (
                     <p className={`text-sm truncate ${unread ? "text-black dark:text-white font-semibold" : "text-gray-500 dark:text-gray-400"}`}>
                       {chat.lastMessage ? `${chat.lastMessage.sender_id === user.id ? "You: " : ""}${previewMessage(chat.lastMessage)}` : "Start a conversation"}
@@ -1248,7 +1249,7 @@ function ChatContent() {
                   </div>
                   <button data-details-trigger onClick={() => setShowDetails((v) => !v)} aria-label="Conversation details" className="min-w-0 text-left press">
                     <h3 className="font-bold text-sm md:text-base leading-tight truncate">{selectedUser.display_name}</h3>
-                    {(otherTyping || otherOnline) && <p className={`text-xs truncate ${otherTyping ? "text-blue-500 font-semibold" : "text-gray-500"}`}>{otherTyping ? <LiveDots voice={otherVoice} /> : "Active now"}</p>}
+                    {otherOnline && <p className="text-xs truncate text-gray-500">Active now</p>}
                   </button>
                 </div>
               </div>
