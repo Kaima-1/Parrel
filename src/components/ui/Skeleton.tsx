@@ -27,13 +27,28 @@ export function SkeletonLines({ lines = 3, className = "" }: { lines?: number; c
 }
 
 // Screen readers hear one short message instead of a pile of empty boxes.
-// A page that has already loaded within the time frame (see seenPages.ts) draws no skeleton: the space stays, the boxes are not shown.
+// A page that has been seen is "warm": it may hide its skeleton for the first 1.5 seconds.
+// After that, or when offline, the skeleton must show to prevent a blank content area.
 export function SkeletonRoot({ children, label = "Loading" }: { children: React.ReactNode; label?: string }) {
   const path = usePathname() || "/";
   const [warm, setWarm] = useState(() => hasSeenPage(path));
   useIsoLayoutEffect(() => { setWarm(hasSeenPage(path)); }, [path]);
+  const [showSkeleton, setShowSkeleton] = useState(() => {
+    if (!warm) return true;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return true;
+    return false;
+  });
+  useIsoLayoutEffect(() => {
+    if (!warm) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setShowSkeleton(true);
+      return;
+    }
+    const t = setTimeout(() => setShowSkeleton(true), 1500);
+    return () => clearTimeout(t);
+  }, [warm]);
   return (
-    <div role="status" aria-busy="true" aria-live="polite" suppressHydrationWarning style={warm ? { visibility: "hidden" } : undefined} className="w-full min-w-0">
+    <div role="status" aria-busy="true" aria-live="polite" suppressHydrationWarning style={showSkeleton ? {} : { visibility: "hidden" }} className="w-full min-w-0">
       <span className="sr-only">{label}</span>
       {children}
     </div>

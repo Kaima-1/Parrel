@@ -1,7 +1,8 @@
-// Remembers which pages have already finished loading in this browser session. A page seen within the last
-// WARM_MINUTES shows no loading skeleton when you come back to it: its content is cached and fills in quietly.
+// Remembers which pages have been loaded in this browser session.
+// A warm page may hide its skeleton for the first 1.5 seconds only.
+// After that, or when offline, the skeleton must show.
 const KEY = "parrel:seen-pages";
-const WARM_MS = 30 * 60 * 1000;
+const WARM_MS = 1500;
 
 const read = (): Record<string, number> => {
   try { return JSON.parse(sessionStorage.getItem(KEY) || "{}"); } catch { return {}; }
