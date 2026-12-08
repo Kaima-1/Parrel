@@ -1,5 +1,5 @@
-import { PageSkeleton } from "@/components/ui/PageSkeletons";
+import { FeedSkeleton } from "@/components/ui/PageSkeletons";
 
 export default function Loading() {
-  return <PageSkeleton />;
+  return <FeedSkeleton posts={2} />;
 }
