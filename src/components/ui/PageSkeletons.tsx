@@ -124,7 +124,7 @@ export function ProfileSkeleton() {
   return (
     <SkeletonRoot label="Loading profile">
       <div className="relative">
-        <Skeleton className="w-full h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 !rounded-none" />
+        <Skeleton className="w-full h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 rounded-none" />
         <div className="absolute top-3 left-3" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}><SkeletonCircle size={44} className="!bg-white/20" /></div>
         <div className="absolute right-3 flex gap-2" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}><SkeletonCircle size={44} className="!bg-white/20" /><SkeletonCircle size={44} className="!bg-white/20" /></div>
         <div className="absolute inset-x-0 bottom-0">
@@ -156,8 +156,9 @@ export function ProfileSkeleton() {
   );
 }
 
-// The profile inside the app frame, for the route loading screen
-export function ProfilePageSkeleton() { return <AppShellSkeleton topBar={false}><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>; }
+// The profile inside the app frame, for the route loading screen - matching actual profile page layout
+export function ProfilePageSkeleton() {
+  return <AppShellSkeleton topBar={false}><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>; }
 export function PostPageSkeleton() { return <AppShellSkeleton><div className="h-full overflow-hidden"><SinglePostSkeleton /></div></AppShellSkeleton>; }
 export function GridPageSkeleton() {
   return (
@@ -197,9 +198,13 @@ export function ListRowsSkeleton({ rows = 5 }: { rows?: number }) {
   );
 }
 
-// Generic fallback for any page
+// Generic fallback for any page - uses minimal skeleton to avoid content mismatches
 export function PageSkeleton() {
-  return <AppShellSkeleton><div className="h-full overflow-hidden"><FeedSkeleton /></div></AppShellSkeleton>;
+  return (
+    <AppShellSkeleton>
+      <div className="h-full overflow-hidden" />
+    </AppShellSkeleton>
+  );
 }
 
 
@@ -226,7 +231,15 @@ export function ShopSkeleton() {
         <div className="flex gap-2 overflow-hidden">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-8 w-20 rounded-full shrink-0" />)}</div>
         <Skeleton className="h-[150px] md:h-[210px] w-full rounded-3xl" />
         <div className="flex gap-3 overflow-hidden">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="flex flex-col items-center gap-1.5 shrink-0"><SkeletonCircle size={58} /><Skeleton className="h-2.5 w-12" /></div>)}</div>
-        <ProductGridSkeleton count={6} />
+        {/* Reduced product grid for faster loading, matches typical shop state */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="rounded-3xl overflow-hidden border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B]">
+              <Skeleton className="aspect-[4/5] w-full rounded-none" />
+              <div className="p-3 space-y-2"><Skeleton className="h-3.5 w-[85%]" /><Skeleton className="h-3 w-[40%]" /></div>
+            </div>
+          ))}
+        </div>
       </div>
     </SkeletonRoot>
   );
@@ -318,12 +331,13 @@ export function OrderCardsSkeleton() {
     </SkeletonRoot>
   );
 }
+// Orders skeleton using the Page wrapper with consistent sizing
 export function OrdersSkeleton() {
   return (
-    <Page>
-      <Skeleton className="h-7 w-36 mb-5" />
+    <div className="max-w-4xl mx-auto py-8">
+      <Skeleton className="h-7 w-36 mb-5 rounded-3xl bg-gray-200 dark:bg-gray-800" />
       <OrderCardsSkeleton />
-    </Page>
+    </div>
   );
 }
 

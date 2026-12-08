@@ -9,5 +9,6 @@ import { AppShellSkeleton, PageSkeleton, ShopSkeleton } from "@/components/ui/Pa
  */
 export default function Loading() {
   const path = usePathname();
-  return path === "/" ? <AppShellSkeleton><ShopSkeleton /></AppShellSkeleton> : <PageSkeleton />;
+  // Use minimal skeletons to avoid content mismatches and flickering
+  return path === "/" ? <AppShellSkeleton><div className="h-full overflow-hidden" /></AppShellSkeleton> : <PageSkeleton />;
 }
