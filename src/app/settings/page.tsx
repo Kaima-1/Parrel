@@ -129,7 +129,7 @@ export default function SettingsPage() {
                   <div className="min-w-0 flex-1 relative z-10">
                     {shownName ? <p className="text-[19px] font-extrabold leading-tight break-words">{shownName}</p> : <span className="block h-5 w-32 rounded-full bg-white/25 animate-pulse" />}
                     <p className="text-[13px] opacity-80 break-words">{profile?.username ? `@${profile.username}` : "\u00a0"}</p>
-                    <Link href="/settings/account" className="ui-hero-chip inline-flex items-center h-8 px-4 mt-2.5 text-[13px] font-semibold active:scale-95 transition-transform">Manage account</Link>
+                    <Link href="/profile/edit" className="ui-hero-chip inline-flex items-center h-8 px-4 mt-2.5 text-[13px] font-semibold active:scale-95 transition-transform">Edit Profile</Link>
                   </div>
                 </div>
               </div>

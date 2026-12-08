@@ -65,9 +65,6 @@ export default function AccountSettings() {
 
   return (
     <SettingsShell title="Manage account" sub="Profile, login, billing and preferences">
-      <Group title="Profile">
-        <Row icon={I.user} label="Edit profile" hint="Name, photo, username and bio" href="/profile/edit" />
-      </Group>
       <Group title="Login and security">
         <Row icon={I.key} label="Change password" hint="Choose a new password for logging in" href="/settings/account/password" />
         <Row icon={I.mail} label="Change email" hint="Use a different email address" href="/settings/account/email" />
