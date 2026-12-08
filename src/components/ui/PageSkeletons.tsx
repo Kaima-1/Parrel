@@ -9,8 +9,10 @@ export function AppShellSkeleton({ children, topBar = true }: { children: React.
   return (
     <div className="flex flex-col md:flex-row h-[100dvh] bg-[var(--app-bg)] overflow-hidden">
       <aside className="hidden md:flex w-20 shrink-0 flex-col items-center gap-6 py-6 border-r border-gray-200 dark:border-gray-800">
-        <Skeleton className="h-9 w-9 rounded-xl" />
-        {Array.from({ length: 6 }).map((_, i) => <SkeletonCircle key={i} size={28} />)}
+        <Skeleton className="h-10 w-10 rounded-xl" />
+        {Array.from({ length: 7 }).map((_, i) => <SkeletonCircle key={i} size={28} />)}
+        {/* Menu icon at the bottom (More button's menu icon) */}
+        <SkeletonCircle size={28} />
       </aside>
       <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
         {topBar && <StaticTopBar />}
@@ -134,11 +136,11 @@ export function ProfileSkeleton() {
             <div className="relative shrink-0">
               <SkeletonCircle size={120} className="!bg-white/25" />
               {/* The little + on the picture's bottom right (own profile) */}
-              <div className="absolute bottom-1 left-[calc(100%-36px)]"><SkeletonCircle size={32} className="!bg-white/25" /></div>
+              <div className="absolute -bottom-1 left-[calc(100%-36px)]"><SkeletonCircle size={32} className="!bg-white/25" /></div>
             </div>
-            <div className="min-w-0 flex-1 pb-4 flex items-center gap-3">
-              <div className="min-w-0 space-y-2"><Skeleton className="h-6 md:h-7 w-36 max-w-full !bg-white/25" /><Skeleton className="h-3.5 md:h-4 w-24 max-w-full !bg-white/20" /></div>
-              <Skeleton className="h-9 w-[88px] rounded-full !bg-white/25 shrink-0" />
+            <div className="min-w-0 flex-1 pb-4 flex items-end gap-3">
+              <div className="min-w-0 space-y-2"><Skeleton className="h-6 md:h-7 w-[115px] max-w-full !bg-white/25" /><Skeleton className="h-3.5 md:h-4 w-[80px] max-w-full !bg-white/20" /></div>
+              <Skeleton className="h-8 w-[117px] rounded-full !bg-white/25 shrink-0" />
             </div>
           </div>
         </div>
@@ -146,17 +148,21 @@ export function ProfileSkeleton() {
       <div className="max-w-4xl mx-auto">
         <div className="px-4 md:px-8 pt-3">
           <div className="mb-4">
-            <Skeleton className="h-8 w-24 rounded-full mb-2.5" />
-            <div className="h-6 flex items-center"><Skeleton className="h-4 w-44 max-w-lg" /></div>
+            <div className="inline-flex items-center gap-1.5 h-8 px-3 mb-2.5 max-w-full rounded-full ui-glass text-[13px] font-semibold mb-2">
+              <Skeleton className="h-4 w-4" />
+              <Skeleton className="h-4 w-[117px]" />
+            </div>
+            <div className="h-6 flex items-center"><Skeleton className="h-4 w-[125px] max-w-lg" /></div>
           </div>
-          <div className="flex items-center gap-x-4 mb-4 h-9"><Skeleton className="h-4 w-[92px]" /></div>
-          <div className="flex items-center gap-1.5 mb-3"><Skeleton className="h-10 w-[132px] rounded-full" /></div>
+          <div className="flex items-center gap-x-4 mb-4 h-9"><Skeleton className="h-4 w-[105px]" /></div>
           <div className="mb-2" />
         </div>
         <div className="border-t border-gray-200 dark:border-gray-800 mt-2">
           <div className="flex md:justify-center border-b border-gray-200 dark:border-gray-800">
-            {["w-10", "w-[52px]", "w-10", "w-12"].map((w, i) => <div key={i} className="flex-1 md:flex-none px-5 min-h-[52px] flex items-center justify-center"><Skeleton className={`h-4 ${w}`} /></div>)}
+            {["w-9", "w-[48px]", "w-9", "w-9"].map((w, i) => <div key={i} className="flex-1 md:flex-none px-5 min-h-[52px] flex items-center justify-center"><Skeleton className={`h-4 ${w}`} /></div>)}
           </div>
+          {/* Underline under the first (active) tab */}
+          <div className="h-1 w-full bg-black dark:bg-white" />
         </div>
         {/* Centered Post button (own profile), same place and size as the real one */}
         <div className="flex justify-center py-4"><Skeleton className="h-10 w-[100px] rounded-full" /></div>
