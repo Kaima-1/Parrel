@@ -1,5 +1,6 @@
 import { Skeleton, SkeletonCircle, SkeletonLines, SkeletonRoot } from "@/components/ui/Skeleton";
 import { StaticBottomNav, StaticTopBar } from "@/components/layout/NavChrome";
+import { PageHeader } from "@/components/ui/Surface";
 
 // The same frame the real pages use: a narrow rail on desktop and a bottom bar on phones.
 // It is drawn here too because the app bar is part of each page, so it is not on screen while a page loads.
@@ -377,107 +378,192 @@ export function FormSkeleton() {
   return <Page><FormPaneSkeleton /></Page>;
 }
 
+// Edit profile page: navbar (hideTopBar mode with glass circles on mobile), banner/photo section, form fields, privacy toggles, submit button
+export function FormPageSkeleton() {
+  return (
+    <SkeletonRoot label="Loading">
+      {/* Mobile top bar spacer ( Navbar with hideTopBar shows glass circles on banner, not a top bar) */}
+      <div aria-hidden className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-[var(--app-bg)] z-[55] pointer-events-none" />
+      <div className="md:hidden h-[calc(53px+env(safe-area-inset-top,0px))] shrink-0" />
+
+      {/* Desktop sidebar */}
+      <div className="hidden md:block w-20 shrink-0" />
+      <aside className="hidden md:flex flex-col fixed left-0 top-0 h-screen border-r border-gray-200 dark:border-gray-800 bg-[var(--app-bg)] p-4">
+        <div className="w-10 h-10 rounded-xl bg-[#5a001e] flex items-center justify-center mx-auto mb-8" />
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-9 w-full rounded-xl mb-2 bg-gray-200 dark:bg-gray-800" />
+        ))}
+      </aside>
+
+      <div className="flex flex-col md:flex-row min-h-screen">
+        {/* Mobile glass circles on banner (Navbar hideTopBar shows cart, bell, menu) */}
+        <div className="md:hidden absolute top-[calc(env(safe-area-inset-top,0px)+5px)] right-3 flex items-center gap-2 z-50">
+          <SkeletonCircle size={44} className="!bg-white/20" />
+          <SkeletonCircle size={44} className="!bg-white/20" />
+          <SkeletonCircle size={44} className="!bg-white/20" />
+        </div>
+
+        {/* Mobile bottom nav */}
+        <div className="md:hidden fixed bottom-0 inset-x-0 h-[56px] bg-[var(--app-bg)] border-t border-gray-200 dark:border-gray-800 flex justify-around items-stretch pb-[env(safe-area-inset-bottom)]">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="flex flex-col items-center justify-center gap-0.5 pt-2 pb-1">
+              <SkeletonCircle size={28} />
+              <Skeleton className="h-2.5 w-8" />
+            </div>
+          ))}
+        </div>
+
+        <main className="flex-1 min-w-0 pb-28 md:pb-10">
+          <PageHeader title="Edit profile" back="/profile" />
+          <form className="ui-wrap !max-w-[620px] pt-4 space-y-3 md:space-y-4">
+            {/* Banner section */}
+            <section className="ui-card">
+              <div className="relative">
+                <Skeleton className="h-32 md:h-44 w-full bg-gradient-to-br from-[var(--hero-a)] to-[var(--hero-b)] rounded-[28px]" />
+                {/* Banner upload button */}
+                <Skeleton className="h-9 w-16 rounded-full absolute top-3 right-3" />
+                {/* Avatar with camera button */}
+                <div className="absolute -bottom-11 left-5">
+                  <SkeletonCircle size={92} className="!bg-white dark:bg-[#0A084B] border-4" />
+                  <Skeleton className="h-9 w-9 rounded-full absolute -bottom-0.5 -right-0.5" />
+                </div>
+              </div>
+              <Skeleton className="h-12 md:h-14 w-full" />
+            </section>
+
+            {/* Form fields section */}
+            <section className="ui-card p-4 md:p-5 space-y-3 md:space-y-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="space-y-2">
+                  <Skeleton className="h-3 w-24" />
+                  {i === 3 ? (
+                    <Skeleton className="h-[96px] w-full rounded-3xl" />
+                  ) : (
+                    <Skeleton className="h-12 w-full rounded-2xl" />
+                  )}
+                </div>
+              ))}
+            </section>
+
+            {/* Privacy settings sections */}
+            {Array.from({ length: 3 }).map((_, i) => (
+              <section key={`privacy-${i}`} className="ui-card p-4 md:p-5">
+                <div className="flex items-center justify-between gap-4">
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-5 w-12 rounded-full" />
+                </div>
+                <Skeleton className="h-3 w-40 mt-1.5" />
+              </section>
+            ))}
+
+            {/* Submit button */}
+            <Skeleton className="h-12 w-full rounded-full" />
+          </form>
+        </main>
+      </div>
+    </SkeletonRoot>
+  );
+}
+
 
 // Cart page: store groups with items (checkbox, image, title, variant, qty, price), summary sidebar
 export function CartPageSkeleton() {
   return (
-    <AppShellSkeleton>
-      <SkeletonRoot label="Loading cart">
-        <div className="h-full overflow-hidden max-w-5xl mx-auto p-4 md:p-8 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-8">
-          {/* Header: "Shopping cart" title + count skeleton */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-6">
-            <div>
-              <Skeleton className="h-7 md:h-9 w-40 md:w-48 font-black" />
-              <Skeleton className="h-4 w-24 mt-1" />
-            </div>
-            {/* Select all / Clear cart buttons skeleton */}
-            <div className="flex gap-2">
-              <Skeleton className="h-10 w-24 rounded-full" />
-              <Skeleton className="h-10 w-20 rounded-full" />
-            </div>
+    <SkeletonRoot label="Loading cart">
+      <div className="h-full overflow-hidden max-w-5xl mx-auto p-4 md:p-8 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+        {/* Header: "Shopping cart" title + count skeleton */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-6">
+          <div>
+            <Skeleton className="h-7 md:h-9 w-40 md:w-48 font-black" />
+            <Skeleton className="h-4 w-24 mt-1" />
           </div>
+          {/* Select all / Clear cart buttons skeleton */}
+          <div className="flex gap-2">
+            <Skeleton className="h-10 w-24 rounded-full" />
+            <Skeleton className="h-10 w-20 rounded-full" />
+          </div>
+        </div>
 
-          {/* Cart content grid: items + summary sidebar */}
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
-            {/* Items column */}
-            <div className="space-y-4">
-              {/* Store group */}
-              {Array.from({ length: 2 }).map((_, si) => (
-                <div key={si} className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl overflow-hidden">
-                  {/* Store header */}
-                  <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
-                    <Skeleton className="w-5 h-5 rounded" />
-                    <Skeleton className="h-4 w-32" />
-                  </div>
-                  {/* Cart items */}
-                  <div className="divide-y divide-gray-100 dark:divide-gray-800">
-                    {Array.from({ length: 2 }).map((_, i) => (
-                      <div key={i} className="p-4 flex gap-3 md:gap-4">
-                        <Skeleton className="w-5 h-5 rounded shrink-0 mt-1" />
-                        {/* Product image: w-20 h-20 md:w-24 md:h-24 rounded-2xl */}
-                        <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800">
-                          <Skeleton className="w-full h-full" />
-                        </div>
-                        <div className="flex-1 min-w-0 flex flex-col">
-                          <Skeleton className="h-4 w-[80%] font-semibold line-clamp-2" />
-                          <Skeleton className="h-3.5 w-[50%] mt-1" />
-                          <Skeleton className="h-4 w-[40%] mt-1 font-black" />
-                          {/* Quantity control + Remove button */}
-                          <div className="flex items-center justify-between mt-auto pt-2">
-                            <div className="flex items-center border border-gray-200 dark:border-gray-700 rounded-full overflow-hidden">
-                              <Skeleton className="w-10 h-10 rounded-full" />
-                              <Skeleton className="w-8 text-center text-sm font-semibold" />
-                              <Skeleton className="w-10 h-10 rounded-full" />
-                            </div>
-                            <Skeleton className="h-10 w-20 rounded-full shrink-0 -mr-3" />
+        {/* Cart content grid: items + summary sidebar */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+          {/* Items column */}
+          <div className="space-y-4">
+            {/* Store group */}
+            {Array.from({ length: 2 }).map((_, si) => (
+              <div key={si} className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl overflow-hidden">
+                {/* Store header */}
+                <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+                  <Skeleton className="w-5 h-5 rounded" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+                {/* Cart items */}
+                <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {Array.from({ length: 2 }).map((_, i) => (
+                    <div key={i} className="p-4 flex gap-3 md:gap-4">
+                      <Skeleton className="w-5 h-5 rounded shrink-0 mt-1" />
+                      {/* Product image: w-20 h-20 md:w-24 md:h-24 rounded-2xl */}
+                      <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800">
+                        <Skeleton className="w-full h-full" />
+                      </div>
+                      <div className="flex-1 min-w-0 flex flex-col">
+                        <Skeleton className="h-4 w-[80%] font-semibold line-clamp-2" />
+                        <Skeleton className="h-3.5 w-[50%] mt-1" />
+                        <Skeleton className="h-4 w-[40%] mt-1 font-black" />
+                        {/* Quantity control + Remove button */}
+                        <div className="flex items-center justify-between mt-auto pt-2">
+                          <div className="flex items-center border border-gray-200 dark:border-gray-700 rounded-full overflow-hidden">
+                            <Skeleton className="w-10 h-10 rounded-full" />
+                            <Skeleton className="w-8 text-center text-sm font-semibold" />
+                            <Skeleton className="w-10 h-10 rounded-full" />
                           </div>
+                          <Skeleton className="h-10 w-20 rounded-full shrink-0 -mr-3" />
                         </div>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-
-            {/* Summary sidebar on desktop */}
-            <div className="hidden lg:block sticky top-6">
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-5 space-y-3">
-                <Skeleton className="h-5 w-24 font-bold" />
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between"><Skeleton className="h-3.5 w-20" /><Skeleton className="h-3.5 w-16 font-semibold" /></div>
-                  <div className="flex justify-between"><Skeleton className="h-3.5 w-16 text-gray-500" /><Skeleton className="h-3.5 w-24 text-gray-500" /></div>
-                </div>
-                <div className="flex justify-between items-end mt-4 pt-4 border-t border-gray-100 dark:border-gray-800"><Skeleton className="h-5 w-16 font-bold" /><Skeleton className="h-8 w-24 font-black" /></div>
-                <Skeleton className="h-12 w-full rounded-full mt-5" />
-                <Skeleton className="h-3 w-full text-center mt-3" />
               </div>
-            </div>
+            ))}
           </div>
 
-          {/* You might also like section */}
-          <section className="mt-8" aria-label="You might also like">
-            <Skeleton className="h-5 md:h-6 w-40 md:w-48 font-black mb-3" />
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="group relative flex flex-col h-full bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">
-                  <div className="relative aspect-[6/7] bg-gray-100 dark:bg-gray-800 overflow-hidden">
-                    <Skeleton className="w-full h-full" />
-                  </div>
-                  <div className="px-2.5 pt-2 pb-2.5 flex flex-col gap-0.5 flex-1 min-w-0">
-                    <Skeleton className="h-4 w-[85%] font-semibold line-clamp-2" />
-                    <div className="flex items-center gap-1 min-w-0">
-                      <Skeleton className="h-3 w-16 rounded-full" />
-                      <Skeleton className="h-3 w-16" />
-                    </div>
-                    <Skeleton className="h-4 w-[40%] font-bold pt-0.5" />
-                  </div>
-                </div>
-              ))}
+          {/* Summary sidebar on desktop */}
+          <div className="hidden lg:block sticky top-6">
+            <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-5 space-y-3">
+              <Skeleton className="h-5 w-24 font-bold" />
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between"><Skeleton className="h-3.5 w-20" /><Skeleton className="h-3.5 w-16 font-semibold" /></div>
+                <div className="flex justify-between"><Skeleton className="h-3.5 w-16 text-gray-500" /><Skeleton className="h-3.5 w-24 text-gray-500" /></div>
+              </div>
+              <div className="flex justify-between items-end mt-4 pt-4 border-t border-gray-100 dark:border-gray-800"><Skeleton className="h-5 w-16 font-bold" /><Skeleton className="h-8 w-24 font-black" /></div>
+              <Skeleton className="h-12 w-full rounded-full mt-5" />
+              <Skeleton className="h-3 w-full text-center mt-3" />
             </div>
-          </section>
+          </div>
         </div>
-      </SkeletonRoot>
-    </AppShellSkeleton>
+
+        {/* You might also like section */}
+        <section className="mt-8" aria-label="You might also like">
+          <Skeleton className="h-5 md:h-6 w-40 md:w-48 font-black mb-3" />
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="group relative flex flex-col h-full bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+                <div className="relative aspect-[6/7] bg-gray-100 dark:bg-gray-800 overflow-hidden">
+                  <Skeleton className="w-full h-full" />
+                </div>
+                <div className="px-2.5 pt-2 pb-2.5 flex flex-col gap-0.5 flex-1 min-w-0">
+                  <Skeleton className="h-4 w-[85%] font-semibold line-clamp-2" />
+                  <div className="flex items-center gap-1 min-w-0">
+                    <Skeleton className="h-3 w-16 rounded-full" />
+                    <Skeleton className="h-3 w-16" />
+                  </div>
+                  <Skeleton className="h-4 w-[40%] font-bold pt-0.5" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </SkeletonRoot>
   );
 }
 
