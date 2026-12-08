@@ -126,13 +126,18 @@ export function ProfileSkeleton() {
     <SkeletonRoot label="Loading profile">
       <div className="relative">
         <Skeleton className="w-full h-[calc(11.5rem+env(safe-area-inset-top,0px))] md:h-60 rounded-none" />
-        <div className="absolute top-3 left-3" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}><SkeletonCircle size={44} className="!bg-white/20" /></div>
-        <div className="absolute right-3 flex gap-2" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}><SkeletonCircle size={44} className="!bg-white/20" /><SkeletonCircle size={44} className="!bg-white/20" /></div>
+        {/* Phone glass buttons on the banner (back on other profiles, cart/bell/menu on the right); desktop uses the sidebar instead */}
+        <div className="md:hidden absolute left-3" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}><SkeletonCircle size={44} className="!bg-white/20" /></div>
+        <div className="md:hidden absolute right-3 flex gap-2" style={{ top: "calc(env(safe-area-inset-top, 0px) + 5px)" }}><SkeletonCircle size={44} className="!bg-white/20" /><SkeletonCircle size={44} className="!bg-white/20" /><SkeletonCircle size={44} className="!bg-white/20" /></div>
         <div className="absolute inset-x-0 bottom-0">
           <div className="max-w-4xl mx-auto px-4 md:px-8 flex items-end gap-2">
-            <SkeletonCircle size={120} className="!bg-white/25" />
+            <div className="relative shrink-0">
+              <SkeletonCircle size={120} className="!bg-white/25" />
+              {/* The little + on the picture's bottom right (own profile) */}
+              <div className="absolute bottom-1 left-[calc(100%-36px)]"><SkeletonCircle size={32} className="!bg-white/25" /></div>
+            </div>
             <div className="min-w-0 flex-1 pb-4 flex items-center gap-3">
-              <div className="flex-1 space-y-2"><Skeleton className="h-6 w-36 !bg-white/25" /><Skeleton className="h-3.5 w-24 !bg-white/20" /></div>
+              <div className="min-w-0 space-y-2"><Skeleton className="h-6 md:h-7 w-36 max-w-full !bg-white/25" /><Skeleton className="h-3.5 md:h-4 w-24 max-w-full !bg-white/20" /></div>
               <Skeleton className="h-9 w-[88px] rounded-full !bg-white/25 shrink-0" />
             </div>
           </div>
@@ -140,17 +145,21 @@ export function ProfileSkeleton() {
       </div>
       <div className="max-w-4xl mx-auto">
         <div className="px-4 md:px-8 pt-3">
-          <Skeleton className="h-8 w-28 rounded-full mb-2.5" />
-          <div className="mb-4 h-12 max-w-lg flex flex-col justify-between py-1.5"><Skeleton className="h-3.5 w-full" /><Skeleton className="h-3.5 w-[62%]" /></div>
-          <div className="flex items-center gap-x-4 mb-4 h-9"><Skeleton className="h-4 w-20" /><Skeleton className="h-4 w-20" /></div>
-          <div className="flex items-center gap-1.5 mb-3"><Skeleton className="h-10 w-28 rounded-full" /><Skeleton className="h-10 w-14 rounded-full" /><Skeleton className="h-10 w-10 rounded-full" /></div>
+          <div className="mb-4">
+            <Skeleton className="h-8 w-24 rounded-full mb-2.5" />
+            <div className="h-6 flex items-center"><Skeleton className="h-4 w-44 max-w-lg" /></div>
+          </div>
+          <div className="flex items-center gap-x-4 mb-4 h-9"><Skeleton className="h-4 w-[92px]" /></div>
+          <div className="flex items-center gap-1.5 mb-3"><Skeleton className="h-10 w-[132px] rounded-full" /></div>
           <div className="mb-2" />
         </div>
         <div className="border-t border-gray-200 dark:border-gray-800 mt-2">
-          <div className="flex border-b border-gray-200 dark:border-gray-800">
-            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="flex-1 min-h-[52px] flex items-center justify-center"><Skeleton className="h-4 w-14" /></div>)}
+          <div className="flex md:justify-center border-b border-gray-200 dark:border-gray-800">
+            {["w-10", "w-[52px]", "w-10", "w-12"].map((w, i) => <div key={i} className="flex-1 md:flex-none px-5 min-h-[52px] flex items-center justify-center"><Skeleton className={`h-4 ${w}`} /></div>)}
           </div>
         </div>
+        {/* Centered Post button (own profile), same place and size as the real one */}
+        <div className="flex justify-center py-4"><Skeleton className="h-10 w-[100px] rounded-full" /></div>
         <TimelineSkeleton posts={2} />
       </div>
     </SkeletonRoot>
