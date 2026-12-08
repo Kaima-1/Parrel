@@ -65,12 +65,6 @@ export default function AccountSettings() {
 
   return (
     <SettingsShell title="Manage account" sub="Profile, login, billing and preferences">
-      <Group title="Login and security">
-        <Row icon={I.key} label="Change password" hint="Choose a new password for logging in" href="/settings/account/password" />
-        <Row icon={I.mail} label="Change email" hint="Use a different email address" href="/settings/account/email" />
-        <Row icon={I.shield} label="Privacy and security" hint="Who can see and message you" href="/settings/privacy" />
-        <Row icon={I.devices} label="Log out of all devices" hint="Ends every session, including this one" onClick={signOutEverywhere} plain />
-      </Group>
       <Group title="Account type">
         <div className="px-4 py-3">
           <div className="flex items-start gap-3.5">
@@ -88,6 +82,12 @@ export default function AccountSettings() {
           </div>
           <div className="mt-3 h-11 w-full sm:w-auto">{type && <button type="button" onClick={switchType} className="ui-btn h-11 px-6 text-sm w-full sm:w-auto">{type === "business" ? "Switch to personal" : "Switch to business"}</button>}</div>
         </div>
+      </Group>
+      <Group title="Login and security">
+        <Row icon={I.key} label="Change password" hint="Choose a new password for logging in" href="/settings/account/password" />
+        <Row icon={I.mail} label="Change email" hint="Use a different email address" href="/settings/account/email" />
+        <Row icon={I.shield} label="Privacy and security" hint="Who can see and message you" href="/settings/privacy" />
+        <Row icon={I.devices} label="Log out of all devices" hint="Ends every session, including this one" onClick={signOutEverywhere} plain />
       </Group>
       <Group title="Subscriptions and payments">
         <Row icon={I.card} label="Billing and plans" hint="Your subscription and invoices" href="/pricing" />
