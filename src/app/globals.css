@@ -831,8 +831,11 @@ a, button, [role="button"], label, select, summary, input { touch-action: manipu
 
 /* Skeletons: soft tinted blocks with one slow, smooth light sweep, in the same rounded shapes as the real page */
 @keyframes skeleton-sweep { 0% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
+/* Default radius lives in the components layer so utilities (rounded-full icons, pills) can override it */
+@layer components {
+  .skeleton, .dark .skeleton { border-radius: 14px; }
+}
 .skeleton, .dark .skeleton {
-  border-radius: 14px;
   background-color: color-mix(in srgb, var(--app-text) 7%, var(--app-bg));
   background-image: linear-gradient(105deg, transparent 20%, color-mix(in srgb, var(--app-text) 9%, transparent) 50%, transparent 80%);
   background-size: 220% 100%;

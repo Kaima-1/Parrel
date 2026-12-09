@@ -8,7 +8,7 @@ import { hasSeenPage } from "@/lib/seenPages";
 // Building blocks for loading screens. Everything shimmers together and respects dark mode and reduced motion.
 
 export function Skeleton({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
-  return <div aria-hidden className={`skeleton rounded-md ${className}`} style={style} />;
+  return <div aria-hidden className={`skeleton ${className}`} style={style} />;
 }
 
 export function SkeletonCircle({ size = 40, className = "" }: { size?: number; className?: string }) {
