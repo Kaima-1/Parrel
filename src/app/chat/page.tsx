@@ -1208,7 +1208,7 @@ function ChatContent() {
           </div>
 
           <div className="px-4 pb-3 border-b border-gray-100 dark:border-gray-800 shrink-0 flex items-center gap-2">
-            <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="flex-1 min-w-0 bg-black/[0.05] dark:bg-[#0A084B] border border-transparent rounded-full px-4 h-10 text-sm focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
+            <input type="text" placeholder="Search chats" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="flex-1 min-w-0 bg-black/[0.05] dark:bg-[#0A084B] border border-transparent rounded-full px-4 h-10 text-[16px] focus:bg-white dark:focus:bg-black focus:border-gray-200 dark:focus:border-gray-700 outline-none transition-all" />
             <button onClick={() => { haptic(8); setShowNewMessageModal(true); loadAllUsers(); }} aria-label="New message" className="md:hidden ui-btn-ghost w-10 h-10 !p-0 shrink-0">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
             </button>
@@ -1421,7 +1421,7 @@ function ChatContent() {
                     </button>
                     {attachMenu && <MediaTray onFiles={addFiles} onCamera={() => setCameraOpen(true)} onClose={() => setAttachMenu(false)} />}
 
-                    <input type="text" value={newMessage} onChange={(e) => onTyping(e.target.value)} placeholder={pending.length > 0 ? "Add a caption..." : "Message..."} className="flex-1 min-w-0 h-11 px-4 rounded-full bg-gray-100 dark:bg-[#16146A] border border-transparent focus:border-gray-300 dark:focus:border-gray-700 text-[15px] text-gray-900 dark:text-white outline-none placeholder-gray-500 transition-colors" />
+                    <input type="text" value={newMessage} onChange={(e) => onTyping(e.target.value)} placeholder={pending.length > 0 ? "Add a caption..." : "Message..."} className="flex-1 min-w-0 h-11 px-4 rounded-full bg-gray-100 dark:bg-[#16146A] border border-transparent focus:border-gray-300 dark:focus:border-gray-700 text-[16px] text-gray-900 dark:text-white outline-none placeholder-gray-500 transition-colors" />
 
                     {newMessage.trim() || pending.length > 0 ? (
                       <button type="submit" disabled={uploading} aria-label="Send" className="w-11 h-11 rounded-full bg-blue-500 text-white flex items-center justify-center active:scale-90 transition disabled:opacity-50 shrink-0">
@@ -1659,7 +1659,7 @@ function ChatContent() {
             </div>
             <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center gap-3">
               <span className="font-semibold text-sm">To:</span>
-              <input type="text" placeholder="Search users..." value={modalSearchQuery} onChange={(e) => setModalSearchQuery(e.target.value)} className="flex-1 min-w-0 bg-transparent border-none outline-none text-sm placeholder-gray-500" autoFocus />
+              <input type="text" placeholder="Search users..." value={modalSearchQuery} onChange={(e) => setModalSearchQuery(e.target.value)} className="flex-1 min-w-0 bg-transparent border-none outline-none text-[16px] placeholder-gray-500" autoFocus />
             </div>
             <div className="flex-1 overflow-y-auto no-scrollbar p-2">
               {[...allUsers]

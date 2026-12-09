@@ -906,15 +906,15 @@ export function AdminPageSkeleton() {
     <AppShellSkeleton>
       <SkeletonRoot label="Loading admin">
         <div className="h-full overflow-hidden max-w-5xl mx-auto p-4 md:p-6 lg:p-8">
-          <div className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 -mx-4 md:mx-0 px-4 pt-3 pb-2.5 mb-4">
+          <div className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 -mx-4 md:mx-0 px-4 pt-3 pb-2.5 mb-4 ui-header !border-x-0 md:rounded-b-3xl">
             <div className="flex items-center gap-3 mb-3">
               <SkeletonCircle size={44} className="!bg-white/20" />
               <div className="min-w-0"><Skeleton className="h-7 w-40" /><Skeleton className="h-3 w-24 mt-1" /></div>
             </div>
           </div>
           <div>
-            <div className="flex gap-2 overflow-hidden mb-4">
-              {Array.from({ length: 15 }).map((_, i) => <Skeleton key={i} className="h-10 w-24 rounded-full shrink-0" />)}
+            <div className="ui-seg mb-4">
+              {Array.from({ length: 15 }).map((_, i) => <Skeleton key={i} className="h-[38px] w-24 rounded-full shrink-0" />)}
             </div>
             <div className="space-y-4">
               {/* Needs attention tiles */}

@@ -1,7 +1,6 @@
 "use client";
 import PhotoStrip from "@/components/ui/PhotoStrip";
-import LoadingGate from "@/components/ui/LoadingGate";
-import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
+import { AdminPageSkeleton, ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -56,7 +55,7 @@ export default function AdminPage() {
 
   const say = (e: any, good: string) => setToast(e?.message ? e.message : good);
 
-  if (ok === null) return <div className="flex min-h-screen ui-page"><Navbar /><main className="flex-1 p-8"><LoadingGate><ListRowsSkeleton rows={4} /></LoadingGate></main></div>;
+  if (ok === null) return <AdminPageSkeleton />;
   if (!ok) return <div className="flex min-h-screen ui-page"><Navbar /><main className="flex-1 p-8 flex items-center justify-center text-center"><div><p className="font-bold text-lg mb-2">Admins only</p><Link href="/" className="text-blue-500 font-semibold">Go home</Link></div></main></div>;
 
   return (
@@ -368,18 +367,38 @@ function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) =
     const { error } = await supabase.rpc("admin_set_user_status", { p_user: id, p_action: action, p_note: note });
     say(error, "Done."); reload();
   };
+  const pill = "inline-flex items-center h-5 px-2 rounded-full text-[10px] font-bold uppercase tracking-wider";
   return (<div className="space-y-3">
-    <div className="flex gap-2">
+    <div className="flex flex-col sm:flex-row gap-2">
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="flex-1 min-w-0 w-full h-11 rounded-full px-4 text-[16px] ui-glass" />
-      <button className={line} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-users", ["Username", "Name", "Admin", "Banned", "Joined"], (rows || []).map((u: any) => [u.username, u.display_name, u.is_admin ? "yes" : "", u.banned ? "yes" : "", new Date(u.created_at).toLocaleDateString()]))}>Export CSV</button>
+      <button className={`${line} h-11 justify-center`} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-users", ["Username", "Name", "Admin", "Banned", "Joined"], (rows || []).map((u: any) => [u.username, u.display_name, u.is_admin ? "yes" : "", u.banned ? "yes" : "", new Date(u.created_at).toLocaleDateString()]))}>Export CSV</button>
     </div>
     {!rows ? <Loading /> : rows.map((u: any) => {
       const suspended = u.suspended_until && new Date(u.suspended_until) > new Date();
-      return (<div key={u.id} className={`${card} flex items-center justify-between gap-3 flex-wrap`}>
-        <div className="min-w-0"><Link href={`/user/${u.username}`} className="font-bold break-words">{u.display_name || u.username}</Link><p className="text-xs text-gray-500">@{u.username}{u.is_admin ? " · admin" : ""}{u.banned ? " · banned" : ""}{suspended ? " · suspended" : ""}</p>{emails[u.id] ? <p className="text-xs font-mono break-all">{emails[u.id]}</p> : <button className="text-xs font-semibold text-blue-500" onClick={() => showEmail(u.id)}>Show email</button>}</div>
-        {!u.is_admin && <div className="flex gap-2 flex-wrap"><button className={line} onClick={() => act(u.id, "warn")}>Warn</button><button className={line} onClick={() => chatBan(u.id)}>Chat ban 7d</button><button className={line} onClick={() => liftChatBan(u.id)}>Lift chat ban</button>{u.banned || suspended ? <button className={dark} onClick={() => act(u.id, "restore")}>Restore</button> : <><button className={line} onClick={() => act(u.id, "suspend")}>Suspend 7d</button><button className={danger} onClick={() => act(u.id, "ban")}>Ban</button></>}</div>}
+      const name = u.display_name || u.username || "?";
+      return (<div key={u.id} className={card}>
+        <div className="flex items-start gap-3">
+          <span aria-hidden className="w-10 h-10 rounded-full bg-black/[0.06] dark:bg-white/10 text-sm font-black uppercase flex items-center justify-center shrink-0">{name.slice(0, 1)}</span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Link href={`/user/${u.username}`} className="font-bold break-words">{name}</Link>
+              {u.is_admin && <span className={`${pill} bg-blue-500/10 text-blue-600 dark:text-blue-400`}>Admin</span>}
+              {u.banned && <span className={`${pill} bg-red-500/10 text-red-600 dark:text-red-400`}>Banned</span>}
+              {suspended && <span className={`${pill} bg-amber-500/10 text-amber-600 dark:text-amber-400`}>Suspended</span>}
+            </div>
+            <p className="text-xs text-gray-500 mt-0.5">@{u.username} · joined {new Date(u.created_at).toLocaleDateString()}</p>
+            {emails[u.id] ? <p className="text-xs font-mono break-all mt-1">{emails[u.id]}</p> : <button className="mt-1 text-xs font-semibold text-blue-500" onClick={() => showEmail(u.id)}>Show email</button>}
+          </div>
+        </div>
+        {!u.is_admin && <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+          <button className={`${line} w-full sm:w-auto`} onClick={() => act(u.id, "warn")}>Warn</button>
+          <button className={`${line} w-full sm:w-auto`} onClick={() => chatBan(u.id)}>Chat ban 7d</button>
+          <button className={`${line} w-full sm:w-auto`} onClick={() => liftChatBan(u.id)}>Lift chat ban</button>
+          {u.banned || suspended ? <button className={`${dark} w-full sm:w-auto`} onClick={() => act(u.id, "restore")}>Restore</button> : <><button className={`${line} w-full sm:w-auto`} onClick={() => act(u.id, "suspend")}>Suspend 7d</button><button className={`${danger} w-full sm:w-auto`} onClick={() => act(u.id, "ban")}>Ban</button></>}
+        </div>}
       </div>);
     })}
+    {rows && rows.length === 0 && <Empty text="No users found." />}
   </div>);
 }
 
@@ -512,9 +531,26 @@ function Settings({ supabase, say }: { supabase: any; say: (e: any, good: string
     <section><h3 className="font-bold mb-2">Feature flags</h3><div className="space-y-3">{(flags || []).map((f: any) => (
       <div key={f.key} className={`${card} flex items-center justify-between gap-3`}><div><p className="font-mono text-sm font-bold">{f.key}</p><p className="text-xs text-gray-500">{f.description}</p></div>
         <button onClick={async () => { const { error } = await supabase.rpc("admin_set_flag", { p_key: f.key, p_enabled: !f.enabled }); say(error, "Saved."); reloadF(); }} aria-pressed={f.enabled} className={`w-12 h-7 rounded-full flex items-center px-1 transition-colors shrink-0 ${f.enabled ? "bg-blue-500" : "bg-gray-300 dark:bg-gray-600"}`}><span className={`w-5 h-5 rounded-full bg-white transition-transform ${f.enabled ? "translate-x-5" : ""}`} /></button></div>))}</div></section>
-    <section><h3 className="font-bold mb-2">Blocked words</h3><p className="text-xs text-gray-500 mb-2">Restricted everywhere: usernames, names, bios, store and product text, posts, comments, messages, reviews and questions, including edits. A word is matched as a whole word, with number and symbol tricks caught. Tick severe to also block it inside other words and inside names with spaces removed.</p>
-      <div className="flex gap-2 mb-3"><input value={word} onChange={(e) => setWord(e.target.value)} placeholder="Add a word or phrase" className="flex-1 min-w-0 h-10 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px]" /><label className="flex items-center gap-1.5 text-xs font-semibold shrink-0"><input type="checkbox" checked={severe} onChange={(e) => setSevere(e.target.checked)} />Severe</label><button className={dark} onClick={async () => { if (!word.trim()) return; const { error } = await supabase.from("banned_keywords").insert({ word: word.trim().toLowerCase(), contains: severe }); say(error, "Added."); setWord(""); setSevere(false); reloadW(); }}>Add</button></div>
-      <div className="flex flex-wrap gap-2">{(words || []).map((w: any) => <button key={w.word} onClick={async () => { await supabase.from("banned_keywords").delete().eq("word", w.word); reloadW(); }} className="h-8 px-3 rounded-full bg-gray-100 dark:bg-gray-800 text-xs font-semibold">{w.word}{w.contains ? " (severe)" : ""} ×</button>)}</div></section>
+    <section>
+      <div className="flex items-baseline justify-between gap-3 mb-1"><h3 className="font-bold">Blocked words</h3>{words && words.length > 0 && <span className="text-xs font-semibold text-gray-500">{words.length} {words.length === 1 ? "word" : "words"}</span>}</div>
+      <p className="text-xs text-gray-500 mb-3 max-w-3xl">Restricted everywhere: usernames, names, bios, store and product text, posts, comments, messages, reviews and questions, including edits. A word is matched as a whole word, with number and symbol tricks caught. Tick severe to also block it inside other words and inside names with spaces removed.</p>
+      <div className={card}>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input value={word} onChange={(e) => setWord(e.target.value)} placeholder="Add a word or phrase" className="flex-1 min-w-0 h-11 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px]" />
+          <label className="h-11 px-4 rounded-full border border-gray-300 dark:border-gray-700 flex items-center gap-2 text-xs font-semibold shrink-0 cursor-pointer"><input type="checkbox" checked={severe} onChange={(e) => setSevere(e.target.checked)} />Severe</label>
+          <button className="h-11 px-5 rounded-full text-xs font-bold bg-black dark:bg-white text-white dark:text-black disabled:opacity-40" disabled={!word.trim()} onClick={async () => { if (!word.trim()) return; const { error } = await supabase.from("banned_keywords").insert({ word: word.trim().toLowerCase(), contains: severe }); say(error, "Added."); setWord(""); setSevere(false); reloadW(); }}>Add word</button>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2 max-h-56 overflow-y-auto no-scrollbar">
+          {!words ? <p className="text-xs text-gray-500">Loading blocked words...</p> : words.length === 0 ? <p className="text-xs text-gray-500">No blocked words yet.</p> : words.map((w: any) => (
+            <button key={w.word} onClick={async () => { await supabase.from("banned_keywords").delete().eq("word", w.word); reloadW(); }} aria-label={`Remove ${w.word}`} className={`h-9 pl-3 pr-2 rounded-full inline-flex items-center gap-2 text-xs font-semibold transition active:scale-95 ${w.contains ? "bg-red-500/10 text-red-600 dark:text-red-400" : "bg-black/[0.05] dark:bg-white/10"}`}>
+              <span>{w.word}</span>
+              {w.contains && <span className="text-[10px] font-bold uppercase tracking-wider opacity-80">Severe</span>}
+              <span aria-hidden className="w-5 h-5 rounded-full grid place-items-center bg-black/10 dark:bg-white/15 text-[13px] leading-none">×</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
   </div>);
 }
 

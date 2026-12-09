@@ -1170,7 +1170,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
             {panel === "comments" && (
               <>
-                <div className="px-3 pt-2.5 pb-2.5 border-t border-gray-200 dark:border-gray-800 shrink-0">
+                <div className="px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] border-t border-gray-200 dark:border-gray-800 shrink-0">
                   {post.comments_off ? <p className="text-center text-sm text-gray-500 py-2.5">Comments are turned off for this post.</p> : (
                   <form onSubmit={(e) => { submitComment(e, null); setEmojiOpen(false); }} className="flex items-center gap-2.5">
                     <Avatar url={myProfile?.avatar_url} name={myProfile?.username || "Me"} size={34} />

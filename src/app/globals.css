@@ -864,8 +864,6 @@ button:active:not(:disabled), [role="tab"]:active { transition-duration: 60ms; }
 @keyframes page-in { from { opacity: 0.4; } to { opacity: 1; } }
 main { animation: page-in 0.16s ease-out; }
 @media (prefers-reduced-motion: reduce) { main { animation: none; } }
-/* Browsers with view transitions get the richer page-to-page animation from template.tsx instead */
-@supports (view-transition-name: none) { main { animation: none; } }
 
 /* Skeletons stay invisible for the first 0.4 seconds, so a page or tray that loads quickly never flashes a skeleton and then jumps to the content */
 @keyframes skeleton-reveal { from { opacity: 0; } to { opacity: 1; } }
@@ -883,23 +881,8 @@ input[class^="h-"], input[class*=" h-"] { line-height: normal; }
 input[type="search"] { -webkit-appearance: none; appearance: none; }
 
 /* =====================================================================
-   Page transitions and touch targets
+   Touch targets
    ===================================================================== */
-/* The outgoing page fades away, the incoming one rises a little into place (React ViewTransition in app/template.tsx) */
-::view-transition { pointer-events: none; }
-::view-transition-old(.page-out) { animation: vt-page-out 0.14s ease-in both; }
-::view-transition-new(.page-in) {
-  animation:
-    vt-page-fade 0.2s ease-out 0.08s both,
-    vt-page-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes vt-page-out { from { opacity: 1; } to { opacity: 0; } }
-@keyframes vt-page-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes vt-page-rise { from { transform: translateY(7px); } to { transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(.page-out), ::view-transition-new(.page-in) { animation: none !important; }
-}
-
 /* Touch screens: small square icon buttons get a full 44px hit area without changing how they look */
 @media (pointer: coarse) {
   button.w-9.h-9, a.w-9.h-9, label.w-9.h-9 { min-width: 44px; min-height: 44px; }
