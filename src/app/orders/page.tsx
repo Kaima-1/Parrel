@@ -1,6 +1,7 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { OrderCardsSkeleton } from "@/components/ui/PageSkeletons";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useMemo, useState } from "react";
@@ -50,11 +51,17 @@ export default function MyOrdersPage() {
           <p className="text-sm text-gray-500 mb-5">Track what you bought, confirm delivery and leave reviews.</p>
 
           <div className="flex gap-2 overflow-x-auto no-scrollbar mb-5">
-            {FILTERS.map((f) => (
-              <button key={f.key} onClick={() => setFilter(f.key)} className={`ui-chip ${filter === f.key ? "on !text-[var(--accent)]" : ""}`}>
-                {f.label} <span className="opacity-60">{orders.filter((o) => f.match(o.status)).length}</span>
-              </button>
-            ))}
+            {loading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="ui-chip"><Skeleton className="h-4 w-12" /></div>
+              ))
+            ) : (
+              FILTERS.map((f) => (
+                <button key={f.key} onClick={() => setFilter(f.key)} className={`ui-chip ${filter === f.key ? "on !text-[var(--accent)]" : ""}`}>
+                  {f.label} <span className="opacity-60">{orders.filter((o) => f.match(o.status)).length}</span>
+                </button>
+              ))
+            )}
           </div>
 
           {loading ? (

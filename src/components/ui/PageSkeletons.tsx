@@ -413,7 +413,7 @@ export function OrderCardsSkeleton() {
     <SkeletonRoot label="Loading orders">
       <div className="space-y-3">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="block p-4 ui-card">
+          <div key={i} className="block p-4 hover:border-gray-400 dark:hover:border-gray-600 transition-colors ui-card">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-mono text-xs text-gray-500"><Skeleton className="h-4 w-12" /></p>
@@ -421,13 +421,12 @@ export function OrderCardsSkeleton() {
                 <p className="text-xs text-gray-500"><Skeleton className="h-3 w-20" /></p>
               </div>
               <div className="text-right shrink-0">
-                <Skeleton className="h-4 w-12 font-bold" />
+                <p className="font-bold"><Skeleton className="h-4 w-12" /></p>
+                <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gray-200 dark:bg-gray-700"><Skeleton className="h-3 w-8" /></span>
               </div>
             </div>
             <div className="flex gap-2 mt-3 overflow-hidden">
-              {Array.from({ length: 5 }).map((_, ii) => (
-                <div key={ii} className="w-14 h-14 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 shrink-0" />
-              ))}
+              <div key="0" className="w-14 h-14 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 shrink-0" />
             </div>
           </div>
         ))}
@@ -578,21 +577,9 @@ export function FormPageSkeleton() {
 // Cart page: store groups with items (checkbox, image, title, variant, qty, price), summary sidebar
 export function CartPageSkeleton() {
   return (
-    <SkeletonRoot label="Loading cart">
-      <div className="h-full overflow-hidden max-w-5xl mx-auto p-4 md:p-8 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-8">
-        {/* Header: "Shopping cart" title + count skeleton */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-6">
-          <div>
-            <Skeleton className="h-7 md:h-9 w-40 md:w-48 font-black" />
-            <Skeleton className="h-4 w-24 mt-1" />
-          </div>
-          {/* Select all / Clear cart buttons skeleton */}
-          <div className="flex gap-2">
-            <Skeleton className="h-10 w-24 rounded-full" />
-            <Skeleton className="h-10 w-20 rounded-full" />
-          </div>
-        </div>
-
+    <AppShellSkeleton>
+      <SkeletonRoot label="Loading cart">
+        <div className="h-full overflow-hidden max-w-5xl mx-auto p-4 md:p-8 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-8">
         {/* Cart content grid: items + summary sidebar */}
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
           {/* Items column */}
@@ -672,7 +659,13 @@ export function CartPageSkeleton() {
           </div>
         </section>
       </div>
+      {/* Phones: sticky cart summary bar above the bottom navigation */}
+      <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0A084B]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3 pb-[calc(0.75rem)]">
+        <div className="flex-1 min-w-0"><Skeleton className="h-3 w-16" /><Skeleton className="h-4 w-12" /></div>
+        <Skeleton className="h-12 w-24 rounded-full" />
+      </div>
     </SkeletonRoot>
+  </AppShellSkeleton>
   );
 }
 
