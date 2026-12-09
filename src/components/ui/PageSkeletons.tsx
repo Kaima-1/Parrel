@@ -8,11 +8,13 @@ import Link from "next/link";
 export function AppShellSkeleton({ children, topBar = true }: { children: React.ReactNode; topBar?: boolean }) {
   // The phone's top and bottom bars are the real looking ones (see NavChrome), so only the content area is a placeholder
   return (
-    <div className="flex flex-col md:flex-row h-[100dvh] bg-[var(--app-bg)] overflow-hidden">
+    <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] overflow-hidden">
       <aside className="hidden md:flex w-20 shrink-0 flex-col items-center gap-6 py-6 border-r border-gray-200 dark:border-gray-800">
         <Skeleton className="h-10 w-10 rounded-xl" />
-        {Array.from({ length: 7 }).map((_, i) => <SkeletonCircle key={i} size={28} />)}
-        {/* Menu icon at the bottom (More button's menu icon) */}
+        {Array.from({ length: 5 }).map((_, i) => <SkeletonCircle key={i} size={28} />)}
+        {/* Thin divider above the menu icon */}
+        <div className="w-5 h-px bg-gray-300 dark:bg-gray-700 mb-2" />
+        {/* Menu icon pinned at the bottom */}
         <SkeletonCircle size={28} />
       </aside>
       <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
@@ -332,26 +334,84 @@ export function ProductPageSkeleton() {
   return (
     <AppShellSkeleton>
       <SkeletonRoot label="Loading product">
-        <div className="h-full overflow-hidden max-w-6xl mx-auto px-4 md:px-0">
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-10">
-            {/* Gallery column */}
-            <div className="lg:sticky lg:top-6 self-start min-w-0">
-              <div className="relative rounded-3xl overflow-hidden bg-gray-100 dark:bg-gray-800">
-                <Skeleton className="w-full aspect-[4/5] md:aspect-square rounded-none" />
-                <div className="flex gap-2 p-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="w-16 h-16 rounded-2xl shrink-0" />)}</div>
+        <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
+          <main className="flex-1 min-w-0 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-10 overflow-x-clip">
+            <div className="max-w-6xl mx-auto md:p-8">
+              {/* Breadcrumb row - hidden on phones */}
+              <nav className="hidden md:flex text-sm text-gray-500 mb-4 items-center gap-2 flex-wrap">
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="h-4 w-4" />
+                <Skeleton className="h-4 w-32" />
+              </nav>
+
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-10">
+                {/* Gallery column */}
+                <div className="lg:sticky lg:top-6 self-start min-w-0">
+                  <div className="relative md:rounded-3xl overflow-hidden bg-gray-100 dark:bg-gray-800 md:border border-gray-200 dark:border-gray-800">
+                    <Skeleton className="w-full aspect-[4/5] md:aspect-square rounded-none" />
+                  </div>
+                </div>
+                {/* Buy box */}
+                <div className="min-w-0 px-4 md:px-0 pt-5 md:pt-0">
+                  {/* Brand line with heart and more circles */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Skeleton className="h-3.5 w-24" />
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <SkeletonCircle size={28} />
+                      <SkeletonCircle size={28} />
+                      <SkeletonCircle size={28} />
+                    </div>
+                  </div>
+
+                  {/* Title */}
+                  <h1 className="text-2xl md:text-3xl font-black mt-1 break-words leading-tight"><Skeleton className="h-7 w-[70%]" /></h1>
+
+                  {/* Stars row */}
+                  <a href="#reviews" className="inline-flex items-center gap-2 mt-3 min-h-[32px]">
+                    <SkeletonCircle size={18} />
+                    <Skeleton className="h-4 w-16" />
+                  </a>
+
+                  {/* Price row with old price and save pill */}
+                  <div className="mt-3 flex items-end gap-3 flex-wrap">
+                    <Skeleton className="h-8 w-24 font-black" />
+                    <Skeleton className="h-6 w-16 rounded-full" />
+                  </div>
+
+                  {/* Quantity stepper with stock pill */}
+                  <div className="mt-6 flex items-center gap-3">
+                    <div className="flex items-center h-12 rounded-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#0A084B] shrink-0">
+                      <Skeleton className="w-11 h-full rounded-l-full" />
+                      <Skeleton className="w-8 h-full" />
+                      <Skeleton className="w-11 h-full rounded-r-full" />
+                    </div>
+                    <Skeleton className="h-8 w-24 rounded-full" />
+                  </div>
+
+                  {/* Add to cart and Buy now buttons */}
+                  <div className="hidden md:grid grid-cols-2 gap-3 mt-6">
+                    <Skeleton className="h-13 w-full rounded-full font-bold border-2" />
+                    <Skeleton className="h-13 w-full rounded-full" />
+                  </div>
+
+                  {/* Delivery and Sold by cards */}
+                  <div className="mt-6 grid sm:grid-cols-2 gap-3">
+                    <div className="p-4 rounded-3xl bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800">
+                      <Skeleton className="h-3 w-24 mb-1" />
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-40 mt-1" />
+                    </div>
+                    <div className="p-4 rounded-3xl bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800">
+                      <Skeleton className="h-3 w-16 mb-1" />
+                      <Skeleton className="h-5 w-28" />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-            {/* Buy box */}
-            <div className="min-w-0 pt-5 md:pt-0 space-y-3">
-              <Skeleton className="h-3.5 w-24" />
-              <Skeleton className="h-7 w-[70%]" />
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-8 w-40" />
-              <div className="flex gap-2 pt-2">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 w-16 rounded-full" />)}</div>
-              <div className="flex gap-3 pt-3"><Skeleton className="h-12 flex-1 rounded-full" /><Skeleton className="h-12 flex-1 rounded-full" /></div>
-              <SkeletonLines lines={4} className="pt-4" />
-            </div>
-          </div>
+          </main>
         </div>
       </SkeletonRoot>
     </AppShellSkeleton>
