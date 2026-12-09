@@ -913,7 +913,7 @@ export function AdminPageSkeleton() {
             </div>
           </div>
           <div>
-            <div className="ui-seg mb-4">
+            <div className="ui-seg mb-4 md:!flex-wrap md:!overflow-visible md:!rounded-3xl">
               {Array.from({ length: 15 }).map((_, i) => <Skeleton key={i} className="h-[38px] w-24 rounded-full shrink-0" />)}
             </div>
             <div className="space-y-4">

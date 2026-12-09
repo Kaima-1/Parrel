@@ -21,6 +21,8 @@ const TABS = ["Overview", "Disputes", "Refunds", "Stores", "Products", "Reports"
 type Tab = (typeof TABS)[number];
 
 const card = "p-4 ui-card";
+// Card lists: one per row on phones, two on desktop
+const list = "grid gap-3 lg:grid-cols-2 items-start";
 const btn = "h-9 px-4 rounded-full text-xs font-bold";
 const dark = `${btn} bg-black dark:bg-white text-white dark:text-black`;
 const line = `${btn} border border-gray-300 dark:border-gray-700`;
@@ -68,7 +70,7 @@ export default function AdminPage() {
             <div className="min-w-0"><h1 className="text-[24px] md:text-[30px] font-black tracking-tight leading-none">Admin console</h1><p className="text-[12.5px] text-gray-500 mt-1">Manage Parrel</p></div>
           </div>
           <div>
-            <div className="ui-seg" role="tablist" aria-label="Admin sections">
+            <div className="ui-seg md:!flex-wrap md:!overflow-visible md:!rounded-3xl" role="tablist" aria-label="Admin sections">
               {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`ui-seg-item ${tab === t ? "on" : "text-gray-600 dark:text-gray-300"}`}>{t}</button>)}
             </div>
           </div>
@@ -257,7 +259,7 @@ function Disputes({ supabase, say }: { supabase: any; say: (e: any, good: string
   const decide = async (id: string, refund: boolean) => { const { error } = await supabase.rpc("decide_dispute", { p_dispute_id: id, p_refund: refund, p_note: notes[id] || null }); say(error, refund ? "Buyer refunded." : "Decided for the seller."); reload(); };
   if (!rows) return <Loading />;
   if (rows.length === 0) return <Empty text="No disputes." />;
-  return <div className="space-y-3">{rows.map((d: any) => {
+  return <div className={list}>{rows.map((d: any) => {
     const order = Array.isArray(d.orders) ? d.orders[0] : d.orders;
     const open = ["open", "seller_responded"].includes(d.status);
     return (
@@ -285,7 +287,7 @@ function Refunds({ supabase, say }: { supabase: any; say: (e: any, good: string)
   };
   if (!rows) return <Loading />;
   if (rows.length === 0) return <Empty text="No refunds." />;
-  return <div className="space-y-3">{rows.map((r: any) => {
+  return <div className={list}>{rows.map((r: any) => {
     const order = Array.isArray(r.orders) ? r.orders[0] : r.orders;
     return (<div key={r.id} className={`${card} flex items-center justify-between gap-3`}>
       <div className="min-w-0"><p className="font-mono text-xs text-gray-500">{order ? orderNumber(order) : ""}</p><p className="font-bold">{formatPrice(r.amount)}</p><p className="text-xs text-gray-500 break-words">{r.reason}</p></div>
@@ -301,7 +303,7 @@ function Stores({ supabase, say }: { supabase: any; say: (e: any, good: string) 
   const review = async (id: string, approve: boolean) => { const { error } = await supabase.rpc("admin_review_store", { p_store: id, p_approve: approve, p_note: note[id] || null }); say(error, approve ? "Store verified." : "Verification rejected."); reload(); };
   if (!rows) return <Loading />;
   const sorted = [...rows].sort((a: any, b: any) => (b.verification_status === "pending" ? 1 : 0) - (a.verification_status === "pending" ? 1 : 0));
-  return <div className="space-y-3">{sorted.map((s: any) => (
+  return <div className={list}>{sorted.map((s: any) => (
     <div key={s.id} className={card}>
       <div className="flex justify-between gap-3"><div className="min-w-0"><p className="font-bold break-words">{s.name}</p><Link href={`/store/${s.handle}`} className="text-xs text-blue-500">@{s.handle}</Link></div>
         <span className={`self-start px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${s.verification_status === "approved" ? "bg-green-100 text-green-700" : s.verification_status === "pending" ? "bg-yellow-100 text-yellow-700" : "bg-gray-100 dark:bg-gray-800 text-gray-500"}`}>{s.verification_status}</span></div>
@@ -331,7 +333,7 @@ function Reports({ supabase, say }: { supabase: any; say: (e: any, good: string)
   const resolve = async (r: any, remove: boolean) => { const { error } = await supabase.rpc("admin_resolve_report", { p_kind: r.kind, p_report: r.id, p_remove: remove, p_note: null }); say(error, remove ? "Content removed." : "Report dismissed."); reload(); };
   if (!rows) return <Loading />;
   if (rows.length === 0) return <Empty text="No open reports." />;
-  return <div className="space-y-3">{rows.map((r: any) => (
+  return <div className={list}>{rows.map((r: any) => (
     <div key={`${r.kind}-${r.id}`} className={`${card} flex items-center justify-between gap-3`}>
       <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{r.kind} report</p><p className="font-semibold break-words">{r.reason}{r.details ? `: ${r.details}` : ""}</p><p className="text-xs text-gray-500">{new Date(r.created_at).toLocaleString()}</p>{r.link && <Link href={r.link} className="text-xs text-blue-500 font-semibold">Open</Link>}{r.kind === "user" && <span className="text-xs text-gray-500"> Use the Users tab to act on the account.</span>}</div>
       <div className="flex gap-2 shrink-0"><button className={line} onClick={() => resolve(r, false)}>Dismiss</button>{r.kind !== "user" && <button className={danger} onClick={() => resolve(r, true)}>Remove</button>}</div>
@@ -373,7 +375,7 @@ function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) =
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username or name" className="flex-1 min-w-0 w-full h-11 rounded-full px-4 text-[16px] ui-glass" />
       <button className={`${line} h-11 justify-center`} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-users", ["Username", "Name", "Admin", "Banned", "Joined"], (rows || []).map((u: any) => [u.username, u.display_name, u.is_admin ? "yes" : "", u.banned ? "yes" : "", new Date(u.created_at).toLocaleDateString()]))}>Export CSV</button>
     </div>
-    {!rows ? <Loading /> : rows.map((u: any) => {
+    {!rows ? <Loading /> : <div className={list}>{rows.map((u: any) => {
       const suspended = u.suspended_until && new Date(u.suspended_until) > new Date();
       const name = u.display_name || u.username || "?";
       return (<div key={u.id} className={card}>
@@ -397,7 +399,7 @@ function Users({ supabase, say }: { supabase: any; say: (e: any, good: string) =
           {u.banned || suspended ? <button className={`${dark} w-full sm:w-auto`} onClick={() => act(u.id, "restore")}>Restore</button> : <><button className={`${line} w-full sm:w-auto`} onClick={() => act(u.id, "suspend")}>Suspend 7d</button><button className={`${danger} w-full sm:w-auto`} onClick={() => act(u.id, "ban")}>Ban</button></>}
         </div>}
       </div>);
-    })}
+    })}</div>}
     {rows && rows.length === 0 && <Empty text="No users found." />}
   </div>);
 }
@@ -414,10 +416,10 @@ function Orders({ supabase }: { supabase: any }) {
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order number" className="flex-1 min-w-0 w-full h-11 rounded-full px-4 text-[16px] ui-glass" />
       <button className={line} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-orders", ["Order", "Store", "Status", "Total (NGN)", "Date"], (rows || []).map((o: any) => { const st = Array.isArray(o.stores) ? o.stores[0] : o.stores; return [orderNumber(o), st?.name, STATUS_LABEL[o.status] || o.status, o.total / 100, new Date(o.created_at).toLocaleDateString()]; }))}>Export CSV</button>
     </div>
-    {!rows ? <Loading /> : rows.map((o: any) => {
+    {!rows ? <Loading /> : <div className={list}>{rows.map((o: any) => {
       const store = Array.isArray(o.stores) ? o.stores[0] : o.stores;
       return <div key={o.id} className={`${card} flex items-center justify-between gap-3`}><div className="min-w-0"><p className="font-mono text-xs text-gray-500">{orderNumber(o)}</p><p className="font-semibold break-words">{store?.name}</p><p className="text-xs text-gray-500">{new Date(o.created_at).toLocaleString()}</p></div><div className="text-right shrink-0"><p className="font-bold">{formatPrice(o.total)}</p><span className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${STATUS_BADGE[o.status] || ""}`}>{STATUS_LABEL[o.status] || o.status}</span></div></div>;
-    })}
+    })}</div>}
   </div>);
 }
 
@@ -425,7 +427,7 @@ function Payouts({ supabase }: { supabase: any }) {
   const [rows] = useRows(async () => (await supabase.from("payouts").select("*, stores:store_id ( name )").order("created_at", { ascending: false }).limit(60)).data || []);
   if (!rows) return <Loading />;
   if (rows.length === 0) return <Empty text="No payouts yet." />;
-  return <div className="space-y-3">{rows.map((p: any) => {
+  return <div className={list}>{rows.map((p: any) => {
     const store = Array.isArray(p.stores) ? p.stores[0] : p.stores;
     return <div key={p.id} className={`${card} flex items-center justify-between gap-3`}><div className="min-w-0"><p className="font-bold break-words">{store?.name}</p><p className="text-xs text-gray-500">{p.reference} · {new Date(p.created_at).toLocaleString()}</p>{p.failure_reason && <p className="text-xs text-red-500">{p.failure_reason}</p>}</div><div className="text-right shrink-0"><p className="font-bold">{formatPrice(p.amount)}</p><span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{p.status}</span></div></div>;
   })}</div>;
@@ -476,7 +478,7 @@ function Adverts({ supabase, say }: { supabase: any; say: (e: any, good: string)
         <p className="text-sm text-gray-500">These slides rotate at the top of the Shop page. Use a wide photo (about 2:1).</p>
         <button onClick={add} className={dark}>Add advert</button>
       </div>
-      {rows === null ? <ListRowsSkeleton rows={3} /> : rows.length === 0 ? <div className={card}>No adverts yet.</div> : rows.map((a: any, i: number) => (
+      {rows === null ? <ListRowsSkeleton rows={3} /> : rows.length === 0 ? <div className={card}>No adverts yet.</div> : <div className={list}>{rows.map((a: any, i: number) => (
         <div key={a.id} className={card}>
           <div className="flex gap-3">
             <label className="relative w-32 h-20 shrink-0 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-xs font-semibold text-gray-500 cursor-pointer">
@@ -500,7 +502,7 @@ function Adverts({ supabase, say }: { supabase: any; say: (e: any, good: string)
             <button onClick={() => del(a)} className={`${danger} ml-auto`}>Delete</button>
           </div>
         </div>
-      ))}
+      ))}</div>}
     </div>
   );
 }
@@ -558,7 +560,7 @@ function Audit({ supabase }: { supabase: any }) {
   const [rows] = useRows(async () => (await supabase.from("audit_log").select("*").order("created_at", { ascending: false }).limit(100)).data || []);
   if (!rows) return <Loading />;
   if (rows.length === 0) return <Empty text="No admin actions yet." />;
-  return <div className="space-y-2">{rows.map((a: any) => <div key={a.id} className={card}><p className="font-semibold text-sm">{a.action} <span className="text-gray-500 font-normal">· {a.target_type} {a.target_id}</span></p><p className="text-xs text-gray-500">{new Date(a.created_at).toLocaleString()}{a.details?.note ? ` · ${a.details.note}` : ""}</p></div>)}</div>;
+  return <div className={list}>{rows.map((a: any) => <div key={a.id} className={card}><p className="font-semibold text-sm">{a.action} <span className="text-gray-500 font-normal">· {a.target_type} {a.target_id}</span></p><p className="text-xs text-gray-500">{new Date(a.created_at).toLocaleString()}{a.details?.note ? ` · ${a.details.note}` : ""}</p></div>)}</div>;
 }
 
 function Products({ supabase, say }: { supabase: any; say: (e: any, good: string) => void }) {
@@ -572,7 +574,7 @@ function Products({ supabase, say }: { supabase: any; say: (e: any, good: string
   const set = async (id: string, hidden: boolean) => { const { error } = await supabase.rpc("admin_set_product_hidden", { p_product: id, p_hidden: hidden, p_note: note[id] || null }); say(error, hidden ? "Product hidden." : "Product restored."); reload(); };
   return (<div className="space-y-3">
     <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products by title" className="w-full h-11 rounded-full border border-gray-300 dark:border-gray-700 bg-transparent px-4 text-[16px] outline-none" />
-    {!rows ? <Loading /> : rows.length === 0 ? <Empty text="No products found." /> : rows.map((p: any) => {
+    {!rows ? <Loading /> : rows.length === 0 ? <Empty text="No products found." /> : <div className={list}>{rows.map((p: any) => {
       const store: any = Array.isArray(p.stores) ? p.stores[0] : p.stores;
       return (<div key={p.id} className={card}>
         <div className="flex justify-between gap-3"><div className="min-w-0"><Link href={`/product/${p.id}`} className="font-bold break-words block">{p.title}</Link><p className="text-xs text-gray-500 break-words">{store?.name || "Unknown store"}</p></div>
@@ -583,7 +585,7 @@ function Products({ supabase, say }: { supabase: any; say: (e: any, good: string
           {p.admin_hidden ? <button className={dark} onClick={() => set(p.id, false)}>Restore</button> : <button className={danger} onClick={() => set(p.id, true)}>Hide</button>}
         </div>
       </div>);
-    })}
+    })}</div>}
   </div>);
 }
 
@@ -600,7 +602,7 @@ function Feedback({ supabase, say }: { supabase: any; say: (e: any, good: string
   if (!rows) return <Loading />;
   if (rows.length === 0) return <Empty text="No messages yet." />;
   const order: Record<string, number> = { new: 0, read: 1, resolved: 2 };
-  return <div className="space-y-3">{[...rows].sort((a: any, b: any) => order[a.status] - order[b.status]).map((f: any) => (
+  return <div className={list}>{[...rows].sort((a: any, b: any) => order[a.status] - order[b.status]).map((f: any) => (
     <div key={f.id} className={card}>
       <div className="flex justify-between gap-3 text-xs text-gray-500"><span className="font-bold uppercase tracking-wider">{f.kind} from @{f.person?.username || "unknown"}</span><span>{new Date(f.created_at).toLocaleString()}</span></div>
       <p className="text-sm mt-2 whitespace-pre-wrap break-words">{f.message}</p>
@@ -624,7 +626,7 @@ function Errors({ supabase, say }: { supabase: any; say: (e: any, good: string) 
       <button className={showResolved ? dark : line} onClick={() => setShowResolved(true)}>Fixed</button>
       <button className={line} disabled={!rows || rows.length === 0} onClick={() => downloadCsv("parrel-errors", ["Message", "Page", "Times", "Last seen"], (rows || []).map((e: any) => [e.message, e.url, e.count, new Date(e.last_seen).toLocaleString()]))}>Export CSV</button>
     </div>
-    {!rows ? <Loading /> : rows.length === 0 ? <Empty text={showResolved ? "Nothing marked fixed yet." : "No errors. Good."} /> : rows.map((e: any) => (
+    {!rows ? <Loading /> : rows.length === 0 ? <Empty text={showResolved ? "Nothing marked fixed yet." : "No errors. Good."} /> : <div className={list}>{rows.map((e: any) => (
       <div key={e.id} className={card}>
         <div className="flex justify-between gap-3 text-xs text-gray-500"><span className="font-bold">{e.count} time{e.count === 1 ? "" : "s"}</span><span>Last seen {new Date(e.last_seen).toLocaleString()}</span></div>
         <p className="text-sm font-semibold mt-1 break-words">{e.message}</p>
@@ -632,7 +634,7 @@ function Errors({ supabase, say }: { supabase: any; say: (e: any, good: string) 
         {e.stack && <details className="mt-2"><summary className="text-xs font-semibold text-blue-500 cursor-pointer">Details</summary><pre className="mt-1 text-[11px] whitespace-pre-wrap break-all ui-inset p-2">{e.stack}{"\n\n"}{e.user_agent}</pre></details>}
         <div className="mt-3">{showResolved ? <button className={line} onClick={() => resolve(e.id, false)}>Reopen</button> : <button className={dark} onClick={() => resolve(e.id, true)}>Mark fixed</button>}</div>
       </div>
-    ))}
+    ))}</div>}
   </div>);
 }
 
