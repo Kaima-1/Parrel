@@ -5,7 +5,7 @@ import Link from "next/link";
 
 // The same frame the real pages use: a narrow rail on desktop and a bottom bar on phones.
 // It is drawn here too because the app bar is part of each page, so it is not on screen while a page loads.
-export function AppShellSkeleton({ children, topBar = true }: { children: React.ReactNode; topBar?: boolean }) {
+export function AppShellSkeleton({ children, topBar = true, bottomNav = true }: { children: React.ReactNode; topBar?: boolean; bottomNav?: boolean }) {
   // The phone's top and bottom bars are the real looking ones (see NavChrome), so only the content area is a placeholder
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] overflow-hidden">
@@ -21,7 +21,7 @@ export function AppShellSkeleton({ children, topBar = true }: { children: React.
         {topBar && <StaticTopBar />}
         <div className="flex-1 min-h-0 min-w-0 w-full overflow-hidden pb-[calc(56px+env(safe-area-inset-bottom,0px))] md:pb-0">{children}</div>
       </div>
-      <StaticBottomNav />
+      {bottomNav && <StaticBottomNav />}
     </div>
   );
 }
@@ -462,6 +462,12 @@ export function ProductPageSkeleton() {
               </div>
             </div>
           </main>
+          {/* Phones: fixed buy bar above the bottom nav */}
+          <div className="md:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0A084B]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-2.5">
+            <div className="min-w-0 shrink-0 max-w-[28%] space-y-1"><Skeleton className="h-5 w-16" /><Skeleton className="h-3 w-12" /></div>
+            <Skeleton className="flex-1 h-12 rounded-full" />
+            <Skeleton className="flex-1 h-12 rounded-full" />
+          </div>
         </div>
       </SkeletonRoot>
     </AppShellSkeleton>
@@ -626,41 +632,11 @@ export function FormSkeleton() {
   return <Page><FormPaneSkeleton /></Page>;
 }
 
-// Edit profile page: navbar (hideTopBar mode with glass circles on mobile), banner/photo section, form fields, privacy toggles, submit button
+// Edit profile page: no phone top bar (Navbar hideTopBar), banner/photo section, form fields, privacy toggles, submit button
 export function FormPageSkeleton() {
   return (
-    <SkeletonRoot label="Loading">
-      {/* Mobile top bar spacer ( Navbar with hideTopBar shows glass circles on banner, not a top bar) */}
-      <div aria-hidden className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-[var(--app-bg)] z-[55] pointer-events-none" />
-      <div className="md:hidden h-[calc(53px+env(safe-area-inset-top,0px))] shrink-0" />
-
-      {/* Desktop sidebar */}
-      <div className="hidden md:block w-20 shrink-0" />
-      <aside className="hidden md:flex flex-col fixed left-0 top-0 h-screen border-r border-gray-200 dark:border-gray-800 bg-[var(--app-bg)] p-4">
-        <div className="w-10 h-10 rounded-xl bg-[#5a001e] flex items-center justify-center mx-auto mb-8" />
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-9 w-full rounded-xl mb-2 bg-gray-200 dark:bg-gray-800" />
-        ))}
-      </aside>
-
-      <div className="flex flex-col md:flex-row min-h-screen">
-        {/* Mobile glass circles on banner (Navbar hideTopBar shows cart, bell, menu) */}
-        <div className="md:hidden absolute top-[calc(env(safe-area-inset-top,0px)+5px)] right-3 flex items-center gap-2 z-50">
-          <SkeletonCircle size={44} className="!bg-white/20" />
-          <SkeletonCircle size={44} className="!bg-white/20" />
-          <SkeletonCircle size={44} className="!bg-white/20" />
-        </div>
-
-        {/* Mobile bottom nav */}
-        <div className="md:hidden fixed bottom-0 inset-x-0 h-[56px] bg-[var(--app-bg)] border-t border-gray-200 dark:border-gray-800 flex justify-around items-stretch pb-[env(safe-area-inset-bottom)]">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="flex flex-col items-center justify-center gap-0.5 pt-2 pb-1">
-              <SkeletonCircle size={28} />
-              <Skeleton className="h-2.5 w-8" />
-            </div>
-          ))}
-        </div>
-
+    <AppShellSkeleton topBar={false}>
+      <SkeletonRoot label="Loading">
         <main className="flex-1 min-w-0 pb-28 md:pb-10">
           <PageHeader title="Edit profile" back="/profile" />
           <form className="ui-wrap !max-w-[620px] pt-4 space-y-3 md:space-y-4">
@@ -708,8 +684,8 @@ export function FormPageSkeleton() {
             <Skeleton className="h-12 w-full rounded-full" />
           </form>
         </main>
-      </div>
-    </SkeletonRoot>
+      </SkeletonRoot>
+    </AppShellSkeleton>
   );
 }
 
@@ -720,6 +696,17 @@ export function CartPageSkeleton() {
     <AppShellSkeleton>
       <SkeletonRoot label="Loading cart">
         <div className="h-full overflow-hidden max-w-5xl mx-auto p-4 md:p-8 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+        {/* Header: title, item count, Deselect all / Clear cart */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-6">
+          <div>
+            <Skeleton className="h-8 md:h-9 w-48" />
+            <Skeleton className="h-4 w-14 mt-1.5" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-10 w-[104px] rounded-full" />
+            <Skeleton className="h-10 w-[88px] rounded-full" />
+          </div>
+        </div>
         {/* Cart content grid: items + summary sidebar */}
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
           {/* Items column */}
@@ -749,7 +736,7 @@ export function CartPageSkeleton() {
                         <div className="flex items-center justify-between mt-auto pt-2">
                           <div className="flex items-center border border-gray-200 dark:border-gray-700 rounded-full overflow-hidden">
                             <Skeleton className="w-10 h-10 rounded-full" />
-                            <Skeleton className="w-8 text-center text-sm font-semibold" />
+                            <Skeleton className="w-8 h-5" />
                             <Skeleton className="w-10 h-10 rounded-full" />
                           </div>
                           <Skeleton className="h-10 w-20 rounded-full shrink-0 -mr-3" />
@@ -781,7 +768,7 @@ export function CartPageSkeleton() {
         <section className="mt-8" aria-label="You might also like">
           <Skeleton className="h-5 md:h-6 w-40 md:w-48 font-black mb-3" />
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
-            {Array.from({ length: 3 }).map((_, i) => (
+            {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="group relative flex flex-col h-full bg-white dark:bg-[#0A084B] rounded-3xl border border-gray-200 dark:border-gray-800 overflow-hidden">
                 <div className="relative aspect-[6/7] bg-gray-100 dark:bg-gray-800 overflow-hidden">
                   <Skeleton className="w-full h-full" />
@@ -1165,7 +1152,7 @@ export function ReviewPostSkeleton() {
 // New post composer: header, author, caption card, options list and the action bar
 export function CreateSkeleton() {
   return (
-    <AppShellSkeleton topBar={false}>
+    <AppShellSkeleton topBar={false} bottomNav={false}>
       <SkeletonRoot label="Loading composer">
         <div className="h-full overflow-hidden flex md:items-start md:justify-center md:py-10 md:px-6">
           <div className="w-full flex flex-col md:max-w-[640px] lg:max-w-[700px] md:min-h-[560px] md:bg-[var(--card-bg)] md:rounded-[32px] md:border md:border-[var(--card-edge)] md:shadow-xl">

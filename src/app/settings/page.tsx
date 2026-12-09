@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import AccountSheet from "@/components/layout/AccountSheet";
 import Avatar from "@/components/ui/Avatar";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Group, Row, Icon } from "@/components/ui/Surface";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -127,7 +128,7 @@ export default function SettingsPage() {
                 <div className="ui-hero flex items-center gap-4 p-4 md:p-5">
                   <Avatar url={profile?.avatar_url} name={profile?.username || "?"} size={64} ring={false} className="ring-2 ring-white/30" />
                   <div className="min-w-0 flex-1 relative z-10">
-                    {shownName ? <p className="text-[19px] font-extrabold leading-tight break-words">{shownName}</p> : <span className="block h-5 w-32 rounded-full bg-white/25 animate-pulse" />}
+                    {shownName ? <p className="text-[19px] font-extrabold leading-tight break-words">{shownName}</p> : <Skeleton className="h-5 w-32 !bg-white/25" />}
                     <p className="text-[13px] opacity-80 break-words">{profile?.username ? `@${profile.username}` : "\u00a0"}</p>
                     <Link href="/profile/edit" className="ui-hero-chip inline-flex items-center h-8 px-4 mt-2.5 text-[13px] font-semibold active:scale-95 transition-transform">Edit Profile</Link>
                   </div>

@@ -1,5 +1,4 @@
 "use client";
-import LoadingGate from "@/components/ui/LoadingGate";
 import { confirmAsk } from "@/lib/confirm";
 
 import { useEffect, useMemo, useState } from "react";
@@ -11,6 +10,7 @@ import ProductImage from "@/components/ui/ProductImage";
 import { CartLine, enrichCart, groupByStore, readCart, writeCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import YouMightAlsoLike from "@/features/shop/YouMightAlsoLike";
+import { CartPageSkeleton } from "@/components/ui/PageSkeletons";
 
 export default function CartPage() {
   const router = useRouter();
@@ -84,6 +84,8 @@ export default function CartPage() {
     </div>
   );
 
+  if (loading) return <CartPageSkeleton />;
+
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
@@ -99,9 +101,7 @@ export default function CartPage() {
             )}
           </div>
 
-          {loading ? (
-            <LoadingGate><div className="space-y-3">{[0, 1].map((i) => <div key={i} className="h-32 rounded-3xl bg-gray-200 dark:bg-gray-800 animate-pulse" />)}</div></LoadingGate>
-          ) : items.length === 0 ? (
+          {items.length === 0 ? (
             <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-12 text-center">
               <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center"><svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg></div>
               <h2 className="text-xl font-bold mb-1">Your cart is empty</h2>

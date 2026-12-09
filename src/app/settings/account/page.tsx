@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
 import { confirmAsk } from "@/lib/confirm";
 import { Group, Row, SettingsShell } from "@/components/ui/Surface";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 const I = {
   user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
@@ -76,7 +77,7 @@ export default function AccountSettings() {
                   <p className="text-[12.5px] text-gray-500 mt-0.5 leading-snug">{type === "business" ? "You own a store and can attach products to posts." : "No store needed. Switch any time to sell."}</p>
                 </>
               ) : (
-                <div className="animate-pulse space-y-2 pt-0.5" aria-hidden><div className="h-4 w-36 rounded bg-gray-500/20" /><div className="h-3 w-56 max-w-full rounded bg-gray-500/15" /></div>
+                <div className="space-y-2 pt-0.5" aria-hidden><Skeleton className="h-4 w-36" /><Skeleton className="h-3 w-56 max-w-full" /></div>
               )}
             </div>
           </div>
