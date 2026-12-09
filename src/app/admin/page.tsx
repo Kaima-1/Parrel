@@ -63,37 +63,53 @@ export default function AdminPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen ui-page transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8 pb-28 md:pb-8 max-w-6xl mx-auto w-full">
-        <div className="max-w-5xl mx-auto">
-          <div className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 -mx-4 md:mx-0 px-4 pt-3 pb-2.5 mb-4 ui-header !border-x-0 md:rounded-b-3xl transition-[top] duration-300"><div className="flex items-center gap-3 mb-3">
-            <span className="ui-tile !w-11 !h-11 !rounded-[14px]"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg></span>
-            <div className="min-w-0"><h1 className="text-[24px] md:text-[30px] font-black tracking-tight leading-none">Admin console</h1><p className="text-[12.5px] text-gray-500 mt-1">Manage Parrel</p></div>
+      <div className="flex-1 min-w-0 flex flex-col lg:flex-row">
+        {/* Desktop: glass sidebar with every section, the same shape as the store dashboard */}
+        <aside className="hidden lg:flex flex-col w-64 shrink-0 p-4 sticky top-0 h-screen">
+          <div className="ui-card flex flex-col h-full p-3">
+            <div className="flex items-center gap-3 mb-4 px-2 pt-1">
+              <span className="ui-tile !w-11 !h-11 !rounded-[14px]"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg></span>
+              <div className="min-w-0"><p className="font-bold truncate">Admin console</p><p className="text-xs text-gray-500">Manage Parrel</p></div>
+            </div>
+            <nav className="flex flex-col gap-0.5 flex-1 overflow-y-auto no-scrollbar" aria-label="Admin sections">
+              {TABS.map((t) => (
+                <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined} className={`flex items-center px-3 h-10 rounded-2xl text-sm font-semibold text-left transition-colors ${tab === t ? "bg-[var(--tile-bg)] text-[var(--accent)]" : "text-gray-600 dark:text-gray-400 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`}>{t}</button>
+              ))}
+            </nav>
           </div>
-          <div>
-            <div className="ui-seg md:!flex-wrap md:!overflow-visible md:!rounded-3xl" role="tablist" aria-label="Admin sections">
+        </aside>
+
+        <main className="flex-1 min-w-0 pb-28 md:pb-8">
+          {/* Phones and tablets: sticky header with the admin identity and the scrolling tab bar */}
+          <div className="lg:hidden ui-header sticky top-[var(--topbar-h,53px)] md:top-0 transition-[top] duration-300 z-40 !px-0 !pb-2.5">
+            <div className="flex items-center gap-3 px-4 md:px-7 mb-2.5">
+              <span className="ui-tile !w-11 !h-11 !rounded-[14px]"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg></span>
+              <div className="min-w-0 flex-1"><h1 className="text-[19px] font-black tracking-tight truncate">Admin console</h1><p className="text-[12px] text-gray-500">Manage Parrel</p></div>
+            </div>
+            <div className="ui-seg mx-4 md:mx-7" role="tablist" aria-label="Admin sections">
               {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`ui-seg-item ${tab === t ? "on" : "text-gray-600 dark:text-gray-300"}`}>{t}</button>)}
             </div>
           </div>
-          </div>
-          <SwipePane index={TABS.indexOf(tab)} count={TABS.length} onIndex={(i) => setTab(TABS[i])} className="min-h-[50dvh]">
-          {seen.current.has("Overview") && <div key={seen.current.get("Overview")!.epoch} hidden={tab !== "Overview"}><Overview supabase={supabase} /></div>}
-          {seen.current.has("Disputes") && <div key={seen.current.get("Disputes")!.epoch} hidden={tab !== "Disputes"}><Disputes supabase={supabase} say={say} /></div>}
-          {seen.current.has("Refunds") && <div key={seen.current.get("Refunds")!.epoch} hidden={tab !== "Refunds"}><Refunds supabase={supabase} say={say} /></div>}
-          {seen.current.has("Stores") && <div key={seen.current.get("Stores")!.epoch} hidden={tab !== "Stores"}><Stores supabase={supabase} say={say} /></div>}
-          {seen.current.has("Products") && <div key={seen.current.get("Products")!.epoch} hidden={tab !== "Products"}><Products supabase={supabase} say={say} /></div>}
-          {seen.current.has("Reports") && <div key={seen.current.get("Reports")!.epoch} hidden={tab !== "Reports"}><Reports supabase={supabase} say={say} /></div>}
-          {seen.current.has("Feedback") && <div key={seen.current.get("Feedback")!.epoch} hidden={tab !== "Feedback"}><Feedback supabase={supabase} say={say} /></div>}
-          {seen.current.has("Errors") && <div key={seen.current.get("Errors")!.epoch} hidden={tab !== "Errors"}><Errors supabase={supabase} say={say} /></div>}
-          {seen.current.has("Announce") && <div key={seen.current.get("Announce")!.epoch} hidden={tab !== "Announce"}><Announce supabase={supabase} say={say} /></div>}
-          {seen.current.has("Users") && <div key={seen.current.get("Users")!.epoch} hidden={tab !== "Users"}><Users supabase={supabase} say={say} /></div>}
-          {seen.current.has("Orders") && <div key={seen.current.get("Orders")!.epoch} hidden={tab !== "Orders"}><Orders supabase={supabase} /></div>}
-          {seen.current.has("Payouts") && <div key={seen.current.get("Payouts")!.epoch} hidden={tab !== "Payouts"}><Payouts supabase={supabase} /></div>}
-          {seen.current.has("Adverts") && <div key={seen.current.get("Adverts")!.epoch} hidden={tab !== "Adverts"}><Adverts supabase={supabase} say={say} /></div>}
-          {seen.current.has("Settings") && <div key={seen.current.get("Settings")!.epoch} hidden={tab !== "Settings"}><Settings supabase={supabase} say={say} /></div>}
-          {seen.current.has("Audit") && <div key={seen.current.get("Audit")!.epoch} hidden={tab !== "Audit"}><Audit supabase={supabase} /></div>}
+          <SwipePane index={TABS.indexOf(tab)} count={TABS.length} onIndex={(i) => setTab(TABS[i])} className="p-4 md:p-7 lg:p-8 max-w-5xl mx-auto lg:mx-0 min-h-[50dvh]">
+            <h2 className="hidden lg:block text-[26px] font-extrabold tracking-tight leading-tight mb-5">{tab}</h2>
+            {seen.current.has("Overview") && <div key={seen.current.get("Overview")!.epoch} hidden={tab !== "Overview"}><Overview supabase={supabase} /></div>}
+            {seen.current.has("Disputes") && <div key={seen.current.get("Disputes")!.epoch} hidden={tab !== "Disputes"}><Disputes supabase={supabase} say={say} /></div>}
+            {seen.current.has("Refunds") && <div key={seen.current.get("Refunds")!.epoch} hidden={tab !== "Refunds"}><Refunds supabase={supabase} say={say} /></div>}
+            {seen.current.has("Stores") && <div key={seen.current.get("Stores")!.epoch} hidden={tab !== "Stores"}><Stores supabase={supabase} say={say} /></div>}
+            {seen.current.has("Products") && <div key={seen.current.get("Products")!.epoch} hidden={tab !== "Products"}><Products supabase={supabase} say={say} /></div>}
+            {seen.current.has("Reports") && <div key={seen.current.get("Reports")!.epoch} hidden={tab !== "Reports"}><Reports supabase={supabase} say={say} /></div>}
+            {seen.current.has("Feedback") && <div key={seen.current.get("Feedback")!.epoch} hidden={tab !== "Feedback"}><Feedback supabase={supabase} say={say} /></div>}
+            {seen.current.has("Errors") && <div key={seen.current.get("Errors")!.epoch} hidden={tab !== "Errors"}><Errors supabase={supabase} say={say} /></div>}
+            {seen.current.has("Announce") && <div key={seen.current.get("Announce")!.epoch} hidden={tab !== "Announce"}><Announce supabase={supabase} say={say} /></div>}
+            {seen.current.has("Users") && <div key={seen.current.get("Users")!.epoch} hidden={tab !== "Users"}><Users supabase={supabase} say={say} /></div>}
+            {seen.current.has("Orders") && <div key={seen.current.get("Orders")!.epoch} hidden={tab !== "Orders"}><Orders supabase={supabase} /></div>}
+            {seen.current.has("Payouts") && <div key={seen.current.get("Payouts")!.epoch} hidden={tab !== "Payouts"}><Payouts supabase={supabase} /></div>}
+            {seen.current.has("Adverts") && <div key={seen.current.get("Adverts")!.epoch} hidden={tab !== "Adverts"}><Adverts supabase={supabase} say={say} /></div>}
+            {seen.current.has("Settings") && <div key={seen.current.get("Settings")!.epoch} hidden={tab !== "Settings"}><Settings supabase={supabase} say={say} /></div>}
+            {seen.current.has("Audit") && <div key={seen.current.get("Audit")!.epoch} hidden={tab !== "Audit"}><Audit supabase={supabase} /></div>}
           </SwipePane>
-        </div>
-      </main>
+        </main>
+      </div>
       {toast && <Toast text={toast} onDismiss={() => setToast("")} />}
     </div>
   );

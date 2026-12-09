@@ -905,18 +905,30 @@ export function AdminPageSkeleton() {
   return (
     <AppShellSkeleton>
       <SkeletonRoot label="Loading admin">
-        <div className="h-full overflow-hidden max-w-5xl mx-auto p-4 md:p-6 lg:p-8">
-          <div className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 -mx-4 md:mx-0 px-4 pt-3 pb-2.5 mb-4 ui-header !border-x-0 md:rounded-b-3xl">
-            <div className="flex items-center gap-3 mb-3">
-              <SkeletonCircle size={44} className="!bg-white/20" />
-              <div className="min-w-0"><Skeleton className="h-7 w-40" /><Skeleton className="h-3 w-24 mt-1" /></div>
+        <div className="h-full overflow-hidden flex flex-col lg:flex-row">
+          {/* Desktop: the same glass sidebar the page shows, with room for every section */}
+          <aside className="hidden lg:flex flex-col w-64 shrink-0 p-4">
+            <div className="ui-card flex flex-col h-full p-3">
+              <div className="flex items-center gap-3 mb-4 px-2 pt-1">
+                <SkeletonCircle size={44} />
+                <div className="min-w-0"><Skeleton className="h-4 w-28" /><Skeleton className="h-3 w-20 mt-1" /></div>
+              </div>
+              <div className="flex flex-col gap-0.5">{Array.from({ length: 15 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-2xl" />)}</div>
             </div>
-          </div>
-          <div>
-            <div className="ui-seg mb-4 md:!flex-wrap md:!overflow-visible md:!rounded-3xl">
-              {Array.from({ length: 15 }).map((_, i) => <Skeleton key={i} className="h-[38px] w-24 rounded-full shrink-0" />)}
+          </aside>
+          <div className="flex-1 min-w-0 overflow-hidden">
+            <div className="lg:hidden sticky top-[var(--topbar-h,53px)] md:top-0 z-40 ui-header !px-0 !pb-2.5">
+              <div className="flex items-center gap-3 px-4 md:px-7 mb-2.5">
+                <SkeletonCircle size={44} />
+                <div className="min-w-0"><Skeleton className="h-5 w-36" /><Skeleton className="h-3 w-24 mt-1" /></div>
+              </div>
+              <div className="ui-seg mx-4 md:mx-7">
+                {Array.from({ length: 15 }).map((_, i) => <Skeleton key={i} className="h-[38px] w-24 rounded-full shrink-0" />)}
+              </div>
             </div>
-            <div className="space-y-4">
+            <div className="p-4 md:p-7 lg:p-8 max-w-5xl mx-auto lg:mx-0">
+              <Skeleton className="hidden lg:block h-8 w-32 mb-5" />
+              <div className="space-y-4">
               {/* Needs attention tiles */}
               <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
                 <Skeleton className="h-5 w-24 mb-3" />
@@ -969,6 +981,7 @@ export function AdminPageSkeleton() {
             </div>
           </div>
         </div>
+      </div>
       </SkeletonRoot>
     </AppShellSkeleton>
   );
