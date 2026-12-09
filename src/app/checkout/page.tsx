@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
+import { CheckoutPageSkeleton } from "@/components/ui/PageSkeletons";
 import ProductImage from "@/components/ui/ProductImage";
 import DropdownSelect from "@/components/ui/DropdownSelect";
 import { CartLine, enrichCart, groupByStore, readCart, writeCart } from "@/lib/cart";
@@ -227,7 +228,7 @@ export default function CheckoutPage() {
     router.push(`/checkout/success?orderId=${orderIds[0]}&count=${orderIds.length}`);
   };
 
-  if (!ready) return <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black"><Navbar /><main className="flex-1 p-4 md:p-8"><div className="max-w-5xl mx-auto space-y-4"><div className="skeleton h-8 w-40 rounded-full" /><div className="skeleton h-72 rounded-3xl" /><div className="skeleton h-48 rounded-3xl" /></div></main></div>;
+  if (!ready) return <CheckoutPageSkeleton />;
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">

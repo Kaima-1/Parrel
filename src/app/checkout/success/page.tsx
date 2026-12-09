@@ -1,6 +1,6 @@
 "use client";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { OrdersSkeleton } from "@/components/ui/PageSkeletons";
+import { SuccessPageSkeleton } from "@/components/ui/PageSkeletons";
 
 import Navbar from "@/components/layout/Navbar";
 import Link from "next/link";
@@ -53,7 +53,7 @@ function SuccessContent() {
 
 export default function CheckoutSuccessPage() {
   return (
-    <Suspense fallback={<LoadingGate><OrdersSkeleton /></LoadingGate>}>
+    <Suspense fallback={<LoadingGate><SuccessPageSkeleton /></LoadingGate>}>
       <SuccessContent />
     </Suspense>
   );

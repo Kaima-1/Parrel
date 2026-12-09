@@ -1,7 +1,7 @@
 "use client";
 import PhotoStrip from "@/components/ui/PhotoStrip";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { OrdersSkeleton } from "@/components/ui/PageSkeletons";
+import { OrderDetailSkeleton } from "@/components/ui/PageSkeletons";
 import { getAuthUser } from "@/lib/auth";
 
 import { useCallback, useEffect, useState } from "react";
@@ -89,7 +89,7 @@ export default function OrderDetailPage() {
     setBusy(false);
   };
 
-  if (loading) return <LoadingGate><OrdersSkeleton /></LoadingGate>;
+  if (loading) return <LoadingGate><OrderDetailSkeleton /></LoadingGate>;
   if (!order) return (
     <div className="flex flex-col md:flex-row min-h-screen ui-page"><Navbar hideTopBar />
       <main className="flex-1 p-8 flex items-center justify-center text-center"><div><p className="font-bold text-lg mb-2">Order not found</p><Link href="/orders" className="text-blue-500 font-semibold">Back to My orders</Link></div></main>
