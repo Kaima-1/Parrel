@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // The phone view: a narrow window or any touch screen. Desktop windows are never affected.
 const PHONE_VIEW = "(max-width: 767px), (pointer: coarse)";
@@ -10,10 +10,41 @@ const elementOf = (t: EventTarget | null): Element | null =>
 
 /** Registers the service worker so the site can be installed (production only), and makes the phone view behave like an installed app. */
 export default function PwaRegister() {
+  const [update, setUpdate] = useState(false);
+  const registration = useRef<ServiceWorkerRegistration | null>(null);
+
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    let hadController = !!navigator.serviceWorker.controller;
+    const onController = () => {
+      // The very first install has no previous controller: that is not an update
+      if (hadController) setUpdate(true);
+      hadController = true;
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", onController);
+    navigator.serviceWorker.register("/sw.js").then((reg) => {
+      registration.current = reg;
+      const check = () => { if (reg.waiting && navigator.serviceWorker.controller) setUpdate(true); };
+      check();
+      reg.addEventListener("updatefound", () => {
+        const worker = reg.installing;
+        worker?.addEventListener("statechange", () => {
+          if (worker.state === "installed" && navigator.serviceWorker.controller) setUpdate(true);
+        });
+      });
+    }).catch(() => {});
+    return () => navigator.serviceWorker.removeEventListener("controllerchange", onController);
   }, []);
+
+  const reload = () => {
+    const waiting = registration.current?.waiting;
+    if (!waiting) { window.location.reload(); return; }
+    let done = false;
+    const go = () => { if (done) return; done = true; window.location.reload(); };
+    navigator.serviceWorker.addEventListener("controllerchange", go, { once: true });
+    waiting.postMessage({ type: "SKIP_WAITING" });
+    setTimeout(go, 1200);
+  };
 
   useEffect(() => {
     const phone = () => window.matchMedia(PHONE_VIEW).matches;
@@ -35,5 +66,15 @@ export default function PwaRegister() {
     };
   }, []);
 
-  return null;
+  if (!update) return null;
+  return (
+    <div role="status" className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+76px)] z-[900] flex justify-center px-4 md:bottom-6">
+      <div className="glass-pop anim-pop flex items-center gap-2 rounded-full py-1.5 pl-4 pr-1.5 shadow-2xl">
+        <span className="text-[13px] font-semibold">A new version is ready</span>
+        <button type="button" onClick={reload} className="h-8 rounded-full bg-[var(--accent)] px-3.5 text-[13px] font-bold text-white active:scale-95">
+          Reload
+        </button>
+      </div>
+    </div>
+  );
 }

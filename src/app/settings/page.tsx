@@ -8,6 +8,7 @@ import AccountSheet from "@/components/layout/AccountSheet";
 import Avatar from "@/components/ui/Avatar";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Group, Row, Icon } from "@/components/ui/Surface";
+import InstallApp from "@/components/ui/InstallApp";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -157,6 +158,7 @@ export default function SettingsPage() {
               </Group>
               <Group title="App">
                 <Row icon={I.palette} label="Appearance" hint="Light, Dark, System" href="/settings/appearance" />
+                <InstallApp />
               </Group>
               <Group title="Support and about">
                 <Row icon={I.help} label="Help centre" hint="Answers to common questions" href="/help" />

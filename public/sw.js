@@ -14,6 +14,10 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => !KEEP.includes(k)).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
+// The "new version" pill asks the waiting worker to take over, then reloads the page
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
+});
 
 const cacheFirst = async (req) => {
   const cache = await caches.open(STATIC);

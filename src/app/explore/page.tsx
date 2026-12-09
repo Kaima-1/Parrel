@@ -13,6 +13,7 @@ import ExplorePosts, { PostTab } from "@/features/explore/ExplorePosts";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
 import { getCache, setCache } from "@/lib/cache";
 import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
+import { useScrollRestore } from "@/hooks/useScrollRestore";
 import { isVideoUrl } from "@/lib/social";
 
 import CachedImage from "@/components/ui/CachedImage";
@@ -72,6 +73,7 @@ export default function ExplorePage() {
     const c = getCache<Data>("explore2");
     if (c) { setBase(c); setLoading(false); }
   }, []);
+  useScrollRestore("explore", !loading);
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);

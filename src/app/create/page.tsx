@@ -95,6 +95,15 @@ export default function CreatePage() {
     })();
   }, [supabase, router]);
 
+  // A link shared from another app (share_target in the manifest) lands here as title, text and url
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const shared = [...new Set([p.get("title"), p.get("text"), p.get("url")].filter((v): v is string => !!v?.trim()).map((v) => v.trim()))].join("\n");
+    if (!shared) return;
+    setText((cur) => (cur ? cur : shared.slice(0, MAX_CAPTION)));
+    window.history.replaceState(null, "", "/create");
+  }, []);
+
   useEffect(() => {
     const list = files.map((f) => ({ url: URL.createObjectURL(f), video: f.type.startsWith("video/") }));
     setPreviews(list);

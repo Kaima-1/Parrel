@@ -18,8 +18,14 @@ export default function manifest(): MetadataRoute.Manifest {
       { name: "Create a post", short_name: "Post", url: "/create" },
     ],
     display: "standalone",
-    background_color: "#5a001e",
-    theme_color: "#5a001e",
+    background_color: "#FBF8F1",
+    theme_color: "#FBF8F1",
+    // Receives links shared from other apps into the create form
+    share_target: {
+      action: "/create",
+      method: "GET",
+      params: { title: "title", text: "text", url: "url" },
+    },
     icons: [
       { src: "/icons/parrel-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/parrel-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

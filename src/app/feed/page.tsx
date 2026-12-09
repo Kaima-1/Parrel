@@ -10,6 +10,8 @@ import PostCard from "@/features/feed/components/PostCard";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { FeedSkeleton } from "@/components/ui/PageSkeletons";
 import { getFollowingIds, hydratePosts } from "@/lib/social";
+import { useScrollRestore } from "@/hooks/useScrollRestore";
+import PullToRefresh from "@/components/ui/PullToRefresh";
 
 const PAGE = 12;
 interface FeedCache { posts: any[]; followingIds: string[]; hasMore: boolean }
@@ -26,6 +28,7 @@ export default function FeedPage() {
     const c = getCache<FeedCache>("feed");
     if (c) { setPosts(c.posts); setHasMore(c.hasMore); setFollowingIds(c.followingIds); setLoading(false); }
   }, []);
+  useScrollRestore("feed", !loading);
   const postsRef = useRef(posts);
   postsRef.current = posts;
   const sentinel = useRef<HTMLDivElement>(null);
@@ -113,6 +116,7 @@ export default function FeedPage() {
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-x-clip">
+      <PullToRefresh onRefresh={() => refresh()} />
       <Navbar />
       <main className="flex-1 min-w-0 flex justify-center p-0 md:py-8 pb-24 md:pb-8">
         <div className="w-full max-w-[560px]">

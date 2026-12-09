@@ -14,6 +14,7 @@ import { getCache, setCache } from "@/lib/cache";
 import { formatPrice, productImages } from "@/lib/format";
 import { haptics } from "@/lib/haptics";
 import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
+import { useScrollRestore } from "@/hooks/useScrollRestore";
 
 // ---------------------------------------------------------------------------------------------
 // Shop: the home page. Laid out like the big shopping apps.
@@ -54,6 +55,7 @@ export default function ShopHome() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [deals, setDeals] = useState<any[]>([]);
   const [adverts, setAdverts] = useState<Advert[]>([]);
+  useScrollRestore("home", !loading);
   useIsoLayoutEffect(() => {
     const d = getCache<any[]>("shop:deals-rail"); if (d) setDeals(d);
     const a = getCache<Advert[]>("shop:adverts"); if (a) setAdverts(a);

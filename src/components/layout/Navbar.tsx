@@ -58,6 +58,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   const [guest, setGuest] = useState(navCache.guest);
   const [isAdmin, setIsAdmin] = useState(adminCache.value === true);
   const [barHidden, setBarHidden] = useState(false);
+  const [navHidden, setNavHidden] = useState(false);
   // Own profile on a phone: no top bar at all, the cart, bell and menu sit on the banner as glass circles
   const ownProfile = pathname === NAV.profile.href;
   // Your profile and anyone else's: no top bar on a phone, glass buttons sit on the banner instead
@@ -101,6 +102,10 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
       const setH = (hidden: boolean) => document.documentElement.style.setProperty("--topbar-h", hidden ? inset : `calc(53px + ${inset})`);
       // The top bar stays put now. Hiding it made the search bar and tabs under it lag behind and leave a gap.
       if (delta !== 0 && !shown) { shown = true; setBarHidden(false); setH(false); }
+      // The bottom bar steps out of the way while reading down the page, and returns the moment you scroll up
+      if (y < 96) setNavHidden(false);
+      else if (delta > 6) setNavHidden(true);
+      else if (delta < -6) setNavHidden(false);
       last = y;
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -166,7 +171,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
       // difference is, the bar is lowered by exactly that, so it always rests on the real bottom edge.
       let g = vv ? Math.max(0, Math.round(vv.height + vv.offsetTop - window.innerHeight)) : 0;
       const nav = document.querySelector<HTMLElement>(".app-bottom-nav");
-      if (nav && vv && !root.hasAttribute("data-kb")) {
+      if (nav && vv && !root.hasAttribute("data-kb") && nav.dataset.hidden !== "1") {
         const cur = parseFloat(root.style.getPropertyValue("--nav-gap")) || 0;
         const r = nav.getBoundingClientRect();
         if (r.height > 0) g = Math.min(160, Math.max(0, Math.round(vv.offsetTop + vv.height - (r.bottom - cur))));
@@ -234,6 +239,16 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
     document.addEventListener("visibilitychange", onVis);
     return () => { off = true; window.removeEventListener("parrel:chat-refresh", check); document.removeEventListener("visibilitychange", onVis); };
   }, [meId, pathname, supabase]);
+
+  // The installed app icon carries the same unread dot as the Chats tab
+  useEffect(() => {
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    const count = unreadCount + (chatUnread ? 1 : 0);
+    try {
+      const p = count > 0 ? nav.setAppBadge?.(count) : nav.clearAppBadge?.();
+      p?.catch(() => {});
+    } catch { /* not supported */ }
+  }, [unreadCount, chatUnread]);
 
   // Click outside collapses every popup
   useEffect(() => {
@@ -429,7 +444,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
       {/* Mobile bottom bar: Shop, Feed, Chats, Profile. Same height and position on every page. */}
       {/* Drawn straight into <body>: no page container (a chat room, a scroller, a filter) can ever move it off the real bottom edge */}
       {mounted && !hideBottom && !keyboardOpen && createPortal(
-      <div data-bottom-nav className="app-bottom-nav md:hidden glass border-t z-50 flex justify-around items-stretch pb-[env(safe-area-inset-bottom)]">
+      <div data-bottom-nav data-hidden={navHidden ? "1" : undefined} className={`app-bottom-nav md:hidden glass border-t z-50 flex justify-around items-stretch pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-out ${navHidden ? "translate-y-full" : ""}`}>
         {[NAV.shop, NAV.feed, NAV.messages, NAV.profile].map((l) => {
           const on = isActive(l.href);
           return (

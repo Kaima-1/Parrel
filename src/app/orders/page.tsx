@@ -4,7 +4,7 @@ import { OrderCardsSkeleton } from "@/components/ui/PageSkeletons";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getAuthUser } from "@/lib/auth";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -12,6 +12,12 @@ import Navbar from "@/components/layout/Navbar";
 import ProductImage from "@/components/ui/ProductImage";
 import { formatPrice } from "@/lib/format";
 import { FILTERS, STATUS_BADGE, STATUS_LABEL, orderNumber } from "@/lib/orders";
+import { getCache, setCache } from "@/lib/cache";
+import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
+import { useScrollRestore } from "@/hooks/useScrollRestore";
+import PullToRefresh from "@/components/ui/PullToRefresh";
+
+const CACHE = "orders";
 
 export default function MyOrdersPage() {
   const router = useRouter();
@@ -19,22 +25,29 @@ export default function MyOrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
-
-  useEffect(() => {
-    (async () => {
-      const { data: { user } } = await getAuthUser(supabase);
-      if (!user) return router.push("/login?next=/orders");
-      const { data, error } = await supabase
-        .from("orders")
-        .select("*, stores:store_id ( name, handle ), order_items ( id, title, image_url, quantity, unit_price, variant_name )")
-        .eq("buyer_id", user.id)
-        .order("created_at", { ascending: false });
-      if (error) console.error(error);
-      setOrders((data || []).map((o: any) => ({ ...o, stores: Array.isArray(o.stores) ? o.stores[0] : o.stores })));
-      setLoading(false);
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  // The last order list is painted before the network answers, so coming back never shows an empty screen
+  useIsoLayoutEffect(() => {
+    const c = getCache<{ orders: any[] }>(CACHE);
+    if (c?.orders) { setOrders(c.orders); setLoading(false); }
   }, []);
+  useScrollRestore("orders", !loading);
+
+  const load = useCallback(async () => {
+    const { data: { user } } = await getAuthUser(supabase);
+    if (!user) { router.push("/login?next=/orders"); return; }
+    const { data, error } = await supabase
+      .from("orders")
+      .select("*, stores:store_id ( name, handle ), order_items ( id, title, image_url, quantity, unit_price, variant_name )")
+      .eq("buyer_id", user.id)
+      .order("created_at", { ascending: false });
+    if (error) console.error(error);
+    const rows = (data || []).map((o: any) => ({ ...o, stores: Array.isArray(o.stores) ? o.stores[0] : o.stores }));
+    setOrders(rows);
+    setCache(CACHE, { orders: rows });
+    setLoading(false);
+  }, [router, supabase]);
+
+  useEffect(() => { void load(); }, [load]);
 
   const visible = useMemo(() => {
     const f = FILTERS.find((x) => x.key === filter) || FILTERS[0];
@@ -43,6 +56,7 @@ export default function MyOrdersPage() {
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen ui-page transition-colors">
+      <PullToRefresh onRefresh={load} />
       <Navbar hideTopBar />
       <main className="flex-1 min-w-0 px-4 md:px-8 pt-[calc(env(safe-area-inset-top,0px)+16px)] md:pt-8 pb-28 md:pb-8">
         <div className="w-full max-w-3xl mx-auto">
