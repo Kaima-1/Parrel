@@ -44,7 +44,7 @@ interface Advert { id: string; title: string; subtitle: string; cta_label: strin
 const FALLBACK_ADVERTS: Advert[] = [
   { id: "f1", title: "New in", subtitle: "Fresh drops from independent stores", cta_label: "Shop new", link_url: "/explore", image_url: null },
   { id: "f2", title: "Sell on Parrel", subtitle: "Open your own store and share it with your followers", cta_label: "Start selling", link_url: "/store/create", image_url: null },
-]
+];
 
 export default function ShopHome() {
   const supabase = useMemo(() => createClient(), []);
@@ -66,8 +66,35 @@ export default function ShopHome() {
   const [slide, setSlide] = useState(0);
   const busy = useRef(false);
   const sentinel = useRef<HTMLDivElement>(null);
-  const gridTop = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const tabRef = useRef<HTMLDivElement>(null);
+  const stuckRef = useRef(false);
+
+  // Bring the section back to sit just under the (stuck) sub-tab row; mirrors the store page.
+  const raiseTabs = (smooth = true) => setTimeout(() => {
+    const a = anchorRef.current, s = tabRef.current;
+    if (!a) return;
+    const subTop = s ? parseFloat(getComputedStyle(s).top) || 0 : 0;
+    const y = a.getBoundingClientRect().top + window.scrollY - subTop;
+    window.scrollTo({ top: Math.max(0, y), behavior: smooth ? "smooth" : "auto" });
+  }, 50);
+  const settle = () => { if (stuckRef.current) raiseTabs(false); };
+  useEffect(() => {
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const a = anchorRef.current, s = tabRef.current;
+      if (!a || !s) return;
+      const subTop = parseFloat(getComputedStyle(s).top) || 0;
+      const now = a.getBoundingClientRect().top <= subTop + 1;
+      if (now !== stuckRef.current) stuckRef.current = now;
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    check();
+    return () => { window.removeEventListener("scroll", onScroll); if (raf) cancelAnimationFrame(raf); };
+  }, [loading]);
   // The tabs glue themselves right under the search bar, whatever height it really has (no gap, no overlap)
   useEffect(() => {
     const el = headRef.current;
@@ -154,18 +181,18 @@ export default function ShopHome() {
     })();
   }, [supabase]);
 
-  // Tapping a tab scrolls the grid back to its top (scroll-mt on gridTop clears the stuck bars),
-  // so a short list like Deals never leaves the page clamped partway up with a gap under the tabs.
-  const pickTab = useCallback((t: Tab) => {
+  // Tapping a tab refilters the grid and brings it back under the (stuck) sub-tab row. "See all"
+  // additionally smooth-scrolls the grid to the top, like the store page.
+  const pickTab = (t: Tab, smooth = false) => {
     haptics.select();
     setTab(t);
-    gridTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, []);
+    if (smooth) raiseTabs(true); else settle();
+  };
   const pickCat = (c: string) => {
     if (c === cat) return;
     haptics.select();
     setCat(c);
-    gridTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    settle();
   };
 
 
@@ -243,7 +270,7 @@ export default function ShopHome() {
               <section>
                 <div className="flex items-center justify-between mb-2">
                   <h2 className="flex items-center gap-1.5 text-[17px] font-black"><span className="text-[var(--accent)]">⚡</span> Deals</h2>
-                  <button onClick={() => pickTab("deals")} className="text-[13px] font-bold text-[var(--accent)] press">See all</button>
+                  <button onClick={() => pickTab("deals", true)} className="text-[13px] font-bold text-[var(--accent)] press">See all</button>
                 </div>
                 <div data-no-swipe className="px-1.5 md:px-0 flex gap-2.5 overflow-x-auto no-scrollbar snap-x-row pb-1">
                   {deals.map((p) => (
@@ -260,8 +287,9 @@ export default function ShopHome() {
             )}
 
             {/* The grid, with its own tabs */}
-            <div ref={gridTop} className="scroll-mt-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px)+12px)] md:scroll-mt-28">
-              <div data-no-swipe role="tablist" aria-label="Shop sections" className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 -mx-3 px-3 md:mx-0 md:px-0 py-1.5 glass-strong flex gap-5 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
+            <div>
+              <div ref={anchorRef} aria-hidden />
+              <div ref={tabRef} data-no-swipe role="tablist" aria-label="Shop sections" className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 -mx-3 px-3 md:mx-0 md:px-0 py-1.5 glass-strong flex gap-5 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
                 {TABS.map((t) => (
                   <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { if (t.key !== tab) pickTab(t.key); }} className={`relative h-9 text-[15px] whitespace-nowrap press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
                     {t.label}
