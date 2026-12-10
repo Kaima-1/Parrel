@@ -68,7 +68,6 @@ export default function ShopHome() {
   const sentinel = useRef<HTMLDivElement>(null);
   const gridTop = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
-  const prevView = useRef(`${tab}:${cat}`);
   // The tabs glue themselves right under the search bar, whatever height it really has (no gap, no overlap)
   useEffect(() => {
     const el = headRef.current;
@@ -100,7 +99,9 @@ export default function ShopHome() {
   useIsoLayoutEffect(() => {
     const mine = ++reqId.current;
     const hit = getCache<Slice>(key);
-    if (hit) { setItems(hit.items); setMore(hit.more); setLoading(false); } else { setLoading(true); setItems([]); }
+    // On a cache miss the previous list stays on screen until the new one arrives, so the page
+    // height never collapses mid-switch (which clamped the scroll position and made it "drop").
+    if (hit) { setItems(hit.items); setMore(hit.more); setLoading(false); } else { setLoading(true); }
     (async () => {
       const { rows, full } = await fetchPage(0, tab, cat);
       if (mine !== reqId.current) return;
@@ -153,22 +154,20 @@ export default function ShopHome() {
     })();
   }, [supabase]);
 
-  const pickTab = useCallback((t: Tab) => { haptics.select(); setTab(t); }, []);
-  const pickCat = (c: string) => { if (c === cat) return; haptics.select(); setCat(c); };
+  // Tapping a tab scrolls the grid back to its top (scroll-mt on gridTop clears the stuck bars),
+  // so a short list like Deals never leaves the page clamped partway up with a gap under the tabs.
+  const pickTab = useCallback((t: Tab) => {
+    haptics.select();
+    setTab(t);
+    gridTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+  const pickCat = (c: string) => {
+    if (c === cat) return;
+    haptics.select();
+    setCat(c);
+    gridTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
-  // A shorter list must not leave the page scrolled past its end: once the new products arrive, pull the page back to
-  // the new bottom. The first load is left alone so returning to the home page still restores its scroll position.
-  // This is disabled as it causes height "drops" when switching between categories/tabs with very different heights.
-  /*
-  useEffect(() => {
-    if (loading) return;
-    const view = `${tab}:${cat}`;
-    if (prevView.current === view) return;
-    prevView.current = view;
-    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    if (window.scrollY > max + 1) window.scrollTo({ top: max, behavior: "smooth" });
-  }, [tab, cat, loading]);
-  */
 
   // ----- Adverts: edited by an admin in the admin console. Falls back to two starter slides if none exist. -----
   const slides = adverts.length ? adverts : FALLBACK_ADVERTS;
@@ -204,7 +203,7 @@ export default function ShopHome() {
             index={Math.max(0, CAT_KEYS.indexOf(cat))}
             count={CAT_KEYS.length}
             onIndex={(i) => pickCat(CAT_KEYS[i])}
-            className="md:mx-0 md:px-6 pt-2 min-h-[50dvh]"
+            className="-mx-3 px-3 md:mx-0 md:px-6 pt-2 min-h-[50dvh]"
           >
             <div className="space-y-5">
             {/* Adverts: a smooth cross fade, one slide at a time. Swipe or tap the dots to move. */}
@@ -261,10 +260,10 @@ export default function ShopHome() {
             )}
 
             {/* The grid, with its own tabs */}
-            <div ref={gridTop} className="scroll-mt-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:scroll-mt-28">
+            <div ref={gridTop} className="scroll-mt-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px)+12px)] md:scroll-mt-28">
               <div data-no-swipe role="tablist" aria-label="Shop sections" className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 -mx-3 px-3 md:mx-0 md:px-0 py-1.5 glass-strong flex gap-5 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
                 {TABS.map((t) => (
-                  <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { if (t.key !== tab) { haptics.select(); setTab(t.key); } }} className={`relative h-9 text-[15px] whitespace-nowrap press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
+                  <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { if (t.key !== tab) pickTab(t.key); }} className={`relative h-9 text-[15px] whitespace-nowrap press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
                     {t.label}
                     <span className={`absolute left-0 right-0 -bottom-0.5 mx-auto h-[3px] rounded-full bg-[var(--accent)] transition-all ${tab === t.key ? "w-6 opacity-100" : "w-0 opacity-0"}`} />
                   </button>
