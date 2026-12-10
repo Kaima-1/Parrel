@@ -569,8 +569,9 @@ function ChatContent() {
     el.addEventListener("wheel", mark, { passive: true });
     el.addEventListener("pointerdown", mark, { passive: true });
     const keep = () => { if (!touched.current || stick.current) pin(); };
-    const ro = typeof ResizeObserver !== "undefined" && contentRef.current ? new ResizeObserver(keep) : null;
-    if (ro && contentRef.current) ro.observe(contentRef.current);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(keep) : null;
+    // Watch the scroller itself too: the keyboard shrinking the room must keep the newest message in view
+    if (ro) { ro.observe(el); if (contentRef.current) ro.observe(contentRef.current); }
     const raf = requestAnimationFrame(() => { keep(); requestAnimationFrame(keep); });
     const timers = [30, 90, 200, 400, 700, 1200, 2000].map((ms) => setTimeout(keep, ms));
     return () => {
@@ -1174,7 +1175,7 @@ function ChatContent() {
   const sharedPhotos = messages.filter((m) => classifyMessage(m.content).kind === "image").slice(-9).reverse();
 
   return (
-    <div className={`${selectedUser ? "vv-fixed overflow-hidden" : "max-md:fixed max-md:inset-0 max-md:overflow-hidden md:vv-fixed md:overflow-hidden"} flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors`}>
+    <div className="vv-fixed overflow-hidden flex flex-col md:flex-row bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors">
       <div className={selectedUser ? "max-md:hidden md:contents" : "contents"}><Navbar hideBottom={!!selectedUser} /></div>
 
       <div className={`flex-1 min-h-0 min-w-0 flex ${selectedUser ? "overflow-hidden" : "md:overflow-hidden chat-list-pad"}`}>
@@ -1331,7 +1332,7 @@ function ChatContent() {
               )}
 
               <div className="relative flex-1 min-h-0">
-                <div ref={scrollerRef} onScroll={onScrollMessages} style={{ overflowAnchor: "none" }} className="h-full overflow-y-auto overflow-x-hidden no-scrollbar overscroll-contain px-4 pb-4 md:px-6 md:pb-6 pt-[calc(max(0.75rem,env(safe-area-inset-top))+4.75rem)]">
+                <div ref={scrollerRef} onScroll={onScrollMessages} className="h-full overflow-y-auto overflow-x-hidden no-scrollbar overscroll-contain px-4 pb-4 md:px-6 md:pb-6 pt-[calc(max(0.75rem,env(safe-area-inset-top))+4.75rem)]">
                   <div ref={contentRef} className="space-y-3">
                   {messagesLoading ? <LoadingGate delay={150}><MessagesSkeleton /></LoadingGate> : (
                     <>

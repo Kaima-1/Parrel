@@ -17,7 +17,6 @@ import AccountSheet, { AccountSync } from "@/components/layout/AccountSheet";
 import { haptics } from "@/lib/haptics";
 import { useIsDark } from "@/hooks/useIsDark";
 import PopRow from "@/components/ui/PopRow";
-import { useKeyboardOpen } from "@/hooks/useVisualViewport";
 import { Icon, NAV } from "@/components/layout/navIcons";
 
 // Remembered between pages, because each page draws its own navigation bar. This stops the badge and sign-in state
@@ -39,7 +38,6 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   const [isHovered, setIsHovered] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const keyboardOpen = useKeyboardOpen();
   // Before the first paint, so the bottom bar is there from the first frame of every page (no blink when moving between pages)
   const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
   useIso(() => setMounted(true), []);
@@ -443,7 +441,8 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
 
       {/* Mobile bottom bar: Shop, Feed, Chats, Profile. Same height and position on every page. */}
       {/* Drawn straight into <body>: no page container (a chat room, a scroller, a filter) can ever move it off the real bottom edge */}
-      {mounted && !hideBottom && !keyboardOpen && createPortal(
+      {/* Hidden only by html[data-kb="1"] in globals.css. It must stay mounted so it can slide away with the keyboard instead of popping in and out. */}
+      {mounted && !hideBottom && createPortal(
       <div data-bottom-nav data-hidden={navHidden ? "1" : undefined} className={`app-bottom-nav md:hidden glass border-t z-50 flex justify-around items-stretch pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-out ${navHidden ? "translate-y-full" : ""}`}>
         {[NAV.shop, NAV.feed, NAV.messages, NAV.profile].map((l) => {
           const on = isActive(l.href);

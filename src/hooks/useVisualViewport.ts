@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 /**
  * Keeps a full screen page glued to the part of the screen you can actually see.
@@ -48,32 +48,3 @@ export function useVisualViewport(active = true, hideNav = true) {
   }, [active, hideNav]);
 }
 
-/** True while the on screen keyboard is open and a text box has the cursor. Used to tuck the bottom bar away so it never rides up above the keyboard. */
-export function useKeyboardOpen(): boolean {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    let base = Math.max(window.innerHeight, vv.height);
-    const typing = () => {
-      const el = document.activeElement as HTMLElement | null;
-      return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
-    };
-    const check = () => {
-      base = Math.max(base, window.innerHeight);
-      const next = base - vv.height > 140 && typing();
-      setOpen((o) => (o === next ? o : next));
-    };
-    const reset = () => { base = window.innerHeight; check(); };
-    vv.addEventListener("resize", check);
-    window.addEventListener("focusin", check);
-    window.addEventListener("focusout", () => setTimeout(check, 50));
-    window.addEventListener("orientationchange", reset);
-    return () => {
-      vv.removeEventListener("resize", check);
-      window.removeEventListener("focusin", check);
-      window.removeEventListener("orientationchange", reset);
-    };
-  }, []);
-  return open;
-}

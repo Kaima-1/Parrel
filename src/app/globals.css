@@ -403,7 +403,7 @@ html.layer-open, html.layer-open body, html.page-locked, html.page-locked body {
 
 /* Keyboard open on a phone: the bars hide instead of floating over the page */
 @media (max-width: 767px) {
-  html[data-kb="1"] .app-bottom-nav { transform: translateY(110%); transition: transform 0.15s ease; }
+  html[data-kb="1"] .app-bottom-nav { transform: translateY(110%); transition: none; }
   html[data-kb="1"] .app-topbar { transform: translateY(-110%) !important; }
 }
 
@@ -681,6 +681,7 @@ html[data-short="1"] .ui-panel { padding: 14px; }
 .composer-pad { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
 @media (min-width: 768px) { .chat-list-pad { padding-bottom: 0; } }
 html[data-kb="1"] .chat-list-pad { padding-bottom: 0; }
+/* The keyboard already covers the home indicator, so only keep a small breath of space above it */
 html[data-kb="1"] .composer-pad { padding-bottom: 0.5rem; }
 
 /* Big numbers: shrink a little on narrow screens so figures like N1,052,500 always show in full */
