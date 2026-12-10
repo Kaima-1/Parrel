@@ -37,7 +37,7 @@ import { LiveDots } from "@/components/ui/TypingDots";
 import ViewModePicker from "@/features/chat/media/ViewModePicker";
 import { Attachment, ViewMode, blobToFile, formatBytes, kindFromFile } from "@/features/chat/media/types";
 import { haptic } from "@/lib/haptics";
-import { useVisualViewport } from "@/hooks/useVisualViewport";
+import { textFieldFocused, useVisualViewport } from "@/hooks/useVisualViewport";
 import { useHistoryLayer } from "@/hooks/useHistoryLayer";
 import LongPressArea from "@/components/ui/LongPressArea";
 import ActionOverlay from "@/components/ui/ActionOverlay";
@@ -101,7 +101,10 @@ function ChatContent() {
     const onPop = () => {
       const sp = new URLSearchParams(window.location.search);
       pushed.current = false;
-      setWithId(sp.get("with") || sp.get("sellerId"));
+      const next = sp.get("with") || sp.get("sellerId");
+      // System back can land on the list while the keyboard is still up; drop focus first so the list never inherits the keyboard height.
+      if (!next) (document.activeElement as HTMLElement | null)?.blur();
+      setWithId(next);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -406,11 +409,34 @@ function ChatContent() {
   const closeChat = () => {
     setShowDetails(false);
     openingId.current = null;
-    setSelectedUser(null);
-    setConversationId(null);
-    setWithId(null);
-    if (pushed.current) { pushed.current = false; window.history.back(); }
-    else window.history.replaceState(null, "", "/chat");
+    const finish = () => {
+      setSelectedUser(null);
+      setConversationId(null);
+      setWithId(null);
+      if (pushed.current) { pushed.current = false; window.history.back(); }
+      else window.history.replaceState(null, "", "/chat");
+    };
+    // Let iOS drop the keyboard and report the full viewport before the room goes away. Closing straight away keeps the
+    // short keyboard height on the chat list and lifts its bottom bar.
+    const wasTyping = textFieldFocused();
+    (document.activeElement as HTMLElement | null)?.blur();
+    const vv = window.visualViewport;
+    if (!wasTyping || !vv || Math.abs(vv.height - window.innerHeight) <= 1) { finish(); return; }
+    let done = false;
+    const settle = () => {
+      if (done || Math.abs(vv.height - window.innerHeight) > 1) return;
+      done = true;
+      vv.removeEventListener("resize", settle);
+      window.clearTimeout(timer);
+      finish();
+    };
+    const timer = window.setTimeout(() => {
+      if (done) return;
+      done = true;
+      vv.removeEventListener("resize", settle);
+      finish();
+    }, 350);
+    vv.addEventListener("resize", settle);
   };
 
   // The address bar decides which conversation is open

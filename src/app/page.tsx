@@ -6,6 +6,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import ProductCard from "@/features/shop/ProductCard";
+import ProductGrid from "@/features/shop/ProductGrid";
 import CachedImage from "@/components/ui/CachedImage";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { ProductGridSkeleton } from "@/components/ui/PageSkeletons";
@@ -22,7 +23,7 @@ import { useScrollRestore } from "@/hooks/useScrollRestore";
 // Everything is real data from the database. The feed of posts lives at /feed.
 // ---------------------------------------------------------------------------------------------
 
-const SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id )";
+const SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url )";
 const PAGE = 24;
 
 type Tab = "foryou" | "new" | "deals" | "top";
@@ -32,6 +33,8 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "deals", label: "Deals" },
   { key: "top", label: "Top rated" },
 ];
+const CATS = [{ key: "all", label: "All" }, ...CATEGORIES.map((c) => ({ key: c.key, label: c.short || c.label }))];
+const CAT_KEYS = CATS.map((c) => c.key);
 
 const onSale = (p: any) => p.compare_at_price && Number(p.compare_at_price) > Number(p.price);
 const pct = (p: any) => Math.round((1 - Number(p.price) / Number(p.compare_at_price)) * 100);
@@ -65,6 +68,7 @@ export default function ShopHome() {
   const sentinel = useRef<HTMLDivElement>(null);
   const gridTop = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
+  const prevView = useRef(`${tab}:${cat}`);
   // The tabs glue themselves right under the search bar, whatever height it really has (no gap, no overlap)
   useEffect(() => {
     const el = headRef.current;
@@ -149,8 +153,19 @@ export default function ShopHome() {
     })();
   }, [supabase]);
 
-  const pickTab = useCallback((t: Tab) => { haptics.select(); setTab(t); gridTop.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, []);
+  const pickTab = useCallback((t: Tab) => { haptics.select(); setTab(t); }, []);
   const pickCat = (c: string) => { if (c === cat) return; haptics.select(); setCat(c); };
+
+  // A shorter list must not leave the page scrolled past its end: once the new products arrive, pull the page back to
+  // the new bottom. The first load is left alone so returning to the home page still restores its scroll position.
+  useEffect(() => {
+    if (loading) return;
+    const view = `${tab}:${cat}`;
+    if (prevView.current === view) return;
+    prevView.current = view;
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    if (window.scrollY > max + 1) window.scrollTo({ top: max, behavior: "smooth" });
+  }, [tab, cat, loading]);
 
   // ----- Adverts: edited by an admin in the admin console. Falls back to two starter slides if none exist. -----
   const slides = adverts.length ? adverts : FALLBACK_ADVERTS;
@@ -175,16 +190,23 @@ export default function ShopHome() {
                 <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
               </span>
             </Link>
-            <div data-no-swipe className="mt-2 -mx-3 px-3 md:mx-0 md:px-0 flex gap-1.5 overflow-x-auto no-scrollbar">
-              {[{ key: "all", label: "All" }, ...CATEGORIES.map((c) => ({ key: c.key, label: c.short || c.label }))].map((c) => (
-                <button key={c.key} onClick={() => pickCat(c.key)} className={`h-8 px-3.5 rounded-full text-[13px] whitespace-nowrap shrink-0 press transition-colors ${cat === c.key ? "bg-[var(--accent)] text-white font-bold" : "bg-black/[0.05] dark:bg-white/10 font-semibold text-gray-700 dark:text-gray-300"}`}>{c.label}</button>
+            <div data-no-swipe role="tablist" aria-label="Shop categories" className="mt-2 -mx-3 px-3 md:mx-0 md:px-0 flex gap-1.5 overflow-x-auto no-scrollbar">
+              {CATS.map((c) => (
+                <button key={c.key} role="tab" aria-selected={cat === c.key} onClick={() => pickCat(c.key)} className={`h-8 px-3.5 rounded-full text-[13px] whitespace-nowrap shrink-0 press transition-colors ${cat === c.key ? "bg-[var(--accent)] text-white font-bold" : "bg-black/[0.05] dark:bg-white/10 font-semibold text-gray-700 dark:text-gray-300"}`}>{c.label}</button>
               ))}
             </div>
           </div>
 
-          <div className="px-3 md:px-6 space-y-5 pt-2">
+          <SwipePane
+            index={Math.max(0, CAT_KEYS.indexOf(cat))}
+            count={CAT_KEYS.length}
+            onIndex={(i) => pickCat(CAT_KEYS[i])}
+            className="-mx-3 px-3 md:mx-0 md:px-6 pt-2 min-h-[50dvh]"
+          >
+            <div className="space-y-5">
             {/* Adverts: a smooth cross fade, one slide at a time. Swipe or tap the dots to move. */}
             <div
+              data-no-swipe
               className="relative overflow-hidden rounded-3xl shop-hero text-white h-[150px] md:h-[220px] isolate -mx-1.5 md:mx-0"
               onTouchStart={(e) => { swipe.current = e.touches[0].clientX; setPaused(true); }}
               onTouchEnd={(e) => { setPaused(false); if (swipe.current == null) return; const dx = e.changedTouches[0].clientX - swipe.current; swipe.current = null; if (Math.abs(dx) > 40) setSlide((s) => (s + (dx < 0 ? 1 : -1) + slides.length) % slides.length); }}
@@ -246,9 +268,9 @@ export default function ShopHome() {
                 ))}
               </div>
 
-              <SwipePane index={TABS.findIndex((x) => x.key === tab)} count={TABS.length} onIndex={(i) => { haptics.select(); setTab(TABS[i].key); }} className="mt-3 -mx-1.5 md:mx-0 min-h-[50dvh]">
+              <div className="mt-3">
                 {loading && items.length === 0 ? (
-                  <LoadingGate delay={0}><ProductGridSkeleton count={6} /></LoadingGate>
+                  <LoadingGate delay={0}><ProductGridSkeleton count={6} className="-mx-1.5 md:mx-0 md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></LoadingGate>
                 ) : items.length === 0 ? (
                   <div className="text-center py-16 px-6 text-gray-500">
                     <p className="font-bold text-[17px] text-[var(--app-text)]">{tab === "deals" ? "No deals right now" : tab === "top" ? "No rated products yet" : "Nothing here yet"}</p>
@@ -256,16 +278,17 @@ export default function ShopHome() {
                     {cat !== "all" && <button onClick={() => setCat("all")} className="mt-4 h-10 px-5 rounded-full bg-[var(--accent)] text-white text-sm font-bold press">Show everything</button>}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-4 auto-rows-fr">
+                  <ProductGrid className="-mx-1.5 md:mx-0 md:grid-cols-3 lg:grid-cols-5 md:gap-4">
                     {items.map((p) => <ProductCard key={p.id} product={p} />)}
-                  </div>
+                  </ProductGrid>
                 )}
                 {more && <div ref={sentinel} className="h-10" aria-hidden />}
-                {loadingMore && <div className="mt-3"><ProductGridSkeleton count={2} /></div>}
+                {loadingMore && <div className="mt-3"><ProductGridSkeleton count={2} className="-mx-1.5 md:mx-0 md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></div>}
                 {!more && !loading && items.length > 8 && <p className="text-center text-xs text-gray-500 py-8">You have seen it all for now.</p>}
-              </SwipePane>
+              </div>
             </div>
-          </div>
+            </div>
+          </SwipePane>
         </div>
       </main>
     </div>

@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import ProductCard from "@/features/shop/ProductCard";
+import ProductGrid from "@/features/shop/ProductGrid";
 import { ProductGridSkeleton } from "@/components/ui/PageSkeletons";
 import { getCache, setCache } from "@/lib/cache";
 import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
 
-const SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id )";
+const SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url )";
 
 /**
  * Suggestions under the cart. It leans on the categories of what is already in the cart,
@@ -57,10 +58,10 @@ export default function YouMightAlsoLike({ excludeIds, categories }: { excludeId
   return (
     <section className="mt-8" aria-label="You might also like">
       <h2 className="text-lg md:text-xl font-black mb-3">You might also like</h2>
-      {loading ? <ProductGridSkeleton count={4} /> : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-4 auto-rows-fr">
+      {loading ? <ProductGridSkeleton count={4} className="md:grid-cols-3 lg:grid-cols-4 md:gap-4" /> : (
+        <ProductGrid className="md:grid-cols-3 lg:grid-cols-4 md:gap-4">
           {shown.map((p) => <ProductCard key={p.id} product={p} />)}
-        </div>
+        </ProductGrid>
       )}
     </section>
   );
