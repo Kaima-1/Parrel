@@ -1,9 +1,9 @@
 import { Children, type ReactNode } from "react";
 
 /**
- * Product grid: two independent columns on phones, so a short details block does not leave a gap under a tall card
- * (like SHEIN). Cards alternate columns, which keeps the reading order and infinite scroll unchanged.
- * From md up the columns drop away and the cards sit in the same CSS grid as before.
+ * Product grid: two independent columns on phones for masonry effect (short details don't leave gaps
+ * under tall cards). From md up, CSS grid provides balanced columns for tablets and desktop.
+ * Cards alternate columns on mobile to maintain reading order and work with infinite scroll.
  */
 export default function ProductGrid({ children, className = "" }: { children: ReactNode; className?: string }) {
   const items = Children.toArray(children);
@@ -15,7 +15,7 @@ export default function ProductGrid({ children, className = "" }: { children: Re
       ));
 
   return (
-    <div className={`flex gap-1.5 md:grid md:auto-rows-fr ${className}`}>
+    <div className={`flex gap-1.5 md:grid md:grid-cols-3 md:auto-rows-fr ${className}`}>
       <div className="flex-1 min-w-0 flex flex-col gap-1.5 md:contents">{column(0)}</div>
       <div className="flex-1 min-w-0 flex flex-col gap-1.5 md:contents">{column(1)}</div>
     </div>

@@ -183,16 +183,16 @@ export default function ShopHome() {
     <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-x-clip">
       <Navbar />
       <main className="flex-1 min-w-0 pb-24 md:pb-10">
-        <div className="max-w-6xl mx-auto w-full">
+        <div className="max-w-6xl mx-auto w-full px-3 md:px-6">
           {/* Search bar and category pills, always in reach */}
-          <div ref={headRef} className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 glass-strong px-3 md:px-6 pt-2 pb-2">
+          <div ref={headRef} className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 glass-strong pt-2 pb-2">
             <Link href="/explore" aria-label="Search products, stores and people" className="flex items-center h-11 rounded-full border border-[var(--glass-line)] bg-white/70 dark:bg-[#0A084B]/80 pl-4 pr-1 press">
               <span className="flex-1 text-[15px] text-gray-500 truncate">Search products, stores and people</span>
               <span className="w-9 h-9 rounded-full bg-[var(--accent)] text-white flex items-center justify-center shrink-0">
                 <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
               </span>
             </Link>
-            <div data-no-swipe role="tablist" aria-label="Shop categories" className="mt-2 -mx-3 px-3 md:mx-0 md:px-0 flex gap-1.5 overflow-x-auto no-scrollbar">
+            <div data-no-swipe role="tablist" aria-label="Shop categories" className="mt-2 flex gap-1.5 overflow-x-auto no-scrollbar">
               {CATS.map((c) => (
                 <button key={c.key} role="tab" aria-selected={cat === c.key} onClick={() => pickCat(c.key)} className={`h-8 px-3.5 rounded-full text-[13px] whitespace-nowrap shrink-0 press transition-colors ${cat === c.key ? "bg-[var(--accent)] text-white font-bold" : "bg-black/[0.05] dark:bg-white/10 font-semibold text-gray-700 dark:text-gray-300"}`}>{c.label}</button>
               ))}
@@ -203,13 +203,13 @@ export default function ShopHome() {
             index={Math.max(0, CAT_KEYS.indexOf(cat))}
             count={CAT_KEYS.length}
             onIndex={(i) => pickCat(CAT_KEYS[i])}
-            className="-mx-3 px-3 md:mx-0 md:px-6 pt-2 min-h-[50dvh]"
+            className="px-3 md:px-6 pt-2 min-h-[50dvh]"
           >
             <div className="space-y-5">
             {/* Adverts: a smooth cross fade, one slide at a time. Swipe or tap the dots to move. */}
             <div
               data-no-swipe
-              className="relative overflow-hidden rounded-3xl shop-hero text-white h-[150px] md:h-[220px] isolate -mx-1.5 md:mx-0"
+              className="relative overflow-hidden rounded-3xl shop-hero text-white h-[150px] md:h-[220px] isolate"
               onTouchStart={(e) => { swipe.current = e.touches[0].clientX; setPaused(true); }}
               onTouchEnd={(e) => { setPaused(false); if (swipe.current == null) return; const dx = e.changedTouches[0].clientX - swipe.current; swipe.current = null; if (Math.abs(dx) > 40) setSlide((s) => (s + (dx < 0 ? 1 : -1) + slides.length) % slides.length); }}
             >
@@ -245,7 +245,7 @@ export default function ShopHome() {
                   <h2 className="flex items-center gap-1.5 text-[17px] font-black"><span className="text-[var(--accent)]">⚡</span> Deals</h2>
                   <button onClick={() => pickTab("deals")} className="text-[13px] font-bold text-[var(--accent)] press">See all</button>
                 </div>
-                <div data-no-swipe className="-mx-3 px-1.5 md:mx-0 md:px-0 flex gap-2.5 overflow-x-auto no-scrollbar snap-x-row pb-1">
+                <div data-no-swipe className="px-1.5 md:px-0 flex gap-2.5 overflow-x-auto no-scrollbar snap-x-row pb-1">
                   {deals.map((p) => (
                     <Link key={p.id} href={`/product/${p.id}`} className="w-[132px] md:w-[170px] shrink-0 press">
                       <div className="relative aspect-square rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800">
@@ -272,7 +272,7 @@ export default function ShopHome() {
 
               <div className="mt-3">
                 {loading && items.length === 0 ? (
-                  <LoadingGate delay={0}><ProductGridSkeleton count={6} className="-mx-1.5 md:mx-0 md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></LoadingGate>
+                  <LoadingGate delay={0}><ProductGridSkeleton count={6} className="md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></LoadingGate>
                 ) : items.length === 0 ? (
                   <div className="text-center py-16 px-6 text-gray-500">
                     <p className="font-bold text-[17px] text-[var(--app-text)]">{tab === "deals" ? "No deals right now" : tab === "top" ? "No rated products yet" : "Nothing here yet"}</p>
@@ -280,12 +280,12 @@ export default function ShopHome() {
                     {cat !== "all" && <button onClick={() => setCat("all")} className="mt-4 h-10 px-5 rounded-full bg-[var(--accent)] text-white text-sm font-bold press">Show everything</button>}
                   </div>
                 ) : (
-                  <ProductGrid className="-mx-1.5 md:mx-0 md:grid-cols-3 lg:grid-cols-5 md:gap-4">
+                  <ProductGrid className="md:grid-cols-3 lg:grid-cols-5 md:gap-4">
                     {items.map((p) => <ProductCard key={p.id} product={p} />)}
                   </ProductGrid>
                 )}
                 {more && <div ref={sentinel} className="h-10" aria-hidden />}
-                {loadingMore && <div className="mt-3"><ProductGridSkeleton count={2} className="-mx-1.5 md:mx-0 md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></div>}
+                {loadingMore && <div className="mt-3"><ProductGridSkeleton count={2} className="md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></div>}
                 {!more && !loading && items.length > 8 && <p className="text-center text-xs text-gray-500 py-8">You have seen it all for now.</p>}
               </div>
             </div>
