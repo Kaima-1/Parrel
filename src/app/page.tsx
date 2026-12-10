@@ -95,7 +95,9 @@ export default function ShopHome() {
     check();
     return () => { window.removeEventListener("scroll", onScroll); if (raf) cancelAnimationFrame(raf); };
   }, [loading]);
-  // The tabs glue themselves right under the search bar, whatever height it really has (no gap, no overlap)
+  // The tabs glue themselves right under the search bar, whatever height it really has (no gap, no overlap).
+  // The sticky top is built from --topbar-h (which already includes the safe-area inset on phones),
+  // so the offset here is just the header's rendered height.
   useEffect(() => {
     const el = headRef.current;
     if (!el) return;
@@ -226,11 +228,21 @@ export default function ShopHome() {
             </div>
           </div>
 
+          <div ref={anchorRef} aria-hidden />
+          <div ref={tabRef} data-no-swipe role="tablist" aria-label="Shop sections" className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 px-3 md:px-6 py-1.5 glass-strong flex gap-5 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
+            {TABS.map((t) => (
+              <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { if (t.key !== tab) pickTab(t.key); }} className={`relative h-9 text-[15px] whitespace-nowrap press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
+                {t.label}
+                <span className={`absolute left-0 right-0 -bottom-0.5 mx-auto h-[3px] rounded-full bg-[var(--accent)] transition-all ${tab === t.key ? "w-6 opacity-100" : "w-0 opacity-0"}`} />
+              </button>
+            ))}
+          </div>
+
           <SwipePane
             index={Math.max(0, CAT_KEYS.indexOf(cat))}
             count={CAT_KEYS.length}
             onIndex={(i) => pickCat(CAT_KEYS[i])}
-            className="px-3 md:px-6 pt-2 min-h-[50dvh]"
+            className="pt-2 min-h-[50dvh]"
           >
             <div className="space-y-5">
             {/* Adverts: a smooth cross fade, one slide at a time. Swipe or tap the dots to move. */}
@@ -286,18 +298,8 @@ export default function ShopHome() {
               </section>
             )}
 
-            {/* The grid, with its own tabs */}
+            {/* The grid */}
             <div>
-              <div ref={anchorRef} aria-hidden />
-              <div ref={tabRef} data-no-swipe role="tablist" aria-label="Shop sections" className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 -mx-3 px-3 md:mx-0 md:px-0 py-1.5 glass-strong flex gap-5 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
-                {TABS.map((t) => (
-                  <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { if (t.key !== tab) pickTab(t.key); }} className={`relative h-9 text-[15px] whitespace-nowrap press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
-                    {t.label}
-                    <span className={`absolute left-0 right-0 -bottom-0.5 mx-auto h-[3px] rounded-full bg-[var(--accent)] transition-all ${tab === t.key ? "w-6 opacity-100" : "w-0 opacity-0"}`} />
-                  </button>
-                ))}
-              </div>
-
               <div className="mt-3">
                 {loading && items.length === 0 ? (
                   <LoadingGate delay={0}><ProductGridSkeleton count={6} className="md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></LoadingGate>
