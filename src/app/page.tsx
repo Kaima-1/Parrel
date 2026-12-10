@@ -158,6 +158,8 @@ export default function ShopHome() {
 
   // A shorter list must not leave the page scrolled past its end: once the new products arrive, pull the page back to
   // the new bottom. The first load is left alone so returning to the home page still restores its scroll position.
+  // This is disabled as it causes height "drops" when switching between categories/tabs with very different heights.
+  /*
   useEffect(() => {
     if (loading) return;
     const view = `${tab}:${cat}`;
@@ -166,6 +168,7 @@ export default function ShopHome() {
     const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     if (window.scrollY > max + 1) window.scrollTo({ top: max, behavior: "smooth" });
   }, [tab, cat, loading]);
+  */
 
   // ----- Adverts: edited by an admin in the admin console. Falls back to two starter slides if none exist. -----
   const slides = adverts.length ? adverts : FALLBACK_ADVERTS;
@@ -201,7 +204,7 @@ export default function ShopHome() {
             index={Math.max(0, CAT_KEYS.indexOf(cat))}
             count={CAT_KEYS.length}
             onIndex={(i) => pickCat(CAT_KEYS[i])}
-            className="-mx-3 px-3 md:mx-0 md:px-6 pt-2 min-h-[50dvh]"
+            className="md:mx-0 md:px-6 pt-2 min-h-[50dvh]"
           >
             <div className="space-y-5">
             {/* Adverts: a smooth cross fade, one slide at a time. Swipe or tap the dots to move. */}
@@ -258,7 +261,7 @@ export default function ShopHome() {
             )}
 
             {/* The grid, with its own tabs */}
-            <div ref={gridTop} className="scroll-mt-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px)+12px)] md:scroll-mt-28">
+            <div ref={gridTop} className="scroll-mt-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:scroll-mt-28">
               <div data-no-swipe role="tablist" aria-label="Shop sections" className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 -mx-3 px-3 md:mx-0 md:px-0 py-1.5 glass-strong flex gap-5 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
                 {TABS.map((t) => (
                   <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { if (t.key !== tab) { haptics.select(); setTab(t.key); } }} className={`relative h-9 text-[15px] whitespace-nowrap press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
