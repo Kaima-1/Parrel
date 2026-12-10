@@ -106,7 +106,13 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
   const addToCart = async () => {
     setOpen(false);
     if (onAddToCart) return onAddToCart();
-    if (!hasVariants) { addToLocalCart({ product, variant }); return; }
+    // The swipe on the card picked one option, so that is the one added; out of stock still stops.
+    if (variant) {
+      if (variant.stock !== undefined && variant.stock <= 0) { setToast("This product is sold out."); return; }
+      addToLocalCart({ product, variant });
+      return;
+    }
+    if (!hasVariants) { addToLocalCart({ product }); return; }
     // A product with options is added with its first option that is in stock (the one shown on the cover). The buyer can change it in the cart.
     let list: any[] = product.product_variants || [];
     if (!list[0]?.name) {

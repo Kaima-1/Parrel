@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import ShareModal from "@/components/ui/ShareModal";
 import ProductCard from "@/features/shop/ProductCard";
+import ProductGrid from "@/features/shop/ProductGrid";
 import { CATEGORIES } from "@/lib/categories";
 import { productMatches } from "@/lib/productSearch";
 import { haptics } from "@/lib/haptics";
@@ -35,7 +36,7 @@ type Tab = "home" | "items" | "deals" | "reviews";
 const onSale = (p: any) => p.compare_at_price && Number(p.compare_at_price) > Number(p.price);
 // One size for every product card in the store (New arrivals, You may also like, Items, Deals). Only the Deals row on Home is smaller.
 const RAIL_ITEM = "shrink-0 w-[calc(50%-5px)] md:w-[200px] snap-start";
-const GRID = "-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-[repeat(auto-fill,200px)] gap-2.5 md:gap-4 auto-rows-fr";
+const GRID = "-mx-2.5 md:mx-0 md:grid-cols-[repeat(auto-fill,200px)] md:gap-4";
 const pct = (p: any) => Math.round((1 - Number(p.price) / Number(p.compare_at_price)) * 100);
 
 export default function StoreContent() {
@@ -115,7 +116,7 @@ export default function StoreContent() {
         if (user) getFollowingIds(supabase, user.id).then((ids) => { setMyFollowing(ids); setIsFollowing(ids.includes(storeData.owner_id)); }).catch(() => {});
         const { data } = await supabase
           .from("products")
-          .select("*, product_variants ( id )")
+          .select("*, product_variants ( id, name, price, stock, image_url )")
           .eq("store_id", storeData.id)
           .eq("published", true)
           .order("created_at", { ascending: false });
@@ -371,9 +372,9 @@ export default function StoreContent() {
               {alsoLike.length > 0 && (
                 <section>
                   <h2 className="font-extrabold text-[17px] mb-2.5">You may also like</h2>
-                  <div className={GRID}>
+                  <ProductGrid className={GRID}>
                     {alsoLike.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}
-                  </div>
+                  </ProductGrid>
                 </section>
               )}
             </div>
@@ -384,9 +385,9 @@ export default function StoreContent() {
               {dealsVisible.length === 0 ? (
                 <div className="bg-black/[0.03] dark:bg-[#0A084B]/60 p-10 text-center rounded-3xl"><p className="text-gray-500">{deals.length === 0 ? "No deals right now." : "No deals match your search."}</p></div>
               ) : (
-                <div className={GRID}>
+                <ProductGrid className={GRID}>
                   {dealsVisible.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}
-                </div>
+                </ProductGrid>
               )}
             </div>
           )}
@@ -396,9 +397,9 @@ export default function StoreContent() {
               {visible.length === 0 ? (
                 <div className="bg-black/[0.03] dark:bg-[#0A084B]/60 p-10 text-center rounded-3xl"><p className="text-gray-500">{products.length === 0 ? "This store hasn't added any products yet." : "No products match your search."}</p></div>
               ) : (
-                <div className={GRID}>
+                <ProductGrid className={GRID}>
                   {visible.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}
-                </div>
+                </ProductGrid>
               )}
             </div>
           )}

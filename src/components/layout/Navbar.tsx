@@ -18,6 +18,7 @@ import { haptics } from "@/lib/haptics";
 import { useIsDark } from "@/hooks/useIsDark";
 import PopRow from "@/components/ui/PopRow";
 import { Icon, NAV } from "@/components/layout/navIcons";
+import { textFieldFocused } from "@/hooks/useVisualViewport";
 
 // Remembered between pages, because each page draws its own navigation bar. This stops the badge and sign-in state
 // from resetting and refetching every time you move to another page.
@@ -117,80 +118,58 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   }, [barHidden]);
 
   // While the keyboard is open the bars would float over the page, so they step out of the way (see globals.css, html[data-kb]).
-  // Two signals are used: the visible area shrinking, and a text box having focus on a touch screen. The second one fires at once
-  // and does not depend on what the phone reports about its keyboard, which varies between Safari, home screen apps and Android.
+  // One signal: a text box has focus on a touch screen. It fires at once and does not guess from timers, which is what left
+  // bars hidden or floating after the keyboard closed on iOS.
   useEffect(() => {
-    const vv = window.visualViewport;
     const root = document.documentElement;
     const touch = window.matchMedia("(pointer: coarse)");
-    const textFocused = () => {
-      const el = document.activeElement as HTMLElement | null;
-      if (!el) return false;
-      if (el.tagName === "TEXTAREA" || el.isContentEditable) return true;
-      if (el.tagName !== "INPUT") return false;
-      const t = (el as HTMLInputElement).type;
-      return !["button", "checkbox", "radio", "range", "file", "submit", "reset", "image", "color"].includes(t);
-    };
-    const check = () => {
-      const shrunk = !!vv && window.innerHeight - vv.height > 140;
-      const typing = touch.matches && textFocused();
-      if (shrunk || typing) root.setAttribute("data-kb", "1"); else root.removeAttribute("data-kb");
-    };
-    const onOut = () => { setTimeout(check, 80); setTimeout(check, 350); };
+    const check = () => root.toggleAttribute("data-kb", touch.matches && textFieldFocused());
     check();
     window.addEventListener("focusin", check);
-    window.addEventListener("focusout", onOut);
-    vv?.addEventListener("resize", check);
+    window.addEventListener("focusout", check);
     return () => {
       window.removeEventListener("focusin", check);
-      window.removeEventListener("focusout", onOut);
-      vv?.removeEventListener("resize", check);
+      window.removeEventListener("focusout", check);
       root.removeAttribute("data-kb");
     };
   }, []);
 
   // Keeps the bottom bar on the real bottom edge. If the visible area is ever taller than the page, the bar is lowered by the
-  // difference (--nav-gap). This never moves the page's scroll position while someone is scrolling. Only on the chat list, right after
-  // the keyboard closes, the page is put back to the top, because iOS can leave it nudged there and that lifts the bar.
+  // difference (--nav-gap). No timers: the moment the viewport is full again and no field is focused, the gap goes back to 0,
+  // so the bar cannot stay 44pt up. On the chat list it also undoes the nudge iOS leaves after the keyboard closes.
   useEffect(() => {
     const vv = window.visualViewport;
     const root = document.documentElement;
     const onChatList = pathname === "/chat";
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    let typedHere = false;
-    const typing = () => {
-      const el = document.activeElement as HTMLElement | null;
-      return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+    const setGap = (g: number) => {
+      const next = `${g}px`;
+      if (root.style.getPropertyValue("--nav-gap") !== next) root.style.setProperty("--nav-gap", next);
     };
     const gap = () => {
-      if (typing()) return;
+      if (textFieldFocused()) { setGap(0); return; }
+      if (!vv || (Math.abs(vv.height - window.innerHeight) <= 1 && vv.offsetTop === 0)) { setGap(0); return; }
       // Measured, not guessed: the bar's real bottom edge is compared with the bottom of what the eye sees. After the keyboard closes,
       // iOS home screen apps can leave the page a few points short, which lifts the bar above the home indicator. Whatever the
       // difference is, the bar is lowered by exactly that, so it always rests on the real bottom edge.
-      let g = vv ? Math.max(0, Math.round(vv.height + vv.offsetTop - window.innerHeight)) : 0;
+      let g = Math.max(0, Math.round(vv.height + vv.offsetTop - window.innerHeight));
       const nav = document.querySelector<HTMLElement>(".app-bottom-nav");
-      if (nav && vv && !root.hasAttribute("data-kb") && nav.dataset.hidden !== "1") {
+      if (nav && nav.dataset.hidden !== "1" && !root.hasAttribute("data-kb")) {
         const cur = parseFloat(root.style.getPropertyValue("--nav-gap")) || 0;
         const r = nav.getBoundingClientRect();
         if (r.height > 0) g = Math.min(160, Math.max(0, Math.round(vv.offsetTop + vv.height - (r.bottom - cur))));
       }
-      if (root.style.getPropertyValue("--nav-gap") !== `${g}px`) root.style.setProperty("--nav-gap", `${g}px`);
-    };
-    const settleTop = () => { if (onChatList && typedHere && !typing() && window.scrollY !== 0) window.scrollTo(0, 0); };
-    const onIn = () => { typedHere = true; };
-    const onOut = () => {
-      [60, 250, 600, 1200].forEach((ms) => timers.push(setTimeout(() => { gap(); settleTop(); if (ms === 1200) typedHere = false; }, ms)));
+      setGap(g);
+      if (onChatList && window.scrollY !== 0) window.scrollTo(0, 0);
     };
     gap();
-    window.addEventListener("focusin", onIn);
-    window.addEventListener("focusout", onOut);
+    window.addEventListener("focusin", gap);
+    window.addEventListener("focusout", gap);
     vv?.addEventListener("resize", gap);
     vv?.addEventListener("scroll", gap);
     return () => {
-      timers.forEach(clearTimeout);
       vv?.removeEventListener("scroll", gap);
-      window.removeEventListener("focusin", onIn);
-      window.removeEventListener("focusout", onOut);
+      window.removeEventListener("focusin", gap);
+      window.removeEventListener("focusout", gap);
       vv?.removeEventListener("resize", gap);
     };
   }, [pathname]);
