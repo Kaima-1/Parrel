@@ -3,14 +3,13 @@
 Read at session start and after any context compaction. Update after meaningful decisions or state changes. Short bullets; keep under 50 lines; prune stale entries.
 
 ## Current task / state
-- In progress: Fix shop home page sub-tab stickiness on mobile by moving sub-tab row outside SwipePane (iOS `overflow-x-clip` + `transform` break sticky).
+- Done (pending push): Shop home sub-tab row restyled to match the store page — full-bleed glass bar, tabs spread evenly, wide active underline.
 
 ## Key decisions
-- Shop home sub-tab row stays sticky below the search header (`glass-strong`, not `glass-bar`); no notch strip needed because the row is never at the very top.
 - Stuck-detection uses `tabRef` + `getComputedStyle(tab).top` instead of the store's probe `insetRef`, because the shop's sticky offset is dynamic (depends on `--shop-head-h`).
 - `pickTab(t, smooth)` — `smooth=true` for "See all" button (like store's `raiseTabs()`); `smooth=false` for tab taps (just `settle()`).
-- Sub-tab row moved OUTSIDE SwipePane (iOS fix: `overflow-x-clip` + `transform` on inner div break `position: sticky` on descendants).
-- Removed double horizontal padding: dropped `px-3 md:px-6` from SwipePane className.
+- Sub-tab row lives OUTSIDE SwipePane and OUTSIDE the `max-w-6xl` container (iOS fix: `overflow-x-clip` + `transform` break sticky; full-bleed bar like the store). It has its own inner `max-w-6xl mx-auto px-3 md:px-6` wrapper so the tabs still align with the pills and grid above.
+- Sub-tab bar uses `glass-bar` (see-through, edge-to-edge like the store's sticky bar), not `glass-strong`; tabs are `flex-1 md:flex-none md:px-6` so they spread evenly on phones and pack left on desktop; active underline is a wide `absolute bottom-0 inset-x-4` bar, store-style.
 
 ## Locations worth remembering
 - Store reference: `src/app/store/[handle]/StoreContent.tsx` (raiseTabs/settle at ~L67, stuck effect at ~L86, sticky tab row JSX at ~L310).

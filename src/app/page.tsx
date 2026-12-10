@@ -227,16 +227,24 @@ export default function ShopHome() {
               ))}
             </div>
           </div>
+        </div>
 
-          <div ref={anchorRef} aria-hidden />
-          <div ref={tabRef} data-no-swipe role="tablist" aria-label="Shop sections" className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 py-1.5 glass-strong flex gap-5 overflow-x-auto no-scrollbar border-b border-[var(--glass-line)]">
-            {TABS.map((t) => (
-              <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { if (t.key !== tab) pickTab(t.key); }} className={`relative h-9 text-[15px] whitespace-nowrap press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
-                {t.label}
-                <span className={`absolute left-0 right-0 -bottom-0.5 mx-auto h-[3px] rounded-full bg-[var(--accent)] transition-all ${tab === t.key ? "w-6 opacity-100" : "w-0 opacity-0"}`} />
-              </button>
-            ))}
+        {/* Sub-tab row: full-bleed glass bar like the store, tabs spread evenly across the row */}
+        <div ref={anchorRef} aria-hidden />
+        <div ref={tabRef} data-no-swipe className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 glass-bar border-b border-[var(--glass-line)]">
+          <div className="max-w-6xl mx-auto w-full px-3 md:px-6">
+            <div role="tablist" aria-label="Shop sections" className="flex">
+              {TABS.map((t) => (
+                <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { if (t.key !== tab) pickTab(t.key); }} className={`relative flex-1 md:flex-none md:px-6 h-11 text-[15px] text-center press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
+                  {t.label}
+                  <span className={`absolute bottom-0 inset-x-4 md:inset-x-6 h-[3px] rounded-full bg-[var(--accent)] transition-all ${tab === t.key ? "opacity-100" : "opacity-0"}`} />
+                </button>
+              ))}
+            </div>
           </div>
+        </div>
+
+        <div className="max-w-6xl mx-auto w-full px-3 md:px-6">
 
           <SwipePane
             index={Math.max(0, CAT_KEYS.indexOf(cat))}
