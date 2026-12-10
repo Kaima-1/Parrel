@@ -9,7 +9,6 @@ import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
 import PagerDots from "@/components/ui/PagerDots";
 import ProductCard from "@/features/shop/ProductCard";
-import ProductGrid from "@/features/shop/ProductGrid";
 import ExplorePosts, { PostTab } from "@/features/explore/ExplorePosts";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
 import { getCache, setCache } from "@/lib/cache";
@@ -39,7 +38,7 @@ const MAINS: { key: Main; label: string }[] = [
 const SHOP_PAGES: PageDef[] = [{ key: "all", label: "For you" }, ...CATEGORIES.map((c) => ({ key: c.key, label: c.label }))];
 const POST_PAGES: PageDef[] = [{ key: "trending", label: "Trending" }, { key: "latest", label: "Latest" }, { key: "following", label: "Following" }];
 
-const PRODUCT_SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url )";
+const PRODUCT_SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id )";
 const POST_SELECT = "*, profiles ( username, display_name, avatar_url )";
 const clean = (q: string) => q.replace(/[,()%*\\]/g, " ").trim();
 const RECENT_KEY = "parrel:recent-searches";
@@ -250,7 +249,7 @@ export default function ExplorePage() {
     if (main === "shop") {
       const items = productsByCat[page.key] || [];
       if (items.length === 0) return empty(searching ? `No products match "${term}".` : page.key === "all" ? "No products yet." : `Nothing in ${page.label} yet.`);
-      return <ProductGrid className="-mx-2.5 md:mx-0 md:grid-cols-3 lg:grid-cols-4 md:gap-5">{items.map((p) => <ProductCard key={p.id} product={p} />)}</ProductGrid>;
+      return <div className="-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5 auto-rows-fr">{items.map((p) => <ProductCard key={p.id} product={p} />)}</div>;
     }
     if (main === "posts") {
       return <ExplorePosts posts={results.posts} tab={page.key as PostTab} emptyText={searching ? `No posts match "${term}".` : "No posts yet."} />;

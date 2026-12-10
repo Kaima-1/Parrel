@@ -14,7 +14,6 @@ import { trackView } from "@/lib/track";
 import ProductImage from "@/components/ui/ProductImage";
 import ProductMenu from "@/features/shop/ProductMenu";
 import ProductCard from "@/features/shop/ProductCard";
-import ProductGrid from "@/features/shop/ProductGrid";
 import Reviews from "@/features/shop/Reviews";
 import ProductPosts from "@/features/shop/ProductPosts";
 import NotifyMe from "@/features/shop/NotifyMe";
@@ -58,7 +57,7 @@ export default function ProductPage() {
       if (data.product_variants?.length > 0) setVariant(data.product_variants.find((v: any) => v.stock > 0) || data.product_variants[0]);
       const [zoneRes, relatedRes, ratingRes] = await Promise.all([
         supabase.from("delivery_zones").select("*").eq("store_id", data.store_id).order("fee"),
-        supabase.from("products").select("*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url )").eq("store_id", data.store_id).eq("published", true).neq("id", id).order("created_at", { ascending: false }).limit(4),
+        supabase.from("products").select("*, stores ( name, handle, owner_id ), product_variants ( id )").eq("store_id", data.store_id).eq("published", true).neq("id", id).order("created_at", { ascending: false }).limit(4),
         supabase.from("product_reviews").select("rating").eq("product_id", id),
       ]);
       setZones(zoneRes.data || []);
@@ -274,7 +273,7 @@ export default function ProductPage() {
           {related.length > 0 && (
             <section className="mt-10 px-4 md:px-0">
               <div className="flex items-center justify-between mb-4"><h2 className="text-xl font-bold">More from {product.stores?.name}</h2><Link href={`/store/${product.stores?.handle}`} className="text-sm font-semibold text-blue-600 dark:text-blue-400">View store</Link></div>
-              <ProductGrid className="-mx-2.5 md:mx-0 md:grid-cols-4 md:gap-5">{related.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}</ProductGrid>
+              <div className="-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5 auto-rows-fr">{related.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}</div>
             </section>
           )}
         </div>

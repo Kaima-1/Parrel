@@ -1,7 +1,6 @@
 import { Skeleton, SkeletonCircle, SkeletonLines, SkeletonRoot } from "@/components/ui/Skeleton";
 import { StaticBottomNav, StaticTopBar } from "@/components/layout/NavChrome";
 import { PageHeader } from "@/components/ui/Surface";
-import ProductGrid from "@/features/shop/ProductGrid";
 
 // The same frame the real pages use: a narrow rail on desktop and a bottom bar on phones.
 // It is drawn here too because the app bar is part of each page, so it is not on screen while a page loads.
@@ -298,20 +297,16 @@ export function PageSkeleton() {
 
 // ---- Patch 24: skeletons that match the redesigned pages ----
 
-export function ProductGridSkeleton({ count = 6, className = "md:grid-cols-3 lg:grid-cols-5 md:gap-4" }: { count?: number; className?: string }) {
+export function ProductGridSkeleton({ count = 6, className = "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-4" }: { count?: number; className?: string }) {
   return (
-    <ProductGrid className={className}>
+    <div className={className}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="md:h-full rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 bg-[var(--product-card-bg)]">
-          <Skeleton className="aspect-[6/7] w-full rounded-none" />
-          <div className="p-2.5 space-y-1.5">
-            <Skeleton className={`h-3.5 ${i % 3 === 0 ? "w-[62%]" : "w-[85%]"}`} />
-            {i % 2 === 0 && <Skeleton className="h-3 w-[42%]" />}
-            <Skeleton className="h-4 w-[34%]" />
-          </div>
+        <div key={i} className="rounded-3xl overflow-hidden border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B]">
+          <Skeleton className="aspect-[4/5] w-full rounded-none" />
+          <div className="p-3 space-y-2"><Skeleton className="h-3.5 w-[85%]" /><Skeleton className="h-3 w-[40%]" /><Skeleton className="h-4 w-[30%]" /></div>
         </div>
       ))}
-    </ProductGrid>
+    </div>
   );
 }
 
@@ -461,7 +456,7 @@ export function ProductPageSkeleton() {
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-3"><Skeleton className="h-5 w-40" /><Skeleton className="h-4 w-16" /></div>
-                  <ProductGridSkeleton count={4} className="-mx-2.5 md:mx-0 md:grid-cols-4 md:gap-4" />
+                  <ProductGridSkeleton count={4} className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4" />
                 </div>
               </div>
             </div>
@@ -547,7 +542,7 @@ export function StorePageSkeleton() {
             </section>
             <section>
               <Skeleton className="h-5 w-40 mb-3" />
-              <ProductGridSkeleton count={4} className="-mx-2.5 md:mx-0 md:grid-cols-[repeat(auto-fill,200px)] md:gap-4" />
+              <ProductGridSkeleton count={4} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4" />
             </section>
           </div>
         </div>
@@ -1029,7 +1024,7 @@ export function ExploreContentSkeleton({ kind = "shop" }: { kind?: ExploreKind }
   }
   return (
     <SkeletonRoot label="Loading products">
-      <ProductGridSkeleton count={6} className="-mx-2.5 md:mx-0 md:grid-cols-3 lg:grid-cols-4 md:gap-5" />
+      <ProductGridSkeleton count={6} className="-mx-2.5 md:mx-0 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5" />
     </SkeletonRoot>
   );
 }
@@ -1081,7 +1076,7 @@ export function HomeSkeleton() {
                 </div>
               </section>
               <div className="flex items-center gap-5 h-9">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-4 w-14" />)}</div>
-              <ProductGridSkeleton count={10} className="-mx-1.5 md:mx-0 md:grid-cols-3 lg:grid-cols-5 md:gap-4" />
+              <ProductGridSkeleton count={10} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-4 auto-rows-fr" />
             </div>
           </div>
         </div>

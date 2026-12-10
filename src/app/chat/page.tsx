@@ -406,33 +406,11 @@ function ChatContent() {
   const closeChat = () => {
     setShowDetails(false);
     openingId.current = null;
-    const finish = () => {
-      setSelectedUser(null);
-      setConversationId(null);
-      setWithId(null);
-      if (pushed.current) { pushed.current = false; window.history.back(); }
-      else window.history.replaceState(null, "", "/chat");
-    };
-    // Let iOS drop the keyboard and report the full viewport before the room goes away. Closing straight away keeps the
-    // short keyboard height on the chat list and lifts its bottom bar.
-    (document.activeElement as HTMLElement | null)?.blur();
-    const vv = window.visualViewport;
-    if (!vv || Math.abs(vv.height - window.innerHeight) <= 1) { finish(); return; }
-    let done = false;
-    const settle = () => {
-      if (done || Math.abs(vv.height - window.innerHeight) > 1) return;
-      done = true;
-      vv.removeEventListener("resize", settle);
-      window.clearTimeout(timer);
-      finish();
-    };
-    const timer = window.setTimeout(() => {
-      if (done) return;
-      done = true;
-      vv.removeEventListener("resize", settle);
-      finish();
-    }, 350);
-    vv.addEventListener("resize", settle);
+    setSelectedUser(null);
+    setConversationId(null);
+    setWithId(null);
+    if (pushed.current) { pushed.current = false; window.history.back(); }
+    else window.history.replaceState(null, "", "/chat");
   };
 
   // The address bar decides which conversation is open
