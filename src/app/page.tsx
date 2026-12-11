@@ -312,7 +312,7 @@ export default function ShopHome() {
           >
             <div className="mt-3">
               {loading && items.length === 0 ? (
-                <LoadingGate delay={0}><ProductGridSkeleton count={6} className="md:grid-cols-[repeat(auto-fill,200px)] md:gap-4" /></LoadingGate>
+                <LoadingGate delay={0}><ProductGridSkeleton count={6} className="md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></LoadingGate>
               ) : items.length === 0 ? (
                 <div className="text-center py-16 px-6 text-gray-500">
                   <p className="font-bold text-[17px] text-[var(--app-text)]">{tab === "deals" ? "No deals right now" : tab === "top" ? "No rated products yet" : "Nothing here yet"}</p>
@@ -320,12 +320,12 @@ export default function ShopHome() {
                   {cat !== "all" && <button onClick={() => setCat("all")} className="mt-4 h-10 px-5 rounded-full bg-[var(--accent)] text-white text-sm font-bold press">Show everything</button>}
                 </div>
               ) : (
-                <ProductGrid className="md:grid-cols-[repeat(auto-fill,200px)] md:gap-4">
+                <ProductGrid className="md:grid-cols-3 lg:grid-cols-5 md:gap-4">
                   {items.map((p) => <ProductCard key={p.id} product={p} />)}
                 </ProductGrid>
               )}
               {more && <div ref={sentinel} className="h-10" aria-hidden />}
-              {loadingMore && <div className="mt-3"><ProductGridSkeleton count={2} className="md:grid-cols-[repeat(auto-fill,200px)] md:gap-4" /></div>}
+              {loadingMore && <div className="mt-3"><ProductGridSkeleton count={2} className="md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></div>}
               {!more && !loading && items.length > 8 && <p className="text-center text-xs text-gray-500 py-8">You have seen it all for now.</p>}
             </div>
           </SwipePane>
