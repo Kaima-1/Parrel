@@ -8,7 +8,9 @@
 - lint: `eslint`
 - test: `vitest run`
 - type check: `npx tsc --noEmit`
-- Do NOT run `npm run deploy` or `npm run preview`. Cloudflare builds from the main branch on push.
+- By default, don't run `npm run deploy` or `npm run preview`. Cloudflare builds from the main branch on push.
+
+**Precedence**: every rule in this file is a time-saving default, not a hard ban. When the user explicitly asks for something in the prompt (a command, an edit, a file to read or run), the explicit request wins over any default here. The defaults apply only when the user hasn't asked for that specific thing — or when the ship skill is in effect.
 
 **Next.js 16 note**: it has breaking changes. Before using an unfamiliar Next API, read only the one matching guide in node_modules/next/dist/docs/. Middleware is now src/proxy.ts.
 
@@ -32,14 +34,10 @@
 
 **Rules**: Never print secret values. Do not edit .env files. Do not read node_modules, .next or .open-next, except the single Next guide above.
 
-**View optimization (apply to every UI change)**:
-- Targets: desktop (mouse), iPhone (notch/Dynamic Island + home indicator), Android (cutouts, gesture bar), iPad/tablet (touch, keeps mobile behaviours).
-- Breakpoint: Tailwind `md` (768px) swaps the phone chrome for the desktop sidebar. Phone chrome (top bar, bottom nav, notch cover) is `md:hidden`; the sidebar is `hidden md:flex`. Touch tablets at 768px+ must still get touch behaviour: use `(pointer: coarse)` / `(hover: none)`, not width alone.
-- Top: use `env(safe-area-inset-top)`. Existing helpers: `--topbar-h` (set by Navbar), `.stick-top`, `.pt-safe`, `.ui-header-safe`, `.ui-notchbar`, notch cover div in Navbar.tsx and NavChrome.tsx. Content must never sit under the notch or the top bar.
-- Bottom: use `env(safe-area-inset-bottom)`. Helpers: `.pb-safe`, `.app-bottom-nav`, `.composer-pad`, `.chat-list-pad`. Every fixed bottom bar (cart, checkout, buy-now, composer) sits above the bottom nav plus the inset. Prefer `max(8px, env(...))` so Android gets padding too.
-- Sides: landscape needs `env(safe-area-inset-left/right)`; body and `.app-bottom-nav` already have it, fixed bars and the sidebar need it too.
-- Keyboard/full-height layers: `.vv-fixed` and `.vv-overlay` follow the visual viewport. Use `100dvh`, not `100vh`.
-- Device info: ViewportSync.tsx sets `data-size` (phone/tablet/desktop), `data-orient`, `data-short` on <html> and `--app-w`, `--app-h`.
-- Viewport meta is in src/app/layout.tsx (`viewportFit: cover`, zoom locked). Do not change it.
-- Files to look at first: src/components/layout/Navbar.tsx, NavChrome.tsx, src/app/globals.css (search "safe-area"), src/components/system/ViewportSync.tsx. Change page files only for that page's own top or bottom spacing.
-- Skeletons: loading.tsx and the page's own loading state must render the same component from src/components/ui/PageSkeletons.tsx. Never draw a second inline animate-pulse skeleton in a page, and never show counts or numbers while loading.
+**View optimization**: before a UI change, read docs/VIEWOPT.md (safe-area helpers, device breakpoints, skeleton rules). Core: `md` (768px) swaps phone chrome for desktop sidebar; safe-area via `env()` with the existing `.pt-safe`/`.pb-safe`-style helpers; `100dvh` not `100vh`; touch tablets need `(pointer: coarse)` behaviour.
+
+**Token discipline** (these sessions run on free routed models — keep context small):
+- Read files in the relevant line range only, never whole large files; search before reading.
+- Grep/Glob with narrow patterns and directories; use head limits; never dump whole directories or lockfiles.
+- Run build/test commands and report only failures; on success, just confirm.
+- Prefer one targeted edit over re-reading a file; keep answers short.

@@ -52,7 +52,8 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     (async () => {
-      const stored = JSON.parse(localStorage.getItem("checkout_items") || "null") as CartLine[] | null;
+      let stored: CartLine[] | null = null;
+      try { stored = JSON.parse(localStorage.getItem("checkout_items") || "null"); } catch {}
       const lines = stored && stored.length > 0 ? stored : readCart();
       if (lines.length === 0) return router.push("/cart");
       const full = await enrichCart(supabase, lines);
