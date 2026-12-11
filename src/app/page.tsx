@@ -213,7 +213,7 @@ export default function ShopHome() {
       <Navbar />
       <main className="flex-1 min-w-0 pb-24 md:pb-10">
         {/* Search bar and category pills, always in reach. Direct child of main so the sticky band has room to travel. */}
-        <div ref={headRef} className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 glass-strong pt-2 pb-2">
+        <div ref={headRef} className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 glass-bar pt-2 pb-2">
           <div className="max-w-6xl mx-auto w-full px-3 md:px-6">
             <Link href="/explore" aria-label="Search products, stores and people" className="flex items-center h-11 rounded-full border border-[var(--glass-line)] bg-white/70 dark:bg-[#0A084B]/80 pl-4 pr-1 press">
               <span className="flex-1 text-[15px] text-gray-500 truncate">Search products, stores and people</span>
@@ -229,15 +229,9 @@ export default function ShopHome() {
           </div>
         </div>
 
-        <div className="max-w-6xl mx-auto w-full px-3 md:px-6">
-
-          <SwipePane
-            index={Math.max(0, CAT_KEYS.indexOf(cat))}
-            count={CAT_KEYS.length}
-            onIndex={(i) => pickCat(CAT_KEYS[i])}
-            className="pt-2 min-h-[50dvh]"
-          >
-            <div className="space-y-5">
+        {/* Adverts and the deals rail are the same for every category, so they live in a plain block above the tabs. */}
+        <div className="max-w-6xl mx-auto w-full px-3 md:px-6 pt-2">
+          <div className="space-y-5">
             {/* Adverts: a smooth cross fade, one slide at a time. Swipe or tap the dots to move. */}
             <div
               data-no-swipe
@@ -290,43 +284,49 @@ export default function ShopHome() {
                 </div>
               </section>
             )}
+          </div>
+        </div>
 
-            {/* Section tabs, in the flow under the deals rail. They stick right under the category row when you scroll, and fall back to this spot at the top. */}
-            <div ref={anchorRef} aria-hidden />
-            <div ref={tabRef} data-no-swipe className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 glass-bar border-b border-[var(--glass-line)]">
-              <div className="max-w-6xl mx-auto w-full px-3 md:px-6">
-                <div role="tablist" aria-label="Shop sections" className="flex">
-                  {TABS.map((t) => (
-                    <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { if (t.key !== tab) pickTab(t.key); }} className={`relative flex-1 md:flex-none md:px-6 h-11 text-[15px] text-center press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
-                      {t.label}
-                      <span className={`absolute bottom-0 inset-x-4 md:inset-x-6 h-[3px] rounded-full bg-[var(--accent)] transition-all ${tab === t.key ? "opacity-100" : "opacity-0"}`} />
-                    </button>
-                  ))}
+        {/* Sub-tab row: in the flow under the deals rail. Direct child of <main> so the glass runs edge to edge (like the main band and top bar); it sticks right under the category row when you scroll, and sits here at the top. */}
+        <div ref={anchorRef} aria-hidden />
+        <div ref={tabRef} data-no-swipe className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 glass-bar border-b border-[var(--glass-line)]">
+          <div className="max-w-6xl mx-auto w-full px-3 md:px-6">
+            <div role="tablist" aria-label="Shop sections" className="flex">
+              {TABS.map((t) => (
+                <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { if (t.key !== tab) pickTab(t.key); }} className={`relative flex-1 md:flex-none md:px-6 h-11 text-[15px] text-center press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
+                  {t.label}
+                  <span className={`absolute bottom-0 inset-x-4 md:inset-x-6 h-[3px] rounded-full bg-[var(--accent)] transition-all ${tab === t.key ? "opacity-100" : "opacity-0"}`} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* The grid — the block that changes with the category, so it keeps the swipe/pan */}
+        <div className="max-w-6xl mx-auto w-full px-3 md:px-6 pt-1">
+          <SwipePane
+            index={Math.max(0, CAT_KEYS.indexOf(cat))}
+            count={CAT_KEYS.length}
+            onIndex={(i) => pickCat(CAT_KEYS[i])}
+            className="min-h-[50dvh]"
+          >
+            <div className="mt-3">
+              {loading && items.length === 0 ? (
+                <LoadingGate delay={0}><ProductGridSkeleton count={6} className="md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></LoadingGate>
+              ) : items.length === 0 ? (
+                <div className="text-center py-16 px-6 text-gray-500">
+                  <p className="font-bold text-[17px] text-[var(--app-text)]">{tab === "deals" ? "No deals right now" : tab === "top" ? "No rated products yet" : "Nothing here yet"}</p>
+                  <p className="text-sm mt-1">{cat !== "all" ? "Try another category." : "New products appear here as stores add them."}</p>
+                  {cat !== "all" && <button onClick={() => setCat("all")} className="mt-4 h-10 px-5 rounded-full bg-[var(--accent)] text-white text-sm font-bold press">Show everything</button>}
                 </div>
-              </div>
-            </div>
-
-            {/* The grid */}
-            <div>
-              <div className="mt-3">
-                {loading && items.length === 0 ? (
-                  <LoadingGate delay={0}><ProductGridSkeleton count={6} className="md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></LoadingGate>
-                ) : items.length === 0 ? (
-                  <div className="text-center py-16 px-6 text-gray-500">
-                    <p className="font-bold text-[17px] text-[var(--app-text)]">{tab === "deals" ? "No deals right now" : tab === "top" ? "No rated products yet" : "Nothing here yet"}</p>
-                    <p className="text-sm mt-1">{cat !== "all" ? "Try another category." : "New products appear here as stores add them."}</p>
-                    {cat !== "all" && <button onClick={() => setCat("all")} className="mt-4 h-10 px-5 rounded-full bg-[var(--accent)] text-white text-sm font-bold press">Show everything</button>}
-                  </div>
-                ) : (
-                  <ProductGrid className="md:grid-cols-3 lg:grid-cols-5 md:gap-4">
-                    {items.map((p) => <ProductCard key={p.id} product={p} />)}
-                  </ProductGrid>
-                )}
-                {more && <div ref={sentinel} className="h-10" aria-hidden />}
-                {loadingMore && <div className="mt-3"><ProductGridSkeleton count={2} className="md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></div>}
-                {!more && !loading && items.length > 8 && <p className="text-center text-xs text-gray-500 py-8">You have seen it all for now.</p>}
-              </div>
-            </div>
+              ) : (
+                <ProductGrid className="md:grid-cols-3 lg:grid-cols-5 md:gap-4">
+                  {items.map((p) => <ProductCard key={p.id} product={p} />)}
+                </ProductGrid>
+              )}
+              {more && <div ref={sentinel} className="h-10" aria-hidden />}
+              {loadingMore && <div className="mt-3"><ProductGridSkeleton count={2} className="md:grid-cols-3 lg:grid-cols-5 md:gap-4" /></div>}
+              {!more && !loading && items.length > 8 && <p className="text-center text-xs text-gray-500 py-8">You have seen it all for now.</p>}
             </div>
           </SwipePane>
         </div>
