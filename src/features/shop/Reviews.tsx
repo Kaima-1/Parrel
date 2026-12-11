@@ -10,14 +10,13 @@ import Avatar from "@/components/ui/Avatar";
 import Stars from "@/components/ui/Stars";
 import BottomSheet from "@/components/ui/BottomSheet";
 import ReviewReply from "@/features/shop/ReviewReply";
-import MediaViewer from "@/features/chat/media/MediaViewer";
+import AttachmentViewer from "@/features/chat/media/AttachmentViewer";
 import type { Attachment } from "@/features/chat/media/types";
+import { STAR_D, PLAY_D } from "@/components/ui/icons";
 
 import CachedImage from "@/components/ui/CachedImage";
 // Ratings and reviews laid out like the App Store: a big average with a bar for each star count, a row of "Most Helpful"
 // review cards you swipe through, See All, and a Write a Review sheet where buyers can add photos and videos.
-
-const STAR = "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
 type SortKey = "helpful" | "recent" | "high" | "low";
 const SORTS: { key: SortKey; label: string }[] = [{ key: "helpful", label: "Most helpful" }, { key: "recent", label: "Most recent" }, { key: "high", label: "Highest" }, { key: "low", label: "Lowest" }];
 const MAX_MEDIA = 4;
@@ -102,7 +101,7 @@ export default function Reviews({ productId, me, isOwner, variantNames }: Props)
         <div className="flex gap-2 overflow-x-auto no-scrollbar" data-no-swipe>
           {r.media_urls.map((u: string, i: number) => (
             <button key={u} onClick={() => setViewer({ items: mediaItems(r.media_urls), start: i })} className="relative w-20 h-20 shrink-0 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800">
-              {isVideoUrl(u) ? <><video src={`${u}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /><span className="absolute inset-0 flex items-center justify-center"><span className="w-7 h-7 rounded-full bg-black/55 flex items-center justify-center"><svg className="w-3.5 h-3.5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></span></> : <CachedImage src={u} alt="" loading="lazy" className="w-full h-full object-cover" />}
+              {isVideoUrl(u) ? <><video src={`${u}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /><span className="absolute inset-0 flex items-center justify-center"><span className="w-7 h-7 rounded-full bg-black/55 flex items-center justify-center"><svg className="w-3.5 h-3.5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d={PLAY_D} /></svg></span></span></> : <CachedImage src={u} alt="" loading="lazy" className="w-full h-full object-cover" />}
             </button>
           ))}
         </div>
@@ -130,7 +129,7 @@ export default function Reviews({ productId, me, isOwner, variantNames }: Props)
           <div className="space-y-1">
             {stats.dist.map((d) => (
               <div key={d.star} className="flex items-center gap-2">
-                <span className="flex w-14 justify-end gap-px">{Array.from({ length: d.star }).map((_, i) => <svg key={i} className="w-2 h-2 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d={STAR} /></svg>)}</span>
+                <span className="flex w-14 justify-end gap-px">{Array.from({ length: d.star }).map((_, i) => <svg key={i} className="w-2 h-2 text-gray-400" fill="currentColor" viewBox="0 0 24 24"><path d={STAR_D} /></svg>)}</span>
                 <div className="flex-1 h-1 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden"><div className="h-full bg-gray-500 dark:bg-gray-400 rounded-full" style={{ width: stats.n ? `${(d.count / stats.n) * 100}%` : "0%" }} /></div>
               </div>
             ))}
@@ -167,7 +166,7 @@ export default function Reviews({ productId, me, isOwner, variantNames }: Props)
       )}
 
       {writing && me && <WriteReview productId={productId} me={me} existing={mine} variantNames={variantNames} onClose={() => setWriting(false)} onSaved={() => { setWriting(false); load(); }} />}
-      {viewer && <MediaViewer simple items={viewer.items} start={viewer.start} onClose={() => setViewer(null)} />}
+      {viewer && <AttachmentViewer simple items={viewer.items} start={viewer.start} onClose={() => setViewer(null)} />}
     </section>
   );
 }
@@ -225,7 +224,7 @@ function WriteReview({ productId, me, existing, variantNames, onClose, onSaved }
         <div className="flex justify-center gap-1.5 py-2">
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} onClick={() => setRating(n)} aria-label={`${n} star${n > 1 ? "s" : ""}`} className="p-1 active:scale-110 transition-transform">
-              <svg className={`w-10 h-10 ${n <= rating ? "text-amber-400" : "text-gray-300 dark:text-gray-600"}`} fill="currentColor" viewBox="0 0 24 24"><path d={STAR} /></svg>
+              <svg className={`w-10 h-10 ${n <= rating ? "text-amber-400" : "text-gray-300 dark:text-gray-600"}`} fill="currentColor" viewBox="0 0 24 24"><path d={STAR_D} /></svg>
             </button>
           ))}
         </div>

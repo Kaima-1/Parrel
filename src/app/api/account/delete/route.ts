@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/server/auth";
 import { serviceClient, serviceConfigured } from "@/lib/server/service";
 import { deleteUserFiles } from "@/lib/server/files";
 
 /** Permanently deletes the signed in account. Refused while an order is still in progress. */
 export async function POST() {
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+  const { user, supabase, error } = await requireUser();
+  if (error) return error;
   if (!serviceConfigured()) return NextResponse.json({ error: "Account deletion is not set up on this server." }, { status: 503 });
 
   const live = ["pending_payment", "paid", "packed", "shipped", "delivered", "refund_requested"];
@@ -21,8 +20,8 @@ export async function POST() {
   if ((asBuyer || 0) + asSeller > 0) {
     return NextResponse.json({ error: "You still have orders in progress. Finish or cancel them first, then delete your account." }, { status: 409 });
   }
-  const { error } = await serviceClient().auth.admin.deleteUser(user.id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  const { error: dbError } = await serviceClient().auth.admin.deleteUser(user.id);
+  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
   // The account is gone, so remove its uploads too. A storage problem must not undo a deletion that already happened.
   await deleteUserFiles(user.id).catch(() => {});
   await supabase.auth.signOut();

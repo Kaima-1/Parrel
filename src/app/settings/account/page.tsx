@@ -8,17 +8,18 @@ import { getAuthUser } from "@/lib/auth";
 import { confirmAsk } from "@/lib/confirm";
 import { Group, Row, SettingsShell } from "@/components/ui/Surface";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { USER_D, KEY_ACCOUNT_D, MAIL_ACCOUNT_D, SHIELD_D, DEVICES_ACCOUNT_D, STORE_A_D, CARD_D, ADS_ACCOUNT_D, TRASH_D } from "@/components/ui/icons";
 
 const I = {
-  user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
-  key: "M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z",
-  mail: "M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z",
-  shield: "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z",
-  devices: "M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z",
-  store: "M3 9l1.5-5h15L21 9M3 9v10a1 1 0 001 1h16a1 1 0 001-1V9M3 9h18M9 20v-6h6v6",
-  card: "M3 10h18M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z",
-  ads: "M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z",
-  trash: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16",
+  user: USER_D,
+  key: KEY_ACCOUNT_D,
+  mail: MAIL_ACCOUNT_D,
+  shield: SHIELD_D,
+  devices: DEVICES_ACCOUNT_D,
+  store: STORE_A_D,
+  card: CARD_D,
+  ads: ADS_ACCOUNT_D,
+  trash: TRASH_D,
 };
 
 /** Everything about the account in one place: profile first, then login and security, billing, preferences and deletion */

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { createClient } from "@supabase/supabase-js";
+import { publicClient } from "@/lib/server/seo";
 
 export const revalidate = 3600;
 
@@ -18,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/seller-policy`, changeFrequency: "yearly", priority: 0.2 },
   ];
   try {
-    const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+    const supabase = publicClient();
     const [{ data: stores }, { data: products }] = await Promise.all([
       supabase.from("stores").select("handle, created_at").limit(2000),
       supabase.from("products").select("id, created_at").eq("published", true).limit(5000),

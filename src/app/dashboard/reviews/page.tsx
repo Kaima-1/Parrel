@@ -6,10 +6,11 @@ import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { DashboardPaneSkeleton } from "@/components/ui/PageSkeletons";
-import MediaViewer from "@/features/chat/media/MediaViewer";
+import AttachmentViewer from "@/features/chat/media/AttachmentViewer";
 import type { Attachment } from "@/features/chat/media/types";
 import { isVideoUrl } from "@/lib/social";
 import { productImages } from "@/lib/format";
+import { PLAY_ALT_D, STAR_D } from "@/components/ui/icons";
 
 const Stars = ({ n }: { n: number }) => (
   <span className="text-amber-500 tracking-tight" aria-label={`${n} out of 5`}>{"★".repeat(n)}<span className="text-gray-300 dark:text-gray-700">{"★".repeat(5 - n)}</span></span>
@@ -72,7 +73,7 @@ export default function DashboardReviews() {
                 {r.media_urls.map((u: string, i: number) => (
                   <button key={u} onClick={() => setViewer({ items: r.media_urls.map((x: string) => ({ url: x, kind: isVideoUrl(x) ? "video" : "image" })), start: i })} className="relative w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800" aria-label="View photo">
                     {isVideoUrl(u) ? <video src={`${u}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /> : <img src={u} alt="" loading="lazy" className="w-full h-full object-cover" />}
-                    {isVideoUrl(u) && <span className="absolute inset-0 flex items-center justify-center"><span className="w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center"><svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span></span>}
+                    {isVideoUrl(u) && <span className="absolute inset-0 flex items-center justify-center"><span className="w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center"><svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d={PLAY_ALT_D} /></svg></span></span>}
                   </button>
                 ))}
               </div>
@@ -81,7 +82,7 @@ export default function DashboardReviews() {
         ))}
         {rows.length > 0 && shown.length === 0 && <p className="text-sm text-gray-500 text-center py-8">No reviews match this filter.</p>}
       </div>
-      {viewer && <MediaViewer simple items={viewer.items} start={viewer.start} onClose={() => setViewer(null)} />}
+      {viewer && <AttachmentViewer simple items={viewer.items} start={viewer.start} onClose={() => setViewer(null)} />}
     </div>
   );
 }

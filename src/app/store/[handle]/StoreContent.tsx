@@ -17,7 +17,7 @@ import { haptics } from "@/lib/haptics";
 import Stars from "@/components/ui/Stars";
 import Avatar from "@/components/ui/Avatar";
 import { trackView } from "@/lib/track";
-import MediaViewer from "@/features/chat/media/MediaViewer";
+import AttachmentViewer from "@/features/chat/media/AttachmentViewer";
 import type { Attachment } from "@/features/chat/media/types";
 import { isVideoUrl, setFollow, getFollowingIds } from "@/lib/social";
 import { confirmUnfollow } from "@/lib/confirm";
@@ -446,7 +446,7 @@ export default function StoreContent() {
         </SwipePane>
       </main>
       <StoreSearch leaveRoomForButtons={!!meId} open={searchOpen} onClose={() => setSearchOpen(false)} storeName={store.name} query={query} setQuery={setQuery} products={products} cats={cats} onCategory={pickCategory} onSubmit={submitSearch} />
-      {reviewViewer && <MediaViewer simple items={reviewViewer.items} start={reviewViewer.start} onClose={() => setReviewViewer(null)} />}
+      {reviewViewer && <AttachmentViewer simple items={reviewViewer.items} start={reviewViewer.start} onClose={() => setReviewViewer(null)} />}
       {menu && (
         <AnchoredMenu
           onClose={() => setMenu(false)}

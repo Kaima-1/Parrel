@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/server/auth";
 import { paystackConfigured, paystackFetch } from "@/lib/server/paystack";
 import { serviceClient, serviceConfigured } from "@/lib/server/service";
 
 /** Stops future charges. The plan stays active until the period that was already paid for ends. */
 export async function POST() {
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+  const { user, supabase, error } = await requireUser();
+  if (error) return error;
   if (!paystackConfigured() || !serviceConfigured()) return NextResponse.json({ error: "Online payment is not set up yet." }, { status: 503 });
 
   const { data: sub } = await supabase.from("user_subscriptions").select("paystack_subscription_code, paystack_email_token").eq("user_id", user.id).maybeSingle();

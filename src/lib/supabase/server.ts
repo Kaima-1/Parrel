@@ -1,4 +1,4 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, createBrowserClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
 /** Supabase client for route handlers and server components. */
@@ -17,5 +17,13 @@ export async function createServerSupabase() {
         }
       },
     },
+  });
+}
+
+/** Token-based Supabase client for route handlers that receive authentication via header. */
+export function withTokenClient(token: string) {
+  return createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
   });
 }
