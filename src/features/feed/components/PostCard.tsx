@@ -213,6 +213,8 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     if (!panel || !SIDE_PANELS.includes(panel)) return;
     const r = cardRef.current?.getBoundingClientRect();
     if (!r) return;
+    // Guard against invalid DOMRect values (can be NaN/Infinity during hydration or resize)
+    if (!isFinite(r.right) || !isFinite(r.top)) return;
     const w = 380, h = 440;
     setPanelPos({
       left: Math.max(12, Math.min(r.right + 16, window.innerWidth - w - 12)),
