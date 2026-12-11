@@ -21,7 +21,7 @@ import { MENU_CARD } from "@/components/ui/menuStyles";
 import SharedHistory, { Tab as DetailsTab } from "@/features/chat/SharedHistory";
 import ShareModal from "@/components/ui/ShareModal";
 import { classifyMessage, previewMessage } from "@/features/chat/SharedPreview";
-import MediaViewer from "@/features/chat/media/MediaViewer";
+import AttachmentViewer from "@/features/chat/media/AttachmentViewer";
 import FileViewer from "@/features/chat/media/FileViewer";
 import ChoiceSheet from "@/components/ui/ChoiceSheet";
 import Toast from "@/components/ui/Toast";
@@ -1544,7 +1544,7 @@ function ChatContent() {
       {forwardMsg && <ShareModal text={forwardMsg.content || forwardMsg.attachments?.[0]?.url || ""} title="Forward message" onClose={() => setForwardMsg(null)} />}
 
       {viewer && (
-        <MediaViewer
+        <AttachmentViewer
           items={viewer.items}
           start={viewer.start}
           mode={viewer.mode}
