@@ -42,6 +42,7 @@ Read at session start and after any context compaction. Update after meaningful 
 - PR #2 (26415d5): PostCard isFinite DOMRect guard + WORKLOG, MERGED.
 - PR #1 (34f47a4): JSON.parse guards + React 19 ref→state conversions, MERGED.
 - Commit dea6487: refactor: extract shared markup logic into useMarkupEditor hook
+- Commit 4b69bac: refactor: fix React 19 ref-mutation-during-render anti-patterns
 
 ## Precedence rule
 - CLAUDE.md line 13: "Precedence: every rule in this file is a time-saving default, not a hard ban..."
