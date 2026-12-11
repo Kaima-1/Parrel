@@ -220,10 +220,12 @@ function ChatContent() {
   const openingId = useRef<string | null>(null);
   const chatsTimer = useRef<any>(null);
   const usersLoaded = useRef(false);
-  convRef.current = conversationId;
-  messagesRef.current = messages;
-  activeChatsRef.current = activeChats;
-  hasMoreRef.current = hasMore;
+  useLayoutEffect(() => {
+    convRef.current = conversationId;
+    messagesRef.current = messages;
+    activeChatsRef.current = activeChats;
+    hasMoreRef.current = hasMore;
+  });
 
   // ---------- Loading ----------
   const fetchActiveChats = useCallback(async (uid: string) => {

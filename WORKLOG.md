@@ -9,22 +9,25 @@ Read at session start and after any context compaction. Update after meaningful 
 - VERIFIED: Local build passes (exit code 0), type check passes, lint check passes (exit code 0).
 
 ## Impactful Architectural Improvements (to complete)
-- Standardize refs-to-state conversions - fix all React 19 ref-mutation-during-render anti-patterns (localStorage JSON.parse guards already in place)
 - Fix key prop issues in lists across all components
 - Create proper type definitions for component patterns and state
 - Add missing error boundaries throughout component tree
 - Review and consolidate duplicate utility functions in lib/
 
-## Completed
-- Task 1 (COMPLETED): Extract shared markup logic into hooks
+## Completed Tasks
+- **Task 1**: Extract shared markup logic into hooks
   - Created `src/hooks/useMarkupEditor.ts` hook consolidating markup state
-  - Updated `src/features/feed/components/PostMediaEditor.tsx` to use the hook, added `markupHistory.clear()` to reset
-  - Updated `src/features/media/VideoEditor.tsx` to destructure `markupSnapshot` and `markupHistory`, added `nextId.current = 1` and `markupHistory.clear()` to reset
+  - Updated `src/features/feed/components/PostMediaEditor.tsx` to use the hook
+  - Updated `src/features/media/VideoEditor.tsx` to use the hook
   - Build passes ✓, type check passes ✓, all 86 tests pass ✓
-  - Pushed to main
+  - Pushed as commit dea6487
 
-## Impactful Architectural Improvements (in progress)
-- Task 2: Standardize refs-to-state conversions - fix all React 19 ref-mutation-during-render anti-patterns
+- **Task 2**: Standardize refs-to-state conversions - fix all React 19 ref-mutation-during-render anti-patterns
+  - Fixed `src/app/chat/page.tsx`: Wrapped convRef, messagesRef, activeChatsRef, hasMoreRef assignments in useLayoutEffect
+  - Fixed `src/app/dashboard/layout.tsx`: Removed unused slideRef/slideAnim; wrapped seen/last ref mutations in useLayoutEffect
+  - Fixed `src/app/feed/page.tsx`: Removed postsRef entirely (was unused after refactor); updated to use posts.length directly
+  - Fixed `src/components/media/MediaViewer.tsx`: Added useLayoutEffect to sync mutedRef, rateRef, boostRef after render
+  - Build passes ✓, type check passes ✓, all 86 tests pass ✓
 
 ## Key details
 - Icon registry exports 27 SVG path d-strings: USER_D, LOCK_D, CARD_D, SHIELD_D, BOX_D, INVITE_D, HEART_A_D, HEART_B_D, BELL_D, DATA_D, PALETTE_D, HELP_D, CHAT_D, DOC_D, SWAP_D, OUT_D, SEARCH_D, CHART_D, INFO_D, STORE_A_D, STORE_D, CAL_D, KEY_ACCOUNT_D, MAIL_ACCOUNT_D, DEVICES_ACCOUNT_D, ADS_ACCOUNT_D, TRASH_D, STAR_D, PLAY_D, PLAY_ALT_D, BACK_D, MORE_D, SAVE_D, SHARE_D, REPLY_D, MESSAGE_D, GRID_D, ARROW_LEFT_D, ARROW_RIGHT_D.
@@ -38,6 +41,7 @@ Read at session start and after any context compaction. Update after meaningful 
 - Commit c4d20d8: feat: centralize SVG icon paths in registry with _D suffix pattern
 - PR #2 (26415d5): PostCard isFinite DOMRect guard + WORKLOG, MERGED.
 - PR #1 (34f47a4): JSON.parse guards + React 19 ref→state conversions, MERGED.
+- Commit dea6487: refactor: extract shared markup logic into useMarkupEditor hook
 
 ## Precedence rule
 - CLAUDE.md line 13: "Precedence: every rule in this file is a time-saving default, not a hard ban..."

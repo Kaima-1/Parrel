@@ -1,7 +1,7 @@
 "use client";
 import { getAuthUser } from "@/lib/auth";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import SwipePane from "@/components/ui/SwipePane";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -54,19 +54,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // Which tabs have been opened, and when each one was last on screen
   const seen = useRef(new Map<string, { epoch: number; at: number }>());
   const last = useRef<string | null | undefined>(undefined);
-  const slide = useRef<"anim-from-right" | "anim-from-left" | "anim-fade">("anim-fade");
-  if (active !== last.current) {
-    const prev = last.current;
-    if (prev) { const e = seen.current.get(prev); if (e) e.at = Date.now(); }
-    if (active) {
-      const e = seen.current.get(active);
-      if (!e) seen.current.set(active, { epoch: 0, at: Date.now() });
-      else if (!prev || Date.now() - e.at > STALE_MS) { e.epoch += 1; e.at = Date.now(); }
-      const a = TABS.findIndex((t) => t.href === active), b = prev ? TABS.findIndex((t) => t.href === prev) : -1;
-      slide.current = b < 0 ? "anim-fade" : a > b ? "anim-from-right" : "anim-from-left";
+  useLayoutEffect(() => {
+    if (active !== last.current) {
+      const prev = last.current;
+      if (prev) { const e = seen.current.get(prev); if (e) e.at = Date.now(); }
+      if (active) {
+        const e = seen.current.get(active);
+        if (!e) seen.current.set(active, { epoch: 0, at: Date.now() });
+        else if (!prev || Date.now() - e.at > STALE_MS) { e.epoch += 1; e.at = Date.now(); }
+      }
+      last.current = active;
     }
-    last.current = active;
-  }
+  });
 
   // Moves to a tab without leaving the page
   const go = (href: string) => {

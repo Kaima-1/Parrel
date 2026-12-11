@@ -29,8 +29,6 @@ export default function FeedPage() {
     if (c) { setPosts(c.posts); setHasMore(c.hasMore); setFollowingIds(c.followingIds); setLoading(false); }
   }, []);
   useScrollRestore("feed", !loading);
-  const postsRef = useRef(posts);
-  postsRef.current = posts;
   const sentinel = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
 
@@ -62,7 +60,7 @@ export default function FeedPage() {
   const refresh = useCallback(async (uid?: string) => {
     const id = uid ?? user?.id;
     // Refreshing keeps as many posts on screen as were already loaded
-    const count = Math.max(PAGE, postsRef.current.length);
+    const count = Math.max(PAGE, posts.length);
     const r = await load(id, 0, count);
     setPosts(r.posts);
     setHasMore(r.more);
@@ -92,7 +90,7 @@ export default function FeedPage() {
     busy.current = true;
     setLoadingMore(true);
     try {
-      const r = await load(user?.id, postsRef.current.length, PAGE);
+      const r = await load(user?.id, posts.length, PAGE);
       setPosts((prev) => {
         const have = new Set(prev.map((p) => p.id));
         const next = [...prev, ...r.posts.filter((p) => !have.has(p.id))];

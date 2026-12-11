@@ -1,7 +1,7 @@
 "use client";
 
 import RichCaption from "@/components/ui/RichCaption";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -207,7 +207,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   // Press and hold on the sides of a video plays it at 2x; sliding down while holding locks that speed
   const [boost, setBoost] = useState<null | "hold" | "locked">(null);
   const boostRef = useRef<null | "hold" | "locked">(null);
-  boostRef.current = boost;
+  useLayoutEffect(() => { boostRef.current = boost; });
   const effRate = boost ? 2 : rate;
   useEffect(() => { setBoost(null); }, [postId]);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -740,9 +740,12 @@ function LayerVideo({ src, active, muted, rate, loopIt, onEnded, onEl, onPlay, o
   const { src: local, onLoaded } = useLocalSrc(src, { video: true, save: false });
   const ref = useRef<HTMLVideoElement>(null);
   const mutedRef = useRef(muted);
-  mutedRef.current = muted;
   const rateRef = useRef(rate);
-  rateRef.current = rate;
+
+  useLayoutEffect(() => {
+    mutedRef.current = muted;
+    rateRef.current = rate;
+  });
 
   useEffect(() => {
     const v = ref.current;
