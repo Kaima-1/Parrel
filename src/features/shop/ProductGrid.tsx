@@ -15,7 +15,7 @@ export default function ProductGrid({ children, className = "" }: { children: Re
       ));
 
   return (
-    <div className={`flex gap-1.5 md:grid md:grid-cols-3 md:auto-rows-fr ${className}`}>
+    <div className={`-mx-2.5 md:mx-0 flex gap-1.5 md:grid md:grid-cols-[repeat(auto-fill,200px)] md:gap-4 md:auto-rows-fr ${className}`}>
       <div className="flex-1 min-w-0 flex flex-col gap-1.5 md:contents">{column(0)}</div>
       <div className="flex-1 min-w-0 flex flex-col gap-1.5 md:contents">{column(1)}</div>
     </div>
