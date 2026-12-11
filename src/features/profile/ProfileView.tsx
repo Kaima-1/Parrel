@@ -109,8 +109,16 @@ export default function ProfileView({ profileId }: { profileId: string }) {
   const [tab, setTab] = useState<TabKey>("posts");
   const [tabPosts, setTabPosts] = useState<Record<string, any[]>>({});
   const loadedAt = useRef<Record<string, number>>({});
-  const opened = useRef(new Set<TabKey>(["posts"]));
-  opened.current.add(tab);
+  const [opened, setOpened] = useState<Set<TabKey>>(() => new Set<TabKey>(["posts"]));
+
+  useEffect(() => {
+    setOpened((prev) => {
+      if (prev.has(tab)) return prev;
+      const next = new Set(prev);
+      next.add(tab);
+      return next;
+    });
+  }, [tab]);
   const [listType, setListType] = useState<"followers" | "following" | null>(null);
   const [listUsers, setListUsers] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
@@ -496,7 +504,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
         </div>
 
         <SwipePane index={Math.max(0, tabs.findIndex((x) => x.key === tab))} count={tabs.length} onIndex={(i) => setTab(tabs[i].key as TabKey)} className="max-w-4xl mx-auto min-h-[50dvh]">
-          {TAB_ORDER.filter((k) => opened.current.has(k)).map((k) => {
+          {TAB_ORDER.filter((k) => opened.has(k)).map((k) => {
             const list: any[] | undefined = k === "posts" ? postItems : tabPosts[k];
             return (
               <div key={k} hidden={tab !== k}>

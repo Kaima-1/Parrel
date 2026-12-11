@@ -35,15 +35,23 @@ export default function AdminPage() {
   const [tab, setTab] = useState<Tab>("Overview");
   const [toast, setToast] = useState("");
   // Sections already opened stay alive (hidden) so coming back to one is instant; one that has been away a while loads fresh data
-  const seen = useRef(new Map<Tab, { epoch: number; at: number }>());
-  const lastTab = useRef<Tab | null>(null);
-  if (lastTab.current !== tab) {
-    if (lastTab.current) { const e = seen.current.get(lastTab.current); if (e) e.at = Date.now(); }
-    const e = seen.current.get(tab);
-    if (!e) seen.current.set(tab, { epoch: 0, at: Date.now() });
-    else if (Date.now() - e.at > 2 * 60 * 1000) { e.epoch += 1; e.at = Date.now(); }
+  const [seen, setSeen] = useState(() => new Map<Tab, { epoch: number; at: number }>([["Overview", { epoch: 0, at: Date.now() }]]));
+  const lastTab = useRef<Tab>("Overview");
+
+  useEffect(() => {
+    setSeen((prev) => {
+      const next = new Map(prev);
+      if (lastTab.current !== tab) {
+        const prevE = next.get(lastTab.current);
+        if (prevE) prevE.at = Date.now();
+      }
+      const e = next.get(tab);
+      if (!e) next.set(tab, { epoch: 0, at: Date.now() });
+      else if (Date.now() - e.at > 2 * 60 * 1000) { e.epoch += 1; e.at = Date.now(); }
+      return next;
+    });
     lastTab.current = tab;
-  }
+  }, [tab]);
 
   useEffect(() => {
     (async () => {
@@ -92,21 +100,21 @@ export default function AdminPage() {
           </div>
           <SwipePane index={TABS.indexOf(tab)} count={TABS.length} onIndex={(i) => setTab(TABS[i])} className="p-4 md:p-7 lg:p-8 max-w-5xl mx-auto lg:mx-0 min-h-[50dvh]">
             <h2 className="hidden lg:block text-[26px] font-extrabold tracking-tight leading-tight mb-5">{tab}</h2>
-            {seen.current.has("Overview") && <div key={seen.current.get("Overview")!.epoch} hidden={tab !== "Overview"}><Overview supabase={supabase} /></div>}
-            {seen.current.has("Disputes") && <div key={seen.current.get("Disputes")!.epoch} hidden={tab !== "Disputes"}><Disputes supabase={supabase} say={say} /></div>}
-            {seen.current.has("Refunds") && <div key={seen.current.get("Refunds")!.epoch} hidden={tab !== "Refunds"}><Refunds supabase={supabase} say={say} /></div>}
-            {seen.current.has("Stores") && <div key={seen.current.get("Stores")!.epoch} hidden={tab !== "Stores"}><Stores supabase={supabase} say={say} /></div>}
-            {seen.current.has("Products") && <div key={seen.current.get("Products")!.epoch} hidden={tab !== "Products"}><Products supabase={supabase} say={say} /></div>}
-            {seen.current.has("Reports") && <div key={seen.current.get("Reports")!.epoch} hidden={tab !== "Reports"}><Reports supabase={supabase} say={say} /></div>}
-            {seen.current.has("Feedback") && <div key={seen.current.get("Feedback")!.epoch} hidden={tab !== "Feedback"}><Feedback supabase={supabase} say={say} /></div>}
-            {seen.current.has("Errors") && <div key={seen.current.get("Errors")!.epoch} hidden={tab !== "Errors"}><Errors supabase={supabase} say={say} /></div>}
-            {seen.current.has("Announce") && <div key={seen.current.get("Announce")!.epoch} hidden={tab !== "Announce"}><Announce supabase={supabase} say={say} /></div>}
-            {seen.current.has("Users") && <div key={seen.current.get("Users")!.epoch} hidden={tab !== "Users"}><Users supabase={supabase} say={say} /></div>}
-            {seen.current.has("Orders") && <div key={seen.current.get("Orders")!.epoch} hidden={tab !== "Orders"}><Orders supabase={supabase} /></div>}
-            {seen.current.has("Payouts") && <div key={seen.current.get("Payouts")!.epoch} hidden={tab !== "Payouts"}><Payouts supabase={supabase} /></div>}
-            {seen.current.has("Adverts") && <div key={seen.current.get("Adverts")!.epoch} hidden={tab !== "Adverts"}><Adverts supabase={supabase} say={say} /></div>}
-            {seen.current.has("Settings") && <div key={seen.current.get("Settings")!.epoch} hidden={tab !== "Settings"}><Settings supabase={supabase} say={say} /></div>}
-            {seen.current.has("Audit") && <div key={seen.current.get("Audit")!.epoch} hidden={tab !== "Audit"}><Audit supabase={supabase} /></div>}
+            {seen.has("Overview") && <div key={seen.get("Overview")!.epoch} hidden={tab !== "Overview"}><Overview supabase={supabase} /></div>}
+            {seen.has("Disputes") && <div key={seen.get("Disputes")!.epoch} hidden={tab !== "Disputes"}><Disputes supabase={supabase} say={say} /></div>}
+            {seen.has("Refunds") && <div key={seen.get("Refunds")!.epoch} hidden={tab !== "Refunds"}><Refunds supabase={supabase} say={say} /></div>}
+            {seen.has("Stores") && <div key={seen.get("Stores")!.epoch} hidden={tab !== "Stores"}><Stores supabase={supabase} say={say} /></div>}
+            {seen.has("Products") && <div key={seen.get("Products")!.epoch} hidden={tab !== "Products"}><Products supabase={supabase} say={say} /></div>}
+            {seen.has("Reports") && <div key={seen.get("Reports")!.epoch} hidden={tab !== "Reports"}><Reports supabase={supabase} say={say} /></div>}
+            {seen.has("Feedback") && <div key={seen.get("Feedback")!.epoch} hidden={tab !== "Feedback"}><Feedback supabase={supabase} say={say} /></div>}
+            {seen.has("Errors") && <div key={seen.get("Errors")!.epoch} hidden={tab !== "Errors"}><Errors supabase={supabase} say={say} /></div>}
+            {seen.has("Announce") && <div key={seen.get("Announce")!.epoch} hidden={tab !== "Announce"}><Announce supabase={supabase} say={say} /></div>}
+            {seen.has("Users") && <div key={seen.get("Users")!.epoch} hidden={tab !== "Users"}><Users supabase={supabase} say={say} /></div>}
+            {seen.has("Orders") && <div key={seen.get("Orders")!.epoch} hidden={tab !== "Orders"}><Orders supabase={supabase} /></div>}
+            {seen.has("Payouts") && <div key={seen.get("Payouts")!.epoch} hidden={tab !== "Payouts"}><Payouts supabase={supabase} /></div>}
+            {seen.has("Adverts") && <div key={seen.get("Adverts")!.epoch} hidden={tab !== "Adverts"}><Adverts supabase={supabase} say={say} /></div>}
+            {seen.has("Settings") && <div key={seen.get("Settings")!.epoch} hidden={tab !== "Settings"}><Settings supabase={supabase} say={say} /></div>}
+            {seen.has("Audit") && <div key={seen.get("Audit")!.epoch} hidden={tab !== "Audit"}><Audit supabase={supabase} /></div>}
           </SwipePane>
         </main>
       </div>
@@ -297,8 +305,8 @@ function Refunds({ supabase, say }: { supabase: any; say: (e: any, good: string)
   const [rows, reload] = useRows(async () => (await supabase.from("refunds").select("*, orders ( id, reference, total, status )").order("created_at", { ascending: false }).limit(60)).data || []);
   const send = async (orderId: string) => {
     const res = await fetch("/api/admin/refund", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId }) });
-    const j = await res.json();
-    say(res.ok ? null : { message: j.error }, "Refund sent.");
+    const j = await res.json().catch(() => ({}));
+    say(res.ok ? null : { message: (j as any).error || "Refund failed" }, "Refund sent.");
     reload();
   };
   if (!rows) return <Loading />;

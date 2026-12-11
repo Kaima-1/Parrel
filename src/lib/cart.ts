@@ -8,7 +8,8 @@ export interface CartInput {
 }
 
 export function addToLocalCart({ product, variant, quantity = 1, silent = false }: CartInput) {
-  const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+  let cart: any[];
+  try { cart = JSON.parse(localStorage.getItem("cart") || "[]"); } catch { cart = []; }
   const cartItemId = variant ? `${product.id}-${variant.id}` : product.id;
   const price = variant?.price || product.price;
   const image = variant?.image_url || product.image_urls?.[0] || product.image_url || null;
@@ -38,7 +39,9 @@ export interface CartLine {
   unavailable?: boolean;
 }
 
-export const readCart = (): CartLine[] => JSON.parse(localStorage.getItem("cart") || "[]");
+export const readCart = (): CartLine[] => {
+  try { return JSON.parse(localStorage.getItem("cart") || "[]"); } catch { return []; }
+};
 export const writeCart = (items: CartLine[]) => localStorage.setItem("cart", JSON.stringify(items));
 
 /** Adds photos, the store and live stock to cart lines, so old cart entries still show their product image. */
