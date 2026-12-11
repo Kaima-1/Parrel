@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { withTokenClient } from "@/lib/supabase/server";
 import { fetchPublicImage } from "@/lib/server/safeFetch";
 
 export const runtime = "nodejs";
@@ -16,12 +16,11 @@ export async function POST(req: Request) {
   }
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return NextResponse.json({ error: "Please log in." }, { status: 401 });
-  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+  const sb = withTokenClient(token);
   const { data: { user } } = await sb.auth.getUser(token);
   if (!user) return NextResponse.json({ error: "Please log in." }, { status: 401 });
   // Only people who own a store import products
-  const { data: store } = await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { global: { headers: { Authorization: `Bearer ${token}` } } })
-    .from("stores").select("id").eq("owner_id", user.id).maybeSingle();
+  const { data: store } = await sb.from("stores").select("id").eq("owner_id", user.id).maybeSingle();
   if (!store) return NextResponse.json({ error: "Only store owners can import." }, { status: 403 });
 
   const body = await req.json().catch(() => ({}));

@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/server/auth";
 import { paystackConfigured, paystackFetch } from "@/lib/server/paystack";
 import { serviceClient, serviceConfigured, siteOrigin } from "@/lib/server/service";
 
 /** Starts a Paystack subscription payment for a plan and returns the page to send the person to. The plan only changes when the webhook confirms payment. */
 export async function POST(req: Request) {
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user || !user.email) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+  const { user, error } = await requireUser();
+  if (error) return error;
+  if (!user.email) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
   const planId = String(body.planId || "");

@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/server/auth";
 import { paystackConfigured, paystackFetch } from "@/lib/server/paystack";
 import { serviceClient, serviceConfigured, siteOrigin } from "@/lib/server/service";
 
 /** Starts a Paystack payment for every unpaid order of one checkout, and returns the page to send the buyer to. */
 export async function POST(req: Request) {
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+  const { user, supabase, error } = await requireUser();
+  if (error) return error;
 
   const body = await req.json().catch(() => ({}));
   const ref = String(body.checkoutRef || "");

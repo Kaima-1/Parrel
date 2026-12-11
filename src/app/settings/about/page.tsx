@@ -1,14 +1,15 @@
 "use client";
 
 import { Group, Row, SettingsShell } from "@/components/ui/Surface";
+import { USER_D, DOC_D, LOCK_D, PEOPLE_D, REFUND_D, STORE_D } from "@/components/ui/icons";
 
 const I = {
-  user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
-  doc: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
-  lock: "M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z",
-  people: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z",
-  refund: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6",
-  store: "M3 9l1.5-5h15L21 9M3 9v10a1 1 0 001 1h16a1 1 0 001-1V9M3 9h18M9 20v-6h6v6",
+  user: USER_D,
+  doc: DOC_D,
+  lock: LOCK_D,
+  people: PEOPLE_D,
+  refund: REFUND_D,
+  store: STORE_D,
 };
 
 /** All policies and account information in one place */

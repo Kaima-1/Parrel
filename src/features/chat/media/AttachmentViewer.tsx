@@ -5,6 +5,7 @@ import VideoPlayer from "@/features/chat/media/VideoPlayer";
 import { Attachment, ViewMode } from "@/features/chat/media/types";
 import { downloadFile } from "@/lib/download";
 import { formatSentAt } from "@/lib/dayLabel";
+import { BACK_D, MORE_D, SAVE_D, SHARE_D, REPLY_D, TRASH_D, MESSAGE_D, GRID_D, ARROW_LEFT_D } from "@/components/ui/icons";
 
 interface Props {
   items: Attachment[];
@@ -25,21 +26,11 @@ interface Props {
 const Ico = ({ d, cls = "w-6 h-6" }: { d: string; cls?: string }) => (
   <svg className={cls} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={d} /></svg>
 );
-const PATH = {
-  back: "M15 19l-7-7 7-7",
-  more: "M5 12h.01M12 12h.01M19 12h.01",
-  save: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4",
-  share: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8",
-  reply: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6",
-  trash: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16",
-  message: "M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4-.83L3 20l1.3-3.9A7.6 7.6 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z",
-  grid: "M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z",
-};
 
 // Full screen viewer for photos and videos. Top: who sent it and when. Middle: the media, swipe sideways to move on,
 // swipe down to close, double tap to zoom, single tap to hide the controls. Bottom: every photo in the chat, then actions.
 // View once and timer media close themselves and cannot be saved or shared.
-export default function MediaViewer({ items, start = 0, mode = "keep", timerSeconds, onClose, onGoToMessage, onAllMedia, onShare, onReply, onDelete, simple = false }: Props) {
+export default function AttachmentViewer({ items, start = 0, mode = "keep", timerSeconds, onClose, onGoToMessage, onAllMedia, onShare, onReply, onDelete, simple = false }: Props) {
   const [index, setIndex] = useState(start);
   const [zoom, setZoom] = useState(false);
   const [chrome, setChrome] = useState(true);
@@ -104,7 +95,7 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
     <div data-viewer className="fixed inset-0 z-[220] bg-[#000017] flex flex-col anim-fade select-none touch-nosel" onContextMenu={secret ? (e) => e.preventDefault() : undefined}>
       {/* Top bar */}
       <div className={`absolute top-0 inset-x-0 z-20 flex items-center gap-1 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-6 bg-gradient-to-b from-black/80 to-transparent text-white transition-opacity duration-200 ${chrome ? "opacity-100" : "opacity-0 pointer-events-none"}`}>
-        <button onClick={onClose} aria-label="Back" className="w-11 h-11 rounded-full flex items-center justify-center active:bg-white/15"><Ico d={PATH.back} cls="w-7 h-7" /></button>
+        <button onClick={onClose} aria-label="Back" className="w-11 h-11 rounded-full flex items-center justify-center active:bg-white/15"><Ico d={ARROW_LEFT_D} cls="w-7 h-7" /></button>
         <div className="flex-1 min-w-0 px-1">
           {secret ? (
             <p className="font-semibold">{mode === "once" ? "View once" : `${left}s left`}</p>
@@ -117,17 +108,17 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
         </div>
         {!secret && !simple && (
           <div className="relative">
-            <button onClick={() => setMenu((m) => !m)} aria-label="More" className="w-11 h-11 rounded-full flex items-center justify-center active:bg-white/15"><Ico d={PATH.more} cls="w-6 h-6" /></button>
+            <button onClick={() => setMenu((m) => !m)} aria-label="More" className="w-11 h-11 rounded-full flex items-center justify-center active:bg-white/15"><Ico d={MORE_D} cls="w-6 h-6" /></button>
             {menu && (
               <>
                 <div className="fixed inset-0" onClick={() => setMenu(false)} />
                 <div className="absolute right-0 top-12 w-[220px] rounded-2xl border border-white/10 shadow-2xl anim-pop text-white overflow-hidden" style={{ background: "rgba(28,28,48,.96)" }}>
                   <button onClick={() => { setMenu(false); if (onAllMedia) onAllMedia(); else onClose(); }} className="w-full h-12 px-4 flex items-center justify-between text-[16px] text-left active:bg-white/10">
-                    <span>All media</span><Ico d={PATH.grid} cls="w-5 h-5 opacity-80" />
+                    <span>All media</span><Ico d={GRID_D} cls="w-5 h-5 opacity-80" />
                   </button>
                   {meta && onGoToMessage && (
                     <button onClick={() => { setMenu(false); onGoToMessage(meta.messageId); }} className="w-full h-12 px-4 flex items-center justify-between text-[16px] text-left border-t border-white/10 active:bg-white/10">
-                      <span>Show in chat</span><Ico d={PATH.message} cls="w-5 h-5 opacity-80" />
+                      <span>Show in chat</span><Ico d={MESSAGE_D} cls="w-5 h-5 opacity-80" />
                     </button>
                   )}
                 </div>
@@ -186,10 +177,10 @@ export default function MediaViewer({ items, start = 0, mode = "keep", timerSeco
             </div>
           )}
           {simple ? <div className="pb-[max(0.5rem,env(safe-area-inset-bottom))]" /> : <div className="flex items-center px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] max-w-lg mx-auto">
-            {onShare && action("Share", PATH.share, () => onShare(item))}
-            {action("Save", PATH.save, save)}
-            {meta && onReply && action("Reply", PATH.reply, () => onReply(meta.messageId))}
-            {meta && onDelete && action("Delete", PATH.trash, () => onDelete(meta.messageId, item), true)}
+            {onShare && action("Share", SHARE_D, () => onShare(item))}
+            {action("Save", SAVE_D, save)}
+            {meta && onReply && action("Reply", REPLY_D, () => onReply(meta.messageId))}
+            {meta && onDelete && action("Delete", TRASH_D, () => onDelete(meta.messageId, item), true)}
           </div>}
         </div>
       )}

@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/server/auth";
 
 /** Tells an admin which parts of the setup are filled in. It returns yes or no only, never a value. */
 export async function GET() {
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
-  const { data: isAdmin } = await supabase.rpc("is_admin");
-  if (isAdmin !== true) return NextResponse.json({ error: "Admins only." }, { status: 403 });
+  const { error } = await requireAdmin();
+  if (error) return error;
 
   const has = (...names: string[]) => names.every((n) => !!process.env[n]);
   const site = process.env.NEXT_PUBLIC_SITE_URL || "";

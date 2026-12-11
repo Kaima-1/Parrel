@@ -1,14 +1,11 @@
 import { NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/server/auth";
 import { paystackConfigured, paystackFetch } from "@/lib/server/paystack";
 
 /** An admin sends a pending refund. With Paystack on, the money is returned to the buyer's card, then the ledger is updated. */
 export async function POST(req: Request) {
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
-  const { data: isAdmin } = await supabase.rpc("is_admin");
-  if (!isAdmin) return NextResponse.json({ error: "Admins only." }, { status: 403 });
+  const { supabase, error } = await requireAdmin();
+  if (error) return error;
 
   const body = await req.json().catch(() => ({}));
   const orderId = String(body.orderId || "");
@@ -27,7 +24,7 @@ export async function POST(req: Request) {
       }
     }
   }
-  const { error } = await supabase.rpc("admin_complete_refund", { p_order: orderId, p_provider_ref: providerRef });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  const { error: rpcError } = await supabase.rpc("admin_complete_refund", { p_order: orderId, p_provider_ref: providerRef });
+  if (rpcError) return NextResponse.json({ error: rpcError.message }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
