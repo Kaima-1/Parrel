@@ -3,13 +3,14 @@
 Read at session start and after any context compaction. Update after meaningful decisions or state changes. Short bullets; keep under 50 lines; prune stale entries.
 
 ## Current task / state
-- Done (pending push): Shop home sub-tab row restyled to match the store page — full-bleed glass bar, tabs spread evenly, wide active underline.
+- Done (pending push): Shop home sub-tab row restructured per image 7.png — in-flow below deals rail, two-tier sticky (main pills stick below top bar; sub-tabs stick below main pills), returns to in-flow position on scroll back to top.
 
 ## Key decisions
 - Stuck-detection uses `tabRef` + `getComputedStyle(tab).top` instead of the store's probe `insetRef`, because the shop's sticky offset is dynamic (depends on `--shop-head-h`).
 - `pickTab(t, smooth)` — `smooth=true` for "See all" button (like store's `raiseTabs()`); `smooth=false` for tab taps (just `settle()`).
-- Sub-tab row lives OUTSIDE SwipePane and OUTSIDE the `max-w-6xl` container (iOS fix: `overflow-x-clip` + `transform` break sticky; full-bleed bar like the store). It has its own inner `max-w-6xl mx-auto px-3 md:px-6` wrapper so the tabs still align with the pills and grid above.
-- Sub-tab bar uses `glass-bar` (see-through, edge-to-edge like the store's sticky bar), not `glass-strong`; tabs are `flex-1 md:flex-none md:px-6` so they spread evenly on phones and pack left on desktop; active underline is a wide `absolute bottom-0 inset-x-4` bar, store-style.
+- Sub-tab row lives INSIDE SwipePane, in-flow between deals rail and product grid (refs: `anchorRef`, `tabRef`). It has its own inner `max-w-6xl mx-auto px-3 md:px-6` wrapper so tabs align with pills and grid.
+- Sub-tab bar uses `glass-bar` (edge-to-edge); tabs are `flex-1 md:flex-none md:px-6` (spread evenly on phones, pack left on desktop); active underline is wide `absolute bottom-0 inset-x-4` bar, store-style.
+- Main-tab band moved to direct child of `<main>` (line 216) with inner width wrapper — gives sticky band room to travel; prior `max-w-6xl` wrapper was only as tall as the band, preventing sticky.
 
 ## Locations worth remembering
 - Store reference: `src/app/store/[handle]/StoreContent.tsx` (raiseTabs/settle at ~L67, stuck effect at ~L86, sticky tab row JSX at ~L310).
