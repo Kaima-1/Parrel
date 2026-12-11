@@ -10,8 +10,9 @@ import TextComposer from "@/features/media/TextComposer";
 import CropFrame, { FULL_BOX, fitBox, isFullBox, type CropBox } from "@/features/media/CropFrame";
 import { EDIT_ICON } from "@/features/media/editorIcons";
 import { confirmAsk } from "@/lib/confirm";
-import { drawStrokes, drawTexts, MARKUP_COLORS, type Stroke, type StrokeKind, type TextItem } from "@/features/media/markup";
+import { drawStrokes, drawTexts, type Stroke, type StrokeKind, type TextItem } from "@/features/media/markup";
 import { useEditHistory } from "@/features/media/useEditHistory";
+import { useMarkupEditor } from "@/hooks/useMarkupEditor";
 import DrawPanel from "@/features/media/DrawPanel";
 import { ApplyTool, DonePill, HdChip, UndoRedo } from "@/features/media/EditorControls";
 
@@ -65,19 +66,14 @@ export default function PostMediaEditor({ file, onDone, onCancel, hd, onHd, done
   const [panY, setPanY] = useState(0);
   const [aspectKey, setAspectKey] = useState("free");
   const [box, setBox] = useState<CropBox>(FULL_BOX);
-  const [drawKind, setDrawKind] = useState<StrokeKind>("pen");
-  const [drawEmoji, setDrawEmoji] = useState("");
   const stageRef = useRef<HTMLDivElement>(null);
-  // Words and drawing live on the picture frame, so they stay in place while the look changes
-  const [texts, setTexts] = useState<TextItem[]>([]);
-  const [strokes, setStrokes] = useState<Stroke[]>([]);
-  const [composer, setComposer] = useState<{ id: number | null } | null>(null);
-  const [penColor, setPenColor] = useState(MARKUP_COLORS[2]);
-  const [pen, setPen] = useState(0.012);
-  const nextId = useRef(1);
   const kbRef = useRef<HTMLInputElement>(null);
-  const markupRef = useRef({ texts, strokes });
-  markupRef.current = { texts, strokes };
+  // Composer for text editing: which text item is being edited
+  const [composer, setComposer] = useState<{ id: number | null } | null>(null);
+
+  // Markup state: words and drawing live on the picture frame, so they stay in place while the look changes
+  const markupEditor = useMarkupEditor();
+  const { texts, setTexts, strokes, setStrokes, penColor, setPenColor, pen, setPen, drawKind, setDrawKind, drawEmoji, setDrawEmoji, nextId, markupRef, snapshot: markupSnapshot, history: markupHistory } = markupEditor;
   // One undo and redo for everything: looks, crop, words and drawing
   const snap = useMemo(() => ({ filter, adjust, quarter, flip, angle, zoom, panX, panY, aspectKey, box, texts, strokes }), [filter, adjust, quarter, flip, angle, zoom, panX, panY, aspectKey, box, texts, strokes]);
   const history = useEditHistory(snap, (v) => {
@@ -98,7 +94,13 @@ export default function PostMediaEditor({ file, onDone, onCancel, hd, onHd, done
   }, []);
   useEffect(() => { load(file, file.name); }, [file, load]);
 
-  const reset = () => { setFilter("Original"); setAdjust(ZERO); setQuarter(0); setFlip(false); setAngle(0); setZoom(1); setPanX(0); setPanY(0); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); history.clear(); haptics.tap(); };
+  const reset = () => {
+    setFilter("Original"); setAdjust(ZERO); setQuarter(0); setFlip(false); setAngle(0); setZoom(1); setPanX(0); setPanY(0); setAspectKey("free"); setBox(FULL_BOX);
+    setTexts([]); setStrokes([]); nextId.current = 1;
+    history.clear(); markupHistory.clear();
+    setComposer(null); setModeStart(null);
+    haptics.tap();
+  };
 
   // Draws the whole edit onto a canvas at the wanted size
   const render = useCallback((canvas: HTMLCanvasElement, maxSide: number, withMarkup = false) => {

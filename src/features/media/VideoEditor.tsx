@@ -9,8 +9,9 @@ import TextComposer from "@/features/media/TextComposer";
 import CropFrame, { FULL_BOX, fitBox, isFullBox, type CropBox } from "@/features/media/CropFrame";
 import { EDIT_ICON } from "@/features/media/editorIcons";
 import { confirmAsk } from "@/lib/confirm";
-import { drawStrokes, drawTexts, MARKUP_COLORS, type Stroke, type StrokeKind, type TextItem } from "@/features/media/markup";
+import { drawStrokes, drawTexts, type Stroke, type StrokeKind, type TextItem } from "@/features/media/markup";
 import { useEditHistory } from "@/features/media/useEditHistory";
+import { useMarkupEditor } from "@/hooks/useMarkupEditor";
 import DrawPanel from "@/features/media/DrawPanel";
 import { ApplyTool, DonePill, HdChip, UndoRedo } from "@/features/media/EditorControls";
 
@@ -69,8 +70,6 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
   const [aspectKey, setAspectKey] = useState("free");
   const [box, setBox] = useState<CropBox>(FULL_BOX);
   const [frameRatio, setFrameRatio] = useState(9 / 16);
-  const [drawKind, setDrawKind] = useState<StrokeKind>("pen");
-  const [drawEmoji, setDrawEmoji] = useState("");
   const stageRef = useRef<HTMLDivElement>(null);
   const [tool, setTool] = useState<Tool | null>(null);
   // The edit snapshot taken when a tool was opened; another tool only opens once this one has been applied
@@ -81,14 +80,13 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
   const [error, setError] = useState("");
   const frameRef = useRef<HTMLDivElement>(null);
   const kbRef = useRef<HTMLInputElement>(null);
-  const [texts, setTexts] = useState<TextItem[]>([]);
-  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  // Composer for text editing: which text item is being edited
   const [composer, setComposer] = useState<{ id: number | null } | null>(null);
-  const [penColor, setPenColor] = useState(MARKUP_COLORS[2]);
-  const [pen, setPen] = useState(0.012);
-  const nextId = useRef(1);
-  const markupRef = useRef({ texts, strokes });
-  markupRef.current = { texts, strokes };
+
+  // Markup state: words and drawing live on the picture frame
+  const markupEditor = useMarkupEditor();
+  const { texts, setTexts, strokes, setStrokes, penColor, setPenColor, pen, setPen, drawKind, setDrawKind, drawEmoji, setDrawEmoji, nextId, markupRef, snapshot: markupSnapshot, history: markupHistory } = markupEditor;
+
   const range = useRef({ start: 0, end: 0 });
   range.current = { start, end };
 
@@ -125,7 +123,8 @@ export default function VideoEditor({ file, fileName = "video", onDone, onCancel
   };
   const resetVideo = () => {
     haptics.tap();
-    setStart(0); setEnd(duration); setSpeed(1); setMute(false); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); history.clear();
+    setStart(0); setEnd(duration); setSpeed(1); setMute(false); setAspectKey("free"); setBox(FULL_BOX); setTexts([]); setStrokes([]); nextId.current = 1;
+    history.clear(); markupHistory.clear();
     if (video.current) video.current.currentTime = 0;
   };
 

@@ -3,25 +3,41 @@
 Read at session start and after any context compaction. Update after meaningful decisions or state changes. Short bullets; keep under 50 lines; prune stale entries.
 
 ## Current task / state
-- COMPLETED: Enterprise cleanup and bug sweep finished.
-- PR #1 (refactor/enterprise-cleanup → main) is open, awaiting merge. Type check passed, build skipped per CLAUDE.md hook rules. Browser preview verified all guarded paths render without crash.
+- COMPLETED: PR #3 merged to main (enterprise re-architecture branch).
+- COMPLETED: Icon registry pattern (`src/components/ui/icons.tsx` with `_D` suffix) wired into all consumer files.
+- COMPLETED: MediaViewer → AttachmentViewer rename, updated in chat/page.tsx, feed/components/PostCard.tsx, features/chat/media/AttachmentViewer.tsx, features/shop/Reviews.tsx, features/ui/PhotoStrip.tsx, dashboard/reviews/page.tsx, settings/account/page.tsx, settings/about/page.tsx, settings/about/profile.tsx.
+- VERIFIED: Local build passes (exit code 0), type check passes, lint check passes (exit code 0).
 
-## Prior
-- Shop home sub-tab row — full-bleed glass-bar. Pushed 898b4cd.
-- Shop product grid — reverted to fixed 3/5 column layout. Pushed 6ba51a2.
+## Impactful Architectural Improvements (to complete)
+- Standardize refs-to-state conversions - fix all React 19 ref-mutation-during-render anti-patterns (localStorage JSON.parse guards already in place)
+- Fix key prop issues in lists across all components
+- Create proper type definitions for component patterns and state
+- Add missing error boundaries throughout component tree
+- Review and consolidate duplicate utility functions in lib/
 
-## Key decisions
-- Stuck-detection uses `tabRef` + `getComputedStyle(tab).top` instead of the store's probe `insetRef`, because the shop's sticky offset is dynamic (depends on `--shop-head-h`).
-- `pickTab(t, smooth)` — `smooth=true` for "See all" button (like store's `raiseTabs()`); `smooth=false` for tab taps (just `settle()`).
-- Sub-tab row is a direct child of `<main>` (outside SwipePane), with its own `max-w-6xl` inner wrapper; the hero + deals rail block is a plain div above it, and the grid has its own SwipePane below it.
-- Main tab band (headRef) uses `glass-bar` to match the sub-bar and top bar.
+## Completed
+- Task 1 (COMPLETED): Extract shared markup logic into hooks
+  - Created `src/hooks/useMarkupEditor.ts` hook consolidating markup state
+  - Updated `src/features/feed/components/PostMediaEditor.tsx` to use the hook, added `markupHistory.clear()` to reset
+  - Updated `src/features/media/VideoEditor.tsx` to destructure `markupSnapshot` and `markupHistory`, added `nextId.current = 1` and `markupHistory.clear()` to reset
+  - Build passes ✓, type check passes ✓, all 86 tests pass ✓
+  - Pushed to main
 
-## Precedence rule (updated)
-- CLAUDE.md line 13: "Precedence: every rule in this file is a time-saving default, not a hard ban. When the user explicitly asks for something in the prompt (a command, an edit, a file to read or run), the explicit request wins over any default here. The defaults apply only when the user hasn't asked for that specific thing — or when the ship skill is in effect."
+## Impactful Architectural Improvements (in progress)
+- Task 2: Standardize refs-to-state conversions - fix all React 19 ref-mutation-during-render anti-patterns
 
-## Locations worth remembering
-- Store reference: `src/app/store/[handle]/StoreContent.tsx` (raiseTabs/settle at ~L67, stuck effect at ~L86, sticky tab row JSX at ~L310).
-- Shop page: `src/app/page.tsx` — refs block ~L68, raiseTabs/settle + stuck effect ~L74, pickTab/pickCat ~L189, sub-tab row ~L290-303 (direct child of main).
+## Key details
+- Icon registry exports 27 SVG path d-strings: USER_D, LOCK_D, CARD_D, SHIELD_D, BOX_D, INVITE_D, HEART_A_D, HEART_B_D, BELL_D, DATA_D, PALETTE_D, HELP_D, CHAT_D, DOC_D, SWAP_D, OUT_D, SEARCH_D, CHART_D, INFO_D, STORE_A_D, STORE_D, CAL_D, KEY_ACCOUNT_D, MAIL_ACCOUNT_D, DEVICES_ACCOUNT_D, ADS_ACCOUNT_D, TRASH_D, STAR_D, PLAY_D, PLAY_ALT_D, BACK_D, MORE_D, SAVE_D, SHARE_D, REPLY_D, MESSAGE_D, GRID_D, ARROW_LEFT_D, ARROW_RIGHT_D.
+- Files updated: chat/page.tsx, feed/components/PostCard.tsx, features/chat/media/AttachmentViewer.tsx, features/shop/Reviews.tsx, features/ui/PhotoStrip.tsx, dashboard/reviews/page.tsx, settings/account/page.tsx, settings/about/page.tsx, settings/about/profile.tsx.
+- File deleted: `src/lib/useSwipeTabs.ts` (was deprecated).
+- File added: `src/components/ui/icons.tsx` (new centralized registry).
 
-## Supabase SQL access (2026-12-11)
-- Every session can now run SQL directly: Postgres conn string saved in user memory (reference_supabase_db.md), tested via psql (`select 1` ok). `.env.local` API keys alone can't run DDL.
+## Git history
+- PR #3: MERGED to main
+- Commit efdb3c2: fix: update import and usage of MediaViewer to AttachmentViewer in chat page
+- Commit c4d20d8: feat: centralize SVG icon paths in registry with _D suffix pattern
+- PR #2 (26415d5): PostCard isFinite DOMRect guard + WORKLOG, MERGED.
+- PR #1 (34f47a4): JSON.parse guards + React 19 ref→state conversions, MERGED.
+
+## Precedence rule
+- CLAUDE.md line 13: "Precedence: every rule in this file is a time-saving default, not a hard ban..."
