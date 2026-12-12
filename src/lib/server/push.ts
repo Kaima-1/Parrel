@@ -1,3 +1,4 @@
+import "server-only";
 import * as webpush from "web-push";
 import { serviceClient } from "@/lib/server/service";
 import { isAllowedPushEndpoint } from "@/lib/server/pushEndpoint";

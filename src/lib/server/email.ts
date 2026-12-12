@@ -1,3 +1,4 @@
+import "server-only";
 import { serviceClient } from "@/lib/server/service";
 
 /** Emails go out through Resend. Without RESEND_API_KEY and EMAIL_FROM nothing is sent and nothing is claimed. */

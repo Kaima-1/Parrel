@@ -28,6 +28,7 @@ Read at session start and after context compaction. Update after meaningful deci
 - Refund idempotency is a status pre-check, not atomic; push allowlist excludes self-hosted services.
 
 ## History
+- Server-only guards on the modules that read secrets; authz re-checked as a signed-in user (no self-admin, no direct order or quota writes).
 - Anon lockout (`136`): signed-out roles lost all table writes and internal function calls; seller direct order update policy and guest order rules removed. Admin security check now lists only `get_site_notice`, `is_admin`, `track_view`.
 - Hardening: push SSRF allowlist, real payout failure, refund pre-check, centralized bearer auth, Paystack timeout, cached service client, a11y fixes.
 - Earlier: shared utilities, error boundaries, shared types, stable keys, centralized phone check.
