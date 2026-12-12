@@ -42,22 +42,23 @@ export default function PostVideo({ src, onOpen, onMeta }: { src: string; onOpen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewerOpen]);
 
-  useEffect(() => {
-    const v = ref.current;
-    if (!v) return;
-    const play = () => {
-      if (viewerOpen) return;
+  // Play muted while ≥60% on screen; pause when it scrolls away
+  useInView(
+    ref,
+    () => {
+      const v = ref.current;
+      if (!v || viewerOpen) return;
+      visible.current = true;
       v.muted = muted;
       v.play().catch((err) => { if (err?.name === "NotAllowedError") { v.muted = true; v.play().catch(() => {}); } });
-    };
-    const io = new IntersectionObserver(([e]) => {
-      visible.current = e.isIntersecting && e.intersectionRatio >= 0.6;
-      if (visible.current) play(); else v.pause();
-    }, { threshold: [0, 0.6, 1] });
-    io.observe(v);
-    return () => io.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [near]);
+    },
+    {
+      threshold: 0.6,
+      rootMargin: "0px",
+      active: near,
+      onExit: () => { visible.current = false; ref.current?.pause(); },
+    },
+  );
 
   return (
     <div ref={wrap} className="absolute inset-0 bg-black cursor-pointer" onClick={onOpen}>

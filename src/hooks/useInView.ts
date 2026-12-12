@@ -13,15 +13,19 @@ interface UseInViewOptions {
    * Cancelled and restarted if the element leaves the viewport mid-count.
    */
   delay?: number;
+  /** Fires when the element leaves the viewport (ignored with once). */
+  onExit?: () => void;
 }
 
 export function useInView<T extends Element>(
   ref: RefObject<T | null>,
   onIntersect: () => void,
-  { active = true, rootMargin = "300px 0px", once = false, threshold = 0, delay = 0 }: UseInViewOptions = {},
+  { active = true, rootMargin = "300px 0px", once = false, threshold = 0, delay = 0, onExit }: UseInViewOptions = {},
 ) {
   const cb = useRef(onIntersect);
   cb.current = onIntersect;
+  const exit = useRef(onExit);
+  exit.current = onExit;
 
   useEffect(() => {
     const el = ref.current;
@@ -37,9 +41,9 @@ export function useInView<T extends Element>(
             cb.current();
             if (once) io.disconnect();
           }
-        } else if (timer) {
-          clearTimeout(timer);
-          timer = undefined;
+        } else {
+          if (timer) { clearTimeout(timer); timer = undefined; }
+          if (!once) exit.current?.();
         }
       },
       { rootMargin, threshold },
