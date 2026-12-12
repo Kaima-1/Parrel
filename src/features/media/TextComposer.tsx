@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { haptics } from "@/lib/haptics";
 import { createClient } from "@/lib/supabase/client";
 import { getFollowingIds } from "@/lib/social";
+import { readJson, writeJson } from "@/lib/storage";
 import Avatar from "@/components/ui/Avatar";
 import ColorSlider from "@/features/media/ColorSlider";
 import { ApplyTool } from "@/features/media/EditorControls";
@@ -126,7 +127,7 @@ export default function TextComposer({ initial, onDone, onCancel }: Props) {
   // ---- Location: type a place or pick one you used lately ----
   const openLoc = () => {
     haptics.select();
-    try { setRecents(JSON.parse(localStorage.getItem(RECENT_KEY) || "[]").slice(0, 5)); } catch { setRecents([]); }
+    setRecents(readJson<string[]>("local", RECENT_KEY, []).slice(0, 5));
     setLoc(""); setLocOpen(true);
     setTimeout(() => locInput.current?.focus(), 30);
   };
@@ -134,7 +135,7 @@ export default function TextComposer({ initial, onDone, onCancel }: Props) {
     const v = name.trim();
     if (!v) return;
     haptics.success();
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify([v, ...recents.filter((x) => x !== v)].slice(0, 5))); } catch { /* ignore */ }
+    writeJson("local", RECENT_KEY, [v, ...recents.filter((x) => x !== v)].slice(0, 5));
     setLocOpen(false);
     insertAt(`\u{1F4CD} ${v}`);
   };

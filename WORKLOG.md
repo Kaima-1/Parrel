@@ -3,8 +3,8 @@
 Read at session start and after any context compaction. Update after meaningful decisions or state changes. Short bullets; keep under 50 lines; prune stale entries.
 
 ## Current state
-- Sweep findings, Task 4 and Task 5 complete. No active tasks.
-- `npx tsc --noEmit` ✓; 92/92 tests ✓; `npm run build` ✓; eslint clean on all new files.
+- Sweep findings and Tasks 4–6 complete. No active tasks.
+- `npx tsc --noEmit` ✓; 99/99 tests ✓; `npm run build` ✓; eslint clean on all new utility files.
 - Full lint still has 824 pre-existing errors (mostly explicit `any` and React 19 rules), not introduced by this work.
 
 ## Completed tasks
@@ -21,6 +21,11 @@ Read at session start and after any context compaction. Update after meaningful 
   - Root `error.tsx`/`global-error.tsx` now use Next 16 `retry` and the shared `ErrorPanel`.
   - `catchError`/`PaneErrorBoundary` keeps one failed dashboard tab or page from taking down the seller shell.
   - `checkout/error.tsx` adds cart-specific recovery. Other routes inherit the root boundary intentionally; they have no independent shell.
+- Task 6: duplicate utilities consolidated
+  - `src/lib/mediaType.ts` is the single video-extension check; `src/lib/text.ts` is the single whitespace/clip helper; `src/lib/storage.ts` is the single JSON browser-storage guard.
+  - Migrated social SEO, insights, chat previews, AI route, carts, drafts, hidden items, recent searches, settings flags, recently viewed and seen pages to those helpers.
+  - `src/lib/format.ts` is now the single price formatter for cart, dashboard balance and product metadata.
+  - Added focused tests for media type, clipping and storage; suite is 99 tests.
 
 ## Sweep findings (2026-12-12) — resolved
 - `src/lib/share.ts` wraps Web Share API and reports `shared | cancelled | unsupported | failed`; migrated all seven call sites and kept each fallback behaviour.
@@ -30,7 +35,6 @@ Read at session start and after any context compaction. Update after meaningful 
 - Stray Claude task log is ignored via `*.log`; `.open-next`, `.wrangler` and `coverage` added to ESLint ignores.
 
 ## Remaining
-- Task 6: broader lib utility audit remains; share, first and device checks are consolidated.
 - Full lint cleanup (824 pre-existing errors) is a separate, larger effort.
 
 ## Key details

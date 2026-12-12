@@ -58,9 +58,6 @@ const Icon = ({ d }: { d: string }) => (
 const LONG_PRESS_MS = 420;
 // Long messages show this much at first, and each Show more reveals the next chunk
 const CHUNK = 480;
-// A reply quotes at most this much of the message it answers
-const REPLY_MAX = 90;
-const clip = (t: string, n = REPLY_MAX) => { const x = (t || "").replace(/\s+/g, " ").trim(); return x.length > n ? `${x.slice(0, n).trimEnd()}...` : x; };
 
 function LongText({ text, className = "", linkClass = "text-sky-500 dark:text-sky-300" }: { text: string; className?: string; linkClass?: string }) {
   const [shown, setShown] = useState(CHUNK);

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { isVideoUrl } from "@/lib/mediaType";
 
 /**
  * Keeps photos and videos on the device, so a second look is drawn at once and never downloaded again.
@@ -90,7 +91,7 @@ export function keepMedia(url: string, video = false): Promise<string | null> {
 }
 
 /** Warms the cache for files that are about to be needed (the next videos, the next photos). Runs when the browser is idle. */
-export function warmMedia(urls: (string | null | undefined)[], isVideo: (u: string) => boolean = (u) => /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(u)) {
+export function warmMedia(urls: (string | null | undefined)[], isVideo: (u: string) => boolean = isVideoUrl) {
   const list = urls.filter(Boolean) as string[];
   const run = () => list.forEach((u) => { if (!isVideo(u) || (navigator as any).connection?.saveData !== true) keepMedia(u, isVideo(u)); });
   if (typeof window === "undefined") return;

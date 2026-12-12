@@ -1,6 +1,7 @@
 import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import { abs, clip, firstImage, jsonLd, pageMeta, publicClient } from "@/lib/server/seo";
+import { formatPrice } from "@/lib/format";
 
 const getProduct = cache(async (id: string) => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -13,10 +14,9 @@ const getProduct = cache(async (id: string) => {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const p = await getProduct((await params).id);
   if (!p) return {};
-  const price = `₦${(p.price / 100).toLocaleString("en-NG")}`;
   return pageMeta({
     title: `${p.title} | Parrel`,
-    description: `${price}${p.store_name ? ` from ${p.store_name}` : ""}. ${clip(p.description, 140)}`,
+    description: `${formatPrice(p.price)}${p.store_name ? ` from ${p.store_name}` : ""}. ${clip(p.description, 140)}`,
     image: firstImage(p.image_urls),
     path: `/product/${p.id}`,
   });

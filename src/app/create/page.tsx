@@ -18,10 +18,20 @@ import { formatPrice } from "@/lib/format";
 import PostMediaEditor from "@/features/feed/components/PostMediaEditor";
 import VideoEditor from "@/features/media/VideoEditor";
 import { haptics } from "@/lib/haptics";
+import { readJson, writeJson } from "@/lib/storage";
 
 const MAX_VARIATIONS = 8;
 
 type Pick = { id: string; title: string; price: number; image: string | null };
+type PostDraft = {
+  text?: string;
+  location?: string;
+  commentsOff?: boolean;
+  hideLikes?: boolean;
+  hideShares?: boolean;
+  repostsOff?: boolean;
+  hideFromProfile?: boolean;
+};
 
 const I = {
   photo: "M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z",
@@ -123,27 +133,25 @@ export default function CreatePage() {
 
   // A saved draft comes back when you open an empty post page
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("parrel_post_draft");
-      if (!raw) return;
-      const d = JSON.parse(raw);
-      if (d.text) setText(String(d.text).slice(0, MAX_CAPTION));
-      if (d.location) setLocation(String(d.location));
-      setCommentsOff(!!d.commentsOff);
-      setHideLikes(!!d.hideLikes);
-      setHideShares(!!d.hideShares);
-      setRepostsOff(!!d.repostsOff);
-      setHideFromProfile(!!d.hideFromProfile);
-      showToast("Draft restored");
-    } catch { /* no draft */ }
+    const d = readJson<PostDraft | null>("local", "parrel_post_draft", null);
+    if (!d) return;
+    if (d.text) setText(String(d.text).slice(0, MAX_CAPTION));
+    if (d.location) setLocation(String(d.location));
+    setCommentsOff(!!d.commentsOff);
+    setHideLikes(!!d.hideLikes);
+    setHideShares(!!d.hideShares);
+    setRepostsOff(!!d.repostsOff);
+    setHideFromProfile(!!d.hideFromProfile);
+    showToast("Draft restored");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const saveDraft = () => {
-    try {
-      localStorage.setItem("parrel_post_draft", JSON.stringify({ text, location, commentsOff, hideLikes, hideShares, repostsOff, hideFromProfile }));
+    if (writeJson("local", "parrel_post_draft", { text, location, commentsOff, hideLikes, hideShares, repostsOff, hideFromProfile })) {
       showToast(files.length > 0 ? "Draft saved. Photos and videos are not kept in drafts." : "Draft saved");
       haptics.success();
-    } catch { showToast("Could not save the draft."); }
+    } else {
+      showToast("Could not save the draft.");
+    }
   };
 
   const openPicker = async () => {
@@ -213,11 +221,11 @@ export default function CreatePage() {
   };
 
   // ---- Location: remembers the last places you used ----
-  useEffect(() => { try { setRecentLocs(JSON.parse(localStorage.getItem("parrel_recent_locations") || "[]").slice(0, 5)); } catch { /* none yet */ } }, []);
+  useEffect(() => { setRecentLocs(readJson<string[]>("local", "parrel_recent_locations", []).slice(0, 5)); }, []);
   useEffect(() => { if (locSheet) { const t = setTimeout(() => locRef.current?.focus(), 80); return () => clearTimeout(t); } }, [locSheet]);
   const closeLoc = () => {
     const v = location.trim();
-    if (v) { try { const next = [v, ...recentLocs.filter((x) => x !== v)].slice(0, 5); localStorage.setItem("parrel_recent_locations", JSON.stringify(next)); setRecentLocs(next); } catch { /* ignore */ } }
+    if (v) { const next = [v, ...recentLocs.filter((x) => x !== v)].slice(0, 5); writeJson("local", "parrel_recent_locations", next); setRecentLocs(next); }
     setLocSheet(false);
   };
 

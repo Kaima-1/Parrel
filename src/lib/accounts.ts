@@ -1,3 +1,5 @@
+import { readJson, writeJson } from "@/lib/storage";
+
 // Accounts this device has signed in to, so the person can switch without typing a password again.
 // Stored on this device only.
 const KEY = "parrel:accounts";
@@ -13,14 +15,11 @@ export interface SavedAccount {
 }
 
 export function listAccounts(): SavedAccount[] {
-  try {
-    const raw = typeof window !== "undefined" ? window.localStorage.getItem(KEY) : null;
-    return raw ? JSON.parse(raw) : [];
-  } catch { return []; }
+  return readJson<SavedAccount[]>("local", KEY, []);
 }
 
 function write(list: SavedAccount[]) {
-  try { window.localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* storage full or blocked */ }
+  writeJson("local", KEY, list);
 }
 
 export function saveAccount(acc: SavedAccount) {

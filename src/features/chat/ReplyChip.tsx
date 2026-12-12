@@ -4,8 +4,7 @@ import { classifyMessage, previewMessage, useLookup } from "@/features/chat/Shar
 import { productImages } from "@/lib/format";
 import CachedImage from "@/components/ui/CachedImage";
 import { isVideoUrl } from "@/lib/social";
-
-const clip = (t: string, n = 90) => { const x = (t || "").replace(/\s+/g, " ").trim(); return x.length > n ? `${x.slice(0, n).trimEnd()}...` : x; };
+import { clipText } from "@/lib/text";
 
 const ICON = {
   mic: "M19 11a7 7 0 01-14 0m7 7v3m-4 0h8M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3z",
@@ -25,7 +24,7 @@ export function useReplyInfo(m: any) {
   let thumb: string | null = null;
   let video = false;
   let icon: string | null = null;
-  let label = clip(previewMessage(m));
+  let label = clipText(previewMessage(m), 90, "...");
   let kind = "";
 
   const media = atts.find((a) => a.kind === "image" || a.kind === "video");
@@ -39,17 +38,17 @@ export function useReplyInfo(m: any) {
     const first = data?.image_urls?.[0] || data?.image_url || null;
     if (first) { thumb = first; video = isVideoUrl(first); } else icon = ICON.post;
     const author = Array.isArray(data?.profiles) ? data.profiles[0] : data?.profiles;
-    label = data ? clip(`${author?.username ? `@${author.username}: ` : ""}${data.content || "Shared a post"}`) : "Shared a post";
+    label = data ? clipText(`${author?.username ? `@${author.username}: ` : ""}${data.content || "Shared a post"}`, 90, "...") : "Shared a post";
   } else if (info.kind === "product") {
     kind = "Product";
     thumb = data ? productImages(data)[0] || null : null;
     if (!thumb) icon = ICON.store;
-    label = data?.title ? clip(data.title) : "Shared a product";
+    label = data?.title ? clipText(data.title, 90, "...") : "Shared a product";
   } else if (info.kind === "store") {
     kind = "Store";
     thumb = data?.logo_url || null;
     if (!thumb) icon = ICON.store;
-    label = data?.name ? clip(data.name) : "Shared a store";
+    label = data?.name ? clipText(data.name, 90, "...") : "Shared a store";
   }
   return { thumb, video, icon, label, kind, secret };
 }

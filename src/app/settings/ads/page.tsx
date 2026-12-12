@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Group, Row, SettingsShell } from "@/components/ui/Surface";
 import { showToast } from "@/lib/toast";
+import { readJson, writeJson } from "@/lib/storage";
 
 const KEY = "parrel_ad_prefs";
 const OPTIONS: { id: string; label: string; hint: string }[] = [
@@ -15,11 +16,11 @@ const ICON = "M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 1
 /** Preview page: choices are kept on this device for now. They connect to promotions once ads launch. */
 export default function AdPreferences() {
   const [on, setOn] = useState<Record<string, boolean>>({ interests: true, stores: true, nearby: true });
-  useEffect(() => { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v) setOn((o) => ({ ...o, ...v })); } catch {} }, []);
+  useEffect(() => { const v = readJson<Record<string, boolean> | null>("local", KEY, null); if (v) setOn((o) => ({ ...o, ...v })); }, []);
   const toggle = (id: string) => {
     const next = { ...on, [id]: !on[id] };
     setOn(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
+    writeJson("local", KEY, next);
     showToast("Saved");
   };
   return (

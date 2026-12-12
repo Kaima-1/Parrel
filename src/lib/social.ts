@@ -5,9 +5,7 @@ import { retry } from "./retry";
 export const POST_MEDIA_BUCKET = "post_media";
 export const EMPTY_IDS: string[] = [];
 
-export function isVideoUrl(url?: string | null): boolean {
-  return !!url && /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url);
-}
+export { isVideoUrl } from "./mediaType";
 
 // Every photo is shrunk before upload so each view downloads far fewer bytes. The size depends on where the photo is used.
 // GIFs, SVGs and documents are never touched.

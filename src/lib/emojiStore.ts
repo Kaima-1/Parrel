@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { readJson, writeJson } from "@/lib/storage";
 
 // Which emoji this person actually uses. Kept on the device, ranked by how often and how recently.
 // The quick reaction row and the Recents section of the emoji library both read from here.
@@ -12,7 +13,7 @@ const EVENT = "parrel:emoji-usage-changed";
 type Usage = Record<string, { n: number; at: number }>;
 
 function read(): Usage {
-  try { return JSON.parse(localStorage.getItem(KEY) || "{}") as Usage; } catch { return {}; }
+  return readJson<Usage>("local", KEY, {});
 }
 
 // Frequent and recent both count. A use today outweighs a use last month.
@@ -22,15 +23,14 @@ function score(u: { n: number; at: number }) {
 }
 
 export function recordEmoji(emoji: string) {
-  try {
-    const all = read();
-    const cur = all[emoji] || { n: 0, at: 0 };
-    all[emoji] = { n: cur.n + 1, at: Date.now() };
-    // Keep the list from growing forever
-    const keep = Object.entries(all).sort((a, b) => score(b[1]) - score(a[1])).slice(0, 60);
-    localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(keep)));
+  const all = read();
+  const cur = all[emoji] || { n: 0, at: 0 };
+  all[emoji] = { n: cur.n + 1, at: Date.now() };
+  // Keep the list from growing forever
+  const keep = Object.entries(all).sort((a, b) => score(b[1]) - score(a[1])).slice(0, 60);
+  if (writeJson("local", KEY, Object.fromEntries(keep)) && typeof window !== "undefined") {
     window.dispatchEvent(new Event(EVENT));
-  } catch { /* storage unavailable */ }
+  }
 }
 
 export function rankedEmoji(): string[] {

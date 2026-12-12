@@ -1,5 +1,6 @@
 "use client";
 import { getAuthUser } from "@/lib/auth";
+import { readJson, writeJson } from "@/lib/storage";
 
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -66,8 +67,8 @@ export default function SettingsPage() {
   // Which rows exist (Admin console, Manage store) is remembered too. Without it those rows pop in after the page opens
   // and the whole list jumps every time you come back from a settings page.
   useLayoutEffect(() => {
-    try { const c = JSON.parse(sessionStorage.getItem(CACHE) || "null"); if (c) setProfile(c); } catch {}
-    try { const f = JSON.parse(sessionStorage.getItem(FLAGS) || "null"); if (f) { setIsAdmin(!!f.admin); setHasStore(!!f.store); } } catch {}
+    const c = readJson<any>("session", CACHE, null); if (c) setProfile(c);
+    const f = readJson<{ admin?: boolean; store?: boolean } | null>("session", FLAGS, null); if (f) { setIsAdmin(!!f.admin); setHasStore(!!f.store); }
   }, []);
   const [sheet, setSheet] = useState<null | "menu" | "logout">(null);
   const router = useRouter();
@@ -85,8 +86,8 @@ export default function SettingsPage() {
       ]);
       setIsAdmin(!!admin);
       setHasStore(!!st);
-      try { sessionStorage.setItem(FLAGS, JSON.stringify({ admin: !!admin, store: !!st })); } catch {}
-      if (prof) { setProfile(prof); try { sessionStorage.setItem(CACHE, JSON.stringify(prof)); } catch {} }
+      writeJson("session", FLAGS, { admin: !!admin, store: !!st });
+      if (prof) { setProfile(prof); writeJson("session", CACHE, prof); }
     })();
   }, [router, supabase]);
 

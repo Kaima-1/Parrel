@@ -13,6 +13,7 @@ import DropdownSelect from "@/components/ui/DropdownSelect";
 import { CartLine, enrichCart, groupByStore, readCart, writeCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { addressLabel, cardLabel, detectBrand, formatCardNumber, formatExpiry, isValidCardNumber, onlyDigits, parseExpiry } from "@/lib/payment";
+import { readJson } from "@/lib/storage";
 
 const field = "w-full min-w-0 bg-white dark:bg-[#0A084B] border border-gray-300 dark:border-gray-700 rounded-full px-4 h-12 text-[16px] outline-none focus:ring-2 focus:ring-blue-500 transition-shadow appearance-none truncate";
 const label = "block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5";
@@ -52,8 +53,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     (async () => {
-      let stored: CartLine[] | null = null;
-      try { stored = JSON.parse(localStorage.getItem("checkout_items") || "null"); } catch {}
+      const stored = readJson<CartLine[] | null>("local", "checkout_items", null);
       const lines = stored && stored.length > 0 ? stored : readCart();
       if (lines.length === 0) return router.push("/cart");
       const full = await enrichCart(supabase, lines);

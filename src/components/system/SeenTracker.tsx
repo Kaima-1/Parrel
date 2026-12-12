@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { markPageSeen } from "@/lib/seenPages";
+import { clearPageSeen, markPageSeen } from "@/lib/seenPages";
 
 /**
  * Notes a page as "seen" once it has really finished loading (no loading skeleton left on screen).
@@ -14,13 +14,7 @@ export default function SeenTracker() {
   useEffect(() => {
     if (!pathname) return;
     const handleOnline = () => markPageSeen(pathname);
-    const handleOffline = () => {
-      try {
-        const all = JSON.parse(sessionStorage.getItem("parrel:seen-pages") || "{}");
-        delete all[pathname];
-        sessionStorage.setItem("parrel:seen-pages", JSON.stringify(all));
-      } catch { /* storage unavailable */ }
-    };
+    const handleOffline = () => clearPageSeen(pathname);
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
     let tries = 0;

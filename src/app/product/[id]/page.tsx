@@ -23,6 +23,7 @@ import ProductQuestions from "@/features/shop/ProductQuestions";
 import RecentlyViewed from "@/features/shop/RecentlyViewed";
 import { addToLocalCart, readCart } from "@/lib/cart";
 import { formatPrice, productImages } from "@/lib/format";
+import { writeJson } from "@/lib/storage";
 import { categoryLabel } from "@/lib/categories";
 
 import CachedImage from "@/components/ui/CachedImage";
@@ -99,7 +100,7 @@ export default function ProductPage() {
   const buyNow = () => {
     const cartItemId = addToLocalCart({ product, variant, quantity: qty, silent: true });
     const line = readCart().find((c) => c.cartItemId === cartItemId);
-    if (line) localStorage.setItem("checkout_items", JSON.stringify([line]));
+    if (line) writeJson("local", "checkout_items", [line]);
     router.push("/checkout");
   };
 

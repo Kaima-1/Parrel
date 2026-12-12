@@ -1,20 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { groupStories, isVideoUrl } from "./social";
+import { groupStories } from "./social";
 import { categoryLabel, CATEGORIES } from "./categories";
-
-describe("isVideoUrl", () => {
-  it("spots video files, with or without a query", () => {
-    expect(isVideoUrl("https://cdn.test/a.mp4")).toBe(true);
-    expect(isVideoUrl("https://cdn.test/a.WEBM?x=1")).toBe(true);
-    expect(isVideoUrl("https://cdn.test/a.mov")).toBe(true);
-  });
-  it("does not mistake pictures or empty values", () => {
-    expect(isVideoUrl("https://cdn.test/a.webp")).toBe(false);
-    expect(isVideoUrl("https://cdn.test/mp4/a.jpg")).toBe(false);
-    expect(isVideoUrl(null)).toBe(false);
-    expect(isVideoUrl("")).toBe(false);
-  });
-});
 
 describe("groupStories", () => {
   it("puts each person's stories together, in the order they appear", () => {

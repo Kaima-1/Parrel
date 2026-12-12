@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { withTokenClient } from "@/lib/supabase/server";
+import { clipText } from "@/lib/text";
 
 export const runtime = "nodejs";
 
 // Seller description assistant. Off until ANTHROPIC_API_KEY is set. Each person gets a daily allowance (script 128).
 const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT || 10);
-const clip = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
+const field = (v: unknown, n: number) => (typeof v === "string" ? clipText(v, n, "") : "");
 
 export async function POST(req: Request) {
   const key = process.env.ANTHROPIC_API_KEY;
@@ -17,9 +18,9 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: "Please log in." }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
-  const title = clip(body?.title, 120);
+  const title = field(body?.title, 120);
   if (title.length < 3) return NextResponse.json({ error: "Add a product title first." }, { status: 400 });
-  const details = [["Category", clip(body?.category, 40)], ["Brand", clip(body?.brand, 60)], ["Notes from the seller", clip(body?.notes, 400)]].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
+  const details = [["Category", field(body?.category, 40)], ["Brand", field(body?.brand, 60)], ["Notes from the seller", field(body?.notes, 400)]].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
 
   const { data: allowed, error: qErr } = await sb.rpc("ai_use", { p_limit: DAILY_LIMIT });
   if (qErr) return NextResponse.json({ error: "The AI helper is not set up yet." }, { status: 501 });
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
   }).catch(() => null);
   if (!res || !res.ok) return NextResponse.json({ error: "The AI helper is busy. Try again in a moment." }, { status: 502 });
   const out = await res.json().catch(() => null);
-  const text = clip((out?.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n"), 1200);
+  const text = field((out?.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n"), 1200);
   if (!text) return NextResponse.json({ error: "No suggestion came back." }, { status: 502 });
   return NextResponse.json({ text: (out.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim().slice(0, 1200) });
 }

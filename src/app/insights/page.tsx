@@ -4,11 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
+import { isVideoUrl } from "@/lib/mediaType";
 import { BarRow, Panel, Spark, Tile, SettingsShell, Icon } from "@/components/ui/Surface";
 
 const DAY = 86400000;
 type Post = { id: string; content: string | null; image_urls: string[] | null; image_url?: string | null; created_at: string };
-const isVideo = (u: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u);
 
 function bin(times: string[], days: number): number[] {
   const out = new Array(days).fill(0);
@@ -79,8 +79,8 @@ export default function CreatorInsights() {
   const commentCount = new Map<string, number>(); comments.forEach((l) => commentCount.set(l.post_id, (commentCount.get(l.post_id) || 0) + 1));
   const top = [...posts].sort((a, b) => (likeCount.get(b.id) || 0) + (commentCount.get(b.id) || 0) * 2 - ((likeCount.get(a.id) || 0) + (commentCount.get(a.id) || 0) * 2)).slice(0, 5);
   const maxEng = Math.max(1, ...top.map((p) => (likeCount.get(p.id) || 0) + (commentCount.get(p.id) || 0)));
-  const videos = posts.filter((p) => (p.image_urls || []).some(isVideo)).length;
-  const photos = posts.filter((p) => (p.image_urls || []).length && !(p.image_urls || []).some(isVideo)).length;
+  const videos = posts.filter((p) => (p.image_urls || []).some(isVideoUrl)).length;
+  const photos = posts.filter((p) => (p.image_urls || []).length && !(p.image_urls || []).some(isVideoUrl)).length;
   const textOnly = posts.length - videos - photos;
   const periodPosts = posts.filter((p) => Date.now() - new Date(p.created_at).getTime() < days * DAY).length;
   const empty = !loading && posts.length === 0;
@@ -117,7 +117,7 @@ export default function CreatorInsights() {
 
             <Panel title="Top posts" right={<span className="text-[12.5px] text-gray-500">By likes and comments</span>}>
               {top.length === 0 ? <p className="text-sm text-gray-500">No posts yet.</p> : top.map((p) => {
-                const thumb = (p.image_urls || []).find((u) => !isVideo(u));
+                const thumb = (p.image_urls || []).find((u) => !isVideoUrl(u));
                 const eng = (likeCount.get(p.id) || 0) + (commentCount.get(p.id) || 0);
                 return (
                   <Link key={p.id} href={`/post/${p.id}`} className="flex items-center gap-3 py-2 active:opacity-70">
@@ -125,7 +125,7 @@ export default function CreatorInsights() {
                       {thumb ? <img src={thumb} alt="" className="w-full h-full object-cover" /> : <Icon d="M7 8h10M7 12h6m-9 8l3-3h11a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14z" />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[14.5px] font-semibold truncate">{p.content?.trim() || (isVideo((p.image_urls || [])[0] || "") ? "Video post" : "Photo post")}</span>
+                      <span className="block text-[14.5px] font-semibold truncate">{p.content?.trim() || (isVideoUrl((p.image_urls || [])[0]) ? "Video post" : "Photo post")}</span>
                       <span className="block text-[12.5px] text-gray-500">{likeCount.get(p.id) || 0} likes, {commentCount.get(p.id) || 0} comments</span>
                       <span className="ui-bar !h-2 mt-1.5 block"><i style={{ width: `${(eng / maxEng) * 100}%` }} /></span>
                     </span>

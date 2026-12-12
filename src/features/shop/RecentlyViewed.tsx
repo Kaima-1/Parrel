@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import ProductImage from "@/components/ui/ProductImage";
 import { productImages } from "@/lib/format";
+import { readJson, writeJson } from "@/lib/storage";
 
 const KEY = "recently_viewed_products";
 const MAX = 12;
 type Seen = { id: string; title: string; image: string | null };
 
-const read = (): Seen[] => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
+const read = (): Seen[] => readJson<Seen[]>("local", KEY, []);
 
 /** Remembers the products this person looked at on this device, and shows the others as a row. Nothing is sent to the server. */
 export default function RecentlyViewed({ product }: { product: any }) {
@@ -19,7 +20,7 @@ export default function RecentlyViewed({ product }: { product: any }) {
     const before = read();
     setOthers(before.filter((p) => p.id !== product.id).slice(0, 8));
     const entry: Seen = { id: product.id, title: String(product.title || "Product"), image: productImages(product)[0] || null };
-    try { localStorage.setItem(KEY, JSON.stringify([entry, ...before.filter((p) => p.id !== product.id)].slice(0, MAX))); } catch { /* storage full or blocked */ }
+    writeJson("local", KEY, [entry, ...before.filter((p) => p.id !== product.id)].slice(0, MAX));
   }, [product?.id]);
 
   if (others.length === 0) return null;

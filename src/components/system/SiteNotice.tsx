@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { readJson, writeJson } from "@/lib/storage";
 
 const CACHE = "parrel:site-notice";
 const SEEN = "parrel:site-notice-dismissed";
@@ -17,13 +18,11 @@ export default function SiteNotice() {
       try { dismissed = localStorage.getItem(SEEN) || ""; } catch { /* storage blocked */ }
       setText(t && t !== dismissed ? t : "");
     };
-    try {
-      const cached = JSON.parse(sessionStorage.getItem(CACHE) || "null");
-      if (cached && Date.now() - cached.at < 10 * 60 * 1000) { show(cached.text); return () => { live = false; }; }
-    } catch { /* ignore a broken cache */ }
+    const cached = readJson<{ at: number; text: string } | null>("session", CACHE, null);
+    if (cached && Date.now() - cached.at < 10 * 60 * 1000) { show(cached.text); return () => { live = false; }; }
     createClient().rpc("get_site_notice").then(({ data, error }) => {
       if (error) return;
-      try { sessionStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), text: data || "" })); } catch { /* ignore */ }
+      writeJson("session", CACHE, { at: Date.now(), text: data || "" });
       show(data || "");
     });
     return () => { live = false; };

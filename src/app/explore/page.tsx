@@ -16,6 +16,7 @@ import { getCache, setCache } from "@/lib/cache";
 import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
 import { useScrollRestore } from "@/hooks/useScrollRestore";
 import { isVideoUrl } from "@/lib/social";
+import { readJson, writeJson } from "@/lib/storage";
 
 import CachedImage from "@/components/ui/CachedImage";
 // ---------------------------------------------------------------------------------------------
@@ -109,7 +110,7 @@ export default function ExplorePage() {
       setCache("explore2", next);
       setLoading(false);
     })();
-    try { setRecent(JSON.parse(localStorage.getItem(RECENT_KEY) || "[]")); } catch { /* none yet */ }
+    setRecent(readJson<string[]>("local", RECENT_KEY, []));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -133,7 +134,7 @@ export default function ExplorePage() {
     if (t.length < 2) return;
     const next = [t, ...recent.filter((r) => r.toLowerCase() !== t.toLowerCase())].slice(0, 8);
     setRecent(next);
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+    writeJson("local", RECENT_KEY, next);
   }, [recent]);
 
   // ----- Results -----

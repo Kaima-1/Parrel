@@ -28,6 +28,7 @@ import Toast from "@/components/ui/Toast";
 import UndoBar from "@/components/ui/UndoBar";
 import AnchoredMenu from "@/components/ui/AnchoredMenu";
 import { loadHiddenLocal, saveHiddenLocal, removeHiddenLocal } from "@/lib/hiddenMessages";
+import { readJson, writeJson } from "@/lib/storage";
 import CameraCapture from "@/features/chat/media/CameraCapture";
 import PostMediaEditor from "@/features/feed/components/PostMediaEditor";
 import PopRow from "@/components/ui/PopRow";
@@ -925,7 +926,8 @@ function ChatContent() {
     haptic(10);
     setHiddenAtt((prev) => new Set([...prev, k]));
     if (scope === "me") {
-      try { const all = JSON.parse(localStorage.getItem(hiddenAttKey(user.id)) || "[]"); localStorage.setItem(hiddenAttKey(user.id), JSON.stringify(Array.from(new Set([...all, k])).slice(-2000))); } catch { /* storage unavailable */ }
+      const all = readJson<string[]>("local", hiddenAttKey(user.id), []);
+      writeJson("local", hiddenAttKey(user.id), Array.from(new Set([...all, k])).slice(-2000));
     }
     const unhide = () => setHiddenAtt((prev) => { const n = new Set(prev); n.delete(k); return n; });
     const commit = async () => {
@@ -947,14 +949,14 @@ function ChatContent() {
         clearTimeout(timer);
         pendingDeletes.current.delete(key);
         unhide();
-        if (scope === "me") { try { const all = JSON.parse(localStorage.getItem(hiddenAttKey(user.id)) || "[]"); localStorage.setItem(hiddenAttKey(user.id), JSON.stringify(all.filter((x: string) => x !== k))); } catch { /* ignore */ } }
+        if (scope === "me") { writeJson("local", hiddenAttKey(user.id), readJson<string[]>("local", hiddenAttKey(user.id), []).filter((x) => x !== k)); }
         setToast(null);
       },
     });
   };
   useEffect(() => {
     if (!user) return;
-    try { setHiddenAtt(new Set(JSON.parse(localStorage.getItem(hiddenAttKey(user.id)) || "[]"))); } catch { /* ignore */ }
+    setHiddenAtt(new Set(readJson<string[]>("local", hiddenAttKey(user.id), [])));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
   // From the viewer: one item of a many-item message asks first, a single item deletes the message as before

@@ -1,3 +1,6 @@
+import { formatPrice } from "./format";
+import { readJson, writeJson } from "./storage";
+
 /** Cart lives in localStorage. Items are keyed by product plus variant. */
 export interface CartInput {
   product: { id: string; title: string; price: number; image_urls?: string[] | null; image_url?: string | null };
@@ -8,15 +11,14 @@ export interface CartInput {
 }
 
 export function addToLocalCart({ product, variant, quantity = 1, silent = false }: CartInput) {
-  let cart: any[];
-  try { cart = JSON.parse(localStorage.getItem("cart") || "[]"); } catch { cart = []; }
+  const cart = readJson<CartLine[]>("local", "cart", []);
   const cartItemId = variant ? `${product.id}-${variant.id}` : product.id;
   const price = variant?.price || product.price;
   const image = variant?.image_url || product.image_urls?.[0] || product.image_url || null;
-  const existing = cart.findIndex((item: any) => item.cartItemId === cartItemId);
+  const existing = cart.findIndex((item) => item.cartItemId === cartItemId);
   if (existing > -1) cart[existing].quantity += quantity;
   else cart.push({ cartItemId, id: product.id, title: product.title, image, variantName: variant?.name ?? null, price, quantity });
-  localStorage.setItem("cart", JSON.stringify(cart));
+  writeJson("local", "cart", cart);
   if (!silent && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("parrel:cart-added", { detail: { title: product.title, image } }));
   return cartItemId;
 }
@@ -39,10 +41,8 @@ export interface CartLine {
   unavailable?: boolean;
 }
 
-export const readCart = (): CartLine[] => {
-  try { return JSON.parse(localStorage.getItem("cart") || "[]"); } catch { return []; }
-};
-export const writeCart = (items: CartLine[]) => localStorage.setItem("cart", JSON.stringify(items));
+export const readCart = (): CartLine[] => readJson<CartLine[]>("local", "cart", []);
+export const writeCart = (items: CartLine[]) => { writeJson("local", "cart", items); };
 
 /** Adds photos, the store and live stock to cart lines, so old cart entries still show their product image. */
 export async function enrichCart(supabase: any, items: CartLine[]): Promise<CartLine[]> {
@@ -61,8 +61,6 @@ export async function enrichCart(supabase: any, items: CartLine[]): Promise<Cart
     const { data: vs } = await supabase.from("product_variants").select("id, price, stock").in("id", variantIds);
     (vs || []).forEach((v: any) => variants.set(v.id, v));
   }
-  const money = (kobo: number) => `₦${(kobo / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-
   return items.map((i) => {
     const p = byId.get(i.id);
     // The product was deleted or taken down
@@ -76,7 +74,7 @@ export async function enrichCart(supabase: any, items: CartLine[]): Promise<Cart
     const stock: number | null = variant ? variant.stock : p.stock;
     const notes: string[] = [];
     let quantity = i.quantity;
-    if (freshPrice !== i.price) notes.push(`Price changed from ${money(i.price)} to ${money(freshPrice)}.`);
+    if (freshPrice !== i.price) notes.push(`Price changed from ${formatPrice(i.price)} to ${formatPrice(freshPrice)}.`);
     if (stock != null && stock <= 0) notes.push("Out of stock.");
     else if (stock != null && quantity > stock) { notes.push(`Only ${stock} left, so the quantity was lowered.`); quantity = stock; }
     return {

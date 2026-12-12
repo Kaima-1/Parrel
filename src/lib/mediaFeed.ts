@@ -2,6 +2,7 @@
 // move on to the next video post without having to know which page opened it.
 import { hydratePosts, isVideoUrl } from "@/lib/social";
 import { first } from "@/lib/first";
+import { readJson, writeJson } from "@/lib/storage";
 
 export interface FeedPost {
   id: string;
@@ -81,19 +82,16 @@ export async function loadMoreVideoPosts(supabase: any, cursor: string | null, s
 
 const viewed = new Set<string>();
 const SEEN_KEY = "seen_posts_v2";
-const seenBefore = (who: string, postId: string) => {
-  try { return !!(JSON.parse(localStorage.getItem(`${SEEN_KEY}:${who}`) || "{}") as Record<string, 1>)[postId]; } catch { return false; }
-};
+const seenBefore = (who: string, postId: string) =>
+  !!readJson<Record<string, 1>>("local", `${SEEN_KEY}:${who}`, {})[postId];
 const markSeen = (who: string, postId: string) => {
-  try {
-    const k = `${SEEN_KEY}:${who}`;
-    const all = JSON.parse(localStorage.getItem(k) || "{}") as Record<string, 1>;
-    all[postId] = 1;
-    const ids = Object.keys(all);
-    // Keep the list small: the oldest ids are dropped first
-    if (ids.length > 3000) ids.slice(0, ids.length - 3000).forEach((id) => delete all[id]);
-    localStorage.setItem(k, JSON.stringify(all));
-  } catch { /* storage blocked */ }
+  const k = `${SEEN_KEY}:${who}`;
+  const all = readJson<Record<string, 1>>("local", k, {});
+  all[postId] = 1;
+  const ids = Object.keys(all);
+  // Keep the list small: the oldest ids are dropped first
+  if (ids.length > 3000) ids.slice(0, ids.length - 3000).forEach((id) => delete all[id]);
+  writeJson("local", k, all);
 };
 
 /**

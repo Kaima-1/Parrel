@@ -11,6 +11,7 @@ import { CartLine, enrichCart, groupByStore, readCart, writeCart } from "@/lib/c
 import { formatPrice } from "@/lib/format";
 import YouMightAlsoLike from "@/features/shop/YouMightAlsoLike";
 import { CartPageSkeleton } from "@/components/ui/PageSkeletons";
+import { writeJson } from "@/lib/storage";
 
 export default function CartPage() {
   const router = useRouter();
@@ -65,7 +66,7 @@ export default function CartPage() {
 
   const checkout = () => {
     if (chosen.length === 0) return;
-    localStorage.setItem("checkout_items", JSON.stringify(chosen.map(({ storeId, storeName, storeHandle, maxStock, notice, unavailable, ...line }) => line)));
+    writeJson("local", "checkout_items", chosen.map(({ storeId, storeName, storeHandle, maxStock, notice, unavailable, ...line }) => line));
     router.push("/checkout");
   };
 

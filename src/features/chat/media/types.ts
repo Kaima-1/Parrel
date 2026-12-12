@@ -1,3 +1,5 @@
+import { isVideoUrl } from "@/lib/mediaType";
+
 export type AttachmentKind = "image" | "video" | "audio" | "file";
 export type ViewMode = "keep" | "once" | "timer";
 
@@ -27,7 +29,7 @@ export function kindFromFile(file: File | Blob, name = ""): AttachmentKind {
   if (type.startsWith("video/")) return "video";
   if (type.startsWith("audio/")) return "audio";
   if (/\.(png|jpe?g|gif|webp|avif|heic)$/i.test(name)) return "image";
-  if (/\.(mp4|webm|mov|m4v)$/i.test(name)) return "video";
+  if (isVideoUrl(name)) return "video";
   return "file";
 }
 
