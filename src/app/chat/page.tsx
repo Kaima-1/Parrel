@@ -1594,8 +1594,8 @@ function ChatContent() {
             title={n > 1 ? `Delete ${n} messages?` : "Delete this message?"}
             message={mine ? "You can remove it for both of you, or only for you." : "This removes it for you only. The other person still has it."}
             choices={[
-              ...(mine ? [{ label: "Delete for everyone", hint: "Removed from both chats", danger: true, onClick: () => removeMessages(deleteAsk, "everyone") }] : []),
-              { label: "Delete for me", hint: "Only removed from your view", danger: !mine, onClick: () => removeMessages(deleteAsk, "me") },
+              ...(mine ? [{ label: "Delete for everyone", hint: "Removed from both chats", danger: true, onClick: () => { setViewer(null); setFileView(null); removeMessages(deleteAsk, "everyone"); } }] : []),
+              { label: "Delete for me", hint: "Only removed from your view", danger: !mine, onClick: () => { setViewer(null); setFileView(null); removeMessages(deleteAsk, "me"); } },
             ]}
             onClose={() => setDeleteAsk(null)}
           />
