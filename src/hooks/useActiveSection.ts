@@ -36,7 +36,7 @@ export function useActiveSection<T extends string = string>(
     sections.forEach((section) => io.observe(section));
     return () => io.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids.join(","), rootMargin, threshold]);
+  }, [ids.join(","), rootMargin, JSON.stringify(threshold)]);
 
   return [active, setActive];
 }

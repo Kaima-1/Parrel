@@ -50,5 +50,6 @@ export function useInView<T extends Element>(
     );
     io.observe(el);
     return () => { io.disconnect(); if (timer) clearTimeout(timer); };
-  }, [ref, active, rootMargin, once, threshold, delay]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ref, active, rootMargin, once, JSON.stringify(threshold), delay]);
 }
