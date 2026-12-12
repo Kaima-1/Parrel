@@ -1,0 +1,91 @@
+# Parrel UI/UX contract
+
+Read before adding a screen, flow or visible state. `docs/VIEWOPT.md` covers device, safe-area, keyboard and skeleton mechanics; this file is the product design standard.
+
+## 1. Design brief (write before code)
+
+Every new feature or screen starts with this six-line brief in the task plan:
+
+```
+Goal: the one user job this does.
+Primary action: the one control that completes it.
+Entry / exit: how the user arrives, what back/close does.
+States: loading, empty, error, success, disabled, offline.
+Data / failure: what is read or written, and what the user sees if it fails.
+Not doing: explicit scope cuts.
+```
+
+Two primary actions means the feature is too big: split it or choose one.
+
+## 2. House system (do not reinvent)
+
+- **Colour:** use the theme tokens in `src/app/globals.css` (`--brand`, `--accent`, `--app-bg`, `--surface`, `--surface-2`, the gray/blue scales). Never add raw hex values or a second palette. Every surface must work in light and dark (`.dark`).
+- **Surfaces:** `ui-card`, `ui-card-sm`, `ui-panel`, `ui-list`, `ui-tilecard`, `ui-glass`, `glass`, `glass-pop`, `scrim`. Radii are 28px for cards/panels, 22px for small cards, pill for fields and chips. Reuse `src/components/ui/Surface.tsx` (`Card`, `Group`, `Row`, `Stat`, `Panel`, `Tile`, `BarRow`, `Spark`, `Bars`, `SettingsShell`).
+- **Controls:** `ui-btn` (primary), `ui-btn-ghost` (icon/secondary), `ui-chip`, `ui-seg`, `field` / `ui-field`. One primary button per view; everything else is secondary or ghost.
+- **Overlays:** `BottomSheet`, `ActionSheet`, `ChoiceSheet`, `ConfirmHost`, `ToastHost`, `UndoBar`, `AnchoredMenu`, `FloatingMenu`, `ShareModal`. Do not build a one-off modal, menu or toast.
+- **Icons:** path constants from `src/components/ui/icons.tsx` rendered through the house `Icon`; do not inline one-off SVGs outside charts and illustrations.
+- **Spacing and type:** 4px scale, 16px page gutter through `ui-wrap` (max 720px), existing type sizes and weights. Headings are extrabold/tight; secondary text is 12.5–13px; money and counts use tabular numbers (`ui-num`).
+- **Images:** `CachedImage` or `ProductImage`; always reserve width and height so content does not jump.
+- **Motion:** house keyframes and easing only; 120–380ms; respect `prefers-reduced-motion` (already global).
+
+## 3. Screen structure
+
+- Phone first at 375px, then tablet, then desktop. `md` (768px) is where phone chrome becomes the desktop sidebar. Touch tablets keep touch behaviour.
+- One page owns one scroll region. Headers stick under the app top bar; fixed bottom actions sit above the bottom nav plus `env(safe-area-inset-bottom)`; full-height layers use `100dvh` and `vv-fixed` (see `VIEWOPT.md`).
+- Use `SettingsShell` for settings-style pages and `PageHeader` for a single title bar. Do not recreate navigation chrome inside a page.
+- Long lists paginate or load progressively. Never render an unbounded list in one pass.
+- A screen must be usable at 320px wide and at 200% text zoom.
+
+## 4. States are part of the feature
+
+- **Loading:** route `loading.tsx` or the matching `PageSkeletons` component. The skeleton must mirror the real layout. Never show counts, prices or empty-state copy while loading.
+- **Empty:** say what belongs here, why it is empty, and give one action. No dead ends.
+- **Error:** plain language, what to do next, and a retry. Keep the user's input. Log provider detail server-side; never show raw errors or stack traces.
+- **Success:** confirm immediately with a toast, inline state or undo. Optimistic updates must roll back on failure.
+- **Disabled:** disable only when the action cannot work, and show the reason inline or in a hint. Never leave a dead button unexplained.
+- **Offline / slow:** show progress, then a timeout with retry. No infinite spinner.
+
+## 5. Interaction
+
+- Every tap target is at least 44×44px (`tap-44` when needed); use `press`/active feedback. Hover states are enhancements, never the only way to act.
+- Destructive actions go through `ConfirmHost` and name the consequence. Reversible actions prefer `UndoBar` over a confirm.
+- Sheets and full-screen layers close on back/Escape, restore focus, and lock page scroll while open (`useHistoryLayer`).
+- Use toasts for lightweight feedback; do not use `alert`/`confirm`. Avoid blocking modals unless the action is irreversible or legally required.
+- Gestures must have a visible button equivalent. Never make a gesture the only path.
+- Forms validate on blur or submit, not on every keystroke. Show errors next to the field and announce them to screen readers.
+
+## 6. Accessibility is acceptance criteria
+
+- Use the right element: link for navigation, button for actions. Icon-only buttons need `aria-label`. Inputs need a visible or `sr-only` label.
+- Expose state, not just style: `aria-selected`, `aria-pressed`, `aria-expanded`, `aria-current`, `aria-valuenow`/`aria-valuetext` for sliders.
+- Keyboard: every action reachable; visible `:focus-visible`; focus moves into a sheet/modal and returns to the trigger on close.
+- Contrast: 4.5:1 for body text, 3:1 for large text and meaningful UI. Never use colour alone to carry meaning.
+- Images need alt text (empty alt when decorative); errors and async updates are announced (`role="alert"`/`aria-live`).
+- Reduced motion and dark mode are tested, not assumed.
+
+## 7. Copy
+
+- Sentence case, active voice, specific. Buttons are verbs: “Save changes”, not “Submit”.
+- Errors say what happened and what to do; never blame the user or expose provider text. Empty states say what goes here and offer the next action.
+- Confirmations name the object and consequence. Toasts are short and past tense (“Post deleted”).
+- One name per concept everywhere. No exclamation marks, jargon or filler.
+
+## 8. Performance and perceived speed
+
+- Server Components by default; add `"use client"` only at the smallest interactive boundary. Do not fetch in render or create request waterfalls.
+- Cache and dedupe reads where the app already does; paginate feeds and lists. Images go through the house components with reserved dimensions.
+- Avoid layout shift: reserve space for media, use skeletons that match, and never insert content above the user's reading position.
+- Keep first interaction fast on a mid-range phone: no heavy library for a small interaction.
+
+## 9. Definition of done
+
+- [ ] Six-line brief written and scope cuts named.
+- [ ] Phone (375px) and desktop (1280px) checked; 320px and 200% zoom do not break.
+- [ ] Light and dark mode checked.
+- [ ] Loading, empty, error, success, disabled and offline states handled.
+- [ ] Keyboard-only path works; focus visible and managed.
+- [ ] Screen-reader names, states and error announcements present.
+- [ ] Reduced motion respected.
+- [ ] House components, tokens, radii and copy used; no new palette or one-off overlay.
+- [ ] Skeleton matches the final layout; no counts while loading.
+- [ ] `npx tsc --noEmit`, `npx vitest run` and `npm run build` pass; touched files lint-clean.

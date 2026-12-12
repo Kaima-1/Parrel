@@ -10,4 +10,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Architecture
 
-Read `WORKLOG.md` before modifying code. Its architecture contract is mandatory: server-only code in `src/lib/server`, centralized auth, safe outbound HTTP, idempotent money RPCs, generic error responses, tests plus typecheck/build before commit.
+Read `WORKLOG.md` before modifying code. Its architecture and UI/UX contracts are mandatory: server-only code in `src/lib/server`, centralized auth, safe outbound HTTP, idempotent money RPCs, generic error responses, tests plus typecheck/build before commit.
+
+Before adding a UI feature or screen, read `docs/UIUX.md` and write its six-line design brief. Follow `docs/VIEWOPT.md` for device, safe-area and skeleton behavior.

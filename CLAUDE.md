@@ -36,6 +36,8 @@
 
 **View optimization**: before a UI change, read docs/VIEWOPT.md (safe-area helpers, device breakpoints, skeleton rules). Core: `md` (768px) swaps phone chrome for desktop sidebar; safe-area via `env()` with the existing `.pt-safe`/`.pb-safe`-style helpers; `100dvh` not `100vh`; touch tablets need `(pointer: coarse)` behaviour.
 
+**UI/UX format**: before adding a feature or screen, read docs/UIUX.md and write its six-line design brief. Reuse the house components and tokens, handle every state, and meet its accessibility and definition-of-done checklist.
+
 **Token discipline** (these sessions run on free routed models — keep context small):
 - Read files in the relevant line range only, never whole large files; search before reading.
 - Grep/Glob with narrow patterns and directories; use head limits; never dump whole directories or lockfiles.
