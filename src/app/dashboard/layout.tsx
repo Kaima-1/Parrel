@@ -10,6 +10,7 @@ import Navbar from "@/components/layout/Navbar";
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 import { haptics } from "@/lib/haptics";
+import PaneErrorBoundary from "@/components/system/PaneErrorBoundary";
 
 // Every dashboard tab is one page: a tab is built the first time you open it and then stays alive (hidden) while you use the others,
 // so going back to a tab you have already seen is instant, with no skeleton and no reload. The address bar still changes for each tab.
@@ -142,10 +143,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {Array.from(seen.current.entries()).map(([href, e]) => {
               const Pane = PANES[href];
               const on = href === active;
-              return <div key={`${href}:${e.epoch}`} hidden={!on}><Pane /></div>;
+              const name = TABS.find((t) => t.href === href)?.name ?? "Dashboard";
+              return <div key={`${href}:${e.epoch}`} hidden={!on}><PaneErrorBoundary name={name}><Pane /></PaneErrorBoundary></div>;
             })}
             {/* Pages that are not tabs (new product, edit product) draw as usual */}
-            {!active && children}
+            {!active && <PaneErrorBoundary name="Dashboard page">{children}</PaneErrorBoundary>}
           </SwipePane>
         </main>
       </div>

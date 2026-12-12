@@ -3,8 +3,8 @@
 Read at session start and after any context compaction. Update after meaningful decisions or state changes. Short bullets; keep under 50 lines; prune stale entries.
 
 ## Current state
-- Sweep findings and Task 4 complete. No active tasks.
-- `npx tsc --noEmit` ✓; 92/92 tests ✓; eslint clean on all new files.
+- Sweep findings, Task 4 and Task 5 complete. No active tasks.
+- `npx tsc --noEmit` ✓; 92/92 tests ✓; `npm run build` ✓; eslint clean on all new files.
 - Full lint still has 824 pre-existing errors (mostly explicit `any` and React 19 rules), not introduced by this work.
 
 ## Completed tasks
@@ -17,6 +17,10 @@ Read at session start and after any context compaction. Update after meaningful 
   - Replaced duplicate `SheetAction`, `OverlayAction`, `PostMenuItem` and `Choice` with `MenuAction` across menus, cards, viewer and post page.
   - Added exported prop interfaces for ActionSheet, ActionOverlay, AnchoredMenu, ChoiceSheet, FloatingMenu, PostMenu, ShareModal, ProfileView and StoreLinkCard.
   - Typed anchors, comment rows, notification rows, share targets and cached profile state; `ProfileTimeline` reposter accepts the nullable display name safely.
+- Task 5: error boundaries
+  - Root `error.tsx`/`global-error.tsx` now use Next 16 `retry` and the shared `ErrorPanel`.
+  - `catchError`/`PaneErrorBoundary` keeps one failed dashboard tab or page from taking down the seller shell.
+  - `checkout/error.tsx` adds cart-specific recovery. Other routes inherit the root boundary intentionally; they have no independent shell.
 
 ## Sweep findings (2026-12-12) — resolved
 - `src/lib/share.ts` wraps Web Share API and reports `shared | cancelled | unsupported | failed`; migrated all seven call sites and kept each fallback behaviour.
@@ -26,7 +30,6 @@ Read at session start and after any context compaction. Update after meaningful 
 - Stray Claude task log is ignored via `*.log`; `.open-next`, `.wrangler` and `coverage` added to ESLint ignores.
 
 ## Remaining
-- Task 5: root boundaries already exist; only optional feature-level boundaries remain.
 - Task 6: broader lib utility audit remains; share, first and device checks are consolidated.
 - Full lint cleanup (824 pre-existing errors) is a separate, larger effort.
 

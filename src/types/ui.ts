@@ -6,6 +6,12 @@ export interface AnchorRect {
   right: number;
 }
 
+/** Props Next passes to an `error.tsx` boundary. */
+export interface ErrorPageProps {
+  error: unknown;
+  retry: () => void;
+}
+
 /** One row in any action sheet, floating menu or confirmation popup. */
 export interface MenuAction {
   label: string;
