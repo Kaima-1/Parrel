@@ -4,6 +4,7 @@ Read at session start and after any context compaction. Update after meaningful 
 
 ## Current state
 - Sweep findings and Tasks 4–6 complete. No active tasks.
+- Goal: enterprise-level architecture; shared utilities centralized, typed, tested and lint-clean.
 - `npx tsc --noEmit` ✓; 99/99 tests ✓; `npm run build` ✓; eslint clean on all new utility files.
 - Full lint still has 824 pre-existing errors (mostly explicit `any` and React 19 rules), not introduced by this work.
 
@@ -36,6 +37,7 @@ Read at session start and after any context compaction. Update after meaningful 
 
 ## Remaining
 - Full lint cleanup (824 pre-existing errors) is a separate, larger effort.
+- Storage is unit-tested but not in Safari private mode, blocked cookies or quota edge cases.
 
 ## Key details
 - Icon registry exports 27 SVG path d-strings with `_D` suffix, plus ARROW_LEFT_D, ARROW_RIGHT_D, PLAY_ALT_D.
@@ -44,7 +46,5 @@ Read at session start and after any context compaction. Update after meaningful 
 
 ## Git history
 - 5f83b48 Task 6 utility consolidation; tsc, 99 tests and build green.
-- 79ac264 feature-level error boundaries; tsc, 92 tests and build green.
-- eb4df86 shared types, share API, first helper; tsc and 92 tests green.
-- PR #3 merged; efdb3c2 AttachmentViewer fix; c4d20d8 icon registry.
-- PR #2 (26415d5) PostCard DOMRect guard; PR #1 (34f47a4) JSON guards + ref conversions.
+- 79ac264 error boundaries; eb4df86 shared types, share API, first helper.
+- PR #3 merged (efdb3c2, c4d20d8); PR #2 PostCard DOMRect; PR #1 JSON guards + refs.
