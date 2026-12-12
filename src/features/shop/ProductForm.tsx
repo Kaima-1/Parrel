@@ -11,7 +11,7 @@ import { uploadMedia } from "@/lib/social";
 import { productImages } from "@/lib/format";
 import { CATEGORIES, OPTION_PRESETS, SIZE_SETS } from "@/lib/categories";
 
-interface OptionGroup { name: string; values: string[] }
+interface OptionGroup { id: string; name: string; values: string[] }
 interface VariantRow { id?: string; name: string; price: string; touched: boolean; stock: string; sku: string; image: string; file?: File }
 
 const field = "ui-field !rounded-full h-12 !py-0";
@@ -77,7 +77,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
         setSku(p.sku || ""); setStock(String(p.stock ?? "")); setLowStock(String(p.low_stock_threshold ?? 5));
         setWeight(p.weight_grams ? String(p.weight_grams) : ""); setSizeGuide(p.size_guide || "");
         setFeatured(!!p.featured); setPublished(!!p.published);
-        setOptions(Array.isArray(p.options) ? p.options : []);
+        setOptions((Array.isArray(p.options) ? p.options : []).map((o: { name: string; values: string[] }) => ({ id: crypto.randomUUID(), name: o.name, values: o.values })));
         setImages(productImages(p));
         setVariants((p.product_variants || []).map((v: any) => ({ id: v.id, name: v.name, price: v.price ? String(v.price / 100) : "", touched: !!v.price && v.price !== p.price, stock: String(v.stock ?? 0), sku: v.sku || "", image: v.image_url || "" })));
         setLoading(false);
@@ -108,7 +108,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
     if (!names.length && groups.every((g) => !g.values.length)) return;
     setVariants((prev) => names.map((n) => prev.find((v) => v.name === n) || { name: n, price, touched: false, stock: "0", sku: "", image: "" }));
   };
-  const addGroup = (name = "") => { if (options.some((o) => o.name.toLowerCase() === name.toLowerCase() && name)) return; rebuild([...options, { name, values: [] }]); };
+  const addGroup = (name = "") => { if (options.some((o) => o.name.toLowerCase() === name.toLowerCase() && name)) return; rebuild([...options, { id: crypto.randomUUID(), name, values: [] }]); };
   const renameGroup = (i: number, name: string) => setOptions((prev) => prev.map((g, idx) => (idx === i ? { ...g, name } : g)));
   const addValues = (i: number, raw: string) => {
     const incoming = raw.split(",").map((x) => x.trim()).filter(Boolean);
@@ -150,7 +150,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
         low_stock_threshold: parseInt(lowStock) || 5,
         weight_grams: weight ? parseInt(weight) : null,
         size_guide: sizeGuide.trim() || null,
-        options: options.filter((o) => o.name.trim() && o.values.length),
+        options: options.filter((o) => o.name.trim() && o.values.length).map(({ name, values }) => ({ name, values })),
         featured,
       };
 
@@ -277,7 +277,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
         </div>
 
         {options.map((g, gi) => (
-          <div key={gi} className="ui-card-sm p-3 md:p-4 space-y-3">
+          <div key={g.id} className="ui-card-sm p-3 md:p-4 space-y-3">
             <div className="flex items-center gap-2">
               <input value={g.name} onChange={(e) => renameGroup(gi, e.target.value)} onBlur={() => rebuild(options)} placeholder="Option name (Size)" className={`${field} !h-11`} />
               <button type="button" onClick={() => removeGroup(gi)} aria-label="Remove option" className="w-11 h-11 shrink-0 rounded-full text-red-500 active:bg-red-50 dark:active:bg-red-900/20 text-xl">×</button>
@@ -311,7 +311,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
               <button type="button" onClick={() => { const n = window.prompt("Set stock for every variation to:", "10"); if (n !== null && /^\d+$/.test(n)) setAllStock(n); }} className="h-9 px-3 rounded-full text-xs font-semibold text-blue-600 dark:text-blue-400 active:bg-blue-500/10">Set all stock</button>
             </div>
             {variants.map((v, i) => (
-              <div key={i} className="ui-card-sm p-3 md:p-4 space-y-3">
+              <div key={v.name} className="ui-card-sm p-3 md:p-4 space-y-3">
                 <div className="flex items-center gap-3">
                   <button type="button" onClick={() => setPickFor(pickFor === i ? null : i)} aria-label={`Photo for ${v.name}`} className="w-14 h-14 shrink-0 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center text-gray-400">
                     {v.file ? <img src={URL.createObjectURL(v.file)} alt="" className="w-full h-full object-cover" /> : v.image ? <img src={v.image} alt="" className="w-full h-full object-cover" /> : <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>}

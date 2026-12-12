@@ -11,7 +11,7 @@ export default function CreatePost({ onPostCreated, mode = "post" }: { onPostCre
   const isThread = mode === "thread";
   const [content, setContent] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>([]);
+  const [previews, setPreviews] = useState<{ id: string; url: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
   
@@ -22,15 +22,18 @@ export default function CreatePost({ onPostCreated, mode = "post" }: { onPostCre
     if (e.target.files) {
       const newFiles = Array.from(e.target.files);
       setFiles((prev) => [...prev, ...newFiles]);
-      
-      const newPreviews = newFiles.map(file => URL.createObjectURL(file));
+
+      const newPreviews = newFiles.map(file => ({ id: crypto.randomUUID(), url: URL.createObjectURL(file) }));
       setPreviews((prev) => [...prev, ...newPreviews]);
     }
   };
 
-  const removeImage = (index: number) => {
-    setFiles(files.filter((_, i) => i !== index));
-    setPreviews(previews.filter((_, i) => i !== index));
+  const removeImage = (id: string) => {
+    const idx = previews.findIndex((p) => p.id === id);
+    if (idx !== -1) {
+      setFiles(files.filter((_, i) => i !== idx));
+      setPreviews(previews.filter((_, i) => i !== idx));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -95,12 +98,12 @@ export default function CreatePost({ onPostCreated, mode = "post" }: { onPostCre
         {/* Image Previews */}
         {previews.length > 0 && (
           <div className="flex gap-2 overflow-x-auto py-3 scrollbar-hide">
-            {previews.map((preview, index) => (
-              <div key={index} className="relative w-20 h-20 shrink-0">
-                <img src={preview} alt="Preview" className="w-full h-full object-cover rounded-lg" />
-                <button 
+            {previews.map((p) => (
+              <div key={p.id} className="relative w-20 h-20 shrink-0">
+                <img src={p.url} alt="Preview" className="w-full h-full object-cover rounded-lg" />
+                <button
                   type="button"
-                  onClick={() => removeImage(index)}
+                  onClick={() => removeImage(p.id)}
                   className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-md hover:bg-red-600 transition-colors"
                 >
                   <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" /></svg>

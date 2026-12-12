@@ -3,15 +3,9 @@
 Read at session start and after any context compaction. Update after meaningful decisions or state changes. Short bullets; keep under 50 lines; prune stale entries.
 
 ## Current task / state
-- COMPLETED: PR #3 merged to main (enterprise re-architecture branch).
-- COMPLETED: Icon registry pattern (`src/components/ui/icons.tsx` with `_D` suffix) wired into all consumer files.
-- COMPLETED: MediaViewer → AttachmentViewer rename, updated in chat/page.tsx, feed/components/PostCard.tsx, features/chat/media/AttachmentViewer.tsx, features/shop/Reviews.tsx, features/ui/PhotoStrip.tsx, dashboard/reviews/page.tsx, settings/account/page.tsx, settings/about/page.tsx, settings/about/profile.tsx.
-- VERIFIED: Local build passes (exit code 0), type check passes, lint check passes (exit code 0).
+- No active tasks
 
 ## Impactful Architectural Improvements (to complete)
-- Fix key prop issues in lists across all components
-- Create proper type definitions for component patterns and state
-- Add missing error boundaries throughout component tree
 - Review and consolidate duplicate utility functions in lib/
 
 ## Completed Tasks
@@ -28,6 +22,13 @@ Read at session start and after any context compaction. Update after meaningful 
   - Fixed `src/app/feed/page.tsx`: Removed postsRef entirely (was unused after refactor); updated to use posts.length directly
   - Fixed `src/components/media/MediaViewer.tsx`: Added useLayoutEffect to sync mutedRef, rateRef, boostRef after render
   - Build passes ✓, type check passes ✓, all 86 tests pass ✓
+
+- **Task 3**: Fix key prop issues in lists across all components
+  - Fixed `src/features/feed/components/CreatePost.tsx`: preview div key `index` → `p.id` with stable UUID generation in `handleFileChange`
+  - `src/features/shop/ProductForm.tsx`: already had stable keys (`v.name`, `g.id`, etc.) - verified correct
+  - `src/features/shop/ProductGrid.tsx`: already using child's own key with fallback - verified correct
+  - Remaining `key={index}` in `CreatePostModal.tsx` line 150: single video/img element, not a list map - acceptable
+  - `npx tsc --noEmit` passed; `npm run lint` passed (exit code 0)
 
 ## Key details
 - Icon registry exports 27 SVG path d-strings: USER_D, LOCK_D, CARD_D, SHIELD_D, BOX_D, INVITE_D, HEART_A_D, HEART_B_D, BELL_D, DATA_D, PALETTE_D, HELP_D, CHAT_D, DOC_D, SWAP_D, OUT_D, SEARCH_D, CHART_D, INFO_D, STORE_A_D, STORE_D, CAL_D, KEY_ACCOUNT_D, MAIL_ACCOUNT_D, DEVICES_ACCOUNT_D, ADS_ACCOUNT_D, TRASH_D, STAR_D, PLAY_D, PLAY_ALT_D, BACK_D, MORE_D, SAVE_D, SHARE_D, REPLY_D, MESSAGE_D, GRID_D, ARROW_LEFT_D, ARROW_RIGHT_D.

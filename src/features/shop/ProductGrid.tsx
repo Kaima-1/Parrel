@@ -10,9 +10,10 @@ export default function ProductGrid({ children, className = "" }: { children: Re
   const column = (offset: number) =>
     items
       .filter((_, i) => i % 2 === offset)
-      .map((child, i) => (
-        <div key={i} className="md:h-full" style={{ order: i * 2 + offset }}>{child}</div>
-      ));
+      .map((child, i) => {
+        const childKey = (child as { key?: string | number }).key ?? `idx-${i}`;
+        return <div key={childKey} className="md:h-full" style={{ order: i * 2 + offset }}>{child}</div>;
+      });
 
   return (
     <div className={`flex gap-1.5 md:grid md:grid-cols-3 md:auto-rows-fr ${className}`}>
