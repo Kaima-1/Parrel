@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { serviceClient } from "@/lib/server/service";
 import { requireUser } from "@/lib/server/auth";
+import { isAllowedPushEndpoint } from "@/lib/server/pushEndpoint";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
   const endpoint = sub?.endpoint;
   const p256dh = sub?.keys?.p256dh;
   const auth = sub?.keys?.auth;
-  if (typeof endpoint !== "string" || !endpoint.startsWith("https://") || endpoint.length > 2048 || typeof p256dh !== "string" || typeof auth !== "string") {
+  if (typeof endpoint !== "string" || endpoint.length > 2048 || !isAllowedPushEndpoint(endpoint) || typeof p256dh !== "string" || p256dh.length > 200 || typeof auth !== "string" || auth.length > 100) {
     return NextResponse.json({ error: "That device could not be registered." }, { status: 400 });
   }
   // The same device can move between accounts, so the endpoint decides the row and the newest owner wins

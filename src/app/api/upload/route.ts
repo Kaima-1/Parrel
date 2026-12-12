@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { withTokenClient } from "@/lib/supabase/server";
+import { requireBearerUser } from "@/lib/server/auth";
 
 // Gives a signed browser upload link for Cloudflare R2. Files go straight from the phone to R2, never through this server.
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -26,11 +26,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "R2 is not configured" }, { status: 501 });
   }
 
-  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return NextResponse.json({ error: "Please log in." }, { status: 401 });
-  const sb = withTokenClient(token);
-  const { data: { user } } = await sb.auth.getUser(token);
-  if (!user) return NextResponse.json({ error: "Please log in." }, { status: 401 });
+  const { user, error } = await requireBearerUser(req, { message: "Please log in." });
+  if (error) return error;
 
   const { path, contentType, size } = await req.json().catch(() => ({}));
   if (typeof path !== "string" || !/^[a-zA-Z0-9._-]{5,200}$/.test(path) || !path.includes(user.id)) {

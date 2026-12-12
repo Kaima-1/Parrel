@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ConfirmRequest, registerConfirmHost } from "@/lib/confirm";
 import { haptics } from "@/lib/haptics";
@@ -15,19 +15,18 @@ export default function ConfirmHost() {
     return () => registerConfirmHost(null);
   }, []);
 
+  const answer = useCallback((ok: boolean) => {
+    if (!req) return;
+    req.resolve(ok);
+    setReq(null);
+  }, [req]);
+
   useEffect(() => {
     if (!req) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") answer(false); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [req]);
-
-  const answer = (ok: boolean) => {
-    if (!req) return;
-    req.resolve(ok);
-    setReq(null);
-  };
+  }, [req, answer]);
 
   if (!req) return null;
   // The universal confirmation: a short title and line of text, one glass row that explains itself, no Cancel button (tap outside to cancel)

@@ -37,6 +37,10 @@ export default function VoiceRecorder({ onSend, onCancel }: Props) {
     audio.current?.pause();
   };
 
+  const stop = () => {
+    if (recorder.current && recorder.current.state !== "inactive") { haptic(10); recorder.current.stop(); }
+  };
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -92,10 +96,6 @@ export default function VoiceRecorder({ onSend, onCancel }: Props) {
     return () => { cancelled = true; cleanup(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const stop = () => {
-    if (recorder.current && recorder.current.state !== "inactive") { haptic(10); recorder.current.stop(); }
-  };
 
   const sendNow = () => {
     haptic(12);

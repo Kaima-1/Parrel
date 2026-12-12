@@ -247,7 +247,7 @@ export default function TextComposer({ initial, onDone, onCancel }: Props) {
             <p className="px-4 pt-3 pb-1 text-[11px] font-bold tracking-wide text-white/50 uppercase">{mention.q ? "People" : "People you follow"}</p>
             <div className="max-h-[210px] overflow-y-auto overscroll-contain no-scrollbar pb-1.5">
               {people.map((u) => (
-                <button key={u.id} role="option" onPointerDown={(e) => e.preventDefault()} onClick={() => pickMention(u)} className="w-full flex items-center gap-3 px-3 py-1.5 text-left active:bg-white/10">
+                <button key={u.id} role="option" aria-selected={false} onPointerDown={(e) => e.preventDefault()} onClick={() => pickMention(u)} className="w-full flex items-center gap-3 px-3 py-1.5 text-left active:bg-white/10">
                   <Avatar url={u.avatar_url} name={u.username} size={34} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-bold leading-tight truncate">{u.display_name || u.username}</span>

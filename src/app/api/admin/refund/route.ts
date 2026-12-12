@@ -9,8 +9,11 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => ({}));
   const orderId = String(body.orderId || "");
-  const { data: order } = await supabase.from("orders").select("id, total, checkout_ref").eq("id", orderId).maybeSingle();
+  const { data: order } = await supabase.from("orders").select("id, total, checkout_ref, status").eq("id", orderId).maybeSingle();
   if (!order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+  // A repeated click or a retry after the database caught up must not refund the buyer twice
+  const { data: refund } = await supabase.from("refunds").select("status").eq("order_id", orderId).maybeSingle();
+  if (order.status === "refunded" || refund?.status === "processed") return NextResponse.json({ ok: true, alreadyProcessed: true });
 
   let providerRef = "manual";
   if (paystackConfigured() && order.checkout_ref) {

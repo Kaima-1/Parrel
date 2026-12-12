@@ -316,7 +316,7 @@ export default function CreatePage() {
                   {mention && people.length > 0 && (
                     <div role="listbox" aria-label="People to mention" data-plain-cursor className="mx-3 mb-2 rounded-2xl glass-pop overflow-hidden max-h-[228px] overflow-y-auto overscroll-contain no-scrollbar anim-pop">
                       {people.map((u) => (
-                        <button key={u.id} role="option" onPointerDown={(e) => e.preventDefault()} onClick={() => pickMention(u)} className="w-full flex items-center gap-3 px-3 py-2 text-left active:bg-black/5 dark:active:bg-white/10">
+                        <button key={u.id} role="option" aria-selected={false} onPointerDown={(e) => e.preventDefault()} onClick={() => pickMention(u)} className="w-full flex items-center gap-3 px-3 py-2 text-left active:bg-black/5 dark:active:bg-white/10">
                           <Avatar url={u.avatar_url} name={u.username} size={36} />
                           <span className="min-w-0 flex-1">
                             <span className="block text-[15px] font-semibold leading-tight truncate">{u.display_name || u.username}</span>

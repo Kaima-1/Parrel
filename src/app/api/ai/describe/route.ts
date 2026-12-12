@@ -1,21 +1,21 @@
 import { NextResponse } from "next/server";
-import { withTokenClient } from "@/lib/supabase/server";
+import { requireBearerUser } from "@/lib/server/auth";
 import { clipText } from "@/lib/text";
 
 export const runtime = "nodejs";
 
 // Seller description assistant. Off until ANTHROPIC_API_KEY is set. Each person gets a daily allowance (script 128).
-const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT || 10);
+const configuredLimit = Number(process.env.AI_DAILY_LIMIT || 10);
+const DAILY_LIMIT = Number.isInteger(configuredLimit) && configuredLimit > 0 ? Math.min(configuredLimit, 100) : 10;
 const field = (v: unknown, n: number) => (typeof v === "string" ? clipText(v, n, "") : "");
 
 export async function POST(req: Request) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return NextResponse.json({ error: "The AI helper is not switched on yet." }, { status: 501 });
-  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return NextResponse.json({ error: "Please log in." }, { status: 401 });
-  const sb = withTokenClient(token);
-  const { data: { user } } = await sb.auth.getUser(token);
-  if (!user) return NextResponse.json({ error: "Please log in." }, { status: 401 });
+  const { supabase: sb, user, error } = await requireBearerUser(req, { message: "Please log in." });
+  if (error) return error;
+  const { data: store } = await sb.from("stores").select("id").eq("owner_id", user.id).maybeSingle();
+  if (!store) return NextResponse.json({ error: "Only store owners can use the AI helper." }, { status: 403 });
 
   const body = await req.json().catch(() => ({}));
   const title = field(body?.title, 120);

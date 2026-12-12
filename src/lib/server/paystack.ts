@@ -8,6 +8,7 @@ export async function paystackFetch<T = any>(path: string, init?: RequestInit): 
     ...init,
     headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, "Content-Type": "application/json", ...(init?.headers || {}) },
     cache: "no-store",
+    signal: init?.signal || AbortSignal.timeout(15000),
   });
   const json: any = await res.json().catch(() => ({}));
   if (!res.ok || json.status === false) throw new Error(json.message || `Paystack error ${res.status}`);

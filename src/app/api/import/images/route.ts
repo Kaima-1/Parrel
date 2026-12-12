@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { withTokenClient } from "@/lib/supabase/server";
+import { requireBearerUser } from "@/lib/server/auth";
 import { fetchPublicImage } from "@/lib/server/safeFetch";
 
 export const runtime = "nodejs";
@@ -14,11 +14,8 @@ export async function POST(req: Request) {
   if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET || !R2_PUBLIC_URL) {
     return NextResponse.json({ error: "File storage is not configured." }, { status: 501 });
   }
-  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return NextResponse.json({ error: "Please log in." }, { status: 401 });
-  const sb = withTokenClient(token);
-  const { data: { user } } = await sb.auth.getUser(token);
-  if (!user) return NextResponse.json({ error: "Please log in." }, { status: 401 });
+  const { supabase: sb, user, error } = await requireBearerUser(req, { message: "Please log in." });
+  if (error) return error;
   // Only people who own a store import products
   const { data: store } = await sb.from("stores").select("id").eq("owner_id", user.id).maybeSingle();
   if (!store) return NextResponse.json({ error: "Only store owners can import." }, { status: 403 });

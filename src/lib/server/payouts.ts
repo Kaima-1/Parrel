@@ -15,9 +15,15 @@ export async function processPayouts(storeId?: string) {
 
   for (const p of (queued as any[]) || []) {
     const base = { reference: p.reference as string, store_id: p.store_id as string, amount: p.amount as number };
-    if (mode !== "paystack" || !paystackConfigured()) {
+    if (mode !== "paystack") {
       await svc.rpc("mark_payout_result", { p_reference: p.reference, p_success: true, p_transfer_code: "TEST", p_reason: null });
       results.push({ ...base, status: "success" });
+      continue;
+    }
+    if (!paystackConfigured()) {
+      // Live mode without keys must never look like a successful transfer
+      await svc.rpc("mark_payout_result", { p_reference: p.reference, p_success: false, p_transfer_code: null, p_reason: "Paystack is not configured on the server." });
+      results.push({ ...base, status: "failed", error: "Paystack is not configured" });
       continue;
     }
     if (!p.recipient_code) {

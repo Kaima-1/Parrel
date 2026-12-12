@@ -8,8 +8,9 @@ export async function GET() {
     const { error } = await supabase.from("platform_settings").select("key").limit(1);
     if (error) throw error;
     return NextResponse.json({ ok: true, time: new Date().toISOString() });
-  } catch (err: any) {
-    return NextResponse.json({ ok: false, error: String(err?.message || err) }, { status: 503 });
+  } catch (err) {
+    console.error("health check failed", err);
+    return NextResponse.json({ ok: false }, { status: 503 });
   }
 }
 export const dynamic = "force-dynamic";

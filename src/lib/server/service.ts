@@ -1,10 +1,15 @@
 import { createClient } from "@supabase/supabase-js";
 
+function makeServiceClient() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+let cached: ReturnType<typeof makeServiceClient> | null = null;
+
 /** Supabase client that bypasses row security. Server only. The key must never reach the browser. */
 export function serviceClient() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set on the server.");
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set on the server.");
+  return (cached ??= makeServiceClient());
 }
 
 export const serviceConfigured = () => !!process.env.SUPABASE_SERVICE_ROLE_KEY;

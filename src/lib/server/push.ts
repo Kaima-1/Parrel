@@ -1,5 +1,6 @@
 import * as webpush from "web-push";
 import { serviceClient } from "@/lib/server/service";
+import { isAllowedPushEndpoint } from "@/lib/server/pushEndpoint";
 
 export const pushConfigured = () => !!(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
 
@@ -42,6 +43,8 @@ export async function flushPushQueue(limit = 50) {
       let transient = 0;
       await Promise.all(
         targets.map(async (s) => {
+          // Rows saved before the subscribe check existed must not send the server to an internal address
+          if (!isAllowedPushEndpoint(s.endpoint)) { dead.push(s.id); return; }
           try {
             await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400, urgency: "high" });
             ok++;

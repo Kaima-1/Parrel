@@ -31,6 +31,10 @@ export default function SeekBar({ video, active = true, light = false, className
     if (fill.current) fill.current.style.width = w;
     if (knob.current) knob.current.style.left = w;
     if (now.current) now.current.textContent = line ? fmt2(t) : fmtTime(t);
+    if (bar.current) {
+      bar.current.setAttribute("aria-valuenow", String(Math.round(t)));
+      bar.current.setAttribute("aria-valuetext", line ? fmt2(t) : fmtTime(t));
+    }
   };
 
   useEffect(() => {
@@ -88,6 +92,8 @@ export default function SeekBar({ video, active = true, light = false, className
           aria-label="Seek"
           aria-valuemin={0}
           aria-valuemax={Math.round(duration)}
+          aria-valuenow={0}
+          aria-valuetext="0:00"
           tabIndex={0}
           className="relative w-full h-[24px] -mt-[12px] flex items-center touch-none cursor-pointer"
           onPointerDown={down}
@@ -124,6 +130,8 @@ export default function SeekBar({ video, active = true, light = false, className
         aria-label="Seek"
         aria-valuemin={0}
         aria-valuemax={Math.round(duration)}
+        aria-valuenow={0}
+        aria-valuetext="0:00"
         tabIndex={0}
         onPointerDown={down}
         onPointerMove={(e) => { if (dragging.current) seek(e.clientX); }}
