@@ -1,9 +1,12 @@
+import { isStandalone } from "@/lib/deviceMedia";
+
 export type PushState = "unavailable" | "unsupported" | "needs-install" | "blocked" | "off" | "on";
 
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "";
 
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
-const isInstalled = () => window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+
+const isInstalled = () => isStandalone();
 const canPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 function keyToBytes(base64: string) {

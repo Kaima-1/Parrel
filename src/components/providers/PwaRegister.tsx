@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { isPhoneView } from "@/lib/deviceMedia";
 
 // The phone view: a narrow window or any touch screen. Desktop windows are never affected.
-const PHONE_VIEW = "(max-width: 767px), (pointer: coarse)";
 const EDITABLE = 'input, textarea, [contenteditable="true"], [data-selectable]';
 
 const elementOf = (t: EventTarget | null): Element | null =>
@@ -47,7 +47,7 @@ export default function PwaRegister() {
   };
 
   useEffect(() => {
-    const phone = () => window.matchMedia(PHONE_VIEW).matches;
+    const phone = () => isPhoneView();
     const editable = (e: Event) => !!elementOf(e.target)?.closest(EDITABLE);
 
     // iPhones ignore the viewport zoom lock, so pinch zoom is cancelled here

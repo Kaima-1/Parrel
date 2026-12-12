@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { isPhone } from "@/lib/deviceMedia";
 
 /**
  * Makes a phone full screen layer (notifications, chat details) behave like its own page:
@@ -15,7 +16,7 @@ export function useHistoryLayer(open: boolean, onClose: () => void, everywhere =
 
   useEffect(() => {
     if (!open || typeof window === "undefined") return;
-    if (!everywhere && !window.matchMedia("(max-width: 767px)").matches) return;
+    if (!everywhere && !isPhone()) return;
     const marker = { parrelLayer: Math.random().toString(36).slice(2) };
     window.history.pushState({ ...(window.history.state || {}), ...marker }, "");
     pushed.current = true;

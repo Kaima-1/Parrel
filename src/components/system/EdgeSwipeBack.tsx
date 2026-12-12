@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { isStandalone } from "@/lib/deviceMedia";
 
 const EDGE = 24;
 const DISTANCE = 80;
@@ -7,9 +8,8 @@ const DISTANCE = 80;
 /** Installed iPhones have no system back swipe, so the left screen edge does it. */
 export default function EdgeSwipeBack() {
   useEffect(() => {
-    const nav = navigator as Navigator & { standalone?: boolean };
     const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const standalone = nav.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+    const standalone = isStandalone();
     if (!ios || !standalone) return;
     let x0 = 0;
     let y0 = 0;

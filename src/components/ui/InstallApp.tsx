@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { isStandalone } from "@/lib/deviceMedia";
 import { Row } from "@/components/ui/Surface";
 
 interface InstallPrompt extends Event {
@@ -17,8 +18,7 @@ export default function InstallApp() {
   const [installed, setInstalled] = useState(true);
 
   useEffect(() => {
-    const nav = navigator as Navigator & { standalone?: boolean };
-    const standalone = window.matchMedia("(display-mode: standalone)").matches || nav.standalone === true;
+    const standalone = isStandalone();
     setInstalled(standalone);
     setIos(IOS && !standalone);
     const onPrompt = (e: Event) => { e.preventDefault(); setPrompt(e as InstallPrompt); };

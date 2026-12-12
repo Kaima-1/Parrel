@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isPhone } from "@/lib/deviceMedia";
 
 interface Props {
   onClose: () => void;
@@ -33,7 +34,7 @@ export function useSheetDrag(sheet: React.RefObject<HTMLElement | null>, backdro
     let startY = 0, startT = 0, dy = 0;
     let dragging = false, eligible = false, handled = false;
     let scroller: HTMLElement | null = null;
-    const phone = () => window.matchMedia("(max-width: 767px)").matches;
+    const phone = () => isPhone();
 
     const start = (e: TouchEvent) => {
       if (!phone()) return;

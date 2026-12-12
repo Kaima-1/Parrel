@@ -5,6 +5,8 @@
  *    The switch has to exist before the first tap, so it is created on the first touch of the page, not inside the call.
  * A haptic only fires from a real tap, press or swipe, which is every place the app calls it. Calls that come too fast are merged.
  */
+import { isCoarsePointer } from "@/lib/deviceMedia";
+
 let tick: HTMLLabelElement | null = null;
 let unlocked = false;
 let last = 0;
@@ -22,7 +24,7 @@ const isAppleTouch = () => {
     ((navigator as Navigator & { platform?: string }).platform === "MacIntel" && navigator.maxTouchPoints > 1);
 };
 export const needsIosSwitch = () =>
-  typeof window !== "undefined" && isAppleTouch() && !canVibrate() && !!window.matchMedia?.("(pointer: coarse)").matches;
+  isAppleTouch() && !canVibrate() && isCoarsePointer();
 
 /**
  * The scripted switch click (`hiddenLabel.click()`) still plays a tick below iOS 26.5. There it is the better

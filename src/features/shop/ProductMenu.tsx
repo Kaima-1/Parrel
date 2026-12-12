@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { loginUrl, getAuthUser } from "@/lib/auth";
 import ShareModal from "@/components/ui/ShareModal";
 import { addToLocalCart } from "@/lib/cart";
+import { isPhone } from "@/lib/deviceMedia";
 import { MENU_CARD } from "@/components/ui/menuStyles";
 import PopRow from "@/components/ui/PopRow";
 
@@ -88,7 +89,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     const vw = vv?.width ?? window.innerWidth;
     const vh = vv?.height ?? window.innerHeight;
     const gap = 6, edge = 8;
-    const phone = window.matchMedia("(max-width: 767px)").matches;
+    const phone = isPhone();
     const topLimit = phone ? 64 : edge;
     const bottomLimit = vh - (phone ? 84 : edge);
     const h = menu.offsetHeight;

@@ -14,6 +14,7 @@ import FollowPill from "@/components/ui/FollowPill";
 import { timeAgo } from "@/lib/time";
 import { groupNotifications } from "@/lib/notificationGroups";
 import { confirmUnfollow } from "@/lib/confirm";
+import { isPhone } from "@/lib/deviceMedia";
 import SwipePane from "@/components/ui/SwipePane";
 
 import CachedImage from "@/components/ui/CachedImage";
@@ -99,7 +100,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
   // The panel takes its own history step off when it closes. Going to the page before that finishes made the page get undone,
   // so on a phone the page is opened only after that step is gone.
   const goAfterLayer = (target: string) => {
-    if (!window.matchMedia("(max-width: 767px)").matches) { onClose(); router.push(target); return; }
+    if (!isPhone()) { onClose(); router.push(target); return; }
     let done = false;
     const run = () => { if (done) return; done = true; window.removeEventListener("popstate", run); router.push(target); };
     window.addEventListener("popstate", run);
