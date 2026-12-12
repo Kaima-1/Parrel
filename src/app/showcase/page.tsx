@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useActiveSection } from "@/hooks/useActiveSection";
 
 /* -------------------------------------------------------------------------- */
 /*  Imagery                                                                   */
@@ -1996,7 +1997,10 @@ type SectionId = "profile" | "feed" | "chat";
 
 export default function ShowcasePage() {
   const [toast, setToast] = useState("");
-  const [activeSection, setActiveSection] = useState<SectionId>("profile");
+  const [activeSection, setActiveSection] = useActiveSection<SectionId>(["profile", "feed", "chat"], {
+    rootMargin: "-25% 0px -60% 0px",
+    threshold: [0, 0.1, 0.35, 0.7],
+  });
   const [bagCount, setBagCount] = useState(1);
   const [profileTab, setProfileTab] = useState<ProfileTab>("posts");
   const [reposts, setReposts] = useState<CardItem[]>(INITIAL_REPOSTS);
@@ -2008,25 +2012,6 @@ export default function ShowcasePage() {
     return () => {
       if (toastTimer.current) clearTimeout(toastTimer.current);
     };
-  }, []);
-
-  useEffect(() => {
-    const sections = (["profile", "feed", "chat"] as SectionId[])
-      .map((id) => document.getElementById(id))
-      .filter((element): element is HTMLElement => Boolean(element));
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible) setActiveSection(visible.target.id as SectionId);
-      },
-      { rootMargin: "-25% 0px -60% 0px", threshold: [0, 0.1, 0.35, 0.7] },
-    );
-
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
   }, []);
 
   const notify = (message: string) => {

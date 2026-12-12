@@ -15,6 +15,7 @@ import PostMenu, { PostMenuItem } from "@/features/feed/components/PostMenu";
 import LongPressArea from "@/components/ui/LongPressArea";
 import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
+import { useInView } from "@/hooks/useInView";
 import ShareModal from "@/components/ui/ShareModal";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
@@ -171,22 +172,15 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   }, [panel, me]);
 
   // Count a view once a post has been on screen for a moment (once per person per day on the server)
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el || recordedViews.has(post.id)) return;
-    let timer: any;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !recordedViews.has(post.id)) {
-        timer = setTimeout(() => {
-          recordedViews.add(post.id);
-          recordView(supabase, post.id, me || null);
-        }, 1000);
-      } else clearTimeout(timer);
-    }, { threshold: 0.6 });
-    observer.observe(el);
-    return () => { observer.disconnect(); clearTimeout(timer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post.id, me]);
+  useInView(
+    cardRef,
+    () => {
+      if (recordedViews.has(post.id)) return;
+      recordedViews.add(post.id);
+      recordView(supabase, post.id, me || null);
+    },
+    { threshold: 0.6, delay: 1000, rootMargin: "0px", active: !recordedViews.has(post.id) },
+  );
 
   // Toast auto hide
   useEffect(() => {
