@@ -37,12 +37,12 @@ Read at session start and after any context compaction. Update after meaningful 
   - `npx tsc --noEmit` passed; `npm run lint` passed (exit code 0)
 
 ## Uncompleted Tasks
-- **Task 1**: Extract shared logic into hooks - consolidate remaining repeated patterns across codebase
-  - Identify additional markup state patterns beyond useMarkupEditor
-  - Extract into reusable hooks
-- **Task 2**: Create proper type definitions for component patterns and state
-- **Task 3**: Add missing error boundaries throughout component tree
-- **Task 4**: Review and consolidate duplicate utility functions in lib/
+- **Task 1 (cont'd)**: Extract shared logic into hooks - consolidate remaining repeated patterns
+  - Identify additional markup state patterns across codebase
+  - Extract into reusable hooks beyond useMarkupEditor
+- **Task 4**: Create proper type definitions for component patterns and state
+- **Task 5**: Add missing error boundaries throughout component tree
+- **Task 6**: Review and consolidate duplicate utility functions in lib/
 
 ## Key details
 - Icon registry exports 27 SVG path d-strings: USER_D, LOCK_D, CARD_D, SHIELD_D, BOX_D, INVITE_D, HEART_A_D, HEART_B_D, BELL_D, DATA_D, PALETTE_D, HELP_D, CHAT_D, DOC_D, SWAP_D, OUT_D, SEARCH_D, CHART_D, INFO_D, STORE_A_D, STORE_D, CAL_D, KEY_ACCOUNT_D, MAIL_ACCOUNT_D, DEVICES_ACCOUNT_D, ADS_ACCOUNT_D, TRASH_D, STAR_D, PLAY_D, PLAY_ALT_D, BACK_D, MORE_D, SAVE_D, SHARE_D, REPLY_D, MESSAGE_D, GRID_D, ARROW_LEFT_D, ARROW_RIGHT_D.
