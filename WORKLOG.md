@@ -43,8 +43,8 @@ Read at session start and after any context compaction. Update after meaningful 
 - CLAUDE.md line 13: rules are time-saving defaults, not hard bans.
 
 ## Git history
+- 5f83b48 Task 6 utility consolidation; tsc, 99 tests and build green.
 - 79ac264 feature-level error boundaries; tsc, 92 tests and build green.
 - eb4df86 shared types, share API, first helper; tsc and 92 tests green.
 - PR #3 merged; efdb3c2 AttachmentViewer fix; c4d20d8 icon registry.
 - PR #2 (26415d5) PostCard DOMRect guard; PR #1 (34f47a4) JSON guards + ref conversions.
-- dea6487 useMarkupEditor hook; 4b69bac React 19 ref fixes; c096fbb deviceMedia consolidation.
