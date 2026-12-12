@@ -6,7 +6,13 @@ Read at session start and after any context compaction. Update after meaningful 
 - No active tasks
 
 ## Impactful Architectural Improvements (to complete)
-- Review and consolidate duplicate utility functions in lib/
+
+1. Extract shared logic into hooks - consolidate repeated patterns across codebase
+2. Standardize refs-to-state conversions - fix all React 19 ref-mutation-during-render anti-patterns (localStorage JSON.parse guards already in place)
+3. Fix key prop issues in lists across all components
+4. Create proper type definitions for component patterns and state
+5. Add missing error boundaries throughout component tree
+6. Review and consolidate duplicate utility functions in lib/
 
 ## Completed Tasks
 - **Task 1**: Extract shared markup logic into hooks
