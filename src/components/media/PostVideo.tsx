@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useInView } from "@/hooks/useInView";
 import { applyMute, useMuted, useViewerOpen } from "@/lib/videoPrefs";
 import { haptic } from "@/lib/haptics";
 
@@ -25,13 +26,7 @@ export default function PostVideo({ src, onOpen, onMeta }: { src: string; onOpen
   // The file is only requested once the video is close to the screen, so videos far down a feed cost nothing
   const [near, setNear] = useState(false);
 
-  useEffect(() => {
-    const el = wrap.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "300px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  useInView(wrap, () => setNear(true), { rootMargin: "300px 0px", once: true });
 
   useEffect(() => { if (ref.current) ref.current.muted = muted || viewerOpen; }, [muted, viewerOpen]);
 

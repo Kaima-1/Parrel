@@ -37,9 +37,11 @@ Read at session start and after any context compaction. Update after meaningful 
   - `npx tsc --noEmit` passed; `npm run lint` passed (exit code 0)
 
 ## Uncompleted Tasks
-- **Task 1 (cont'd)**: Extract shared logic into hooks - consolidate remaining repeated patterns
-  - Identify additional markup state patterns across codebase
-  - Extract into reusable hooks beyond useMarkupEditor
+- **Task 1 (cont'd)**: Extract shared logic into hooks — round 2
+  - Created `src/hooks/useInView.ts` (ref + callback + { active, rootMargin, once })
+  - feed/page.tsx, app/page.tsx: inline IntersectionObserver sentinel → useInView(sentinel, loadMore, { active: hasMore, rootMargin })
+  - PostVideo.tsx: one-shot near-screen preload → useInView(wrap, () => setNear(true), { once: true })
+  - tsc ✓, 86 tests ✓
 - **Task 4**: Create proper type definitions for component patterns and state
 - **Task 5**: Add missing error boundaries throughout component tree
 - **Task 6**: Review and consolidate duplicate utility functions in lib/

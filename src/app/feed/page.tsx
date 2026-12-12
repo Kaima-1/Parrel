@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
 import { getCache, setCache } from "@/lib/cache";
 import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
+import { useInView } from "@/hooks/useInView";
 import Navbar from "@/components/layout/Navbar";
 import PostCard from "@/features/feed/components/PostCard";
 import LoadingGate from "@/components/ui/LoadingGate";
@@ -104,13 +105,7 @@ export default function FeedPage() {
     }
   }, [hasMore, load, user?.id, followingIds]);
 
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el || !hasMore || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) loadMore(); }, { rootMargin: "800px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [hasMore, loadMore, posts.length]);
+  useInView(sentinel, loadMore, { active: hasMore, rootMargin: "800px 0px" });
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors overflow-x-clip">

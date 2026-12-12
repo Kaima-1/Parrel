@@ -15,6 +15,7 @@ import { getCache, setCache } from "@/lib/cache";
 import { formatPrice, productImages } from "@/lib/format";
 import { haptics } from "@/lib/haptics";
 import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
+import { useInView } from "@/hooks/useInView";
 import { useScrollRestore } from "@/hooks/useScrollRestore";
 
 // ---------------------------------------------------------------------------------------------
@@ -162,13 +163,7 @@ export default function ShopHome() {
     }
   }, [more, fetchPage, items.length, tab, cat, key]);
 
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el || !more || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) loadMore(); }, { rootMargin: "900px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [more, loadMore, items.length]);
+  useInView(sentinel, loadMore, { active: more, rootMargin: "900px 0px" });
 
   // ----- Deals rail and adverts, loaded once -----
   useEffect(() => {
