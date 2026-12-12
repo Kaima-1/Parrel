@@ -7,11 +7,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loginUrl } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
-import ActionOverlay, { OverlayAction } from "@/components/ui/ActionOverlay";
+import ActionOverlay from "@/components/ui/ActionOverlay";
 import FloatingMenu from "@/components/ui/FloatingMenu";
 import { useAttachedProduct } from "@/lib/postProducts";
 import { formatPrice } from "@/lib/format";
-import PostMenu, { PostMenuItem } from "@/features/feed/components/PostMenu";
+import PostMenu from "@/features/feed/components/PostMenu";
+import type { AnchorRect, MenuAction } from "@/types/ui";
+import { first } from "@/lib/first";
+import { canShareNative, shareNative } from "@/lib/share";
 import LongPressArea from "@/components/ui/LongPressArea";
 import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
@@ -37,23 +40,30 @@ import Toast from "@/components/ui/Toast";
 type PanelType = "likes" | "comments" | "share" | "reposts" | "menu" | "repostCaption";
 const SIDE_PANELS: PanelType[] = ["likes", "comments", "share", "reposts"];
 
-interface PostCardProps {
+export interface QuotedPost {
+  reposterId: string;
+  reposterName: string;
+  reposterAvatar?: string | null;
+  caption?: string | null;
+  at?: string;
+}
+
+export interface PostCardProps {
   post: any;
   currentUser: { id: string } | null;
   onUpdate?: () => void;
   followingIds?: string[];
   /** @deprecated Story rings now come from StoriesProvider. Kept so older callers still compile. */
   storyUserIds?: string[];
-  /** Shown in repost feeds for text posts: the reposter, their comment and when they reposted */
   /** Drop the card frame when a parent already draws it (profile timeline) */
   bare?: boolean;
-  quote?: { reposterId: string; reposterName: string; reposterAvatar?: string | null; caption?: string | null; at?: string };
+  /** Shown in repost feeds for text posts: the reposter, their comment and when they reposted */
+  quote?: QuotedPost;
   // Kept so older pages that still pass them keep compiling. The card manages its own panel now.
   activePanelInfo?: unknown;
   setActivePanelInfo?: unknown;
 }
 
-const first = (v: any) => (Array.isArray(v) ? v[0] : v);
 // Posts already counted as viewed in this browser session
 const recordedViews = new Set<string>();
 
@@ -99,15 +109,15 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   const [captionOpen, setCaptionOpen] = useState(false);
   const [openReplies, setOpenReplies] = useState<Record<string, boolean>>({});
   const [myProfile, setMyProfile] = useState<any>(null);
-  const [commentMenu, setCommentMenu] = useState<{ comment: any; anchor?: { top: number; left: number; bottom: number; right: number } } | null>(null);
+  const [commentMenu, setCommentMenu] = useState<{ comment: any; anchor?: AnchorRect } | null>(null);
   const [shareCommentId, setShareCommentId] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [repostRows, setRepostRows] = useState<any[]>([]);
   const [repostCaption, setRepostCaption] = useState("");
   const [viewer, setViewer] = useState<{ index: number } | null>(null);
   const tapTimer = useRef<any>(null);
-  const [repostAnchor, setRepostAnchor] = useState<{ top: number; left: number; bottom: number; right: number } | null>(null);
-  const [replyAnchor, setReplyAnchor] = useState<{ top: number; left: number; bottom: number; right: number } | null>(null);
+  const [repostAnchor, setRepostAnchor] = useState<AnchorRect | null>(null);
+  const [replyAnchor, setReplyAnchor] = useState<AnchorRect | null>(null);
   const [pinned, setPinned] = useState(!!post.pinned_at);
   useEffect(() => setPinned(!!post.pinned_at), [post.pinned_at]);
   const [repostMenu, setRepostMenu] = useState<any | null>(null);
@@ -527,13 +537,8 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     setPanel(null);
   };
 
-  const shareNative = async () => {
-    try {
-      await (navigator as any).share({ title: "Parrel post", url: postUrl });
-      setPanel(null);
-    } catch {
-      /* user cancelled */
-    }
+  const sharePost = async () => {
+    if ((await shareNative({ title: "Parrel post", url: postUrl })) === "shared") setPanel(null);
   };
 
   const toggleFollowUser = async (targetId: string, name?: string) => {
@@ -639,10 +644,10 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   };
 
   // The actions a comment offers (hover menu on desktop, press and hold on phones)
-  const commentActions = (c: any): OverlayAction[] => {
+  const commentActions = (c: any): MenuAction[] => {
     const isTop = !c.parent_id;
     const replyCount = isTop ? descendants(c.id).length : 0;
-    const list: OverlayAction[] = [
+    const list: MenuAction[] = [
       { label: "Reply", icon: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6", onClick: () => setReplyingTo(c.id) },
       { label: "Share", icon: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8", onClick: () => setShareCommentId(c.id) },
       { label: "Copy text", icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z", onClick: () => { navigator.clipboard?.writeText(c.content).then(() => setToast("Copied")).catch(() => {}); } },
@@ -748,8 +753,8 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   // Same options as the video preview: Interested, Not interested, Report (Playback only exists in the preview).
   // Save and Share are already buttons on the card, and the name and picture open the profile.
   // The same list the video preview offers (minus Playback). No Follow or Unfollow, no Copy link (it lives in the share tray).
-  const saveItem: PostMenuItem = { label: flags.saved ? "Unsave post" : "Save post", onClick: handleSave };
-  const postMenuItems: PostMenuItem[] = isOwn
+  const saveItem: MenuAction = { label: flags.saved ? "Unsave post" : "Save post", onClick: handleSave };
+  const postMenuItems: MenuAction[] = isOwn
     ? [
         { label: "Edit post", onClick: () => router.push(`/post/${post.id}/edit`) },
         saveItem,
@@ -866,10 +871,10 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   const copyText = (t: string) => { navigator.clipboard?.writeText(t).then(() => setToast("Copied")).catch(() => {}); };
 
   // Press and hold a repost: reply, like and copy for everyone. Your own repost can also be edited or deleted.
-  const repostActions = (r: any): OverlayAction[] => {
+  const repostActions = (r: any): MenuAction[] => {
     const own = r.user_id === me;
     const liked = r.likes.some((l: any) => l.user_id === me);
-    const list: OverlayAction[] = [
+    const list: MenuAction[] = [
       { label: "Reply", icon: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6", onClick: () => { setReplyRepostId(r.id); setRepostReplyText(""); } },
       { label: liked ? "Unlike" : "Like", icon: "M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z", onClick: () => toggleRepostLike(r) },
     ];
@@ -883,8 +888,8 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
   };
 
   // Press and hold a reply: reply back, copy, and delete your own
-  const replyActions = (rep: any, r: any): OverlayAction[] => {
-    const list: OverlayAction[] = [
+  const replyActions = (rep: any, r: any): MenuAction[] => {
+    const list: MenuAction[] = [
       { label: "Reply", icon: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6", onClick: () => { setReplyRepostId(r.id); setRepostReplyText(`@${rep.profiles?.username || ""} `); } },
       { label: "Copy text", icon: "M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z", onClick: () => copyText(rep.content) },
     ];
@@ -1067,8 +1072,8 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
                       <div className="w-11 h-11 rounded-full bg-green-100 text-green-600 flex items-center justify-center font-bold">W</div>
                       <span className="text-xs font-semibold">WhatsApp</span>
                     </button>
-                    {typeof navigator !== "undefined" && "share" in navigator && (
-                      <button onClick={shareNative} className="flex flex-col items-center gap-2">
+                    {canShareNative() && (
+                      <button onClick={sharePost} className="flex flex-col items-center gap-2">
                         <div className="w-11 h-11 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">...</div>
                         <span className="text-xs font-semibold">More</span>
                       </button>

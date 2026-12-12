@@ -47,6 +47,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import CachedImage from "@/components/ui/CachedImage";
 import { useStories } from "@/components/providers/StoriesProvider";
 import { getFollowingIds, getOrCreateConversation, groupStories, uploadMedia } from "@/lib/social";
+import { shareNative } from "@/lib/share";
+import { isPhone } from "@/lib/deviceMedia";
+import { first } from "@/lib/first";
 
 // Bell icons shared by the chat options popup and the Details page, so Mute looks the same in both places
 const BELL_ON = "M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.66V5a2 2 0 10-4 0v.34C7.67 6.17 6 8.39 6 11v3.2c0 .53-.21 1.04-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9";
@@ -70,7 +73,6 @@ function TileIcon({ d, slashed, kind }: { d: string; slashed: boolean; kind: "be
   );
 }
 
-const first = (v: any) => (Array.isArray(v) ? v[0] : v);
 const EMPTY_REACTIONS: any[] = [];
 const PAGE = 40; // messages loaded at a time, newest first, older ones load as you scroll up
 const NEAR = 160; // px from the bottom that still counts as "at the bottom"
@@ -673,7 +675,7 @@ function ChatContent() {
   useEffect(() => {
     if (!showDetails) return;
     const handler = (e: MouseEvent) => {
-      if (window.innerWidth < 768) return;
+      if (isPhone()) return;
       const t = e.target as Element;
       if (!t.closest?.("[data-details-panel]") && !t.closest?.("[data-details-trigger]") && !t.closest?.("[data-msg-popup]") && !t.closest?.("[data-viewer]") && !t.closest?.("[data-overlay]")) setShowDetails(false);
     };
@@ -1060,7 +1062,7 @@ function ChatContent() {
   const shareDetailsPerson = async () => {
     if (!selectedUser) return;
     const url = `${window.location.origin}/user/${selectedUser.username}`;
-    try { if (navigator.share) { await navigator.share({ url, title: `@${selectedUser.username} on Parrel` }); return; } } catch { return; }
+    if ((await shareNative({ url, title: `@${selectedUser.username} on Parrel` })) !== "unsupported") return;
     try { await navigator.clipboard.writeText(url); setToast({ text: "Profile link copied." }); } catch { setToast({ text: "Could not copy the link." }); }
   };
   const reportDetailsPerson = async (reason: string) => {

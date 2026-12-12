@@ -6,7 +6,8 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Avatar from "@/components/ui/Avatar";
-import ActionSheet, { SheetAction } from "@/components/ui/ActionSheet";
+import ActionSheet from "@/components/ui/ActionSheet";
+import type { MenuAction } from "@/types/ui";
 import ShareModal from "@/components/ui/ShareModal";
 import CommentsSheet from "@/components/media/CommentsSheet";
 import { SpeakerIcon } from "@/components/media/PostVideo";
@@ -523,8 +524,8 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   // Press and hold on a video: Playback (this popup only), Interested, Not interested, Report. Your own post offers Share, Copy link and Delete instead.
   // The same list as the post card's menu, so both always match. Playback is only here, in the preview.
   const editPost = () => { router.push(`/post/${postId}/edit`); };
-  const saveAction: SheetAction = { label: flags.saved ? "Unsave post" : "Save post", icon: Ico.save, onClick: save };
-  const baseActions: SheetAction[] = isOwn
+  const saveAction: MenuAction = { label: flags.saved ? "Unsave post" : "Save post", icon: Ico.save, onClick: save };
+  const baseActions: MenuAction[] = isOwn
     ? [
         { label: "Edit post", icon: Ico.edit, onClick: editPost },
         { label: "Delete post", icon: Ico.trash, danger: true, onClick: remove },
@@ -534,9 +535,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
         { label: "Not interested", icon: Ico.cross, onClick: notInterested },
         { label: "Report", icon: Ico.flag, danger: true, onClick: report },
       ];
-  const quickActions: SheetAction[] = [{ label: "Playback", icon: Ico.playback, onClick: () => setPanel("playback") }, ...baseActions];
+  const quickActions: MenuAction[] = [{ label: "Playback", icon: Ico.playback, onClick: () => setPanel("playback") }, ...baseActions];
   // The three dot menu has Playback too, but only in the video preview
-  const menuActions: SheetAction[] = video ? [{ label: "Playback", icon: Ico.playback, onClick: () => setPanel("playback") }, ...baseActions] : baseActions;
+  const menuActions: MenuAction[] = video ? [{ label: "Playback", icon: Ico.playback, onClick: () => setPanel("playback") }, ...baseActions] : baseActions;
   const closeQuick = () => { setPanel(null); if (resumeAfter.current) { resumeAfter.current = false; vEl?.play().catch(() => {}); } };
 
   if (!post || !current) return null;

@@ -10,7 +10,9 @@ import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
 import RichCaption from "@/components/ui/RichCaption";
-import ActionSheet, { SheetAction } from "@/components/ui/ActionSheet";
+import ActionSheet from "@/components/ui/ActionSheet";
+import type { MenuAction } from "@/types/ui";
+import { first } from "@/lib/first";
 import ShareModal from "@/components/ui/ShareModal";
 import MediaViewer from "@/components/media/MediaViewer";
 import CachedImage from "@/components/ui/CachedImage";
@@ -23,7 +25,6 @@ import { haptics } from "@/lib/haptics";
 import { formatPrice } from "@/lib/format";
 import FollowPill from "@/components/ui/FollowPill";
 
-const first = (v: any) => (Array.isArray(v) ? v[0] : v);
 const I = {
   back: "M15 19l-7-7 7-7",
   heart: "M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z",
@@ -178,11 +179,11 @@ export default function SinglePostPage() {
   };
 
   const copyLink = async () => { try { await navigator.clipboard.writeText(`${window.location.origin}/post/${id}`); say("Link copied"); } catch { say("Could not copy the link."); } };
-  const menu: SheetAction[] = [
+  const menu: MenuAction[] = [
     { label: "Copy link", icon: I.link, onClick: copyLink },
-    ...(!isOwn && post?.profiles ? [{ label: following ? "Unfollow" : "Follow", icon: I.user, onClick: toggleFollow } as SheetAction] : []),
-    ...(!isOwn ? [{ label: "Report post", icon: I.flag, danger: true, onClick: async () => { if (!uid) return needLogin(); const { error } = await supabase.from("post_reports").insert({ post_id: id, reporter_id: uid, reason: "reported" }); say(error ? "Could not send the report." : "Thanks, we will look into it."); } } as SheetAction] : []),
-    ...(isOwn ? [{ label: "Delete post", icon: I.trash, danger: true, onClick: async () => { if (!(await confirmAsk({ title: "Delete this post?", body: "It will be removed for everyone.", confirmLabel: "Delete", danger: true }))) return; const { error } = await supabase.from("posts").delete().eq("id", id).eq("user_id", uid); if (error) say("Could not delete the post."); else router.push("/"); } } as SheetAction] : []),
+    ...(!isOwn && post?.profiles ? [{ label: following ? "Unfollow" : "Follow", icon: I.user, onClick: toggleFollow } as MenuAction] : []),
+    ...(!isOwn ? [{ label: "Report post", icon: I.flag, danger: true, onClick: async () => { if (!uid) return needLogin(); const { error } = await supabase.from("post_reports").insert({ post_id: id, reporter_id: uid, reason: "reported" }); say(error ? "Could not send the report." : "Thanks, we will look into it."); } } as MenuAction] : []),
+    ...(isOwn ? [{ label: "Delete post", icon: I.trash, danger: true, onClick: async () => { if (!(await confirmAsk({ title: "Delete this post?", body: "It will be removed for everyone.", confirmLabel: "Delete", danger: true }))) return; const { error } = await supabase.from("posts").delete().eq("id", id).eq("user_id", uid); if (error) say("Could not delete the post."); else router.push("/"); } } as MenuAction] : []),
   ];
 
   // Replies: top level first, each with its own replies underneath

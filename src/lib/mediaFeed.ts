@@ -1,6 +1,7 @@
 // A small registry of the posts currently drawn on the page, so the full screen viewer can
 // move on to the next video post without having to know which page opened it.
 import { hydratePosts, isVideoUrl } from "@/lib/social";
+import { first } from "@/lib/first";
 
 export interface FeedPost {
   id: string;
@@ -35,8 +36,6 @@ export const formatCount = (n: number) => {
   if (n >= 1e3) return `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, "")}K`;
   return String(n);
 };
-
-const first = (v: any) => (Array.isArray(v) ? v[0] : v);
 
 /** Turns a database post (already hydrated with likes, comments, saves and reposts) into a registry entry */
 export function toFeedPost(post: any): FeedPost {

@@ -2,21 +2,21 @@
 
 import { useEffect } from "react";
 import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
-import type { OverlayAction } from "@/components/ui/ActionOverlay";
+import type { AnchorRect, MenuAction } from "@/types/ui";
 import PopRow from "@/components/ui/PopRow";
 import { MENU_CARD } from "@/components/ui/menuStyles";
 
-interface Props {
+export interface FloatingMenuProps {
   /** Screen position of the button that opened the menu */
-  anchor: { top: number; left: number; bottom: number; right: number };
-  actions: OverlayAction[];
+  anchor: AnchorRect;
+  actions: MenuAction[];
   header?: string;
   onClose: () => void;
   width?: number;
 }
 
 // Desktop dropdown that stays on screen wherever its button is
-export default function FloatingMenu({ anchor, actions, header, onClose, width = 264 }: Props) {
+export default function FloatingMenu({ anchor, actions, header, onClose, width = 264 }: FloatingMenuProps) {
   useOutsideDismiss(true, (t) => !!t.closest?.("[data-floating-menu]"), onClose);
 
   useEffect(() => {

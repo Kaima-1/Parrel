@@ -10,6 +10,8 @@ import { notify } from "@/lib/social";
 import { haptics } from "@/lib/haptics";
 import { ListRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { useSheetDrag } from "@/components/ui/BottomSheet";
+import { first } from "@/lib/first";
+import type { CommentLike, CommentRow, ProfileSummary } from "@/types/entities";
 
 interface Props {
   /** The author turned comments off */
@@ -22,15 +24,13 @@ interface Props {
   onNeedLogin: () => void;
 }
 
-const first = (v: any) => (Array.isArray(v) ? v[0] : v);
-
 /** Comments for the full screen viewer: read, reply, like, write. Slides up over the media. */
 export default function CommentsSheet({ disabled = false, postId, ownerId, me, onClose, onCount, onNeedLogin }: Props) {
   const supabase = useMemo(() => createClient(), []);
-  const [rows, setRows] = useState<any[]>([]);
+  const [rows, setRows] = useState<CommentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
-  const [replyTo, setReplyTo] = useState<any | null>(null);
+  const [replyTo, setReplyTo] = useState<CommentRow | null>(null);
   const [busy, setBusy] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLDivElement>(null);
@@ -41,7 +41,7 @@ export default function CommentsSheet({ disabled = false, postId, ownerId, me, o
     const list = data || [];
     const ids = list.map((c: any) => c.id);
     const { data: likes } = ids.length ? await supabase.from("comment_likes").select("*").in("comment_id", ids) : { data: [] as any[] };
-    setRows(list.map((c: any) => ({ ...c, profiles: first(c.profiles), likes: (likes || []).filter((l: any) => l.comment_id === c.id) })));
+    setRows(list.map((c: any) => ({ ...c, profiles: first<ProfileSummary>(c.profiles) ?? null, likes: (likes || []).filter((l: any) => l.comment_id === c.id) as CommentLike[] })));
     onCount(list.length);
     setLoading(false);
   }, [supabase, postId, onCount]);
@@ -50,7 +50,7 @@ export default function CommentsSheet({ disabled = false, postId, ownerId, me, o
 
   const top = rows.filter((c) => !c.parent_id);
   const repliesOf = (id: string) => {
-    const out: any[] = [];
+    const out: CommentRow[] = [];
     const walk = (pid: string) => rows.filter((c) => c.parent_id === pid).forEach((c) => { out.push(c); walk(c.id); });
     walk(id);
     return out;
@@ -72,7 +72,7 @@ export default function CommentsSheet({ disabled = false, postId, ownerId, me, o
     load();
   };
 
-  const like = async (c: any) => {
+  const like = async (c: CommentRow) => {
     if (!me) return onNeedLogin();
     haptics.like();
     const liked = c.likes?.some((l: any) => l.user_id === me);
@@ -81,7 +81,7 @@ export default function CommentsSheet({ disabled = false, postId, ownerId, me, o
     else await supabase.from("comment_likes").insert({ comment_id: c.id, user_id: me });
   };
 
-  const row = (c: any, isReply = false) => {
+  const row = (c: CommentRow, isReply = false) => {
     const liked = c.likes?.some((l: any) => l.user_id === me);
     return (
       <div key={c.id} className={`flex items-start gap-3 ${isReply ? "mt-3" : "mt-4"}`}>

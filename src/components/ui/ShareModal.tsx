@@ -7,8 +7,10 @@ import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
 import { getFollowingIds, getOrCreateConversation, isVideoUrl } from "@/lib/social";
 import { haptics } from "@/lib/haptics";
+import { canShareNative, shareNative } from "@/lib/share";
+import type { ProfileSummary } from "@/types/entities";
 
-interface ShareModalProps {
+export interface ShareModalProps {
   /** Path such as /product/123. The full link is built from the current origin. */
   path?: string;
   /** Raw text to send instead of a link, used when forwarding a chat message. */
@@ -26,7 +28,7 @@ const NOTE_MAX = 280;
 export default function ShareModal({ path = "", text, title = "Share", onClose, z = 300, preview }: ShareModalProps) {
   const supabase = useMemo(() => createClient(), []);
   const [me, setMe] = useState<string | null>(null);
-  const [people, setPeople] = useState<any[]>([]);
+  const [people, setPeople] = useState<ProfileSummary[]>([]);
   const [following, setFollowing] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [note, setNote] = useState("");
@@ -61,7 +63,7 @@ export default function ShareModal({ path = "", text, title = "Share", onClose, 
     return () => clearTimeout(t);
   }, [toast]);
 
-  const send = async (person: any) => {
+  const send = async (person: ProfileSummary) => {
     if (!me || sent.includes(person.id) || sending) return;
     setSending(person.id);
     haptics.select();
@@ -84,7 +86,7 @@ export default function ShareModal({ path = "", text, title = "Share", onClose, 
     try { await navigator.clipboard.writeText(url); setToast("Link copied"); haptics.success(); } catch { setToast("Could not copy link."); }
   };
   const native = async () => {
-    try { await (navigator as any).share({ url, text: allowNote ? note.trim() || undefined : undefined }); } catch { /* cancelled */ }
+    await shareNative({ url, text: allowNote ? note.trim() || undefined : undefined });
   };
 
   const q = query.trim().toLowerCase();
@@ -92,7 +94,7 @@ export default function ShareModal({ path = "", text, title = "Share", onClose, 
     .filter((p) => !q || p.username?.toLowerCase().includes(q) || p.display_name?.toLowerCase().includes(q))
     .sort((a, b) => Number(following.includes(b.id)) - Number(following.includes(a.id)));
 
-  const canNative = typeof navigator !== "undefined" && "share" in navigator;
+  const canNative = canShareNative();
   const target = "flex flex-col items-center gap-1.5 w-[72px] shrink-0 press";
   const bubble = "w-[52px] h-[52px] rounded-full flex items-center justify-center";
 

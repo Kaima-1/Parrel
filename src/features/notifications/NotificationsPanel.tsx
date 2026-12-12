@@ -16,6 +16,7 @@ import { groupNotifications } from "@/lib/notificationGroups";
 import { confirmUnfollow } from "@/lib/confirm";
 import { isPhone } from "@/lib/deviceMedia";
 import SwipePane from "@/components/ui/SwipePane";
+import type { NotificationRow } from "@/types/entities";
 
 import CachedImage from "@/components/ui/CachedImage";
 const TEXT: Record<string, string> = {
@@ -37,7 +38,7 @@ const FILTERS = [
 ];
 
 const DAY = 86400000;
-function sectionOf(n: any): string {
+function sectionOf(n: NotificationRow): string {
   if (n.was_unread) return "New";
   const age = Date.now() - new Date(n.created_at).getTime();
   if (age < 7 * DAY) return "This week";
@@ -54,7 +55,7 @@ interface Props {
 export default function NotificationsPanel({ onClose, onOpened }: Props) {
   const supabase = createClient();
   const router = useRouter();
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<NotificationRow[]>([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
@@ -92,7 +93,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
 
   const visible = useMemo(() => items.filter((n) => filter === "all" || n.type === filter || (filter === "order" && ["payout", "dispute", "system"].includes(n.type))), [items, filter]);
   const grouped = useMemo(() => {
-    const map: Record<string, any[]> = {};
+    const map: Record<string, NotificationRow[]> = {};
     for (const n of visible) (map[sectionOf(n)] = map[sectionOf(n)] || []).push(n);
     return ORDER.filter((k) => map[k]).map((k) => ({ title: k, rows: groupNotifications(map[k]) }));
   }, [visible]);
@@ -107,7 +108,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
     setTimeout(run, 400);
     onClose();
   };
-  const go = (n: any) => {
+  const go = (n: NotificationRow) => {
     // Order, payout and dispute notifications carry their own message and link
     if (n.link) return goAfterLayer(n.link);
     // A post you were tagged in opens on its own, without the reply box
@@ -185,7 +186,7 @@ export default function NotificationsPanel({ onClose, onOpened }: Props) {
                       <span className="text-gray-500">{timeAgo(n.created_at)}</span>
                     </button>
                     {n.type === "follow" && n.actor?.id ? (
-                      <FollowPill size="sm" label="Follow back" on={following.includes(n.actor.id)} onClick={() => toggleFollow(n.actor.id, n.actor.username)} />
+                      <FollowPill size="sm" label="Follow back" on={following.includes(n.actor.id)} onClick={() => toggleFollow(n.actor!.id, n.actor!.username)} />
                     ) : thumb ? (
                       <Link href={`/post/${n.post_id}`} onClick={(e) => { e.preventDefault(); goAfterLayer(`/post/${n.post_id}${n.type === "mention" ? "?from=tag" : ""}`); }} className="shrink-0">
                         <CachedImage src={thumb} alt="" className="w-11 h-11 rounded-lg object-cover" />

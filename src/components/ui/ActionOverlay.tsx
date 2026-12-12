@@ -8,22 +8,13 @@ import { recordEmoji, useEmojiSuggestions } from "@/lib/emojiStore";
 import { haptics } from "@/lib/haptics";
 import { MENU_CARD } from "@/components/ui/menuStyles";
 import PopRow from "@/components/ui/PopRow";
+import type { MenuAction } from "@/types/ui";
 
-export interface OverlayAction {
-  label: string;
-  /** SVG path data for a 24px outline icon */
-  icon: string;
-  /** The small line under the label (looked up from the label when left out) */
-  hint?: string;
-  danger?: boolean;
-  onClick: () => void;
-}
-
-interface Props {
+export interface ActionOverlayProps {
   /** The pressed item, shown lifted above the menu */
   preview: React.ReactNode;
   align?: "left" | "right";
-  actions: OverlayAction[];
+  actions: MenuAction[];
   /** Shows the emoji reaction row (with a + button for any emoji from the keyboard) */
   onReact?: (emoji: string) => void;
   onClose: () => void;
@@ -34,7 +25,7 @@ interface Props {
 // Press and hold popup for phones: blurred background, the pressed item lifted up, reactions and a menu
 const EMOJI_STACK = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
-export default function ActionOverlay({ preview, align = "left", actions, onReact, onClose, meta }: Props) {
+export default function ActionOverlay({ preview, align = "left", actions, onReact, onClose, meta }: ActionOverlayProps) {
   const [library, setLibrary] = useState(false);
   const { suggested } = useEmojiSuggestions(6);
   const react = (emoji: string) => { haptics.select(); recordEmoji(emoji); onReact?.(emoji); };

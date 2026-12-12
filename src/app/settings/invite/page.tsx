@@ -6,6 +6,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import Toast from "@/components/ui/Toast";
+import { shareNative } from "@/lib/share";
 
 export default function InviteFriends() {
   const router = useRouter();
@@ -33,7 +34,7 @@ export default function InviteFriends() {
     try { await navigator.clipboard.writeText(link); setToast("Link copied."); } catch { setToast("Could not copy. Press and hold the link to copy it."); }
   };
   const share = async () => {
-    if (navigator.share) { try { await navigator.share({ title: "Join me on Parrel", text: "Shop and share fashion with me on Parrel.", url: link }); return; } catch { /* closed */ } }
+    if ((await shareNative({ title: "Join me on Parrel", text: "Shop and share fashion with me on Parrel.", url: link })) === "shared") return;
     copy();
   };
 

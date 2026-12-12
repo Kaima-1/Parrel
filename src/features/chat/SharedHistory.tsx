@@ -4,7 +4,8 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import SwipePane from "@/components/ui/SwipePane";
 import { useRouter } from "next/navigation";
 import SharedPreview, { classifyMessage } from "@/features/chat/SharedPreview";
-import ActionOverlay, { OverlayAction } from "@/components/ui/ActionOverlay";
+import ActionOverlay from "@/components/ui/ActionOverlay";
+import type { MenuAction } from "@/types/ui";
 import ChoiceSheet from "@/components/ui/ChoiceSheet";
 import LongPressArea from "@/components/ui/LongPressArea";
 import { Attachment, formatBytes } from "@/features/chat/media/types";
@@ -68,7 +69,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
-  const [menu, setMenu] = useState<{ title: string; preview: React.ReactNode; actions: OverlayAction[] } | null>(null);
+  const [menu, setMenu] = useState<{ title: string; preview: React.ReactNode; actions: MenuAction[] } | null>(null);
 
   useEffect(() => {
     if (!tabRequest) return;
@@ -226,11 +227,11 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
   const pathOf = (e: Entry) => classifyMessage(e.message.content || "").url || "";
 
   // Quick actions are different for each kind of thing: a product can be opened or its link copied, a photo can be saved
-  const actionsFor = (e: Entry): OverlayAction[] => {
-    const goto: OverlayAction = { label: "Go to message", icon: P.msg, onClick: () => onGoToMessage(e.message.id) };
-    const select: OverlayAction = { label: "Select", icon: P.check, onClick: () => startSelect(e.key) };
-    const share: OverlayAction = { label: "Share", icon: P.share, onClick: () => onForward(e.message) };
-    const del: OverlayAction = { label: "Delete", icon: P.trash, danger: true, onClick: () => onDelete([e.message]) };
+  const actionsFor = (e: Entry): MenuAction[] => {
+    const goto: MenuAction = { label: "Go to message", icon: P.msg, onClick: () => onGoToMessage(e.message.id) };
+    const select: MenuAction = { label: "Select", icon: P.check, onClick: () => startSelect(e.key) };
+    const share: MenuAction = { label: "Share", icon: P.share, onClick: () => onForward(e.message) };
+    const del: MenuAction = { label: "Delete", icon: P.trash, danger: true, onClick: () => onDelete([e.message]) };
     const info = classifyMessage(e.message.content || "");
     if (tab === "media") return [
       { label: "View", icon: P.view, onClick: () => onOpenMedia(mediaItems, g.media.indexOf(e)) },

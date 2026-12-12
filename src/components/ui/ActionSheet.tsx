@@ -4,20 +4,11 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { haptics } from "@/lib/haptics";
 import PopRow from "@/components/ui/PopRow";
+import type { MenuAction } from "@/types/ui";
 
-export interface SheetAction {
-  label: string;
-  /** The small line under the label (a default is looked up from the label when left out) */
-  hint?: string;
-  /** SVG path data for a 24px outline icon */
-  icon?: string;
-  danger?: boolean;
-  onClick: () => void;
-}
-
-interface Props {
+export interface ActionSheetProps {
   title?: string;
-  actions: SheetAction[];
+  actions: MenuAction[];
   onClose: () => void;
   z?: number;
   /** No blur behind it, used over photos and videos */
@@ -25,7 +16,7 @@ interface Props {
 }
 
 /** The universal action sheet: one glass card of plain options (label and icon only), no Cancel button (tap outside to close). A centered card on desktop. */
-export default function ActionSheet({ title, actions, onClose, z = 400, plain = false }: Props) {
+export default function ActionSheet({ title, actions, onClose, z = 400, plain = false }: ActionSheetProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);

@@ -4,15 +4,20 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import PopRow from "@/components/ui/PopRow";
 import { MENU_CARD } from "@/components/ui/menuStyles";
+import type { MenuAction } from "@/types/ui";
 
-export interface PostMenuItem { label: string; onClick: () => void; danger?: boolean; hint?: string; icon?: string }
+export interface PostMenuProps {
+  postId: string;
+  items: MenuAction[];
+  onClose: () => void;
+}
 
 /**
  * The post quick actions. It is drawn on the page itself (a portal), so a profile tab, a scroll area or the bottom bar can never clip it.
  * It opens right beside the three dot button on every screen size (only the full screen preview uses a bottom sheet).
  * Every option explains itself, there are no divider lines and no Cancel button: tap outside to close.
  */
-export default function PostMenu({ postId, items, onClose }: { postId: string; items: PostMenuItem[]; onClose: () => void }) {
+export default function PostMenu({ postId, items, onClose }: PostMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 

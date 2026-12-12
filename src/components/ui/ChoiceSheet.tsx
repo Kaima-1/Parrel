@@ -4,14 +4,20 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { haptics } from "@/lib/haptics";
 import PopRow from "@/components/ui/PopRow";
+import type { MenuAction } from "@/types/ui";
 
-export interface Choice { label: string; hint?: string; danger?: boolean; onClick: () => void }
+export interface ChoiceSheetProps {
+  title: string;
+  message?: string;
+  choices: MenuAction[];
+  onClose: () => void;
+}
 
 /**
  * A short question with clear answers, used before anything that deletes.
  * A small grey title and line of text, then glass rows that each explain themselves. No Cancel button: tap outside to close.
  */
-export default function ChoiceSheet({ title, message, choices, onClose }: { title: string; message?: string; choices: Choice[]; onClose: () => void }) {
+export default function ChoiceSheet({ title, message, choices, onClose }: ChoiceSheetProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);

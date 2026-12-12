@@ -4,10 +4,10 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { haptics } from "@/lib/haptics";
 import { iconFor } from "@/lib/popupIcons";
-import type { SheetAction } from "@/components/ui/ActionSheet";
+import type { MenuAction } from "@/types/ui";
 
-interface Props {
-  actions: SheetAction[];
+export interface AnchoredMenuProps {
+  actions: MenuAction[];
   onClose: () => void;
   /** Distance from the top of the screen, below the safe area. Defaults to just under a page header. */
   top?: number;
@@ -18,7 +18,7 @@ interface Props {
  * The profile options menu: a small glass card that drops from the top right corner, next to the button that opened it
  * (like the iOS context menu). Icon on the left, nothing under the labels, no divider lines. Tap anywhere else to close.
  */
-export default function AnchoredMenu({ actions, onClose, top = 56, z = 400 }: Props) {
+export default function AnchoredMenu({ actions, onClose, top = 56, z = 400 }: AnchoredMenuProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);

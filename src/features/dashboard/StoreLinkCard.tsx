@@ -1,9 +1,15 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { shareNative } from "@/lib/share";
+
+export interface StoreLinkCardProps {
+  handle: string;
+  published: boolean;
+}
 
 /** The store address, ready to copy or share, so a seller can paste it into WhatsApp, Instagram or a bio. */
-export default function StoreLinkCard({ handle, published }: { handle: string; published: boolean }) {
+export default function StoreLinkCard({ handle, published }: StoreLinkCardProps) {
   const [note, setNote] = useState("");
   const url = () => `${window.location.origin}/store/${handle}`;
   const copy = async () => {
@@ -11,7 +17,7 @@ export default function StoreLinkCard({ handle, published }: { handle: string; p
     setTimeout(() => setNote(""), 2000);
   };
   const share = async () => {
-    if (navigator.share) { try { await navigator.share({ title: "My Parrel store", url: url() }); return; } catch { /* closed */ } }
+    if ((await shareNative({ title: "My Parrel store", url: url() })) === "shared") return;
     copy();
   };
   return (

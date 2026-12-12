@@ -1,0 +1,18 @@
+/** Screen rectangle of the control that opened a floating menu. */
+export interface AnchorRect {
+  top: number;
+  left: number;
+  bottom: number;
+  right: number;
+}
+
+/** One row in any action sheet, floating menu or confirmation popup. */
+export interface MenuAction {
+  label: string;
+  /** The small line under the label (a default is looked up from the label when left out) */
+  hint?: string;
+  /** SVG path data for a 24px outline icon */
+  icon?: string;
+  danger?: boolean;
+  onClick: () => void;
+}

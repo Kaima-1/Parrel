@@ -24,6 +24,8 @@ import CachedImage from "@/components/ui/CachedImage";
 import SwipePane from "@/components/ui/SwipePane";
 import SuggestToggle from "@/components/ui/SuggestToggle";
 import { useOnlineUsers } from "@/lib/presence";
+import { shareNative } from "@/lib/share";
+import type { Profile, ProfileSummary, StoreSummary, SuggestedProfile } from "@/types/entities";
 
 type TabKey = "posts" | "reposts" | "saved" | "tagged" | "outfits";
 
@@ -92,16 +94,20 @@ function StorePill({ href }: { href: string }) {
   );
 }
 
-export default function ProfileView({ profileId }: { profileId: string }) {
+export interface ProfileViewProps {
+  profileId: string;
+}
+
+export default function ProfileView({ profileId }: ProfileViewProps) {
   const supabase = createClient();
   const router = useRouter();
 
   const [me, setMe] = useState<any>(null);
   const [safetyMenu, setSafetyMenu] = useState<null | "main" | "report">(null);
   const [safetyNote, setSafetyNote] = useState("");
-  const [profile, setProfile] = useState<any>(() => cachedProfile(profileId));
+  const [profile, setProfile] = useState<Profile | null>(() => cachedProfile(profileId));
   const [posts, setPosts] = useState<any[]>([]);
-  const [store, setStore] = useState<any>(null);
+  const [store, setStore] = useState<StoreSummary | null>(null);
   const [counts, setCounts] = useState({ followers: 0, following: 0 });
   const [isFollowing, setIsFollowing] = useState(false);
   const [myFollowing, setMyFollowing] = useState<string[]>([]);
@@ -120,13 +126,13 @@ export default function ProfileView({ profileId }: { profileId: string }) {
     });
   }, [tab]);
   const [listType, setListType] = useState<"followers" | "following" | null>(null);
-  const [listUsers, setListUsers] = useState<any[]>([]);
+  const [listUsers, setListUsers] = useState<ProfileSummary[]>([]);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState<"" | "avatar" | "banner" | "story">("");
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
-  const [suggestions, setSuggestions] = useState<any[] | null>(null);
+  const [suggestions, setSuggestions] = useState<SuggestedProfile[] | null>(null);
   const [hiddenSuggestions, setHiddenSuggestions] = useState<string[]>([]);
   const [mutuals, setMutuals] = useState<Record<string, number>>({});
   const online = useOnlineUsers();
@@ -530,7 +536,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
                       items={list}
                       me={me}
                       followingIds={myFollowing}
-                      reposter={k === "reposts" ? { id: profile.id, username: profile.username, displayName: profile.display_name, avatar: profile.avatar_url } : undefined}
+                      reposter={k === "reposts" ? { id: profile.id, username: profile.username, displayName: profile.display_name ?? undefined, avatar: profile.avatar_url } : undefined}
                     />
                   </>
                 )}
@@ -546,7 +552,7 @@ export default function ProfileView({ profileId }: { profileId: string }) {
           actions={[
             { label: "Share profile", icon: "M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z", onClick: async () => {
               const url = `${window.location.origin}/user/${profile.username}`;
-              try { if (navigator.share) { await navigator.share({ url, title: `@${profile.username} on Parrel` }); return; } } catch { return; }
+              if ((await shareNative({ url, title: `@${profile.username} on Parrel` })) !== "unsupported") return;
               try { await navigator.clipboard.writeText(url); setSafetyNote("Profile link copied."); } catch { setSafetyNote("Could not copy the link."); }
               setTimeout(() => setSafetyNote(""), 2500);
             } },
