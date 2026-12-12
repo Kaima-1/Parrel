@@ -251,7 +251,7 @@ export default function ExplorePage() {
     if (main === "shop") {
       const items = productsByCat[page.key] || [];
       if (items.length === 0) return empty(searching ? `No products match "${term}".` : page.key === "all" ? "No products yet." : `Nothing in ${page.label} yet.`);
-      return <ProductGrid className="-mx-2.5 md:mx-0 md:grid-cols-3 lg:grid-cols-4 md:gap-5">{items.map((p) => <ProductCard key={p.id} product={p} />)}</ProductGrid>;
+      return <ProductGrid className="-mx-2.5 md:mx-0">{items.map((p) => <ProductCard key={p.id} product={p} />)}</ProductGrid>;
     }
     if (main === "posts") {
       return <ExplorePosts posts={results.posts} tab={page.key as PostTab} emptyText={searching ? `No posts match "${term}".` : "No posts yet."} />;

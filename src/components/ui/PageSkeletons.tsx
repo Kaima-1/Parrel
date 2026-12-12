@@ -298,7 +298,7 @@ export function PageSkeleton() {
 
 // ---- Patch 24: skeletons that match the redesigned pages ----
 
-export function ProductGridSkeleton({ count = 6, className = "md:grid-cols-3 lg:grid-cols-5 md:gap-4" }: { count?: number; className?: string }) {
+export function ProductGridSkeleton({ count = 6, className = "" }: { count?: number; className?: string }) {
   return (
     <ProductGrid className={className}>
       {Array.from({ length: count }).map((_, i) => (
@@ -547,7 +547,7 @@ export function StorePageSkeleton() {
             </section>
             <section>
               <Skeleton className="h-5 w-40 mb-3" />
-              <ProductGridSkeleton count={4} className="-mx-2.5 md:mx-0 md:grid-cols-[repeat(auto-fill,200px)] md:gap-4" />
+              <ProductGridSkeleton count={4} className="-mx-2.5 md:mx-0" />
             </section>
           </div>
         </div>
@@ -1029,7 +1029,7 @@ export function ExploreContentSkeleton({ kind = "shop" }: { kind?: ExploreKind }
   }
   return (
     <SkeletonRoot label="Loading products">
-      <ProductGridSkeleton count={6} className="-mx-2.5 md:mx-0 md:grid-cols-3 lg:grid-cols-4 md:gap-5" />
+      <ProductGridSkeleton count={6} className="-mx-2.5 md:mx-0" />
     </SkeletonRoot>
   );
 }
@@ -1081,7 +1081,7 @@ export function HomeSkeleton() {
                 </div>
               </section>
               <div className="flex items-center gap-5 h-9">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-4 w-14" />)}</div>
-              <ProductGridSkeleton count={10} className="-mx-1.5 md:mx-0 md:grid-cols-3 lg:grid-cols-5 md:gap-4" />
+              <ProductGridSkeleton count={10} />
             </div>
           </div>
         </div>
