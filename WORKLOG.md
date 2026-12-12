@@ -15,6 +15,11 @@ Read at session start and after any context compaction. Update after meaningful 
 6. Review and consolidate duplicate utility functions in lib/
 
 ## Completed Tasks
+- **Task 1 (cont'd) round 3**: Extended `useInView` with `threshold` + `delay` (dwell-cancel-on-exit); added `useActiveSection` scroll-spy hook
+  - PostCard.tsx view-recording → useInView(cardRef, cb, { threshold: 0.6, delay: 1000, active: !recorded })
+  - showcase/page.tsx inline scroll-spy → useActiveSection(ids, { rootMargin, threshold }) returning [active, setActive]
+  - PostVideo.tsx play/pause-on-visibility loop → useInView threshold 0.6 + onExit; useInView gained onExit
+  - tsc ✓, pushed as commits 7f607de + db98fa9; no raw IntersectionObserver remains outside src/hooks
 - **Task 1**: Extract shared markup logic into hooks
   - Created `src/hooks/useMarkupEditor.ts` hook consolidating markup state
   - Updated `src/features/feed/components/PostMediaEditor.tsx` to use the hook
@@ -37,11 +42,6 @@ Read at session start and after any context compaction. Update after meaningful 
   - `npx tsc --noEmit` passed; `npm run lint` passed (exit code 0)
 
 ## Uncompleted Tasks
-- **Task 1 (cont'd)**: Extract shared logic into hooks — round 2
-  - Created `src/hooks/useInView.ts` (ref + callback + { active, rootMargin, once })
-  - feed/page.tsx, app/page.tsx: inline IntersectionObserver sentinel → useInView(sentinel, loadMore, { active: hasMore, rootMargin })
-  - PostVideo.tsx: one-shot near-screen preload → useInView(wrap, () => setNear(true), { once: true })
-  - tsc ✓, 86 tests ✓
 - **Task 4**: Create proper type definitions for component patterns and state
 - **Task 5**: Add missing error boundaries throughout component tree
 - **Task 6**: Review and consolidate duplicate utility functions in lib/
