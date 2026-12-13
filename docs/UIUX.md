@@ -109,3 +109,13 @@ States: muted, unmuted, and browser refused sound (plays muted, button shows mut
 Data / failure: no reads or writes; when the browser blocks unmuted play, the app mutes and updates the button instead of leaving the icon wrong.
 Not doing: no new controls, no change to autoplay rules, no per-video mute settings.
 Files: src/components/media/PostVideo.tsx, docs/UIUX.md.
+
+## 12. Brief: long-press feedback keeps its colour (2026-12-13)
+
+Goal: holding a comment or row on a phone opens its menu without changing how the content looks.
+Primary action: keep holding until the menu appears, then tap an action.
+Entry / exit: long-press opens the overlay; release or move cancels.
+States: idle, pressing (squeeze only), menu open.
+Data / failure: no reads or writes; the pressed content keeps its text and background colours.
+Not doing: no new gestures, no change to menus, no per-surface feedback variants.
+Files: src/components/ui/LongPressArea.tsx, docs/UIUX.md.

@@ -23,7 +23,7 @@ export default function LongPressArea({ onLongPress, className = "", children, m
       onClick={onClick}
       role={role}
       tabIndex={tabIndex}
-      className={`touch-nosel transition-transform duration-200 ease-out ${pressing ? "scale-[0.97] opacity-80" : ""} ${className}`}
+      className={`touch-nosel transition-transform duration-200 ease-out ${pressing ? "scale-[0.97]" : ""} ${className}`}
     >
       {children}
     </div>
