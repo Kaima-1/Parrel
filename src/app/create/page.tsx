@@ -403,7 +403,7 @@ export default function CreatePage() {
               </div>
 
               {/* Bottom: Save draft and Share */}
-              <div className="shrink-0 px-4 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] flex gap-3 ui-header !border-b-0 md:rounded-b-[32px]">
+              <div className="shrink-0 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.85rem)] flex gap-3 ui-header !border-b-0 md:rounded-b-[32px]">
                 <button onClick={saveDraft} disabled={posting || !dirty} className="ui-btn-ghost flex-1 h-12 text-[16px] font-bold disabled:opacity-45">Save draft</button>
                 <button onClick={share} disabled={posting || !dirty} className="ui-btn relative flex-1 h-12 text-[16px] font-extrabold disabled:opacity-45 overflow-hidden">
                   {posting && <span aria-hidden className="absolute inset-y-0 left-0 bg-white/25 transition-[width] duration-300" style={{ width: `${Math.round(progress * 100)}%` }} />}

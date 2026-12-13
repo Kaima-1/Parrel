@@ -139,3 +139,13 @@ States: light and dark mode; the glass tint now reaches to the very top; profile
 Data / failure: no reads or writes; no layout movement — content spacing, heights and z-order stay as they were.
 Not doing: no new controls, no change to the top bar's content, icons or border, no desktop changes.
 Files: src/components/layout/Navbar.tsx, src/components/layout/NavChrome.tsx, docs/UIUX.md.
+
+## 15. Brief: lift the new-post bottom bar above the home indicator (2026-12-13)
+
+Goal: on the new-post page, the Save draft / Share bar sits visibly above the iOS home-indicator line, not flush against it.
+Primary action: none new; it is a spacing change to the page's pinned bottom bar.
+Entry / exit: the bar is always pinned to the bottom of the phone layout; no change on desktop.
+States: light and dark; on iPhone (viewport-fit: cover) the gap is the safe-area inset plus a small constant, on devices without one a plain floor.
+Data / failure: no reads or writes; only the bottom bar's padding changes, so buttons, content and scroll behaviour are untouched.
+Not doing: no change to the buttons, the top bar, the post edit route (which has no bottom bar), or desktop.
+Files: src/app/create/page.tsx, docs/UIUX.md.
