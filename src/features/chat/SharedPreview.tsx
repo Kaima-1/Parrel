@@ -111,10 +111,12 @@ interface Props {
   /** Fill the width of the parent (used in the shared history grid) */
   fluid?: boolean;
   onOpenMedia?: (url: string, kind?: "image" | "video") => void;
+  /** Opens the full-screen post media preview with the engagement dock instead of the in-chat attachment viewer */
+  onOpenPost?: (postId: string) => void;
 }
 
 /** Renders a thumbnail for shared media, posts, products and stores. Returns null for plain text. */
-export default function SharedPreview({ content, fluid = false, onOpenMedia }: Props) {
+export default function SharedPreview({ content, fluid = false, onOpenMedia, onOpenPost }: Props) {
   const info = classifyMessage(content);
   const { data, missing } = useLookup(info.kind, info.id);
 
@@ -155,7 +157,10 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
         </div>
       </>
     );
-    if (img) return <button onClick={() => onOpenMedia?.(img, isVideoUrl(img) ? "video" : "image")} className={`${frame} ${width} text-left`}>{card}</button>;
+    if (img) {
+      if (onOpenPost) return <button onClick={() => onOpenPost(info.id!)} className={`${frame} ${width} text-left`}>{card}</button>;
+      return <button onClick={() => onOpenMedia?.(img, isVideoUrl(img) ? "video" : "image")} className={`${frame} ${width} text-left`}>{card}</button>;
+    }
     return <Link href={info.url!} className={`${frame} ${width}`}>{card}</Link>;
   }
 

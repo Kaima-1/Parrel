@@ -3,7 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
-- Task: chat post cards with media now open the in-chat media viewer instead of navigating to /post/[id]; text-only posts keep the post-page link. `SharedPreview.tsx` post branch renders a button calling `onOpenMedia(img, "video"|"image")` when media exists; `MessageBubble.tsx` forwards the kind to `Attachment` (was hard-coded "image").
+- Task: chat post cards with media now open the full-screen `MediaViewer` (post media + engagement dock) instead of navigating to /post/[id]. `openPostViewer` in `chat/page.tsx` fetches + hydrates the post row, registers it in `mediaFeed` via `registerPost(toFeedPost(...))`, then mounts `<MediaViewer startPostId={...} startIndex={0}>`. `SharedPreview.tsx` adds an optional `onOpenPost` prop; `MessageBubble.tsx` forwards it. Text-only posts keep the post-page link; raw shared photos/videos still use the in-chat `AttachmentViewer`.
 - SharedHistory details grid intentionally unchanged — its tap overlay still routes to the post page.
 - Verified: `npx tsc --noEmit` ✓.
 

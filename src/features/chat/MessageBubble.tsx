@@ -40,6 +40,8 @@ interface Props {
   onForward: () => void;
   onDelete: () => void;
   onOpenMedia: (items: Attachment[], index: number) => void;
+  /** Tap on a shared post card with media: open the full post media preview with the engagement dock */
+  onOpenPost?: (postId: string) => void;
   onOpenFile: (file: Attachment) => void;
   onOpenSecret: () => void;
   /** Selecting several messages at once: a circle sits left of every bubble and a tap ticks it */
@@ -110,7 +112,7 @@ function MediaGrid({ items, onOpen }: { items: Attachment[]; onOpen: (index: num
   );
 }
 
-function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, onReact, onReply, onForward, onDelete, onOpenMedia, onOpenFile, onOpenSecret, selectionMode = false, selected = false, onStartSelect, onSelectToggle }: Props) {
+function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, onReact, onReply, onForward, onDelete, onOpenMedia, onOpenPost, onOpenFile, onOpenSecret, selectionMode = false, selected = false, onStartSelect, onSelectToggle }: Props) {
   // Links are a different colour from the bubble text so they read as links: light blue on your bubble, blue on theirs
   const linkCls = isMe ? "text-sky-200" : "text-blue-600 dark:text-sky-300";
   const [popup, setPopup] = useState<Popup>(null);
@@ -254,10 +256,10 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
     // The post, product or store comes first and the note written with it comes after
     body = note ? (
       <div className={`flex flex-col gap-1.5 ${isMe ? "items-end" : "items-start"}`}>
-        <SharedPreview content={message.content} onOpenMedia={(url, kind) => onOpenMedia([{ url, kind: kind ?? "image" }], 0)} />
+        <SharedPreview content={message.content} onOpenMedia={(url, kind) => onOpenMedia([{ url, kind: kind ?? "image" }], 0)} onOpenPost={onOpenPost} />
         <div className={`px-4 py-2.5 rounded-[22px] break-words [overflow-wrap:anywhere] text-[15px] ${bubble}`}><LongText text={note} linkClass={linkCls} /></div>
       </div>
-    ) : <SharedPreview content={message.content} onOpenMedia={(url, kind) => onOpenMedia([{ url, kind: kind ?? "image" }], 0)} />;
+    ) : <SharedPreview content={message.content} onOpenMedia={(url, kind) => onOpenMedia([{ url, kind: kind ?? "image" }], 0)} onOpenPost={onOpenPost} />;
   } else {
     body = <LongText text={message.content} className="text-[15px] leading-snug" linkClass={linkCls} />;
   }

@@ -22,6 +22,7 @@ import SharedHistory, { Tab as DetailsTab } from "@/features/chat/SharedHistory"
 import ShareModal from "@/components/ui/ShareModal";
 import { classifyMessage, previewMessage } from "@/features/chat/SharedPreview";
 import AttachmentViewer from "@/features/chat/media/AttachmentViewer";
+import MediaViewer from "@/components/media/MediaViewer";
 import FileViewer from "@/features/chat/media/FileViewer";
 import ChoiceSheet from "@/components/ui/ChoiceSheet";
 import Toast from "@/components/ui/Toast";
@@ -47,7 +48,8 @@ import { ChatListSkeleton, ChatPageSkeleton, MessagesSkeleton } from "@/componen
 import { Skeleton } from "@/components/ui/Skeleton";
 import CachedImage from "@/components/ui/CachedImage";
 import { useStories } from "@/components/providers/StoriesProvider";
-import { getFollowingIds, getOrCreateConversation, groupStories, uploadMedia } from "@/lib/social";
+import { getFollowingIds, getOrCreateConversation, groupStories, hydratePosts, uploadMedia } from "@/lib/social";
+import { registerPost, toFeedPost } from "@/lib/mediaFeed";
 import { shareNative } from "@/lib/share";
 import { isPhone } from "@/lib/deviceMedia";
 import { first } from "@/lib/first";
@@ -137,6 +139,7 @@ function ChatContent() {
   const cancelledOutbox = useRef<Set<string>>(new Set());
   const [showEmoji, setShowEmoji] = useState(false);
   const [viewer, setViewer] = useState<{ items: Attachment[]; start: number; mode: ViewMode; timerSeconds?: number | null } | null>(null);
+  const [postViewer, setPostViewer] = useState<{ id: string } | null>(null);
   const [pending, setPending] = useState<File[]>([]);
   const [pendingMode, setPendingMode] = useState<ViewMode>("keep");
   const [pendingSeconds, setPendingSeconds] = useState(5);
@@ -1136,11 +1139,18 @@ function ChatContent() {
     if (idx >= 0) setViewer({ items: list, start: idx, mode: "keep" });
     else setViewer({ items, start: i, mode: "keep" });
   };
+  const openPostViewer = useCallback(async (postId: string) => {
+    const { data: row } = await supabase.from("posts").select("*, profiles ( display_name, username, avatar_url )").eq("id", postId).maybeSingle();
+    if (!row) return;
+    const [hydrated] = await hydratePosts(supabase, [row]);
+    registerPost(toFeedPost(hydrated));
+    setPostViewer({ id: postId });
+  }, [supabase]);
   const messageById = (id?: string) => messages.find((x) => x.id === id);
 
   // Always-current handlers behind one stable reference, so message bubbles can skip redrawing
   const H = useRef<any>({});
-  H.current = { react, setReplyTo, setForwardMsg, setDeleteAsk, openBubbleMedia, setFileView, metaFor, openSecret, startMessageSelect, toggleMessageSelect };
+  H.current = { react, setReplyTo, setForwardMsg, setDeleteAsk, openBubbleMedia, openPostViewer, setFileView, metaFor, openSecret, startMessageSelect, toggleMessageSelect };
 
   // The message list is rebuilt only when messages or reactions change, so typing in the box never redraws the history
   const messageList = useMemo(() => {
@@ -1172,6 +1182,7 @@ function ChatContent() {
             onForward={() => H.current.setForwardMsg(m)}
             onDelete={() => H.current.setDeleteAsk([m])}
             onOpenMedia={(items, i) => H.current.openBubbleMedia(m, items, i)}
+            onOpenPost={(postId) => H.current.openPostViewer(postId)}
             onOpenFile={(f) => H.current.setFileView({ ...f, meta: H.current.metaFor(m) })}
             onOpenSecret={() => H.current.openSecret(m)}
             selectionMode={selectingMsgs}
@@ -1563,6 +1574,7 @@ function ChatContent() {
           onDelete={(id, item) => askDeleteItem(id, item)}
         />
       )}
+      {postViewer && <MediaViewer startPostId={postViewer.id} startIndex={0} onClose={() => setPostViewer(null)} />}
       {fileView && (
         <FileViewer
           file={fileView}
