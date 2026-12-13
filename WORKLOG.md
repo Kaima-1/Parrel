@@ -3,8 +3,8 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
-- Task: redesign post thumbnails in chat details page's Posts tab to compact horizontal rows (Products-card style). When `fluid` prop is set (SharedHistory grid, long-press menu), post cards show a 16x16 thumbnail on the left, "POST" label + "@username: content" on the right. In-conversation posts (MessageBubble, non-fluid) keep the tall card.
-- Changed: SharedPreview.tsx - post branch now checks `fluid` and renders compact row when true. UI/UX design brief added as section 18 in docs/UIUX.md.
+- Task: post detail page — removed the "Post your reply" input form; engagement row now matches the post card layout (left group like/reply/repost/share, bookmark right, views line below). Comment button is display-only (icon + top-level reply count); row reply buttons show counts without handlers.
+- Changed: PostDetail.tsx (deleted `submit`/`stat`/`ActionBtn`, re-added `captionRef` for edit-mode auto-grow, rewired engagement row). UI/UX brief is section 19 in docs/UIUX.md.
 - Verified: `npx tsc --noEmit` ✓ (no new errors).
 
 ## Architecture contract (every change)

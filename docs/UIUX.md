@@ -179,3 +179,13 @@ States: media post shows a square thumbnail; text-only post shows an icon placeh
 Data / failure: same post-row lookup as before; a missing post still shows "This post is no longer available."
 Not doing: no changes to the in-conversation post card, the Products/Stores/Media rows, SharedHistory's tap overlay/routing, or new controls.
 Files: src/features/chat/SharedPreview.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 19. Brief: post page replies section removed, engagement row matches the post card (2026-12-13)
+
+Goal: the post detail page drops the "Post your reply" input box; its engagement row keeps working and matches the post card layout (left group like/comments/repost/share, bookmark on the right, views line below).
+Primary action: like, repost, share, save work exactly as on the post card; the comment button is display-only (icon + reply count, like the card's comment panel trigger), since replies are already shown on the page as a thread.
+Entry / exit: post detail page (`/post/[id]`) and edit mode; unchanged.
+States: `hide_like_count` hides the like count; `reposts_off` hides the repost button; `comments_off` keeps its "Replies are turned off" notice; `viewOnly` (`?from=tag`) hides the comment button; zero counts stay hidden, matching the card.
+Data / failure: no new writes; removing the reply form and its submit path means the page no longer creates comments, only reads them (top-level + nested replies thread unchanged).
+Not doing: no change to the post card itself, the replies thread rendering, comment like/delete, or edit mode.
+Files: src/features/feed/components/PostDetail.tsx, docs/UIUX.md, WORKLOG.md.

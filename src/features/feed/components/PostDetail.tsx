@@ -69,16 +69,12 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
   const [viewOnly, setViewOnly] = useState(false);
   useEffect(() => { try { setViewOnly(new URLSearchParams(window.location.search).get("from") === "tag"); } catch { /* ignore */ } }, []);
   const [me, setMe] = useState<any>(null);
-  const [myProfile, setMyProfile] = useState<any>(null);
   const [followingIds, setFollowingIds] = useState<string[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "missing" | "denied">("loading");
   const [comments, setComments] = useState<any[]>([]);
-  const [text, setText] = useState("");
-  const [replyTo, setReplyTo] = useState<any>(null);
   const [viewer, setViewer] = useState<number | null>(null);
   const [sheet, setSheet] = useState<null | "menu" | "share">(null);
   const [toast, setToast] = useState("");
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const attached = useAttachedProduct(id);
 
   // Edit mode: the caption draft and the product attached to the post
@@ -134,7 +130,6 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
     setPost({ ...hydrated, profiles: first(hydrated.profiles) });
     if (user) {
       setFollowingIds(await getFollowingIds(supabase, user.id));
-      supabase.from("profiles").select("avatar_url, username").eq("id", user.id).maybeSingle().then(({ data }) => setMyProfile(data));
     }
     if (editing) {
       setDraft(data.content || "");
@@ -277,17 +272,6 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
     try { await setFollow(supabase, uid, post.user_id, !following); } catch { say("Could not update follow."); }
   };
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const body = text.trim();
-    if (!body) return;
-    if (!uid) return needLogin();
-    const { error } = await supabase.from("comments").insert({ post_id: id, user_id: uid, content: body, parent_id: replyTo?.id ?? null });
-    if (error) return say(error.message.includes("not allowed on Parrel") ? "That contains words that are not allowed on Parrel." : "Could not post your reply.");
-    await notify(supabase, post.user_id, uid, "comment", id);
-    setText(""); setReplyTo(null);
-    loadComments();
-  };
   const likeComment = async (c: any) => {
     if (!uid) return needLogin();
     const on = c.likes.some((l: any) => l.user_id === uid);
@@ -327,7 +311,7 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
           <p className="text-[15px] leading-tight break-words"><Link href={`/user/${c.profiles?.username}`} className="font-bold">{c.profiles?.display_name || c.profiles?.username}</Link> <span className="text-gray-500">@{c.profiles?.username} &middot; {timeAgo(c.created_at)}</span></p>
           <p className="text-[15.5px] leading-snug mt-1 whitespace-pre-wrap break-words"><RichCaption text={c.content} /></p>
           <div className="flex items-center gap-6 mt-2 text-gray-500">
-            {depth === 0 && <button onClick={() => { setReplyTo(c); inputRef.current?.focus(); }} className="flex items-center gap-1.5 text-[13px] press" aria-label="Reply"><Svg d={I.comment} cls="w-[18px] h-[18px]" />{children.length || ""}</button>}
+            {depth === 0 && <span className="flex items-center gap-1.5 text-[13px]" aria-label={`${children.length} replies`}><Svg d={I.comment} cls="w-[18px] h-[18px]" />{children.length || ""}</span>}
             <button onClick={() => likeComment(c)} aria-pressed={likedC} className={`flex items-center gap-1.5 text-[13px] press ${likedC ? "text-red-500" : ""}`} aria-label="Like reply"><Svg d={I.heart} on={likedC} cls="w-[18px] h-[18px]" />{c.likes.length || ""}</button>
             {uid && (c.user_id === uid || isOwn) && <button onClick={() => deleteComment(c)} className="text-[13px] press" aria-label="Delete reply"><Svg d={I.trash} cls="w-[17px] h-[17px]" /></button>}
           </div>
@@ -338,10 +322,6 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
   };
 
   const grid = urls.length >= 4 ? "grid-cols-2 grid-rows-2" : urls.length === 3 ? "grid-cols-2 grid-rows-2" : urls.length === 2 ? "grid-cols-2" : "grid-cols-1";
-  const stat = (n: number, one: string, many: string) => n > 0 && <span><b className="text-[var(--app-text)] font-extrabold">{formatCount(n)}</b> {n === 1 ? one : many}</span>;
-  const ActionBtn = ({ d, label, on, color, onClick }: { d: string; label: string; on?: boolean; color?: string; onClick: () => void }) => (
-    <button onClick={onClick} aria-label={label} aria-pressed={on} className={`flex-1 h-12 flex items-center justify-center press transition-colors ${on ? color : "text-gray-500"}`}><Svg d={d} on={on} cls="w-[24px] h-[24px]" /></button>
-  );
 
   return (
     <div className="ui-page flex flex-col md:flex-row min-h-[100dvh]">
@@ -467,36 +447,38 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
                 {editing && <p className="mt-1 text-[13px] text-gray-500">Photos and videos stay as they are.</p>}
                 {editing && editError && <p role="alert" className="mt-3 text-sm text-red-500">{editError}</p>}
 
-                {(likes.length > 0 || comments.length > 0 || ((post.reposts || []).length > 0 && !(post.hide_share_count && !isOwn)) || (post.saves || []).length > 0) && (
-                  <div className="mt-3 py-3 border-y border-[var(--card-edge)] flex flex-wrap gap-x-5 gap-y-1 text-[14.5px] text-gray-500">
-                    {!(post.hide_share_count && !isOwn) && stat((post.reposts || []).length, "Repost", "Reposts")}
-                    {stat(comments.length, "Reply", "Replies")}
-                    {!(post.hide_like_count && !isOwn) && stat(likes.length, "Like", "Likes")}
-                    {stat((post.saves || []).length, "Save", "Saves")}
-                  </div>
-                )}
+                {post.comments_off && <p className="px-4 py-6 text-center text-sm text-gray-500">Replies are turned off for this post.</p>}
 
-                <div className="flex items-center border-b border-[var(--card-edge)] mt-0.5">
-                  {!viewOnly && <ActionBtn d={I.comment} label="Reply" onClick={() => inputRef.current?.focus()} />}
-                  {!post.reposts_off && <ActionBtn d={I.repost} label={reposted ? "Undo repost" : "Repost"} on={reposted} color="text-emerald-500" onClick={() => toggle("reposts", post.reposts || [], reposted)} />}
-                  <ActionBtn d={I.heart} label={liked ? "Unlike" : "Like"} on={liked} color="text-red-500" onClick={() => { if (!liked) haptics.like(); toggle("likes", likes, liked); }} />
-                  <ActionBtn d={I.save} label={saved ? "Remove from saved" : "Save"} on={saved} color="text-[var(--accent)]" onClick={() => toggle("saves", post.saves || [], saved)} />
-                  <ActionBtn d={I.share} label="Share" onClick={() => setSheet("share")} />
+                <div className="flex items-center justify-between w-full border-b border-[var(--card-edge)] mt-0.5">
+                  <div className="flex items-center gap-3.5">
+                    {!(post.hide_like_count && !isOwn) && (
+                      <button onClick={() => { if (!liked) haptics.like(); toggle("likes", likes, liked); }} aria-label={liked ? "Unlike" : "Like"} aria-pressed={liked} className="flex items-center gap-1 press min-h-[40px] min-w-[36px]">
+                        <Svg d={I.heart} on={liked} cls="w-[25px] h-[25px] text-gray-900 dark:text-gray-100" />
+                        <span className="text-[14px] font-bold text-left tabular-nums whitespace-nowrap leading-none">{formatCount(likes.length)}</span>
+                      </button>
+                    )}
+                    {!viewOnly && (
+                      <span className="flex items-center gap-1 min-h-[40px] min-w-[36px]">
+                        <Svg d={I.comment} cls="w-[25px] h-[25px] text-gray-900 dark:text-gray-100" />
+                        {top.length > 0 && <span className="text-[14px] font-bold text-left tabular-nums whitespace-nowrap leading-none">{formatCount(top.length)}</span>}
+                      </span>
+                    )}
+                    {!post.reposts_off && (
+                      <button onClick={() => toggle("reposts", post.reposts || [], reposted)} aria-label={reposted ? "Undo repost" : "Repost"} aria-pressed={reposted} className={`flex items-center gap-1 press min-h-[40px] min-w-[36px] ${reposted ? "text-emerald-500" : "text-gray-900 dark:text-gray-100"}`}>
+                        <Svg d={I.repost} on={reposted} cls="w-[25px] h-[25px]" />
+                        <span className="text-[14px] font-bold text-left tabular-nums whitespace-nowrap leading-none">{formatCount((post.reposts || []).length)}</span>
+                      </button>
+                    )}
+                    <button onClick={() => setSheet("share")} aria-label="Share" className="flex items-center gap-1 press min-h-[40px] min-w-[36px]">
+                      <Svg d={I.share} cls="w-[25px] h-[25px] text-gray-900 dark:text-gray-100" />
+                    </button>
+                  </div>
+                  <button onClick={() => toggle("saves", post.saves || [], saved)} aria-label={saved ? "Remove from saved" : "Save"} aria-pressed={saved} className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center press">
+                    <Svg d={I.save} on={saved} cls="w-[25px] h-[25px]" />
+                  </button>
                 </div>
+                <p className="text-[12px] font-medium text-gray-500 -mt-0.5 pl-0.5" aria-label={`${post.views_count || 0} views`}>{formatCount(post.views_count || 0)} {post.views_count === 1 ? "view" : "views"}</p>
               </article>
-
-              {viewOnly ? null : post.comments_off ? (
-                <p className="px-4 py-6 text-center text-sm text-gray-500">Replies are turned off for this post.</p>
-              ) : (
-                <form onSubmit={submit} className="px-4 py-3 border-b border-[var(--card-edge)]">
-                  {replyTo && <p className="text-[13px] text-gray-500 mb-2 flex items-center gap-2">Replying to <b className="text-[var(--accent)]">@{replyTo.profiles?.username}</b><button type="button" onClick={() => setReplyTo(null)} className="underline">Cancel</button></p>}
-                  <div className="flex items-start gap-3">
-                    <Avatar url={myProfile?.avatar_url} name={myProfile?.username || "?"} size={40} ring={false} />
-                    <textarea ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={1000} placeholder="Post your reply" className="flex-1 min-w-0 bg-transparent outline-none resize-none text-[18px] leading-snug pt-1.5 max-h-40" onInput={(e) => { const t = e.currentTarget; t.style.height = "auto"; t.style.height = `${t.scrollHeight}px`; }} />
-                    <button type="submit" disabled={!text.trim()} className="ui-btn h-9 px-5 text-[14px] disabled:opacity-40 shrink-0">Reply</button>
-                  </div>
-                </form>
-              )}
 
               <div className="divide-y divide-[var(--card-edge)]">
                 {top.map((c) => <div key={c.id}><Row c={c} depth={0} /></div>)}
