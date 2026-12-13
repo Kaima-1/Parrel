@@ -20,7 +20,7 @@ interface ProductMenuProps {
   className?: string;
   buttonClassName?: string;
   /** If provided, use this ref instead of the internal button for menu positioning */
-  anchorRef?: React.RefObject<HTMLElement>;
+  anchorRef?: React.RefObject<HTMLElement | null>;
   /** External open state control */
   open?: boolean;
   /** Called when menu closes */
