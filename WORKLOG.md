@@ -3,8 +3,8 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
-- No active tasks. Enterprise hardening pass complete (`b7642a7`).
-- Verified: `npx tsc --noEmit` ✓; 103/103 tests ✓; `npm run build` ✓.
+- Task: status bar blends into the top bar (no demarcation band) — removed the solid `bg-[var(--app-bg)]` status-bar cover div in `Navbar.tsx` (mobile top bar) and `NavChrome.tsx` (`StaticTopBar`); the glass top bar already spans `calc(53px + safe-area-inset-top)` so its glass now reaches the very top, matching the chat room's seamless `.room-bar` + `.glass-bar`.
+- Verified: `npx tsc --noEmit` pending; commit pending.
 
 ## Architecture contract (every change)
 - Server-only code and secrets live in `src/lib/server`; never import them from client code.

@@ -345,8 +345,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
       {!guest && <AccountSync />}
       {accountSheet && <AccountSheet mode={accountSheet} onClose={() => setAccountSheet(null)} />}
 
-      {/* Phone status bar and notch area: always covered, so scrolling content and sticky headers never show through it */}
-      {!onProfile && <div aria-hidden className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-[var(--app-bg)] z-[55] pointer-events-none" />}
+      {/* Phone status bar: the glass top bar already spans it, so no solid cover — no demarcation band */}
 
       {!hideTopBar && !onProfile && (
       <>

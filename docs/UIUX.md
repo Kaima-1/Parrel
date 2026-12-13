@@ -129,3 +129,13 @@ States: loading (SinglePostSkeleton), denied (own posts only), saving, save erro
 Data / failure: the post page's reads plus the store and attached product in edit mode; writes content and post_products. A failed save keeps the draft and shows an inline error.
 Not doing: no media editing, no new post actions, no change to post page behavior.
 Files: src/features/feed/components/PostDetail.tsx, src/app/post/[id]/page.tsx, src/app/post/[id]/edit/page.tsx, docs/UIUX.md.
+
+## 14. Brief: status bar blends into the top bar (2026-12-13)
+
+Goal: the phone's status bar area (time, battery) is one continuous surface with Parrel's top bar, like Instagram and the chat room header — no visible band or line between them.
+Primary action: nothing new to tap; it is a surface change to the existing top bar and loading-state top bar.
+Entry / exit: every mobile page with the app top bar and every loading skeleton; on phones the glass top bar already spans the notch, so the status-bar strip simply shows the same glass.
+States: light and dark mode; the glass tint now reaches to the very top; profile pages (hidden top bar) are untouched.
+Data / failure: no reads or writes; no layout movement — content spacing, heights and z-order stay as they were.
+Not doing: no new controls, no change to the top bar's content, icons or border, no desktop changes.
+Files: src/components/layout/Navbar.tsx, src/components/layout/NavChrome.tsx, docs/UIUX.md.
