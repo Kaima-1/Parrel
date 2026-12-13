@@ -99,3 +99,13 @@ States: loading (AdminPageSkeleton), empty and error inside each pane, "Admins o
 Data / failure: admin RPCs; the skeleton waits and shows no counts. A failed read renders inside its own pane.
 Not doing: no new admin sections or actions, no change to the real page layout or palette.
 Files: src/app/admin/page.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md.
+
+## 11. Brief: feed video mute sync (2026-12-13)
+
+Goal: a feed video's sound icon always matches what the video is doing.
+Primary action: tap the speaker on a post video to switch sound on or off.
+Entry / exit: scrolling a video into view plays it, scrolling it out pauses it; the button stays put.
+States: muted, unmuted, and browser refused sound (plays muted, button shows muted).
+Data / failure: no reads or writes; when the browser blocks unmuted play, the app mutes and updates the button instead of leaving the icon wrong.
+Not doing: no new controls, no change to autoplay rules, no per-video mute settings.
+Files: src/components/media/PostVideo.tsx, docs/UIUX.md.

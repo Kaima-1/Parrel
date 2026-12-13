@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useInView } from "@/hooks/useInView";
-import { applyMute, useMuted, useViewerOpen } from "@/lib/videoPrefs";
+import { applyMute, setMuted, useMuted, useViewerOpen } from "@/lib/videoPrefs";
 import { haptic } from "@/lib/haptics";
 
 export const SpeakerIcon = ({ muted, className = "w-4 h-4" }: { muted: boolean; className?: string }) => (
@@ -28,6 +28,19 @@ export default function PostVideo({ src, onOpen, onMeta }: { src: string; onOpen
 
   useInView(wrap, () => setNear(true), { rootMargin: "300px 0px", once: true });
 
+  // Sound can only start inside a tap. When the browser refuses (scroll back into view), mute for real so the button matches the video.
+  const play = () => {
+    const v = ref.current;
+    if (!v) return;
+    v.muted = muted;
+    v.play().catch((err) => {
+      if (err?.name !== "NotAllowedError") return;
+      v.muted = true;
+      setMuted(true);
+      v.play().catch(() => {});
+    });
+  };
+
   useEffect(() => { if (ref.current) ref.current.muted = muted || viewerOpen; }, [muted, viewerOpen]);
 
   // Pause for the viewer, and pick up again afterwards if the video is still on screen
@@ -35,10 +48,7 @@ export default function PostVideo({ src, onOpen, onMeta }: { src: string; onOpen
     const v = ref.current;
     if (!v) return;
     if (viewerOpen) { v.muted = true; v.pause(); return; }
-    if (visible.current) {
-      v.muted = muted;
-      v.play().catch((err) => { if (err?.name === "NotAllowedError") { v.muted = true; v.play().catch(() => {}); } });
-    }
+    if (visible.current) play();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewerOpen]);
 
@@ -46,11 +56,9 @@ export default function PostVideo({ src, onOpen, onMeta }: { src: string; onOpen
   useInView(
     ref,
     () => {
-      const v = ref.current;
-      if (!v || viewerOpen) return;
+      if (!ref.current || viewerOpen) return;
       visible.current = true;
-      v.muted = muted;
-      v.play().catch((err) => { if (err?.name === "NotAllowedError") { v.muted = true; v.play().catch(() => {}); } });
+      play();
     },
     {
       threshold: 0.6,
