@@ -157,8 +157,8 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia, onO
               {thumb || placeholder}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-blue-500">POST</p>
-              <p className="text-sm font-bold truncate">{username ? `@${username}: ${data?.content || ""}` : data?.content || ""}</p>
+              {username && <p className="text-xs font-bold truncate">@{username}</p>}
+              <p className="text-sm truncate text-gray-500 dark:text-gray-400">{data?.content || ""}</p>
             </div>
           </button>
         );
@@ -170,8 +170,8 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia, onO
               {thumb || placeholder}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-blue-500">POST</p>
-              <p className="text-sm font-bold truncate">{username ? `@${username}: ${data?.content || ""}` : data?.content || ""}</p>
+              {username && <p className="text-xs font-bold truncate">@{username}</p>}
+              <p className="text-sm truncate text-gray-500 dark:text-gray-400">{data?.content || ""}</p>
             </div>
           </button>
         );
@@ -182,8 +182,8 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia, onO
             {placeholder}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-blue-500">POST</p>
-            <p className="text-sm font-bold truncate">{username ? `@${username}: ${data?.content || ""}` : data?.content || ""}</p>
+            {username && <p className="text-xs font-bold truncate">@{username}</p>}
+            <p className="text-sm truncate text-gray-500 dark:text-gray-400">{data?.content || ""}</p>
           </div>
         </Link>
       );

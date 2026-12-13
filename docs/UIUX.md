@@ -209,3 +209,13 @@ States: loading, missing post/product and media-placeholder rows keep their layo
 Data / failure: no reads or writes change.
 Not doing: no change to the in-conversation (non-fluid) post card, SharedHistory's tap overlay/selection, or the media rows.
 Files: src/features/chat/SharedPreview.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 22. Brief: fluid post rows show @username above caption, no POST label (2026-12-13)
+
+Goal: the compact post rows in the chat details page show the author's @username in a bold top line and the caption below it in muted gray, with no "POST" label.
+Primary action: tap the row to open the post (unchanged routing); the visual change only reorders/labels the text block.
+Entry / exit: chat details grid, Posts tab; unchanged.
+States: loading and missing rows keep their current look; a post with no author shows only the caption line.
+Data / failure: no change to reads or writes.
+Not doing: no change to the in-conversation (non-fluid) post card, the Products / Stores rows, or SharedHistory's tap overlay/selection.
+Files: src/features/chat/SharedPreview.tsx, docs/UIUX.md, WORKLOG.md.

@@ -3,9 +3,9 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
-- Task: chat details page — fluid thumbnail rows (SharedPreview `fluid` mode) now left-align their text; image-post rows rendered as `<button>` centered their "POST" label/caption (browser button default), unlike anchor-based text-only/product/store rows.
-- Changed: SharedPreview.tsx (added `text-left` to the fluid image-post buttons and the fluid product `<Link>`). UI/UX brief is section 21 in docs/UIUX.md.
-- Verified: `npx tsc --noEmit` ✓ (no new errors).
+- Task: chat details page — fluid post rows now display @username on the top line above the caption (muted gray), and the "POST" text has been removed.
+- Changed: SharedPreview.tsx (updated the 3 fluid post renderers to show @username and caption on two lines without "POST" badge). UI/UX brief is section 22 in docs/UIUX.md.
+- Verified: `npx tsc --noEmit` ✓.
 
 ## Architecture contract (every change)
 - Server-only code and secrets live in `src/lib/server`; never import them from client code.

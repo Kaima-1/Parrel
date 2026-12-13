@@ -205,7 +205,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
   );
 
   return (
-    <form onSubmit={submit} className="max-w-3xl lg:max-w-4xl space-y-4 pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+    <form onSubmit={submit} className="max-w-3xl lg:max-w-4xl space-y-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-8">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0"><h2 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">{productId ? "Edit product" : "Add product"}</h2><p className="text-[13px] text-gray-500">{productId ? "Change anything, then save." : "Photos, price and stock in one place."}</p></div>
         <Link href="/dashboard/products" className="ui-btn-ghost h-10 px-5 text-sm shrink-0">Cancel</Link>
@@ -360,7 +360,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
       </div>
 
       {error && <p className="text-sm text-red-500 px-1">{error}</p>}
-      <div className="fixed md:static bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 p-3 md:p-0 bg-white/95 dark:bg-black/95 md:bg-transparent backdrop-blur md:backdrop-blur-none border-t md:border-0 border-gray-200 dark:border-gray-800">
+      <div className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 glass-strong pt-2 pb-2 -mx-4 px-4 md:-mx-1 md:px-1">
         <button type="submit" disabled={saving} className="w-full h-12 rounded-full ui-btn font-bold active:opacity-80 disabled:opacity-50">
           {saving ? "Saving..." : productId ? "Save changes" : "Add product"}
         </button>
