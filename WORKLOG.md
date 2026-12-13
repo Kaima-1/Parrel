@@ -3,8 +3,8 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
-- Task: chat details page — fluid post rows now display @username on the top line above the caption (muted gray), and the "POST" text has been removed.
-- Changed: SharedPreview.tsx (updated the 3 fluid post renderers to show @username and caption on two lines without "POST" badge). UI/UX brief is section 22 in docs/UIUX.md.
+- Task: product card long press — now uses `ActionOverlay` with a lifted product card preview, full-card `LongPressArea` squeeze + iOS switch tick support, CSS-gated desktop 3-dot button, and auth/modal persistence in `ProductMenu`.
+- Changed: `src/features/shop/ProductCard.tsx`, `src/features/shop/ProductMenu.tsx`, `docs/UIUX.md` (brief #23).
 - Verified: `npx tsc --noEmit` ✓.
 
 ## Architecture contract (every change)

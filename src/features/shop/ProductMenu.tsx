@@ -10,6 +10,8 @@ import { addToLocalCart } from "@/lib/cart";
 import { isPhone } from "@/lib/deviceMedia";
 import { MENU_CARD } from "@/components/ui/menuStyles";
 import PopRow from "@/components/ui/PopRow";
+import ActionOverlay from "@/components/ui/ActionOverlay";
+import type { MenuAction } from "@/types/ui";
 
 interface ProductMenuProps {
   product: any;
@@ -19,23 +21,23 @@ interface ProductMenuProps {
   onAddToCart?: () => void;
   className?: string;
   buttonClassName?: string;
-  /** If provided, use this ref instead of the internal button for menu positioning */
-  anchorRef?: React.RefObject<HTMLElement | null>;
-  /** External open state control */
-  open?: boolean;
-  /** Called when menu closes */
-  onClose?: () => void;
+  /** Lifted preview shown above the menu when opened via long press */
+  preview?: React.ReactNode;
+  /** External long-press overlay open state */
+  overlayOpen?: boolean;
+  /** Called when the long-press overlay closes */
+  onOverlayClose?: () => void;
 }
 
 const MENU_WIDTH = 216;
 
-// The three dot quick action menu for a product. Positioned with fixed coordinates so it
-// never gets clipped by a card, a scroll area or the edge of a phone screen.
-export default function ProductMenu({ product, context = "card", variant, onAddToCart, className = "", buttonClassName = "", anchorRef, open: externalOpen, onClose }: ProductMenuProps) {
+// The three dot quick action menu for a product (and the ActionOverlay menu on long press).
+// Positioned with fixed coordinates or portaled so it never gets clipped by a card, scroll area or phone edge.
+export default function ProductMenu({ product, context = "card", variant, onAddToCart, className = "", buttonClassName = "", preview, overlayOpen = false, onOverlayClose }: ProductMenuProps) {
   const router = useRouter();
   const supabase = createClient();
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const [internalOpen, setInternalOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const anchorRect = useRef<DOMRect | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number; maxH?: number }>({ top: 0, left: 0 });
@@ -49,16 +51,25 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
   const isOwn = !!me && me === ownerId;
   const path = `/product/${product.id}`;
 
-  const open = externalOpen ?? internalOpen;
-  const setOpen = externalOpen !== undefined ? () => { setInternalOpen(false); onClose?.(); } : (val: boolean) => setInternalOpen(val);
-
-  const getAnchorElement = () => anchorRef?.current ?? buttonRef.current;
+  const closeAll = () => {
+    setOpen(false);
+    onOverlayClose?.();
+  };
 
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 2200);
     return () => clearTimeout(t);
   }, [toast]);
+
+  useEffect(() => {
+    if ((!open && !overlayOpen) || me) return;
+    let cancelled = false;
+    getAuthUser(supabase).then(({ data: { user } }) => {
+      if (!cancelled && user) setMe(user.id);
+    });
+    return () => { cancelled = true; };
+  }, [open, overlayOpen, me, supabase]);
 
   useEffect(() => {
     if (!open) return;
@@ -76,24 +87,20 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     };
   }, [open, product.id]);
 
-  const toggle = async (e: React.MouseEvent) => {
+  const toggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (open) return setOpen(false);
     setPos({ top: 0, left: 0 });
-    anchorRect.current = getAnchorElement()?.getBoundingClientRect() || null;
+    anchorRect.current = buttonRef.current?.getBoundingClientRect() || null;
     setOpen(true);
-    if (me) return;
-    const { data: { user } } = await getAuthUser(supabase);
-    if (!user) return;
-    setMe(user.id);
   };
 
   // The menu is drawn on the page itself (a portal), so no card, scroll area or transform can move or clip it.
   // After it renders we measure it and place it right next to its button, inside the visible area above the bottom bar.
   useLayoutEffect(() => {
     if (!open) return;
-    const rect = getAnchorElement()?.getBoundingClientRect() || anchorRect.current;
+    const rect = buttonRef.current?.getBoundingClientRect() || anchorRect.current;
     const menu = menuRef.current;
     if (!rect || !menu) return;
     const vv = window.visualViewport;
@@ -113,10 +120,10 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     setPos({ top, left, maxH });
   }, [open]);
 
-  const needLogin = () => { setOpen(false); router.push(loginUrl()); };
+  const needLogin = () => { closeAll(); router.push(loginUrl()); };
 
   const addToCart = async () => {
-    setOpen(false);
+    closeAll();
     if (onAddToCart) return onAddToCart();
     // The swipe on the card picked one option, so that is the one added; out of stock still stops.
     if (variant) {
@@ -138,40 +145,53 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
 
   const report = async () => {
     if (!me) return needLogin();
-    setOpen(false);
+    closeAll();
     const { error } = await supabase.from("product_reports").insert({ product_id: product.id, reporter_id: me, reason: "reported" });
     if (error && error.code !== "23505") { console.error(error); setToast("Could not report product."); return; }
     setToast("Thanks, we will review this product.");
   };
 
   const copyLink = async () => {
-    setOpen(false);
+    closeAll();
     try { await navigator.clipboard.writeText(`${window.location.origin}${path}`); setToast("Link copied"); } catch { setToast("Could not copy link."); }
   };
 
+  const menuActions: MenuAction[] = [
+    { label: "Share", onClick: () => { closeAll(); setSharing(true); } },
+    ...(!soldOut && (context === "card" || context === "page") ? [{ label: "Add to cart", onClick: addToCart }] : []),
+    ...(product.stores?.handle ? [{ label: "Visit store", onClick: () => { closeAll(); router.push(`/store/${product.stores.handle}`); } }] : []),
+    { label: "Copy link", onClick: copyLink },
+    ...(isOwn ? [{ label: "Edit product", hint: "Change photos, price and details", onClick: () => { closeAll(); router.push(`/dashboard/products/${product.id}/edit`); } }] : []),
+    ...(!isOwn ? [{ label: "Report", danger: true, onClick: report }] : []),
+  ];
+
   return (
-    <div data-product-menu={product.id} className={className}>
-      {externalOpen === undefined && (
-        <button
-          ref={buttonRef}
-          onClick={toggle}
-          aria-label="Product actions"
-          className={buttonClassName || "w-9 h-9 rounded-full bg-white/90 dark:bg-black/70 backdrop-blur flex items-center justify-center shadow hover:scale-105 active:scale-95 transition-transform"}
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>
-        </button>
-      )}
+    <div data-product-menu={product.id} className={className} onPointerDown={(e) => e.stopPropagation()}>
+      <button
+        ref={buttonRef}
+        onClick={toggle}
+        aria-label="Product actions"
+        className={buttonClassName || "w-9 h-9 rounded-full bg-white/90 dark:bg-black/70 backdrop-blur flex items-center justify-center shadow hover:scale-105 active:scale-95 transition-transform"}
+      >
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>
+      </button>
 
       {open && typeof document !== "undefined" && createPortal(
         <div ref={menuRef} data-product-menu-pop={product.id} style={{ top: pos.top, left: pos.left, width: MENU_WIDTH, maxHeight: pos.maxH, overflowY: "auto", visibility: pos.maxH === undefined ? "hidden" : "visible" }} className={`fixed ${MENU_CARD} !overflow-y-auto z-[140] anim-pop`}>
-          <PopRow label="Share" onClick={() => { setOpen(false); setSharing(true); }} />
-          {!soldOut && context === "card" && <PopRow label="Add to cart" onClick={addToCart} />}
-          {!soldOut && context === "page" && <PopRow label="Add to cart" onClick={addToCart} />}
-          {product.stores?.handle && <PopRow label="Visit store" onClick={() => router.push(`/store/${product.stores.handle}`)} />}
-          <PopRow label="Copy link" onClick={copyLink} />
-          {isOwn && <PopRow label="Edit product" hint="Change photos, price and details" onClick={() => router.push(`/dashboard/products/${product.id}/edit`)} />}
-          {!isOwn && <PopRow label="Report" danger onClick={report} />}
+          {menuActions.map((a) => (
+            <PopRow key={a.label} label={a.label} hint={a.hint} danger={a.danger} onClick={a.onClick} />
+          ))}
         </div>,
+        document.body
+      )}
+
+      {overlayOpen && preview && typeof document !== "undefined" && createPortal(
+        <ActionOverlay
+          align="left"
+          preview={preview}
+          actions={menuActions}
+          onClose={closeAll}
+        />,
         document.body
       )}
 

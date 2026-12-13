@@ -219,3 +219,13 @@ States: loading and missing rows keep their current look; a post with no author 
 Data / failure: no change to reads or writes.
 Not doing: no change to the in-conversation (non-fluid) post card, the Products / Stores rows, or SharedHistory's tap overlay/selection.
 Files: src/features/chat/SharedPreview.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 23. Brief: product card long press uses ActionOverlay like system actions (2026-12-13)
+
+Goal: long-pressing a product card on mobile or iPad lifts a preview of the card over a blurred backdrop with ActionOverlay and runs all product actions cleanly, matching chat bubbles, comments, and chat list rows.
+Primary action: press and hold anywhere on the product card to open ActionOverlay; tap still opens the product page and horizontal swipe still changes variant photos.
+Entry / exit: any product grid or rail (home, explore, store, related products); tap backdrop or press Escape to close.
+States: pressing squeeze on the whole card, open overlay with lifted card preview (matching active swiped variant, sale badge, sold-out badge, rating/store, price), owner vs non-owner actions (Edit product vs Report), sold-out hides Add to cart, toast and ShareModal stay alive after closing the overlay.
+Data / failure: auth user is fetched when the menu opens so owner detection and reporting work on long press; failed copy/report/sold-out shows a toast without navigating.
+Not doing: no change to desktop 3-dot button placement/actions, product page ProductMenu trigger, or product card grid layout.
+Files: src/features/shop/ProductCard.tsx, src/features/shop/ProductMenu.tsx, docs/UIUX.md, WORKLOG.md.
