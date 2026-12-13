@@ -1214,7 +1214,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
         <ActionOverlay
           align="left"
           onClose={() => setRepostMenu(null)}
-          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#16146A] p-3"><p className="font-bold text-sm">{repostMenu.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{repostMenu.caption || "Reposted this"}</p></div>}
+          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-[var(--app-bg)] p-3"><p className="font-bold text-sm">{repostMenu.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{repostMenu.caption || "Reposted this"}</p></div>}
           actions={repostActions(repostMenu).map((a) => ({ ...a, onClick: () => { setRepostMenu(null); a.onClick(); } }))}
         />
       )}
@@ -1228,7 +1228,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
         <ActionOverlay
           align="left"
           onClose={() => setReplyMenu(null)}
-          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#16146A] p-3"><p className="font-bold text-sm">{replyMenu.reply.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{replyMenu.reply.content}</p></div>}
+          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-[var(--app-bg)] p-3"><p className="font-bold text-sm">{replyMenu.reply.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{replyMenu.reply.content}</p></div>}
           actions={replyActions(replyMenu.reply, replyMenu.repost).map((a) => ({ ...a, onClick: () => { setReplyMenu(null); a.onClick(); } }))}
         />
       )}
@@ -1236,7 +1236,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
         <ActionOverlay
           align="left"
           onClose={() => setCommentMenu(null)}
-          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#16146A] p-3"><p className="font-bold text-sm">{commentMenu.comment.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{commentMenu.comment.content}</p></div>}
+          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-[var(--app-bg)] p-3"><p className="font-bold text-sm">{commentMenu.comment.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{commentMenu.comment.content}</p></div>}
           actions={commentActions(commentMenu.comment).map((a) => ({ ...a, onClick: () => { setCommentMenu(null); a.onClick(); } }))}
         />
       )}

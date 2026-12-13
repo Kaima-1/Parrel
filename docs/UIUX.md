@@ -110,15 +110,15 @@ Data / failure: no reads or writes; when the browser blocks unmuted play, the ap
 Not doing: no new controls, no change to autoplay rules, no per-video mute settings.
 Files: src/components/media/PostVideo.tsx, docs/UIUX.md.
 
-## 12. Brief: long-press feedback keeps its colour (2026-12-13)
+## 12. Brief: long-press preview matches the feed (2026-12-13)
 
-Goal: holding a comment or row on a phone opens its menu without changing how the content looks.
-Primary action: keep holding until the menu appears, then tap an action.
-Entry / exit: long-press opens the overlay; release or move cancels.
-States: idle, pressing (squeeze only), menu open.
-Data / failure: no reads or writes; the pressed content keeps its text and background colours.
-Not doing: no new gestures, no change to menus, no per-surface feedback variants.
-Files: src/components/ui/LongPressArea.tsx, docs/UIUX.md.
+Goal: a comment, reply or repost keeps its own colours when it is lifted above the action menu.
+Primary action: hold the comment to open its actions.
+Entry / exit: hold opens the overlay; release closes it without an action.
+States: lifted preview on the feed surface, menu open.
+Data / failure: no reads or writes; no extra tint or card colour behind the lifted text.
+Not doing: no change to press feedback, menu actions or layout.
+Files: src/features/feed/components/PostCard.tsx, src/components/ui/LongPressArea.tsx (back to its earlier press feedback), docs/UIUX.md.
 
 ## 13. Brief: edit post matches the post page (2026-12-13)
 
