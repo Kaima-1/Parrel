@@ -89,3 +89,13 @@ Two primary actions means the feature is too big: split it or choose one.
 - [ ] House components, tokens, radii and copy used; no new palette or one-off overlay.
 - [ ] Skeleton matches the final layout; no counts while loading.
 - [ ] `npx tsc --noEmit`, `npx vitest run` and `npm run build` pass; touched files lint-clean.
+
+## 10. Brief: admin skeleton and tab panes (2026-12-13)
+
+Goal: the admin console shows one section at a time and a loading screen shaped like the real page.
+Primary action: pick a section from the desktop sidebar or the phone tab bar.
+Entry / exit: /admin after the auth check; sections switch in place, no route change.
+States: loading (AdminPageSkeleton), empty and error inside each pane, "Admins only" without permission.
+Data / failure: admin RPCs; the skeleton waits and shows no counts. A failed read renders inside its own pane.
+Not doing: no new admin sections or actions, no change to the real page layout or palette.
+Files: src/app/admin/page.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md.

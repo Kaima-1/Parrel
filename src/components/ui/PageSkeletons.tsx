@@ -910,21 +910,21 @@ export function AdminPageSkeleton() {
   return (
     <AppShellSkeleton>
       <SkeletonRoot label="Loading admin">
-        <div className="h-full overflow-hidden flex flex-col lg:flex-row">
+        <div className="h-full flex flex-col lg:flex-row">
           {/* Desktop: the same glass sidebar the page shows, with room for every section */}
-          <aside className="hidden lg:flex flex-col w-64 shrink-0 p-4">
+          <aside className="hidden lg:flex flex-col w-64 shrink-0 p-4 sticky top-0 h-screen">
             <div className="ui-card flex flex-col h-full p-3">
               <div className="flex items-center gap-3 mb-4 px-2 pt-1">
-                <SkeletonCircle size={44} />
+                <Skeleton className="h-11 w-11 rounded-[14px] shrink-0" />
                 <div className="min-w-0"><Skeleton className="h-4 w-28" /><Skeleton className="h-3 w-20 mt-1" /></div>
               </div>
-              <div className="flex flex-col gap-0.5">{Array.from({ length: 15 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-2xl" />)}</div>
+              <div className="flex flex-col gap-0.5 flex-1 overflow-y-auto no-scrollbar">{Array.from({ length: 15 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-2xl shrink-0" />)}</div>
             </div>
           </aside>
-          <div className="flex-1 min-w-0 overflow-hidden">
+          <div className="flex-1 min-w-0">
             <div className="lg:hidden sticky top-[var(--topbar-h,53px)] md:top-0 z-40 ui-header !px-0 !pb-2.5">
               <div className="flex items-center gap-3 px-4 md:px-7 mb-2.5">
-                <SkeletonCircle size={44} />
+                <Skeleton className="h-11 w-11 rounded-[14px] shrink-0" />
                 <div className="min-w-0"><Skeleton className="h-5 w-36" /><Skeleton className="h-3 w-24 mt-1" /></div>
               </div>
               <div className="ui-seg mx-4 md:mx-7">
@@ -934,59 +934,53 @@ export function AdminPageSkeleton() {
             <div className="p-4 md:p-7 lg:p-8 max-w-5xl mx-auto lg:mx-0">
               <Skeleton className="hidden lg:block h-8 w-32 mb-5" />
               <div className="space-y-4">
-              {/* Needs attention tiles */}
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
-                <Skeleton className="h-5 w-24 mb-3" />
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {Array.from({ length: 4 }).map((_, i) => <div key={i} className="bg-black/[0.04] dark:bg-[#0A084B] rounded-2xl p-4 space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}
+                {/* Needs attention tiles */}
+                <div className="ui-panel">
+                  <Skeleton className="h-5 w-24 mb-3.5" />
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {Array.from({ length: 4 }).map((_, i) => <div key={i} className="ui-tilecard space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}
+                  </div>
                 </div>
-              </div>
-              {/* Platform tiles */}
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
-                <Skeleton className="h-5 w-24 mb-3" />
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {Array.from({ length: 4 }).map((_, i) => <div key={i} className="bg-black/[0.04] dark:bg-[#0A084B] rounded-2xl p-4 space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}
+                {/* Platform tiles */}
+                <div className="ui-panel">
+                  <Skeleton className="h-5 w-24 mb-3.5" />
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {Array.from({ length: 4 }).map((_, i) => <div key={i} className="ui-tilecard space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}
+                  </div>
                 </div>
-              </div>
-              {/* Money tiles */}
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
-                <div className="flex justify-between mb-3"><Skeleton className="h-5 w-24" /><Skeleton className="h-3 w-20" /></div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {Array.from({ length: 4 }).map((_, i) => <div key={i} className="bg-black/[0.04] dark:bg-[#0A084B] rounded-2xl p-4 space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}
+                {/* Money tiles */}
+                <div className="ui-panel">
+                  <div className="flex justify-between mb-3.5"><Skeleton className="h-5 w-24" /><Skeleton className="h-3 w-20" /></div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {Array.from({ length: 4 }).map((_, i) => <div key={i} className="ui-tilecard space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}
+                  </div>
                 </div>
-              </div>
-              {/* Money check */}
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
-                <Skeleton className="h-5 w-24 mb-2" />
-                <Skeleton className="h-3 w-64 mb-3" />
-                <div className="grid sm:grid-cols-3 gap-3 text-sm">
-                  {Array.from({ length: 3 }).map((_, i) => <div key={i}><Skeleton className="h-3 w-20" /><Skeleton className="h-5 w-16 mt-1" /></div>)}
+                {/* Money check */}
+                <div className="ui-card p-4">
+                  <Skeleton className="h-5 w-24 mb-2" />
+                  <Skeleton className="h-3 w-64 mb-3" />
+                  <div className="grid sm:grid-cols-3 gap-3">
+                    {Array.from({ length: 3 }).map((_, i) => <div key={i}><Skeleton className="h-3 w-20" /><Skeleton className="h-5 w-16 mt-1" /></div>)}
+                  </div>
                 </div>
-              </div>
-              {/* Free plan usage - progress bars */}
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
-                <Skeleton className="h-5 w-24 mb-1" />
-                <Skeleton className="h-3 w-64 mb-3" />
-                <div className="space-y-3">
-                  {Array.from({ length: 2 }).map((_, i) => <div key={i}><div className="flex justify-between text-sm mb-1"><Skeleton className="h-3.5 w-16" /><Skeleton className="h-3.5 w-24" /></div><Skeleton className="h-2 w-full rounded-full" /></div>)}
+                {/* Free plan usage - two gauges */}
+                <div className="ui-card p-4">
+                  <Skeleton className="h-5 w-24 mb-1" />
+                  <Skeleton className="h-3 w-64 mb-3" />
+                  <div className="space-y-3">
+                    {Array.from({ length: 2 }).map((_, i) => <div key={i}><div className="flex justify-between mb-1"><Skeleton className="h-3.5 w-16" /><Skeleton className="h-3.5 w-24" /></div><Skeleton className="h-2 w-full rounded-full" /></div>)}
+                  </div>
                 </div>
-                <div className="mt-4 overflow-x-auto">
-                  <Skeleton className="h-3 w-24 mb-2" />
-                  <div className="h-30 bg-gray-100 dark:bg-gray-800 rounded-xl" />
-                </div>
-              </div>
-              {/* Weekly numbers table */}
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
-                <Skeleton className="h-5 w-24 mb-1" />
-                <Skeleton className="h-3 w-64 mb-3" />
-                <div className="overflow-x-auto">
-                  <div className="h-40 bg-gray-100 dark:bg-gray-800 rounded-xl" />
+                {/* Weekly numbers table */}
+                <div className="ui-card p-4">
+                  <Skeleton className="h-5 w-24 mb-1" />
+                  <Skeleton className="h-3 w-64 mb-3" />
+                  <Skeleton className="h-40 w-full rounded-2xl" />
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
       </SkeletonRoot>
     </AppShellSkeleton>
   );
