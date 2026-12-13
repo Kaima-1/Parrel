@@ -89,7 +89,7 @@ export function ChatPageSkeleton() {
   return (
     <AppShellSkeleton>
       <div className="flex h-full min-h-0 bg-[var(--app-bg)]">
-        <div className="w-full md:w-[380px] shrink-0 flex flex-col min-h-0 border-r border-gray-200 dark:border-gray-800">
+        <div className="w-full md:w-[300px] md:max-w-[300px] lg:w-[340px] lg:max-w-[340px] xl:w-[380px] xl:max-w-[380px] shrink-0 flex flex-col min-h-0 border-r border-gray-200 dark:border-gray-800">
           <div className="p-4 flex items-center justify-between max-md:hidden"><Skeleton className="h-6 w-28" /><SkeletonCircle size={32} /></div>
           {/* Friend stories above the list: 56px ring, w-16 label */}
           <div className="px-4 pb-3 max-md:pt-3 flex gap-4 overflow-hidden shrink-0">

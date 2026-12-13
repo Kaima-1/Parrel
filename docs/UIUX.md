@@ -222,6 +222,24 @@ Files: src/features/chat/SharedPreview.tsx, docs/UIUX.md, WORKLOG.md.
 
 ## 23. Brief: product card long press uses ActionOverlay like system actions (2026-12-13)
 
+Goal: the 3-dot product menu button is hidden on phones and iPads; instead, long-pressing anywhere on the card opens the options popup via the global long press haptic.
+Primary action: long-press the product card to open the menu (haptic feedback included).
+Entry / exit: the card's existing tap area remains the primary navigation; long-press activates the menu.
+States: menu opens on long-press; tap works normally for navigation; no visible button on mobile/iPad.
+Data / failure: no reads or writes; menu activation method changes only.
+Not doing: no change to menu items or desktop behavior; desktop keeps the 3-dot button.
+Files: src/features/shop/ProductCard.tsx, src/features/shop/ProductMenu.tsx, docs/UIUX.md.
+
+## 24. Brief: chat list pane responsive width on desktop resize (2026-12-14)
+
+Goal: the chat list pane on desktop uses proportional width instead of fixed 380px, leaving more room for conversations on mid-sized desktop viewports (768-1100px).
+Primary action: resize the browser window; the panes adjust proportionally with max-width caps.
+Entry / exit: desktop chat page with two-pane layout; unchanged.
+States: mobile (full-width list), small desktop (300px list), medium desktop (340px list), large desktop (380px list).
+Data / failure: no reads or writes; only CSS width classes change.
+Not doing: no change to mobile layout, interaction, colors, or skeleton structure.
+Files: src/app/chat/page.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md.
+
 Goal: long-pressing a product card on mobile or iPad lifts a preview of the card over a blurred backdrop with ActionOverlay and runs all product actions cleanly, matching chat bubbles, comments, and chat list rows.
 Primary action: press and hold anywhere on the product card to open ActionOverlay; tap still opens the product page and horizontal swipe still changes variant photos.
 Entry / exit: any product grid or rail (home, explore, store, related products); tap backdrop or press Escape to close.

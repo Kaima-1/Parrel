@@ -1223,7 +1223,7 @@ function ChatContent() {
 
       <div className={`flex-1 min-h-0 min-w-0 flex ${selectedUser ? "overflow-hidden" : "md:overflow-hidden chat-list-pad"}`}>
         {/* ===== Conversation list ===== */}
-        <div className={`w-full md:w-[380px] shrink-0 min-h-0 bg-[var(--app-bg)] border-r border-gray-200 dark:border-gray-800 flex-col max-md:overflow-y-auto max-md:overscroll-contain max-md:no-scrollbar ${selectedUser ? "hidden md:flex" : "flex"}`}>
+        <div className={`w-full md:w-[300px] md:max-w-[300px] lg:w-[340px] lg:max-w-[340px] xl:w-[380px] xl:max-w-[380px] shrink-0 min-h-0 bg-[var(--app-bg)] border-r border-gray-200 dark:border-gray-800 flex-col max-md:overflow-y-auto max-md:overscroll-contain max-md:no-scrollbar ${selectedUser ? "hidden md:flex" : "flex"}`}>
           <div className="p-4 flex items-center justify-between max-md:hidden">
             <h2 className="text-xl font-bold truncate">Messages</h2>
             <button onClick={() => { setShowNewMessageModal(true); loadAllUsers(); }} aria-label="New message" className="p-2 rounded-full text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-90 transition-all">
