@@ -119,3 +119,13 @@ States: idle, pressing (squeeze only), menu open.
 Data / failure: no reads or writes; the pressed content keeps its text and background colours.
 Not doing: no new gestures, no change to menus, no per-surface feedback variants.
 Files: src/components/ui/LongPressArea.tsx, docs/UIUX.md.
+
+## 13. Brief: edit post matches the post page (2026-12-13)
+
+Goal: change a post's caption or attached product in the same layout as the post it edits.
+Primary action: tap Done in the header to save.
+Entry / exit: /post/[id]/edit from the post menu; back asks before discarding changes.
+States: loading (SinglePostSkeleton in the post column), denied (own posts only), saving, save error, saved (back to the post).
+Data / failure: reads the post, profile, store and attached product; writes content and post_products. A failed save keeps the text and shows an inline error.
+Not doing: no media editing, no new caption features, no change to the post page itself.
+Files: src/app/post/[id]/edit/page.tsx, docs/UIUX.md.

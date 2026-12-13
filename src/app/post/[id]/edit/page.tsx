@@ -11,6 +11,11 @@ import { formatPrice } from "@/lib/format";
 import { rememberAttached } from "@/lib/postProducts";
 import { confirmAsk } from "@/lib/confirm";
 import { haptics } from "@/lib/haptics";
+import Navbar from "@/components/layout/Navbar";
+import LoadingGate from "@/components/ui/LoadingGate";
+import { SinglePostSkeleton } from "@/components/ui/PageSkeletons";
+import CachedImage from "@/components/ui/CachedImage";
+import { isVideoUrl } from "@/lib/social";
 
 type Pick = { id: string; title: string; price: number; image: string | null };
 
@@ -18,7 +23,7 @@ const Chevron = () => <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none
 
 /**
  * Edit a post you made: the caption, and the product attached to it (change it, take it off, or attach one).
- * The photos and videos of a published post stay as they are.
+ * The photos and videos of a published post stay as they are. Laid out like the post itself.
  */
 export default function EditPostPage() {
   const { id } = useParams() as { id: string };
@@ -45,7 +50,7 @@ export default function EditPostPage() {
       const { data: post } = await supabase.from("posts").select("id, user_id, content, image_urls, image_url").eq("id", id).maybeSingle();
       if (!post || post.user_id !== user.id) return setState("denied");
       const [{ data: prof }, { data: st }, { data: link }] = await Promise.all([
-        supabase.from("profiles").select("id, username, avatar_url").eq("id", user.id).maybeSingle(),
+        supabase.from("profiles").select("id, username, display_name, avatar_url").eq("id", user.id).maybeSingle(),
         supabase.from("stores").select("id").eq("owner_id", user.id).maybeSingle(),
         supabase.from("post_products").select("product_id, products ( id, title, price, image_urls )").eq("post_id", id).order("sort_order").limit(1),
       ]);
@@ -105,59 +110,86 @@ export default function EditPostPage() {
     }
   };
 
-  if (state === "loading") return <div className="min-h-[100dvh] bg-[var(--app-bg)] flex items-center justify-center"><div className="skeleton h-6 w-28 rounded-full" /></div>;
-  if (state === "denied") return (
-    <div className="min-h-[100dvh] bg-[var(--app-bg)] flex flex-col items-center justify-center gap-4 px-6 text-center">
-      <p className="text-gray-500">You can only edit your own posts.</p>
-      <button onClick={() => router.back()} className="h-11 px-6 rounded-full bg-[var(--accent)] text-white font-bold press">Go back</button>
-    </div>
-  );
+  const grid = media.length >= 4 ? "grid-cols-2 grid-rows-2" : media.length === 3 ? "grid-cols-2 grid-rows-2" : media.length === 2 ? "grid-cols-2" : "grid-cols-1";
 
   return (
-    <div className="ui-page min-h-[100dvh] flex flex-col">
-      <div className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center ui-notchbar ui-header">
-        <button onClick={back} aria-label="Back" className="ui-btn-ghost w-10 h-10 !p-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M15 19l-7-7 7-7" /></svg></button>
-        <h1 className="text-[16px] font-bold">Edit post</h1>
-        <button onClick={save} disabled={saving || !changed} className="justify-self-end ui-btn h-9 px-5 text-[14px] disabled:opacity-40">{saving ? "Saving" : "Done"}</button>
-      </div>
-
-      <div className="w-full max-w-[640px] mx-auto px-4 pt-4 pb-10">
-        {media.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3">
-            {media.map((u, i) => (
-              <div key={u + i} className="relative shrink-0 w-24 h-24 rounded-2xl overflow-hidden bg-black/10">
-                {/\.(mp4|mov|webm|m4v)(\?|$)/i.test(u) ? <video src={`${u}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" /> : <img src={u} alt="" className="w-full h-full object-cover" />}
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="ui-card p-4">
-          <div className="flex gap-3">
-            <Avatar url={me?.avatar_url} name={me?.username} size={40} />
-            <textarea ref={area} value={text} onChange={(e) => setText(e.target.value.slice(0, MAX_CAPTION))} rows={3} placeholder="Write a caption..." className="flex-1 min-w-0 bg-transparent resize-none text-[17px] leading-snug placeholder:text-gray-400 pt-2 min-h-[84px]" />
-          </div>
-          <div className="flex justify-end"><CharMeter used={text.length} max={MAX_CAPTION} /></div>
+    <div className="ui-page flex flex-col md:flex-row min-h-[100dvh]">
+      <Navbar hideTopBar />
+      <main className="flex-1 min-w-0 pb-28 md:pb-10">
+        <div className="ui-header ui-header-safe sticky top-0 z-30 flex items-center gap-4">
+          <button onClick={back} aria-label="Back" className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center active:bg-black/10 dark:active:bg-white/10"><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
+          <h1 className="text-[20px] font-extrabold tracking-tight">Edit post</h1>
+          {state === "ready" && <button onClick={save} disabled={saving || !changed} className="ml-auto ui-btn h-9 px-5 text-[14px] disabled:opacity-40">{saving ? "Saving" : "Done"}</button>}
         </div>
 
-        <div className="mt-3 ui-card overflow-hidden">
-          {product ? (
-            <div className="flex items-center gap-3 px-4 min-h-[68px]">
-              <span className="w-11 h-11 rounded-xl overflow-hidden bg-black/10 shrink-0">{product.image && <img src={product.image} alt="" className="w-full h-full object-cover" />}</span>
-              <span className="flex-1 min-w-0"><span className="block font-semibold truncate">{product.title}</span><span className="block text-sm text-gray-500">{formatPrice(product.price)}</span></span>
-              <button onClick={openPicker} className="h-9 px-3 rounded-full text-sm font-bold text-[var(--accent)] press">Change</button>
-              <button onClick={() => { haptics.select(); setProduct(null); }} className="h-9 px-3 rounded-full text-sm font-bold text-red-500 press">Remove</button>
+        <div className="w-full max-w-[640px] mx-auto md:border-x md:border-[var(--card-edge)] min-h-[70dvh]">
+          {state === "loading" && <LoadingGate><SinglePostSkeleton /></LoadingGate>}
+          {state === "denied" && (
+            <div className="text-center py-20 px-6">
+              <p className="text-gray-500 mb-5">You can only edit your own posts.</p>
+              <button onClick={() => router.back()} className="ui-btn h-11 px-6 text-sm">Go back</button>
             </div>
-          ) : storeId ? (
-            <button onClick={openPicker} className="w-full flex items-center gap-3 px-4 min-h-[60px] text-left active:bg-black/5 dark:active:bg-white/5">
-              <span className="flex-1 font-semibold">Attach a product</span><Chevron />
-            </button>
-          ) : (
-            <p className="px-4 py-4 text-sm text-gray-500">Open a store to attach products to your posts.</p>
+          )}
+
+          {state === "ready" && (
+            <article className="px-4 pt-4">
+              <div className="flex items-start gap-3">
+                <Avatar url={me?.avatar_url} name={me?.username || "?"} size={48} ring={false} />
+                <div className="min-w-0 flex-1 leading-tight pt-0.5">
+                  <span className="block font-extrabold text-[16px] break-words">{me?.display_name || me?.username}</span>
+                  <span className="block text-[14.5px] text-gray-500 break-words">@{me?.username}</span>
+                </div>
+              </div>
+
+              <textarea ref={area} value={text} onChange={(e) => setText(e.target.value.slice(0, MAX_CAPTION))} rows={1} placeholder="Write a caption..." aria-label="Caption" className="mt-3 block w-full bg-transparent outline-none resize-none text-[20px] leading-[1.35] placeholder:text-gray-400" />
+              <div className="flex justify-end"><CharMeter used={text.length} max={MAX_CAPTION} /></div>
+
+              {media.length > 0 && (
+                <div className={`mt-3 grid ${grid} gap-0.5 rounded-[20px] overflow-hidden border border-[var(--card-edge)] ${media.length === 1 ? "" : "aspect-[16/10]"}`}>
+                  {media.slice(0, 4).map((u, i) => (
+                    <div key={u + i} className={`relative bg-black/10 dark:bg-white/10 overflow-hidden ${media.length === 3 && i === 0 ? "row-span-2" : ""}`}>
+                      {isVideoUrl(u) ? (
+                        <>
+                          <video src={`${u}#t=0.1`} preload="metadata" muted playsInline className={`w-full ${media.length === 1 ? "max-h-[70dvh] object-cover" : "h-full object-cover"}`} />
+                          <span className="absolute inset-0 flex items-center justify-center"><span className="w-14 h-14 rounded-full bg-black/55 backdrop-blur-sm flex items-center justify-center"><svg className="w-7 h-7 text-white ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span></span>
+                        </>
+                      ) : (
+                        <CachedImage src={u} alt="" draggable={false} className={`w-full ${media.length === 1 ? "max-h-[70dvh] object-cover" : "h-full object-cover"}`} />
+                      )}
+                      {media.length > 4 && i === 3 && <span className="absolute inset-0 bg-black/55 flex items-center justify-center text-white text-2xl font-bold">+{media.length - 4}</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {product ? (
+                <div className="mt-3 rounded-2xl border border-[var(--card-edge)] overflow-hidden">
+                  <div className="flex items-center gap-3 p-2.5 pr-4">
+                    <span className="w-14 h-14 rounded-xl overflow-hidden bg-black/10 dark:bg-white/10 shrink-0">{product.image && <img src={product.image} alt="" className="w-full h-full object-cover" />}</span>
+                    <span className="min-w-0 flex-1"><span className="block text-[12px] font-bold text-[var(--accent)]">Shop this post</span><span className="block text-[15px] font-semibold break-words leading-tight">{product.title}</span></span>
+                    <span className="font-extrabold text-[15px] shrink-0">{formatPrice(product.price)}</span>
+                  </div>
+                  <div className="flex border-t border-[var(--card-edge)] divide-x divide-[var(--card-edge)]">
+                    <button onClick={openPicker} className="flex-1 h-11 text-[13.5px] font-bold text-[var(--accent)] press">Change product</button>
+                    <button onClick={() => { haptics.select(); setProduct(null); }} className="flex-1 h-11 text-[13.5px] font-bold text-red-500 press">Remove</button>
+                  </div>
+                </div>
+              ) : storeId ? (
+                <button onClick={openPicker} className="mt-3 w-full flex items-center gap-3 p-2.5 pr-4 rounded-2xl border border-[var(--card-edge)] text-left active:bg-black/5 dark:active:bg-white/5">
+                  <span className="w-14 h-14 rounded-xl bg-black/10 dark:bg-white/10 shrink-0" />
+                  <span className="min-w-0 flex-1"><span className="block text-[12px] font-bold text-[var(--accent)]">Shop this post</span><span className="block text-[15px] font-semibold">Attach a product</span></span>
+                  <Chevron />
+                </button>
+              ) : (
+                <p className="mt-3 text-[13.5px] text-gray-500">Open a store to attach products to your posts.</p>
+              )}
+
+              {error && <p role="alert" className="mt-3 text-sm text-red-500">{error}</p>}
+              <p className="mt-3 text-[14px] text-gray-500">Photos and videos stay as they are.</p>
+            </article>
           )}
         </div>
-        {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
-      </div>
+      </main>
 
       {picker && (
         <div className="fixed inset-0 z-[400] flex items-end md:items-center justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" onClick={() => setPicker(false)}>
