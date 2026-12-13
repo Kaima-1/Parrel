@@ -3,8 +3,8 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
-- Task: post detail page — removed the "Post your reply" input form; engagement row now matches the post card layout (left group like/reply/repost/share, bookmark right, views line below). Comment button is display-only (icon + top-level reply count); row reply buttons show counts without handlers.
-- Changed: PostDetail.tsx (deleted `submit`/`stat`/`ActionBtn`, re-added `captionRef` for edit-mode auto-grow, rewired engagement row). UI/UX brief is section 19 in docs/UIUX.md.
+- Task: chat details page — fluid thumbnail rows (SharedPreview `fluid` mode) now left-align their text; image-post rows rendered as `<button>` centered their "POST" label/caption (browser button default), unlike anchor-based text-only/product/store rows.
+- Changed: SharedPreview.tsx (added `text-left` to the fluid image-post buttons and the fluid product `<Link>`). UI/UX brief is section 21 in docs/UIUX.md.
 - Verified: `npx tsc --noEmit` ✓ (no new errors).
 
 ## Architecture contract (every change)

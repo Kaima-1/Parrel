@@ -152,7 +152,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia, onO
 
       if (onOpenPost) {
         return (
-          <button onClick={() => onOpenPost(info.id!)} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
+          <button onClick={() => onOpenPost(info.id!)} className={`${frame} ${width} flex items-center gap-3 p-2.5 text-left`}>
             <div className="relative w-16 h-16 rounded-2xl overflow-hidden shrink-0">
               {thumb || placeholder}
             </div>
@@ -165,7 +165,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia, onO
       }
       if (img) {
         return (
-          <button onClick={() => onOpenMedia?.(img, isVideoUrl(img) ? "video" : "image")} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
+          <button onClick={() => onOpenMedia?.(img, isVideoUrl(img) ? "video" : "image")} className={`${frame} ${width} flex items-center gap-3 p-2.5 text-left`}>
             <div className="relative w-16 h-16 rounded-2xl overflow-hidden shrink-0">
               {thumb || placeholder}
             </div>
@@ -177,7 +177,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia, onO
         );
       }
       return (
-        <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
+        <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5 text-left`}>
           <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0">
             {placeholder}
           </div>
@@ -214,7 +214,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia, onO
   if (info.kind === "product") {
     if (missing) return gone("product");
     return (
-      <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
+      <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5 text-left`}>
         <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800"><ProductImage product={data} /></div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold truncate">{data?.title || "Product"}</p>
@@ -229,7 +229,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia, onO
   if (info.kind === "store") {
     if (missing) return gone("store");
     return (
-      <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
+      <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5 text-left`}>
         <div className="w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 flex items-center justify-center font-bold text-gray-400">{data?.logo_url ? <CachedImage src={data.logo_url} alt="" className="w-full h-full object-cover" /> : data?.name?.charAt(0)}</div>
         <div className="min-w-0 flex-1"><p className="text-sm font-bold truncate">{data?.name || "Store"}</p><p className="text-[11px] font-semibold text-blue-500">Visit store</p></div>
       </Link>

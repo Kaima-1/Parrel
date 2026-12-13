@@ -189,3 +189,23 @@ States: `hide_like_count` hides the like count; `reposts_off` hides the repost b
 Data / failure: no new writes; removing the reply form and its submit path means the page no longer creates comments, only reads them (top-level + nested replies thread unchanged).
 Not doing: no change to the post card itself, the replies thread rendering, comment like/delete, or edit mode.
 Files: src/features/feed/components/PostDetail.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 20. Brief: product card options menu via long press on mobile and iPad (2026-12-13)
+
+Goal: the 3-dot product menu button is hidden on phones and iPads; instead, long-pressing anywhere on the card opens the options popup via the global long press haptic.
+Primary action: long-press the product card to open the menu (haptic feedback included).
+Entry / exit: the card's existing tap area remains the primary navigation; long-press activates the menu.
+States: menu opens on long-press; tap works normally for navigation; no visible button on mobile/iPad.
+Data / failure: no reads or writes; menu activation method changes only.
+Not doing: no change to menu items or desktop behavior; desktop keeps the 3-dot button.
+Files: src/features/shop/ProductCard.tsx, src/features/shop/ProductMenu.tsx, docs/UIUX.md.
+
+## 21. Brief: fluid thumbnail rows left-align their text (2026-12-13)
+
+Goal: the compact rows in the chat details page (SharedPreview in `fluid` mode: image posts, products and stores) consistently left-align their text blocks; image-post rows currently center their "POST" label and caption because they render as `<button>` (browser-centered button text), unlike the anchor-based text-only post / product / store rows.
+Primary action: none changes — tap targets and routing are untouched; only the text alignment of the row content changes.
+Entry / exit: chat details grid (Posts / Products tabs); unchanged.
+States: loading, missing post/product and media-placeholder rows keep their layout; text truncation is unchanged.
+Data / failure: no reads or writes change.
+Not doing: no change to the in-conversation (non-fluid) post card, SharedHistory's tap overlay/selection, or the media rows.
+Files: src/features/chat/SharedPreview.tsx, docs/UIUX.md, WORKLOG.md.
