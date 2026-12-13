@@ -149,3 +149,13 @@ States: light and dark; on iPhone (viewport-fit: cover) the gap is the safe-area
 Data / failure: no reads or writes; only the bottom bar's padding changes, so buttons, content and scroll behaviour are untouched.
 Not doing: no change to the buttons, the top bar, the post edit route (which has no bottom bar), or desktop.
 Files: src/app/create/page.tsx, docs/UIUX.md.
+
+## 16. Brief: edit page gets the new-post options (2026-12-13)
+
+Goal: the post edit page offers the same post options as the new-post page — Add location, the five "More options" toggles (commenting, like count, repost count, reposting, profile visibility) — plus a pinned bottom Done bar, all persisted on save.
+Primary action: flip a toggle or set a location, then tap Done in the bottom bar to save; the bar's button mirrors the new-post bar's primary button.
+Entry / exit: /post/[id]/edit only; the bar is pinned to the bottom on phones (safe-area aware, matching the new-post bar) and every new control is edit-mode only.
+States: toggles and the location reflect the post's saved values on load; Done is disabled until something changed, and shows a saving state; a failed save keeps the edits and shows the inline error.
+Data / failure: one posts update scoped to the owner persists location, comments_off, hide_like_count, hide_share_count, reposts_off, hide_from_profile; an error keeps the page open with the inline message.
+Not doing: no Save draft (the post exists), no media editing, no change to the public post view or its action bar.
+Files: src/features/feed/components/PostDetail.tsx, src/app/create/page.tsx, docs/UIUX.md.

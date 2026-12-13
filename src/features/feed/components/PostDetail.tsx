@@ -36,6 +36,9 @@ const I = {
   save: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z",
   share: "M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v13",
   more: "M5 12h.01M12 12h.01M19 12h.01",
+  pin: "M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z",
+  right: "M9 5l7 7-7 7",
+  close: "M6 6l12 12M6 18L18 6",
   link: "M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1",
   user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
   flag: "M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9",
@@ -90,6 +93,23 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
   const [editError, setEditError] = useState("");
   const captionRef = useRef<HTMLTextAreaElement>(null);
 
+  // Edit mode: the post options ported from the new-post page
+  const [location, setLocation] = useState("");
+  const [originalLoc, setOriginalLoc] = useState("");
+  const [locSheet, setLocSheet] = useState(false);
+  const [locDraft, setLocDraft] = useState("");
+  const [commentsOff, setCommentsOff] = useState(false);
+  const [oCommentsOff, setOCommentsOff] = useState(false);
+  const [hideLikes, setHideLikes] = useState(false);
+  const [oHideLikes, setOHideLikes] = useState(false);
+  const [hideShares, setHideShares] = useState(false);
+  const [oHideShares, setOHideShares] = useState(false);
+  const [repostsOff, setRepostsOff] = useState(false);
+  const [oRepostsOff, setORepostsOff] = useState(false);
+  const [hideFromProfile, setHideFromProfile] = useState(false);
+  const [oHideFromProfile, setOHideFromProfile] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(""), 2200); };
   const needLogin = () => { window.location.href = loginUrl(`/post/${id}`); };
 
@@ -119,6 +139,13 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
     if (editing) {
       setDraft(data.content || "");
       setOriginalText(data.content || "");
+      const loc = data.location || "";
+      setLocation(loc); setOriginalLoc(loc);
+      setCommentsOff(!!data.comments_off); setOCommentsOff(!!data.comments_off);
+      setHideLikes(!!data.hide_like_count); setOHideLikes(!!data.hide_like_count);
+      setHideShares(!!data.hide_share_count); setOHideShares(!!data.hide_share_count);
+      setRepostsOff(!!data.reposts_off); setORepostsOff(!!data.reposts_off);
+      setHideFromProfile(!!data.hide_from_profile); setOHideFromProfile(!!data.hide_from_profile);
       const [{ data: st }, { data: link }] = await Promise.all([
         supabase.from("stores").select("id").eq("owner_id", user!.id).maybeSingle(),
         supabase.from("post_products").select("product_id, products ( id, title, price, image_urls )").eq("post_id", id).order("sort_order").limit(1),
@@ -145,7 +172,8 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
   const following = followingIds.includes(post?.user_id);
   const urls: string[] = post?.image_urls || (post?.image_url ? [post.image_url] : []);
 
-  const changed = editing && (draft.trim() !== originalText.trim() || (product?.id || null) !== originalProduct);
+  const changed = editing && (draft.trim() !== originalText.trim() || (product?.id || null) !== originalProduct || location.trim() !== originalLoc.trim() ||
+    commentsOff !== oCommentsOff || hideLikes !== oHideLikes || hideShares !== oHideShares || repostsOff !== oRepostsOff || hideFromProfile !== oHideFromProfile);
   const leave = (fallback: string) => { if (window.history.length > 1) router.back(); else router.push(fallback); };
   const back = async () => {
     if (saving) return;
@@ -166,8 +194,19 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
     setSaving(true);
     setEditError("");
     try {
-      if (draft.trim() !== originalText.trim()) {
-        const { error } = await supabase.from("posts").update({ content: draft.trim() }).eq("id", id).eq("user_id", me.id);
+      const optionsChanged = location.trim() !== originalLoc.trim() ||
+        commentsOff !== oCommentsOff || hideLikes !== oHideLikes || hideShares !== oHideShares ||
+        repostsOff !== oRepostsOff || hideFromProfile !== oHideFromProfile;
+      if (draft.trim() !== originalText.trim() || optionsChanged) {
+        const { error } = await supabase.from("posts").update({
+          content: draft.trim(),
+          location: location.trim(),
+          comments_off: commentsOff,
+          hide_like_count: hideLikes,
+          hide_share_count: hideShares,
+          reposts_off: repostsOff,
+          hide_from_profile: hideFromProfile,
+        }).eq("id", id).eq("user_id", me.id);
         if (error) throw error;
       }
       if ((product?.id || null) !== originalProduct) {
@@ -186,6 +225,12 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
       setEditError("Could not save your changes. Please try again.");
       setSaving(false);
     }
+  };
+
+  const closeLoc = () => {
+    setLocation(locDraft.trim());
+    setLocDraft("");
+    setLocSheet(false);
   };
 
   // Likes, saves and reposts update the screen first and are undone if the server says no
@@ -301,11 +346,10 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
   return (
     <div className="ui-page flex flex-col md:flex-row min-h-[100dvh]">
       <Navbar hideTopBar hideBottom={editing} />
-      <main className="flex-1 min-w-0 pb-28 md:pb-10">
+      <main className={`flex-1 min-w-0 ${editing ? "pb-32 md:pb-32" : "pb-28 md:pb-10"}`}>
         <div className="ui-header ui-header-safe sticky top-0 z-30 flex items-center gap-4">
           <button onClick={back} aria-label="Back" className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center active:bg-black/10 dark:active:bg-white/10"><Svg d={I.back} cls="w-6 h-6" /></button>
           <h1 className="text-[20px] font-extrabold tracking-tight">{editing ? "Edit post" : "Post"}</h1>
-          {editing && state === "ready" && <button onClick={save} disabled={saving || !changed} className="ml-auto ui-btn h-9 px-5 text-[14px] disabled:opacity-40">{saving ? "Saving" : "Done"}</button>}
         </div>
 
         <div className="w-full max-w-[640px] mx-auto md:border-x md:border-[var(--card-edge)] min-h-[70dvh]">
@@ -387,6 +431,38 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
                   </Link>
                 ) : null}
 
+                {editing && state === "ready" && (
+                  <div className="mt-3 ui-card-sm overflow-hidden divide-y divide-[var(--card-edge)]">
+                    <button onClick={() => { haptics.tap(); setLocDraft(location); setLocSheet(true); }} className="w-full flex items-center gap-4 px-4 min-h-[58px] text-left active:bg-black/5 dark:active:bg-white/5">
+                      <Svg d={I.pin} cls="w-6 h-6 shrink-0" /><span className="flex-1 text-[16.5px] font-semibold">Add location</span>{location ? <span className="text-[14px] text-gray-500 truncate max-w-[40%]">{location}</span> : null}<Chevron />
+                    </button>
+                    <button onClick={() => { haptics.tap(); setMoreOpen((v) => !v); }} aria-expanded={moreOpen} className="w-full flex items-center gap-4 px-4 min-h-[58px] text-left active:bg-black/5 dark:active:bg-white/5">
+                      <Svg d={I.more} cls="w-6 h-6 shrink-0" /><span className="flex-1 text-[16.5px] font-semibold">More options</span>
+                      <svg className={`w-5 h-5 text-gray-400 shrink-0 transition-transform duration-300 ${moreOpen ? "rotate-90" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={I.right} /></svg>
+                    </button>
+                    <div className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]" style={{ gridTemplateRows: moreOpen ? "1fr" : "0fr" }}>
+                      <div className="overflow-hidden min-h-0">
+                        <div className="px-4 pb-2 pt-1">
+                          {([
+                            ["Turn off commenting", commentsOff, () => setCommentsOff((v) => !v)],
+                            ["Hide like count on this post", hideLikes, () => setHideLikes((v) => !v)],
+                            ["Hide repost count on this post", hideShares, () => setHideShares((v) => !v)],
+                            ["Turn off reposting", repostsOff, () => setRepostsOff((v) => !v)],
+                            ["Hide from your profile", hideFromProfile, () => setHideFromProfile((v) => !v)],
+                          ] as [string, boolean, () => void][]).map(([label, on, flip]) => (
+                            <div key={label} className="flex items-center gap-4 min-h-[52px]">
+                              <span className="flex-1 text-[15.5px] font-semibold">{label}</span>
+                              <button role="switch" aria-checked={on} aria-label={label} tabIndex={moreOpen ? 0 : -1} onClick={() => { haptics.select(); flip(); }} className={`relative w-[50px] h-[30px] rounded-full transition-colors shrink-0 ${on ? "bg-[var(--accent)]" : "bg-gray-400/50"}`}>
+                                <span className={`absolute top-[3px] w-6 h-6 rounded-full bg-white shadow transition-all ${on ? "left-[23px]" : "left-[3px]"}`} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <p className="mt-3 text-[14px] text-gray-500">{fullDate(post.created_at)}</p>
                 {editing && <p className="mt-1 text-[13px] text-gray-500">Photos and videos stay as they are.</p>}
                 {editing && editError && <p role="alert" className="mt-3 text-sm text-red-500">{editError}</p>}
@@ -446,6 +522,40 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
                 <span className="min-w-0 flex-1"><span className="block font-semibold truncate">{p.title}</span><span className="block text-sm text-gray-500">{formatPrice(p.price)}</span></span>
               </button>
             ))}
+          </div>
+        </div>
+      )}
+
+      {locSheet && (
+        <div className="vv-overlay z-[400] flex items-center justify-center px-4" onClick={closeLoc} role="dialog" aria-modal="true" aria-label="Add location">
+          <div className="absolute inset-0 scrim anim-fade" />
+          <div onClick={(e) => e.stopPropagation()} data-plain-cursor className="relative w-full max-w-[420px] glass-pop rounded-[28px] p-4 anim-pop">
+            <p className="text-center font-bold mb-3">Add location</p>
+            <div className="relative">
+              <Svg d={I.pin} cls="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+              <input
+                autoFocus
+                value={locDraft}
+                onChange={(e) => setLocDraft(e.target.value.slice(0, 80))}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); closeLoc(); } }}
+                enterKeyHint="done"
+                autoComplete="off"
+                autoCapitalize="words"
+                placeholder="Where was this?"
+                style={{ outline: "none", boxShadow: "none" }}
+                className="w-full h-12 pl-11 pr-11 rounded-2xl bg-black/[0.06] dark:bg-white/10 text-[16px]"
+              />
+              {locDraft && <button onClick={() => setLocDraft("")} aria-label="Clear location" className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-gray-500 active:bg-black/10"><Svg d={I.close} cls="w-4 h-4" /></button>}
+            </div>
+            <button onClick={closeLoc} className="mt-4 w-full h-11 rounded-2xl bg-[var(--accent)] text-white font-extrabold press">Done</button>
+          </div>
+        </div>
+      )}
+
+      {editing && state === "ready" && (
+        <div className="fixed inset-x-0 bottom-0 z-40">
+          <div className="max-w-[640px] mx-auto px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)_+_0.85rem)] ui-header !border-b-0">
+            <button onClick={save} disabled={saving || !changed} className="ui-btn w-full h-12 text-[16px] font-extrabold disabled:opacity-45">{saving ? "Saving" : "Done"}</button>
           </div>
         </div>
       )}

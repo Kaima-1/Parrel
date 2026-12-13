@@ -3,8 +3,10 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
-- Task: status bar blends into the top bar (no demarcation band) — removed the solid `bg-[var(--app-bg)]` status-bar cover div in `Navbar.tsx` (mobile top bar) and `NavChrome.tsx` (`StaticTopBar`); the glass top bar already spans `calc(53px + safe-area-inset-top)` so its glass now reaches the very top, matching the chat room's seamless `.room-bar` + `.glass-bar`.
-- Verified: `npx tsc --noEmit` pending; commit pending.
+- Task: port the new-post options (location + 5 "More options" toggles) into the edit page, and give it a pinned bottom Done bar. All edit-only UI in `PostDetail.tsx` is gated on `editing` so the public post view is untouched.
+- `src/app/create/page.tsx`: fixed the invalid `calc()` safe-area — Tailwind arbitrary values need `pb-[calc(env(safe-area-inset-bottom,0px)_+_0.85rem)]` (spaces as `_`), so the create-page bottom bar now actually lifts above the iOS home indicator.
+- `src/features/feed/components/PostDetail.tsx`: added state for location + 5 options, load-init from the post row, extended `changed`/`save()` to persist all six fields; added the options card, location sheet, and a pinned bottom Done bar (same safe-area calc).
+- Verified: `npx tsc --noEmit` ✓.
 
 ## Architecture contract (every change)
 - Server-only code and secrets live in `src/lib/server`; never import them from client code.
