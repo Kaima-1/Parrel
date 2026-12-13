@@ -19,17 +19,23 @@ interface ProductMenuProps {
   onAddToCart?: () => void;
   className?: string;
   buttonClassName?: string;
+  /** If provided, use this ref instead of the internal button for menu positioning */
+  anchorRef?: React.RefObject<HTMLElement>;
+  /** External open state control */
+  open?: boolean;
+  /** Called when menu closes */
+  onClose?: () => void;
 }
 
 const MENU_WIDTH = 216;
 
 // The three dot quick action menu for a product. Positioned with fixed coordinates so it
 // never gets clipped by a card, a scroll area or the edge of a phone screen.
-export default function ProductMenu({ product, context = "card", variant, onAddToCart, className = "", buttonClassName = "" }: ProductMenuProps) {
+export default function ProductMenu({ product, context = "card", variant, onAddToCart, className = "", buttonClassName = "", anchorRef, open: externalOpen, onClose }: ProductMenuProps) {
   const router = useRouter();
   const supabase = createClient();
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const anchorRect = useRef<DOMRect | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number; maxH?: number }>({ top: 0, left: 0 });
@@ -42,6 +48,11 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
   const ownerId = product.stores?.owner_id;
   const isOwn = !!me && me === ownerId;
   const path = `/product/${product.id}`;
+
+  const open = externalOpen ?? internalOpen;
+  const setOpen = externalOpen !== undefined ? () => { setInternalOpen(false); onClose?.(); } : (val: boolean) => setInternalOpen(val);
+
+  const getAnchorElement = () => anchorRef?.current ?? buttonRef.current;
 
   useEffect(() => {
     if (!toast) return;
@@ -70,7 +81,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     e.stopPropagation();
     if (open) return setOpen(false);
     setPos({ top: 0, left: 0 });
-    anchorRect.current = buttonRef.current?.getBoundingClientRect() || null;
+    anchorRect.current = getAnchorElement()?.getBoundingClientRect() || null;
     setOpen(true);
     if (me) return;
     const { data: { user } } = await getAuthUser(supabase);
@@ -82,7 +93,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
   // After it renders we measure it and place it right next to its button, inside the visible area above the bottom bar.
   useLayoutEffect(() => {
     if (!open) return;
-    const rect = anchorRect.current;
+    const rect = getAnchorElement()?.getBoundingClientRect() || anchorRect.current;
     const menu = menuRef.current;
     if (!rect || !menu) return;
     const vv = window.visualViewport;
@@ -140,14 +151,16 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
 
   return (
     <div data-product-menu={product.id} className={className}>
-      <button
-        ref={buttonRef}
-        onClick={toggle}
-        aria-label="Product actions"
-        className={buttonClassName || "w-9 h-9 rounded-full bg-white/90 dark:bg-black/70 backdrop-blur flex items-center justify-center shadow hover:scale-105 active:scale-95 transition-transform"}
-      >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>
-      </button>
+      {externalOpen === undefined && (
+        <button
+          ref={buttonRef}
+          onClick={toggle}
+          aria-label="Product actions"
+          className={buttonClassName || "w-9 h-9 rounded-full bg-white/90 dark:bg-black/70 backdrop-blur flex items-center justify-center shadow hover:scale-105 active:scale-95 transition-transform"}
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>
+        </button>
+      )}
 
       {open && typeof document !== "undefined" && createPortal(
         <div ref={menuRef} data-product-menu-pop={product.id} style={{ top: pos.top, left: pos.left, width: MENU_WIDTH, maxHeight: pos.maxH, overflowY: "auto", visibility: pos.maxH === undefined ? "hidden" : "visible" }} className={`fixed ${MENU_CARD} !overflow-y-auto z-[140] anim-pop`}>
