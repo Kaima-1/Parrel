@@ -169,3 +169,13 @@ States: viewer shows the post's media with the engagement dock; text-only posts 
 Data / failure: on tap the post row is fetched and hydrated, then registered in the mediaFeed registry so the viewer can open it; if the fetch fails or the post is gone the viewer does not open.
 Not doing: no change to the SharedHistory details grid (its tap overlay keeps navigating to the post), product or store cards, raw shared photo/video in-chat viewer, or new controls.
 Files: src/features/chat/SharedPreview.tsx, src/features/chat/MessageBubble.tsx, src/app/chat/page.tsx, docs/UIUX.md.
+
+## 18. Brief: post thumbnails in the details grid become compact rows (2026-12-13)
+
+Goal: shared posts in the chat details page (SharedHistory, Posts tab and the long-press menu preview) render as compact horizontal rows matching the Products tab cards, instead of tall vertical cards.
+Primary action: tap the row to open the post (the existing tap overlay in SharedHistory routes to the post page; no new affordance).
+Entry / exit: chat details grid (`fluid` SharedPreview); exit is the post page's own back. The in-conversation post card (MessageBubble, non-fluid) keeps the tall card and MediaViewer flow.
+States: media post shows a square thumbnail; text-only post shows an icon placeholder; missing post and loading are unchanged; text line truncates like the Products card.
+Data / failure: same post-row lookup as before; a missing post still shows "This post is no longer available."
+Not doing: no changes to the in-conversation post card, the Products/Stores/Media rows, SharedHistory's tap overlay/routing, or new controls.
+Files: src/features/chat/SharedPreview.tsx, docs/UIUX.md, WORKLOG.md.

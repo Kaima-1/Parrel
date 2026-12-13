@@ -3,9 +3,9 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
-- Task: chat post cards with media now open the full-screen `MediaViewer` (post media + engagement dock) instead of navigating to /post/[id]. `openPostViewer` in `chat/page.tsx` fetches + hydrates the post row, registers it in `mediaFeed` via `registerPost(toFeedPost(...))`, then mounts `<MediaViewer startPostId={...} startIndex={0}>`. `SharedPreview.tsx` adds an optional `onOpenPost` prop; `MessageBubble.tsx` forwards it. Text-only posts keep the post-page link; raw shared photos/videos still use the in-chat `AttachmentViewer`.
-- SharedHistory details grid intentionally unchanged — its tap overlay still routes to the post page.
-- Verified: `npx tsc --noEmit` ✓.
+- Task: redesign post thumbnails in chat details page's Posts tab to compact horizontal rows (Products-card style). When `fluid` prop is set (SharedHistory grid, long-press menu), post cards show a 16x16 thumbnail on the left, "POST" label + "@username: content" on the right. In-conversation posts (MessageBubble, non-fluid) keep the tall card.
+- Changed: SharedPreview.tsx - post branch now checks `fluid` and renders compact row when true. UI/UX design brief added as section 18 in docs/UIUX.md.
+- Verified: `npx tsc --noEmit` ✓ (no new errors).
 
 ## Architecture contract (every change)
 - Server-only code and secrets live in `src/lib/server`; never import them from client code.

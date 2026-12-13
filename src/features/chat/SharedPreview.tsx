@@ -141,6 +141,53 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia, onO
     if (missing) return gone("post");
     const img = data?.image_urls?.[0] || data?.image_url;
     const author = Array.isArray(data?.profiles) ? data.profiles[0] : data?.profiles;
+    const username = author?.username || "Post";
+    if (fluid) {
+      const thumb = img ? (isVideoUrl(img) ? <video src={img} muted playsInline className="absolute inset-0 w-full h-full object-cover" /> : <CachedImage src={img} alt="" loading="lazy" className="w-full h-full object-cover" />) : null;
+      const placeholder = !img && (
+        <div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800">
+          <svg className="w-6 h-6 text-gray-300 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v4a2 2 0 002 2h12a2 2 0 002-2v-4M16 14V10a4 4 0 00-8 0v4" /></svg>
+        </div>
+      );
+
+      if (onOpenPost) {
+        return (
+          <button onClick={() => onOpenPost(info.id!)} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
+            <div className="relative w-16 h-16 rounded-2xl overflow-hidden shrink-0">
+              {thumb || placeholder}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-blue-500">POST</p>
+              <p className="text-sm font-bold truncate">{username ? `@${username}: ${data?.content || ""}` : data?.content || ""}</p>
+            </div>
+          </button>
+        );
+      }
+      if (img) {
+        return (
+          <button onClick={() => onOpenMedia?.(img, isVideoUrl(img) ? "video" : "image")} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
+            <div className="relative w-16 h-16 rounded-2xl overflow-hidden shrink-0">
+              {thumb || placeholder}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-blue-500">POST</p>
+              <p className="text-sm font-bold truncate">{username ? `@${username}: ${data?.content || ""}` : data?.content || ""}</p>
+            </div>
+          </button>
+        );
+      }
+      return (
+        <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
+          <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0">
+            {placeholder}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold text-blue-500">POST</p>
+            <p className="text-sm font-bold truncate">{username ? `@${username}: ${data?.content || ""}` : data?.content || ""}</p>
+          </div>
+        </Link>
+      );
+    }
     const card = (
       <>
         <div className="flex items-center gap-2 px-3 py-2.5">
