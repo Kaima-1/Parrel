@@ -159,3 +159,13 @@ States: toggles and the location reflect the post's saved values on load; Done i
 Data / failure: one posts update scoped to the owner persists location, comments_off, hide_like_count, hide_share_count, reposts_off, hide_from_profile; an error keeps the page open with the inline message.
 Not doing: no Save draft (the post exists), no media editing, no change to the public post view or its action bar.
 Files: src/features/feed/components/PostDetail.tsx, src/app/create/page.tsx, docs/UIUX.md.
+
+## 17. Brief: chat post card opens the media viewer (2026-12-13)
+
+Goal: tapping a shared post card with media in the chat conversation opens the in-chat media viewer, not the post's own page.
+Primary action: tap the post card (whole card is the target) to open the viewer.
+Entry / exit: the chat conversation view, on a message carrying a /post/[id] link; exit is the viewer's own close.
+States: viewer shows the post's media; text-only posts (no media) keep the post-page link; the missing-post and loading states are unchanged.
+Data / failure: no new reads or writes; the card already fetches the post's media, and the viewer's existing fallback opens URLs that are not in the attachment list.
+Not doing: no change to the SharedHistory details grid (its tap overlay keeps navigating to the post), product or store cards, or new controls.
+Files: src/features/chat/SharedPreview.tsx, src/features/chat/MessageBubble.tsx, docs/UIUX.md.

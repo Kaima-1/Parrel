@@ -110,7 +110,7 @@ interface Props {
   isMe?: boolean;
   /** Fill the width of the parent (used in the shared history grid) */
   fluid?: boolean;
-  onOpenMedia?: (url: string) => void;
+  onOpenMedia?: (url: string, kind?: "image" | "video") => void;
 }
 
 /** Renders a thumbnail for shared media, posts, products and stores. Returns null for plain text. */
@@ -139,8 +139,8 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
     if (missing) return gone("post");
     const img = data?.image_urls?.[0] || data?.image_url;
     const author = Array.isArray(data?.profiles) ? data.profiles[0] : data?.profiles;
-    return (
-      <Link href={info.url!} className={`${frame} ${width}`}>
+    const card = (
+      <>
         <div className="flex items-center gap-2 px-3 py-2.5">
           <Avatar url={author?.avatar_url} name={author?.username} size={24} />
           <span className="text-sm font-bold truncate">{author?.username ? `@${author.username}` : "Post"}</span>
@@ -153,8 +153,10 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
         <div className={img && data?.content ? "px-3 py-2.5" : "hidden"}>
           {img && data?.content && <p className="text-xs line-clamp-2 break-words">{data.content}</p>}
         </div>
-      </Link>
+      </>
     );
+    if (img) return <button onClick={() => onOpenMedia?.(img, isVideoUrl(img) ? "video" : "image")} className={`${frame} ${width} text-left`}>{card}</button>;
+    return <Link href={info.url!} className={`${frame} ${width}`}>{card}</Link>;
   }
 
   if (info.kind === "product") {

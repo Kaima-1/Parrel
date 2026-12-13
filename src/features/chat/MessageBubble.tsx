@@ -254,10 +254,10 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
     // The post, product or store comes first and the note written with it comes after
     body = note ? (
       <div className={`flex flex-col gap-1.5 ${isMe ? "items-end" : "items-start"}`}>
-        <SharedPreview content={message.content} onOpenMedia={(url) => onOpenMedia([{ url, kind: "image" }], 0)} />
+        <SharedPreview content={message.content} onOpenMedia={(url, kind) => onOpenMedia([{ url, kind: kind ?? "image" }], 0)} />
         <div className={`px-4 py-2.5 rounded-[22px] break-words [overflow-wrap:anywhere] text-[15px] ${bubble}`}><LongText text={note} linkClass={linkCls} /></div>
       </div>
-    ) : <SharedPreview content={message.content} onOpenMedia={(url) => onOpenMedia([{ url, kind: "image" }], 0)} />;
+    ) : <SharedPreview content={message.content} onOpenMedia={(url, kind) => onOpenMedia([{ url, kind: kind ?? "image" }], 0)} />;
   } else {
     body = <LongText text={message.content} className="text-[15px] leading-snug" linkClass={linkCls} />;
   }
