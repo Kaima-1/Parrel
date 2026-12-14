@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 // The emoji library and its list of emoji only download when it is first opened
 const EmojiLibrary = dynamic(() => import("@/components/ui/EmojiLibrary"), { ssr: false });
@@ -40,19 +40,14 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
   const side = align === "right" ? "items-end" : "items-start";
 
   // Only a tap on the empty background closes the overlay. Taps on the emoji row and the menu never reach it.
-  // The finger that opened this overlay is still down when it appears. Letting go of it sends a click to whatever is behind the lifted
-  // item, which used to close the overlay at once (or swallow the first real tap). Only a press that began inside the overlay counts.
-  const pressedInside = useRef(false);
   const closeOnBackground = (e: React.MouseEvent) => {
     if (e.target !== e.currentTarget) return;
-    if (!pressedInside.current) return;
-    pressedInside.current = false;
     onClose();
   };
 
   return (
     <>
-    <div data-overlay className="fixed inset-0 z-[230] touch-nosel" onPointerDownCapture={() => { pressedInside.current = true; }} onClick={closeOnBackground}>
+    <div data-overlay className="fixed inset-0 z-[230] touch-nosel" onClick={closeOnBackground}>
       <div className="absolute inset-0 bg-black/45 backdrop-blur-md anim-fade pointer-events-none" />
       {/* Scrolls when everything does not fit, and centers when it does, so no action is ever cut off */}
       <div className="absolute inset-0 overflow-y-auto overscroll-contain" onClick={closeOnBackground}>
