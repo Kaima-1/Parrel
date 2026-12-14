@@ -287,3 +287,13 @@ States: disabled buttons behave as today (out of stock, nothing selected, placin
 Data / failure: no reads or writes change; only the position and background of the existing rows.
 Not doing: no change to button copy, colours, quantities, variant choice, the navy pill on the product page, or the desktop layout.
 Files: src/app/product/[id]/page.tsx, src/app/cart/page.tsx, src/app/checkout/page.tsx, docs/UIUX.md, docs/VIEWOPT.md, WORKLOG.md.
+
+## 29. Brief: "Add product" stays on one line (2026-12-14)
+
+Goal: the "Add product" button labels never wrap to two lines in any view.
+Primary action: tap the "Add product" pill/button to open the product form.
+Entry / exit: dashboard `/dashboard` and `/dashboard/products`; no navigation changes.
+States: no new states; just copy that fits on one line at all widths.
+Data / failure: no reads or writes; only whitespace handling on the labels.
+Not doing: no change to colours, sizing, layout, or any other button copy.
+Files: src/app/dashboard/page.tsx, src/app/dashboard/products/page.tsx, docs/UIUX.md, WORKLOG.md.

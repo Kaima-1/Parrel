@@ -165,7 +165,7 @@ export default function DashboardProducts() {
         <div className="flex gap-2">
           <button onClick={exportProducts} disabled={products.length === 0} className="flex-1 md:flex-none h-11 px-5 rounded-full text-sm font-semibold disabled:opacity-40 ui-glass">Export</button>
           <Link href="/dashboard/import" className="flex-1 md:flex-none h-11 px-5 rounded-full text-sm font-semibold flex items-center justify-center ui-glass">Import</Link>
-          <Link href="/dashboard/products/new" className="flex-1 md:flex-none h-11 px-5 rounded-full ui-btn text-sm font-semibold flex items-center justify-center active:bg-blue-700">Add product</Link>
+          <Link href="/dashboard/products/new" className="flex-1 md:flex-none h-11 px-5 rounded-full ui-btn text-sm font-semibold flex items-center justify-center active:bg-blue-700 whitespace-nowrap">Add product</Link>
         </div>
       </div>
 

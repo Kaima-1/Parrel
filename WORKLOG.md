@@ -14,6 +14,8 @@ Read at session start and after context compaction. Update after meaningful deci
 - Task (ship): action overlay closes on single background tap (not double tap).
 - Changed: `src/components/ui/ActionOverlay.tsx` (removed pressedInside check, background click now closes immediately).
 - Verified: `npx tsc --noEmit` ✓.
+- Task (ship): "Add product" buttons stay on one line in every view (whitespace-nowrap on both dashboard pills); brief #29 in `docs/UIUX.md`.
+- Changed: `src/app/dashboard/page.tsx`, `src/app/dashboard/products/page.tsx`, `docs/UIUX.md`.
 
 ## Architecture contract (every change)
 - Server-only code and secrets live in `src/lib/server`; never import them from client code.

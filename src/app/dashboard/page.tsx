@@ -123,7 +123,7 @@ export default function DashboardOverview() {
           <p className="text-[13.5px] text-gray-500">Here is how {store?.name || "your store"} is doing.</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/dashboard/products/new" className="ui-btn h-10 px-5 text-sm">Add product</Link>
+          <Link href="/dashboard/products/new" className="ui-btn h-10 px-5 text-sm whitespace-nowrap">Add product</Link>
           <button onClick={() => setSharing(true)} className="ui-btn-ghost h-10 px-5 text-sm">Share store</button>
         </div>
       </div>
