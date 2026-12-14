@@ -307,3 +307,13 @@ States: optimistic hide with 5-second UndoBar; immediate flush on leaving the ro
 Data / failure: server route `/api/chat/attachment` updates `messages.attachments` (or deletes the empty row) for `everyone` and upserts `hidden_attachments` for `me`; pending keys stay in `localStorage` until confirmed so a quick reload never flashes deleted media back.
 Not doing: no change to message bubble layout, multi-select bulk message delete UI, or view-once/timer media rules.
 Files: docs/UIUX.md, src/lib/chatAttachments.ts, src/lib/chatAttachments.test.ts, src/app/api/chat/attachment/route.ts, src/app/chat/page.tsx, src/features/chat/SharedHistory.tsx, WORKLOG.md.
+
+## 31. Brief: single-tap outside popup dismissal and product preview tap (2026-12-14)
+
+Goal: tapping once anywhere outside any popup or tray closes it immediately without activating underlying buttons, and tapping the lifted product preview inside the product long-press ActionOverlay opens the product details page.
+Primary action: tap outside any open popup/tray to close it in one tap, or tap the lifted product preview in ActionOverlay to navigate to `/product/[id]`.
+Entry / exit: any popup/tray using outside-tap dismissal (`useOutsideDismiss`, `ProductMenu`, `Navbar`, dashboard products menu) and `ActionOverlay` on product cards; Escape and backdrop taps still close.
+States: outside tap closes on first tap on both touch (including non-clickable areas on iOS) and mouse, swallowing the matching click; scrolling outside does not dismiss; `ActionOverlay` preview is interactive only when `onPreviewClick` is provided.
+Data / failure: no reads or writes; pure client event handling and router navigation to `/product/[id]`.
+Not doing: no change to popup visual styling, menu actions, or `ActionOverlay` preview non-interactivity on chat bubbles/comments/chat list.
+Files: docs/UIUX.md, src/hooks/useOutsideDismiss.ts, src/components/ui/ActionOverlay.tsx, src/features/shop/ProductMenu.tsx, src/components/layout/Navbar.tsx, src/app/dashboard/products/page.tsx, WORKLOG.md.

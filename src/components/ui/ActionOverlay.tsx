@@ -18,6 +18,8 @@ export interface ActionOverlayProps {
   /** Shows the emoji reaction row (with a + button for any emoji from the keyboard) */
   onReact?: (emoji: string) => void;
   onClose: () => void;
+  /** Optional tap handler on the lifted preview (e.g. open product details) */
+  onPreviewClick?: () => void;
   /** A small line above the menu, for example when a message was sent */
   meta?: string;
 }
@@ -25,7 +27,7 @@ export interface ActionOverlayProps {
 // Press and hold popup for phones: blurred background, the pressed item lifted up, reactions and a menu
 const EMOJI_STACK = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
-export default function ActionOverlay({ preview, align = "left", actions, onReact, onClose, meta }: ActionOverlayProps) {
+export default function ActionOverlay({ preview, align = "left", actions, onReact, onClose, onPreviewClick, meta }: ActionOverlayProps) {
   const [library, setLibrary] = useState(false);
   const { suggested } = useEmojiSuggestions(6);
   const react = (emoji: string) => { haptics.select(); recordEmoji(emoji); onReact?.(emoji); };
@@ -64,7 +66,14 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
           )}
 
           {/* A tall photo or card is trimmed to a third of the screen, so the menu below always fits */}
-          <div className="max-w-full max-h-[34dvh] overflow-hidden rounded-[22px] pointer-events-none anim-pop" style={{ filter: "drop-shadow(0 10px 30px rgba(0,0,0,.35))" }}>{preview}</div>
+          <div
+            onClick={onPreviewClick ? (e) => { e.stopPropagation(); haptics.select(); onPreviewClick(); } : undefined}
+            role={onPreviewClick ? "button" : undefined}
+            tabIndex={onPreviewClick ? 0 : undefined}
+            onKeyDown={onPreviewClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPreviewClick(); } } : undefined}
+            className={`max-w-full max-h-[34dvh] overflow-hidden rounded-[22px] anim-pop ${onPreviewClick ? "cursor-pointer active:scale-[0.98] transition-transform" : "pointer-events-none"}`}
+            style={{ filter: "drop-shadow(0 10px 30px rgba(0,0,0,.35))" }}
+          >{preview}</div>
 
           {/* Same card as the product menu, so every quick action menu in the app looks alike */}
           <div className={`w-[250px] max-w-full ${MENU_CARD} anim-pop shrink-0`}>

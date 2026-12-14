@@ -11,6 +11,7 @@ import { isPhone } from "@/lib/deviceMedia";
 import { MENU_CARD } from "@/components/ui/menuStyles";
 import PopRow from "@/components/ui/PopRow";
 import ActionOverlay from "@/components/ui/ActionOverlay";
+import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
 import type { MenuAction } from "@/types/ui";
 
 interface ProductMenuProps {
@@ -75,17 +76,18 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     return () => { cancelled = true; };
   }, [open, overlayOpen, me, supabase]);
 
+  useOutsideDismiss(
+    open,
+    (t) => !!t.closest?.(`[data-product-menu="${product.id}"]`) || !!t.closest?.(`[data-product-menu-pop="${product.id}"]`),
+    () => setOpen(false),
+  );
+
   useEffect(() => {
     if (!open) return;
-    const close = (e: Event) => { const t = e.target as Element; if (!t.closest?.(`[data-product-menu="${product.id}"]`) && !t.closest?.(`[data-product-menu-pop="${product.id}"]`)) setOpen(false); };
     const closeOnScroll = (e: Event) => { if ((e.target as Element)?.closest?.(`[data-product-menu-pop="${product.id}"]`)) return; setOpen(false); };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("touchstart", close);
     window.addEventListener("scroll", closeOnScroll, true);
     window.addEventListener("resize", closeOnScroll);
     return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("touchstart", close);
       window.removeEventListener("scroll", closeOnScroll, true);
       window.removeEventListener("resize", closeOnScroll);
     };
@@ -194,6 +196,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
           align={isRightColumn ? "right" : "left"}
           preview={preview}
           actions={menuActions}
+          onPreviewClick={context === "card" ? () => { closeAll(); router.push(path); } : undefined}
           onClose={closeAll}
         />,
         document.body

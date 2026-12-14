@@ -19,6 +19,7 @@ import { useIsDark } from "@/hooks/useIsDark";
 import PopRow from "@/components/ui/PopRow";
 import { Icon, NAV } from "@/components/layout/navIcons";
 import { textFieldFocused } from "@/hooks/useVisualViewport";
+import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
 
 // Remembered between pages, because each page draws its own navigation bar. This stops the badge and sign-in state
 // from resetting and refetching every time you move to another page.
@@ -227,18 +228,16 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
     } catch { /* not supported */ }
   }, [unreadCount, chatUnread]);
 
-  // Click outside collapses every popup
-  useEffect(() => {
-    const handler = (e: MouseEvent | TouchEvent) => {
-      const t = e.target as Element;
-      if (!t.closest?.("[data-more-menu]")) setShowMore(false);
-      if (!t.closest?.("[data-create-menu]")) setShowCreate(false);
-      if (!t.closest?.("[data-notif-panel]") && !t.closest?.("[data-notif-trigger]")) setShowNotifs(false);
-    };
-    document.addEventListener("mousedown", handler);
-    document.addEventListener("touchstart", handler);
-    return () => { document.removeEventListener("mousedown", handler); document.removeEventListener("touchstart", handler); };
-  }, []);
+  // Click outside collapses every popup in one tap without activating underlying buttons
+  useOutsideDismiss(
+    showMore || showCreate || showNotifs,
+    (t) => !!t.closest?.("[data-more-menu], [data-create-menu], [data-notif-panel], [data-notif-trigger]"),
+    () => {
+      setShowMore(false);
+      setShowCreate(false);
+      setShowNotifs(false);
+    },
+  );
 
   const toggleNotifs = () => { if (guest) return router.push(loginUrl()); setShowNotifs((v) => !v); setShowCreate(false); setShowMore(false); };
   const toggleCreate = async () => {

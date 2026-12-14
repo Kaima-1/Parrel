@@ -3,12 +3,8 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
-- **Bug fix**: Fixed chat message and delete action realtime sync (completed). Changed 3 conditions in `src/app/chat/page.tsx`:
-  1. Line 602: Allow `del` broadcast from either `selectedUser.id` or `user.id` (was only `selectedUser.id`) so deletions propagate instantly to all devices without requiring page refresh
-  2. Line 606: Changed `setMessages` filter to remove ALL messages by ID (was filtering only by `sender_id === selectedUser.id`)
-  3. Line 586: Allow `msg` broadcast from either party (`[selectedUser.id, user.id]` instead of only `selectedUser.id`) so messages appear instantly on both ends without page refresh
-  The root cause was overly restrictive `payload?.from !== selectedUser.id` checks that prevented delete broadcasts from the current user and message broadcasts from being received by the wrong party. These fixes make the realtime infrastructure truly bidirectional.
-- Verified: `npx tsc --noEmit` ✓
+- Task (ship): universal single-tap outside popup dismissal (`useOutsideDismiss` swallows outside clicks on touch/mouse and closes on `pointerup` for touch so iOS non-clickable areas collapse in 1 tap; applied to `ProductMenu`, `Navbar`, `dashboard/products`), plus tappable lifted product preview in `ActionOverlay` (`onPreviewClick` opens `/product/[id]`). Brief #31 in `docs/UIUX.md`.
+- Verified: `npx tsc --noEmit` ✓.
 
 ## Current state
 - Real-time chat message and delete sync working instantaneously on both ends without page refresh

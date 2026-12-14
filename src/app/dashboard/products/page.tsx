@@ -14,6 +14,7 @@ import { MENU_CARD } from "@/components/ui/menuStyles";
 import PopRow from "@/components/ui/PopRow";
 import { formatPrice, productImages } from "@/lib/format";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
+import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
 
 type Filter = "all" | "published" | "draft" | "low" | "out";
 type Sort = "newest" | "oldest" | "price_high" | "price_low" | "stock_low" | "name";
@@ -50,12 +51,7 @@ export default function DashboardProducts() {
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (!message) return; const t = setTimeout(() => setMessage(""), 2500); return () => clearTimeout(t); }, [message]);
-  useEffect(() => {
-    if (!menuFor) return;
-    const close = (e: Event) => { if (!(e.target as Element).closest?.("[data-row-menu]")) setMenuFor(null); };
-    document.addEventListener("mousedown", close); document.addEventListener("touchstart", close);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("touchstart", close); };
-  }, [menuFor]);
+  useOutsideDismiss(!!menuFor, (t) => !!t.closest?.("[data-row-menu]"), () => setMenuFor(null));
 
   const totalStock = (p: any) => (p.product_variants?.length > 0 ? p.product_variants.reduce((n: number, v: any) => n + (v.stock || 0), 0) : p.stock || 0);
   const lowAt = (p: any) => p.low_stock_threshold ?? DEFAULT_LOW;
