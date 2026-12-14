@@ -34,6 +34,7 @@ import CachedImage from "@/components/ui/CachedImage";
 import MediaViewer from "@/components/media/MediaViewer";
 import { formatCount, recordView, registerPost, toFeedPost } from "@/lib/mediaFeed";
 import { confirmAsk, confirmUnfollow } from "@/lib/confirm";
+import { forgetPost } from "@/lib/cache";
 import { haptics } from "@/lib/haptics";
 import Toast from "@/components/ui/Toast";
 
@@ -571,6 +572,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     const { error } = await supabase.from("hidden_posts").insert({ user_id: me, post_id: post.id });
     if (error && error.code !== "23505") { console.error(error); setToast("Could not hide post."); setPanel(null); return; }
     setPanel(null);
+    forgetPost(post.id);
     setHidden(true);
     setUndoHide(true);
   };
@@ -589,6 +591,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     if (!(await confirmAsk({ title: "Delete this post?", body: "This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
     const { error } = await supabase.from("posts").delete().eq("id", post.id).eq("user_id", me);
     if (error) { console.error(error); setToast("Could not delete post."); setPanel(null); return; }
+    forgetPost(post.id);
     setHidden(true);
     onUpdate?.();
   };

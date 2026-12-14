@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import MediaTray from "@/features/chat/MediaTray";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { getCache, setCache } from "@/lib/cache";
+import { getCache, getCacheAsync, cacheChatList, cacheChatMessages, forgetChatMessages, forgetPerson } from "@/lib/cache";
 import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
@@ -168,6 +168,14 @@ function ChatContent() {
     const c = getCache<any[]>("chats");
     if (c) { setActiveChats(c); setChatsLoaded(true); }
   }, []);
+  // The device database is checked behind the first paint, in case the fast store missed
+  useEffect(() => {
+    getCacheAsync<any[]>("chats").then((c) => {
+      if (!c) return;
+      setActiveChats((prev) => (prev.length ? prev : c));
+      setChatsLoaded(true);
+    });
+  }, []);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlderUi, setLoadingOlderUi] = useState(false);
@@ -275,7 +283,7 @@ function ChatContent() {
       return tb - ta;
     });
     setActiveChats(list);
-    setCache("chats", list);
+    cacheChatList(list);
     setChatsLoaded(true);
   }, [supabase]);
 
@@ -313,7 +321,17 @@ function ChatContent() {
     setReplyTo(null);
     // The last messages seen in this chat are drawn at once while the fresh ones load
     const kept = cached ? getCache<any[]>(`msgs:${cached}`) : undefined;
-    setMessages(kept && kept.length ? kept : []);
+    let hint: any[] | undefined = kept && kept.length ? kept : undefined;
+    setMessages(hint ?? []);
+    let fresh = false;
+    // The device database copy is read alongside the fresh rows and only fills the screen if they are still on their way
+    const hintP = cached && !hint ? getCacheAsync<any[]>(`msgs:${cached}`) : null;
+    if (hintP) void hintP.then((rows) => {
+      hint = rows;
+      if (fresh || !rows || rows.length === 0 || openingId.current !== other.id || messagesRef.current.length > 0) return;
+      setMessages(rows);
+      setMessagesLoading(false);
+    });
     setReactions([]);
     setHasMore(false);
     setShowJump(false);
@@ -328,17 +346,31 @@ function ChatContent() {
       const { data: rows } = await supabase.from("messages").select("*").eq("conversation_id", convId).order("created_at", { ascending: false }).limit(PAGE);
       if (openingId.current !== other.id) return;
       const msgs = (rows || []).slice().reverse();
-      messagesRef.current = msgs;
+      // Fresh rows win by id; the saved copy only adds messages older than the fresh page, so nothing deleted comes back
+      const saved = (hintP ? await hintP : null) ?? hint ?? [];
+      fresh = true;
+      const oldest = msgs[0]?.created_at;
+      const spare = saved.filter((m: any) => !msgs.some((x: any) => x.id === m.id) && (!oldest || String(m.created_at) < String(oldest)));
+      const all = spare.length ? [...spare, ...msgs] : msgs;
+      messagesRef.current = all;
       setHasMore((rows || []).length === PAGE);
-      setMessages(msgs);
+      setMessages(all);
       setMessagesLoading(false);
+      cacheChatMessages(convId, all);
       // Messages this person deleted for themselves on another device (works once the hidden_messages table exists)
       if (msgs.length) supabase.from("hidden_attachments").select("message_id, url").eq("user_id", me.id).in("message_id", msgs.map((x: any) => x.id)).then(({ data }) => {
         if (data?.length) setHiddenAtt((prev) => new Set([...prev, ...data.map((r: any) => `${r.message_id}|${r.url}`)]));
       });
       if (msgs.length) supabase.from("hidden_messages").select("message_id").eq("user_id", me.id).in("message_id", msgs.map((x: any) => x.id)).then(({ data }) => {
-        if (data?.length) setHidden((prev) => new Set([...prev, ...data.map((r: any) => r.message_id)]));
+        if (data?.length) {
+          const ids = data.map((r: any) => r.message_id);
+          setHidden((prev) => new Set([...prev, ...ids]));
+          forgetChatMessages(convId, ids);
+        }
       });
+      // Deleted on this device but not yet synced: those rows must not come back out of the saved copy either
+      const localHidden = loadHiddenLocal(me.id).filter((id) => msgs.some((x: any) => x.id === id));
+      if (localHidden.length) forgetChatMessages(convId, localHidden);
       loadReactions();
       // Nothing below needs to hold up showing the messages
       supabase.from("chat_settings").upsert({ user_id: me.id, other_user_id: other.id, is_unread: false, is_deleted: false }, { onConflict: "user_id,other_user_id" }).then(() => {});
@@ -482,6 +514,7 @@ function ChatContent() {
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, (payload: any) => {
         setMessages((prev) => prev.filter((x) => x.id !== payload.old.id));
+        if (convRef.current) forgetChatMessages(convRef.current, [payload.old.id]);
         refreshChats(user.id);
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () => { loadReactions(); })
@@ -559,6 +592,7 @@ function ChatContent() {
         setPeerHidden((prev) => new Set([...prev, ...ids]));
         if (payload.final) {
           setMessages((prev) => prev.filter((x) => !(ids.includes(x.id) && x.sender_id === selectedUser.id)));
+          if (convRef.current) forgetChatMessages(convRef.current, ids);
           window.dispatchEvent(new Event("parrel:chat-refresh"));
         }
       })
@@ -855,9 +889,9 @@ function ChatContent() {
   // Keeps the latest messages of the open chat on this device
   useEffect(() => {
     if (!conversationId || messages.length === 0) return;
-    const t = setTimeout(() => setCache(`msgs:${conversationId}`, messages.filter((m) => !String(m.id).startsWith("temp")).slice(-60)), 800);
+    const t = setTimeout(() => cacheChatMessages(conversationId, messages.filter((m) => !hidden.has(m.id) && !peerHidden.has(m.id)).filter((m) => !String(m.id).startsWith("temp"))), 800);
     return () => clearTimeout(t);
-  }, [conversationId, messages]);
+  }, [conversationId, messages, hidden, peerHidden]);
 
   // ---------- Selecting several messages ----------
   const startMessageSelect = (id: string) => { haptic(10); setSelectingMsgs(true); setSelectedMsgs(new Set([id])); };
@@ -882,6 +916,8 @@ function ChatContent() {
     const ids = list.map((m) => m.id);
     const key = `${scope}:${ids.join(",")}`;
     setHidden((prev) => new Set([...prev, ...ids]));
+    const conv = convRef.current ?? conversationId;
+    if (conv) forgetChatMessages(conv, ids);
     haptic(10);
     if (scope === "me") saveHiddenLocal(user.id, ids);
     const tell = (extra: object) => { if (scope === "everyone") roomChannel.current?.send({ type: "broadcast", event: "del", payload: { ids, from: user.id, ...extra } }); };
@@ -1048,8 +1084,8 @@ function ChatContent() {
     if (action === "delete") next = before.filter((c) => c.user.id !== chat.user.id);
     else next = sortChats(before.map((c) => (c.user.id === chat.user.id ? { ...c, ...local } : c)));
     setActiveChats(next);
-    setCache("chats", next);
-    if (action === "delete") { updates.is_deleted = true; if (selectedUser?.id === chat.user.id) closeChat(); }
+    cacheChatList(next);
+    if (action === "delete") { updates.is_deleted = true; forgetChatMessages(chat.conversationId); if (selectedUser?.id === chat.user.id) closeChat(); }
     (async () => {
       try {
         if (action === "read") await supabase.from("messages").update({ is_read: true }).eq("conversation_id", chat.conversationId).neq("sender_id", user.id).eq("is_read", false);
@@ -1057,7 +1093,7 @@ function ChatContent() {
       } catch (err) {
         console.error(err);
         setActiveChats(before);
-        setCache("chats", before);
+        cacheChatList(before);
         setSendError("Could not update that chat. Please try again.");
       }
     })();
@@ -1081,6 +1117,7 @@ function ChatContent() {
     const { error } = await supabase.rpc("block_user", { p_target: selectedUser.id });
     if (error) { setToast({ text: error.message }); return; }
     haptic(12);
+    forgetPerson(selectedUser.id);
     closeChat();
     setToast({ text: `Blocked @${name}` });
   };

@@ -24,6 +24,7 @@ import { useIsDark } from "@/hooks/useIsDark";
 import { keepMedia, useLocalSrc, warmMedia } from "@/lib/mediaCache";
 import { haptics } from "@/lib/haptics";
 import { confirmAsk, confirmUnfollow } from "@/lib/confirm";
+import { forgetPost } from "@/lib/cache";
 import { useHistoryLayer } from "@/hooks/useHistoryLayer";
 
 
@@ -499,6 +500,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     if (!(await confirmAsk({ title: "Delete this post?", body: "This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
     const { error } = await supabase.from("posts").delete().eq("id", postId).eq("user_id", me);
     if (error) return setToast("Could not delete post.");
+    forgetPost(postId);
     onClose();
     window.dispatchEvent(new Event("parrel:post-created"));
     setTimeout(() => window.location.reload(), 300);
@@ -509,6 +511,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     if (!me) return needLogin();
     const { error } = await supabase.from("hidden_posts").insert({ user_id: me, post_id: postId });
     if (error && error.code !== "23505") { console.error(error); return setToast("Could not update this. Try again."); }
+    forgetPost(postId);
     window.dispatchEvent(new CustomEvent("parrel:post-hidden", { detail: postId }));
     setToast("Hidden from your feed");
     if (pos < seq.length - 1) goPost(1); else onClose();

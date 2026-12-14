@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { isPhoneView } from "@/lib/deviceMedia";
+import { initCache } from "@/lib/cache";
 
 // The phone view: a narrow window or any touch screen. Desktop windows are never affected.
 const EDITABLE = 'input, textarea, [contenteditable="true"], [data-selectable]';
@@ -12,6 +13,8 @@ const elementOf = (t: EventTarget | null): Element | null =>
 export default function PwaRegister() {
   const [update, setUpdate] = useState(false);
   const registration = useRef<ServiceWorkerRegistration | null>(null);
+
+  useEffect(() => { initCache(); }, []);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;

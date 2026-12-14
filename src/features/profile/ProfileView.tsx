@@ -17,6 +17,7 @@ import ChoiceSheet from "@/components/ui/ChoiceSheet";
 import AnchoredMenu from "@/components/ui/AnchoredMenu";
 import { getFollowingIds, setFollow, uploadMedia } from "@/lib/social";
 import { confirmUnfollow } from "@/lib/confirm";
+import { forgetPerson } from "@/lib/cache";
 import { haptics } from "@/lib/haptics";
 import { cachedProfile, cacheProfile } from "@/lib/profileCache";
 import FollowPill from "@/components/ui/FollowPill";
@@ -564,6 +565,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
             { label: "Block", danger: true, icon: "M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636", onClick: async () => {
               const { error } = await supabase.rpc("block_user", { p_target: profile.id });
               if (error) { showToast(error.message); return; }
+              forgetPerson(profile.id);
               router.push("/");
             } },
           ]}

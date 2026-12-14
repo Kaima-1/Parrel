@@ -18,6 +18,7 @@ import ShareModal from "@/components/ui/ShareModal";
 import MediaViewer from "@/components/media/MediaViewer";
 import CachedImage from "@/components/ui/CachedImage";
 import { confirmAsk, confirmUnfollow } from "@/lib/confirm";
+import { forgetPost } from "@/lib/cache";
 import { formatCount } from "@/lib/mediaFeed";
 import { getFollowingIds, hydratePosts, isVideoUrl, notify, setFollow } from "@/lib/social";
 import { rememberAttached, useAttachedProduct } from "@/lib/postProducts";
@@ -290,7 +291,7 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
     { label: "Copy link", icon: I.link, onClick: copyLink },
     ...(!isOwn && post?.profiles ? [{ label: following ? "Unfollow" : "Follow", icon: I.user, onClick: toggleFollow } as MenuAction] : []),
     ...(!isOwn ? [{ label: "Report post", icon: I.flag, danger: true, onClick: async () => { if (!uid) return needLogin(); const { error } = await supabase.from("post_reports").insert({ post_id: id, reporter_id: uid, reason: "reported" }); say(error ? "Could not send the report." : "Thanks, we will look into it."); } } as MenuAction] : []),
-    ...(isOwn ? [{ label: "Delete post", icon: I.trash, danger: true, onClick: async () => { if (!(await confirmAsk({ title: "Delete this post?", body: "It will be removed for everyone.", confirmLabel: "Delete", danger: true }))) return; const { error } = await supabase.from("posts").delete().eq("id", id).eq("user_id", uid); if (error) say("Could not delete the post."); else router.push("/"); } } as MenuAction] : []),
+    ...(isOwn ? [{ label: "Delete post", icon: I.trash, danger: true, onClick: async () => { if (!(await confirmAsk({ title: "Delete this post?", body: "It will be removed for everyone.", confirmLabel: "Delete", danger: true }))) return; const { error } = await supabase.from("posts").delete().eq("id", id).eq("user_id", uid); if (error) say("Could not delete the post."); else { forgetPost(id); router.push("/"); } } } as MenuAction] : []),
   ];
 
   // Replies: top level first, each with its own replies underneath
