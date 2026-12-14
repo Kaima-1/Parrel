@@ -15,6 +15,12 @@ Read at session start and after context compaction. Update after meaningful deci
 - PeerHidden + Visible memoization ensures immediate visual removal
 - 5-second undo timer preserved for user control
 
+## Bug fix: group media chat bubble individual media deletion
+- **Root cause**: `loadOlder` function loaded older messages but did not fetch `hidden_attachments` for those messages. When a user deleted an individual attachment from an older message in a group media chat, the hidden attachment key was added to `hiddenAtt` state, but the message itself had already been loaded without the proper hidden attachments data.
+- **Fix**: Added hidden attachments fetch in `loadOlder` function (after line 418) to populate `hiddenAtt` for older messages, matching the behavior in `startConversation`.
+- **File changed**: `src/app/chat/page.tsx` (added lines 420-423)
+- Verified: `npx tsc --noEmit` ✓
+
 ## Pending
 - Full lint cleanup: 1014 pre-existing errors (separate effort, not mixed with this change)
 
@@ -50,6 +56,7 @@ Read at session start and after context compaction. Update after meaningful deci
 
 ## Remaining
 - Full lint cleanup: 1014 pre-existing errors (674 `any`, 91 unused, 70 set-state-in-effect, 64 `<img>`, React 19 warnings). Separate effort; do not mix with behavior changes.
+- Ship: remove outline from product card edges, add rounded bottom corners to media thumbnail (completed; pushed to main)
 - Storage helpers are unit-tested; real Safari private mode and blocked cookies still unverified.
 - Large pages are extraction candidates: showcase 3673 lines, chat 1636, PostCard 1175.
 - Refund idempotency is a status pre-check, not atomic; push allowlist excludes self-hosted services.

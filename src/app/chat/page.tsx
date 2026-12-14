@@ -417,6 +417,10 @@ function ChatContent() {
         supabase.from("message_reactions").select("id, message_id, user_id, emoji").in("message_id", ids).then(({ data: r }) => {
           if (r) setReactions((prev) => [...prev.filter((x) => !ids.includes(x.message_id)), ...r]);
         });
+        // Load hidden attachments for older messages so individual media deletion works
+        supabase.from("hidden_attachments").select("message_id, url").eq("user_id", user.id).in("message_id", ids).then(({ data }) => {
+          if (data?.length) setHiddenAtt((prev) => new Set([...prev, ...data.map((r: any) => `${r.message_id}|${r.url}`)]));
+        });
       }
     } finally {
       loadingOlder.current = false;
