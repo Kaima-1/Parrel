@@ -3,9 +3,8 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
-- Task: toast popups - fixed "view cart" text wrap in Toast, undo delete toast now overlays messages via `fixed` positioning with `100dvh`-style placement.
-- Changed: `src/components/ui/Toast.tsx` (truncate → break-words), `src/components/ui/UndoBar.tsx` (complete rewrite to overlay with fixed positioning matching Toast style). UIUX brief #25 extended with toast specs.
-- Bug fix: forwarded messages without a caption received the raw media URL as `content` (via `ShareModal`), so receivers rendered the link as bubble text under the media. Fixed in `src/app/chat/page.tsx` by passing only `forwardMsg.content || ""` as `text` — the URL stays in `attachments`.
+- Task: sticky product page buy-bar styled like screenshot with sticky scroll behaviour under top bar.
+- Changed: `src/app/product/[id]/page.tsx` (sticky buy bar with price + cart/buy buttons on navy pill matching screenshot). UIUX brief #26 added in `docs/UIUX.md`.
 - Verified: `npx tsc --noEmit` ✓.
 
 ## Architecture contract (every change)

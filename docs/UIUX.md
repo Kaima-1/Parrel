@@ -257,3 +257,13 @@ States: pressing squeeze on the whole card, open overlay with lifted card previe
 Data / failure: auth user is fetched when the menu opens so owner detection and reporting work on long press; failed copy/report/sold-out shows a toast without navigating.
 Not doing: no change to desktop 3-dot button placement/actions, product page ProductMenu trigger, or product card grid layout.
 Files: src/features/shop/ProductCard.tsx, src/features/shop/ProductMenu.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 26. Brief: sticky buy bar on product page (2026-12-14)
+
+Goal: the "Add to cart" / "Buy now" row on the product page stays reachable while scrolling down the page.
+Primary action: tap Add to cart or Buy now; the row sticks under the app top bar once scrolled past.
+Entry / exit: product page `/product/[id]`; unchanged.
+States: disabled (out of stock / store on break), added (green "Added to cart"), loading handled by the page's existing skeleton; sticky behaviour identical on phone and desktop.
+Data / failure: no reads or writes change; only CSS positioning of the existing button row.
+Not doing: no change to button copy, colours, quantities, variants, or desktop layout; position stays in current spot in the buy box.
+Files: src/app/product/[id]/page.tsx, docs/UIUX.md.

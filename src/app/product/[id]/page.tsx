@@ -202,9 +202,12 @@ export default function ProductPage() {
 
               {stock <= 0 && !away && !isMine && <NotifyMe productId={id} me={me} />}
 
-              <div className="grid grid-cols-2 gap-3 mt-6">
-                <button onClick={addToCart} disabled={!canBuy} className={`h-13 py-3.5 rounded-full font-bold border-2 transition-colors disabled:opacity-40 ${added ? "bg-green-600 border-green-600 text-white" : "border-black dark:border-white hover:bg-gray-100 dark:hover:bg-gray-900"}`}>{added ? "Added to cart" : "Add to cart"}</button>
-                <button onClick={buyNow} disabled={!canBuy} className="py-3.5 rounded-full font-bold bg-black dark:bg-white text-white dark:text-black hover:opacity-85 disabled:opacity-40">Buy now</button>
+              <div className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 glass-strong -mx-4 px-4 md:-mx-1 md:px-1 pt-2 pb-2 mt-6">
+                <div className="flex items-center gap-3 rounded-full bg-[#0A084B] dark:bg-[#0A084B] px-3 py-2 shadow-sm">
+                  <span className="flex-1 min-w-0 text-white font-black truncate pl-2 md:pl-3">{formatPrice(price)}</span>
+                  <button onClick={addToCart} disabled={!canBuy} className={`h-12 px-5 rounded-full font-bold border-2 transition-colors disabled:opacity-40 shrink-0 ${added ? "bg-green-600 border-green-600 text-white" : "border-white text-white hover:bg-white/10"}`}>{added ? "Added to cart" : "Add to cart"}</button>
+                  <button onClick={buyNow} disabled={!canBuy} className="h-12 px-5 rounded-full font-bold bg-white text-black hover:opacity-85 disabled:opacity-40 shrink-0">Buy now</button>
+                </div>
               </div>
               {isMine && <Link href={`/dashboard/products/${product.id}/edit`} className="hidden md:flex mt-3 h-12 items-center justify-center rounded-full border border-gray-300 dark:border-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-gray-900">Edit product</Link>}
 
