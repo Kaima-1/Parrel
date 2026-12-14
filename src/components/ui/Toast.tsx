@@ -25,8 +25,8 @@ export default function Toast({ text, actionLabel = "Undo", onAction, onDismiss,
       className="fixed left-1/2 -translate-x-1/2 flex items-center gap-3 pl-4 pr-1.5 min-h-[44px] rounded-full toast-pill text-[var(--app-text)] anim-pop max-w-[92vw] pointer-events-auto"
     >
       <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0" />
-      <span className="text-[13.5px] font-semibold whitespace-nowrap overflow-hidden text-truncate md:whitespace-normal">{text}</span>
-      {onAction && <button onClick={() => onAction()} className="h-8 px-3.5 rounded-full text-[13px] font-extrabold text-[var(--accent)] bg-[var(--accent)]/10 press">{actionLabel}</button>}
+      <span className="text-[13.5px] font-semibold whitespace-nowrap overflow-hidden text-truncate">{text}</span>
+      {onAction && <button onClick={() => onAction()} className="h-8 px-3.5 rounded-full text-[13px] font-extrabold text-[var(--accent)] bg-[var(--accent)]/10 press whitespace-nowrap overflow-hidden text-truncate">{actionLabel}</button>}
     </div>
   );
 }

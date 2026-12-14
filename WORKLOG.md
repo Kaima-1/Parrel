@@ -5,8 +5,8 @@ Read at session start and after context compaction. Update after meaningful deci
 ## Current state
 - Task (ship): sticky product page buy-bar styled like screenshot with sticky scroll behaviour under top bar.
 - Changed: `src/app/product/[id]/page.tsx` (sticky buy bar with price + cart/buy buttons on navy pill matching screenshot). UIUX brief #26 added in `docs/UIUX.md`.
-- Task (ship): toast popups optimized for mobile - no word wrap on short texts, truncate on overflow, normal wrap on desktop.
-- Changed: `src/components/ui/Toast.tsx` (added whitespace-nowrap on mobile, truncate overflow, normal wrap at md breakpoint).
+- Task (ship): all toast texts on one line in every view (button labels too, no wrap at any width).
+- Changed: `src/components/ui/Toast.tsx` + `src/components/ui/UndoBar.tsx` (nowrap + truncate on message and action button; removed md re-wrap).
 - Task (ship): action overlay closes on single background tap (not double tap).
 - Changed: `src/components/ui/ActionOverlay.tsx` (removed pressedInside check, background click now closes immediately).
 - Verified: `npx tsc --noEmit` ✓.
