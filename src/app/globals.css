@@ -398,7 +398,7 @@ html.layer-open, html.layer-open body, html.page-locked, html.page-locked body {
 /* Shop */
 .shop-hero { background: linear-gradient(135deg, #5a001e 0%, #8a1240 55%, #c2305f 100%); }
 .dark .shop-hero { background: linear-gradient(135deg, #3a0a24 0%, #6a1038 55%, #0A084B 100%); }
-.snap-x-row { scroll-snap-type: x mandatory; }
+.snap-x-row { overflow-x: auto; scroll-snap-type: x mandatory; }
 .snap-x-row > * { scroll-snap-align: start; }
 
 /* A message that is part of a drag-select grid must not scroll the page while selecting */
@@ -665,6 +665,33 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .ui-scroll-x { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .ui-scroll-x::-webkit-scrollbar { display: none; }
 .ui-scroll-x > * { scroll-snap-align: start; flex-shrink: 0; }
+
+/* Horizontal scroll with scroll-snap: touchpad/mouse wheel support for desktop.
+   touch-action: pan-y ensures vertical wheel gestures translate to horizontal scroll.
+   This is essential for desktop users with touchpads who naturally scroll up/down to navigate horizontal content. */
+.snap-x {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.snap-x::-webkit-scrollbar { display: none; }
+.snap-x-content {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.snap-x-content > * {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+/* Desktop hover: enable touchpad wheel-to-horizontal scroll */
+@media (hover: hover) {
+  .snap-x {
+    overscroll-behavior-x: contain;
+  }
+}
 
 /* =====================================================================
    Rotation and resizing: the same layout rules work in any window size and either orientation

@@ -307,13 +307,13 @@ export default function PostMediaEditor({ file, onDone, onCancel, hd, onHd, done
         {tab && panel && (
           <div className="mx-2 mb-2 rounded-[28px] bg-white/[0.08] backdrop-blur-2xl border border-white/10 px-3 pt-3 pb-3 anim-pop">
             {tab === "filters" && source && (
-              <div className="flex gap-2.5 overflow-x-auto no-scrollbar py-1 px-1">
+              <div className="flex gap-2.5 snap-x no-scrollbar [touch-action:pan-y] py-1 px-1">
                 {FILTERS.map((f) => <FilterThumb key={f.name} source={source} adjust={f.adjust} label={f.name} on={filter === f.name} onPick={() => { haptics.select(); setFilter(f.name); setAdjust(f.adjust); }} />)}
               </div>
             )}
             {tab === "adjust" && (
               <div>
-                <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+                <div className="flex gap-3 snap-x no-scrollbar [touch-action:pan-y] pb-2">
                   {SLIDERS.map((s) => {
                     const on = tool === s.key, v = adjust[s.key];
                     return (
@@ -334,7 +334,7 @@ export default function PostMediaEditor({ file, onDone, onCancel, hd, onHd, done
             )}
             {tab === "crop" && (
               <div className="space-y-2">
-                <div className="flex gap-2 overflow-x-auto no-scrollbar items-center">
+                <div className="flex gap-2 snap-x no-scrollbar [touch-action:pan-y] items-center">
                   {ASPECTS.map((a) => <button key={a.key} onClick={() => { haptics.select(); setAspectKey(a.key); setBox(fitBox(a.ratio === "orig" ? null : a.ratio, frameRatio)); }} className={chip(aspectKey === a.key)}>{a.label}</button>)}
                   <span className="w-px h-6 bg-white/20 shrink-0" />
                   <button onClick={() => { haptics.tap(); setQuarter((q) => (q + 3) % 4); setBox(FULL_BOX); setAspectKey("free"); }} aria-label="Rotate left" className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center press shrink-0"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a6 6 0 010 12M3 10l4-4M3 10l4 4" /></svg></button>

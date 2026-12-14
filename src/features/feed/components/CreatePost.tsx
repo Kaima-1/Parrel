@@ -97,7 +97,7 @@ export default function CreatePost({ onPostCreated, mode = "post" }: { onPostCre
         
         {/* Image Previews */}
         {previews.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto py-3 scrollbar-hide">
+          <div className="flex gap-2 snap-x py-3 scrollbar-hide [touch-action:pan-y]">
             {previews.map((p) => (
               <div key={p.id} className="relative w-20 h-20 shrink-0">
                 <img src={p.url} alt="Preview" className="w-full h-full object-cover rounded-lg" />
