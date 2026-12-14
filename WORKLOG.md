@@ -6,6 +6,7 @@ Read at session start and after context compaction. Update after meaningful deci
 - Task: product card long press — now uses `ActionOverlay` with a lifted product card preview, full-card `LongPressArea` squeeze + iOS switch tick support, CSS-gated desktop 3-dot button, and auth/modal persistence in `ProductMenu`.
 - Task: chat message text size bumped 15px → 17px (WhatsApp reference) in `MessageBubble.tsx` (plain body, media caption, shared-post note) and `OutboxBubble.tsx` (voice-note label, captions). UIUX brief #25 added.
 - Changed: `src/features/shop/ProductCard.tsx`, `src/features/shop/ProductMenu.tsx`, `docs/UIUX.md` (briefs #23, #25); `src/features/chat/MessageBubble.tsx`, `src/features/chat/OutboxBubble.tsx`.
+- Bug fix: forwarded messages without a caption received the raw media URL as `content` (via `ShareModal`), so receivers rendered the link as bubble text under the media. Fixed in `src/app/chat/page.tsx` by passing only `forwardMsg.content || ""` as `text` — the URL stays in `attachments`.
 - Verified: `npx tsc --noEmit` ✓.
 
 ## Architecture contract (every change)

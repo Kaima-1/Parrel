@@ -1558,7 +1558,7 @@ function ChatContent() {
 
       </div>
 
-      {forwardMsg && <ShareModal text={forwardMsg.content || forwardMsg.attachments?.[0]?.url || ""} title="Forward message" onClose={() => setForwardMsg(null)} attachments={forwardMsg.attachments} viewMode={forwardMsg.view_mode} timerSeconds={forwardMsg.timer_seconds} />}
+      {forwardMsg && <ShareModal text={forwardMsg.content || ""} title="Forward message" onClose={() => setForwardMsg(null)} attachments={forwardMsg.attachments} viewMode={forwardMsg.view_mode} timerSeconds={forwardMsg.timer_seconds} />}
 
       {viewer && (
         <AttachmentViewer
