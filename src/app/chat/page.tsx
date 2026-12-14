@@ -357,11 +357,22 @@ function ChatContent() {
       setMessages(all);
       setMessagesLoading(false);
       cacheChatMessages(convId, all);
+      // A row deleted for everyone while this device was away has no tombstone; check the saved older rows and drop the
+      // ones the server no longer has, so a deleted message cannot be brought back out of the cache
+      if (spare.length) void supabase.from("messages").select("id").in("id", spare.map((m: any) => m.id)).then(({ data }) => {
+        if (!data || openingId.current !== other.id) return;
+        const live = new Set(data.map((r: any) => r.id));
+        const gone = spare.filter((m: any) => !live.has(m.id)).map((m: any) => m.id);
+        if (!gone.length) return;
+        const dead = new Set(gone);
+        setMessages((prev) => prev.filter((m) => !dead.has(m.id)));
+        forgetChatMessages(convId, gone);
+      });
       // Messages this person deleted for themselves on another device (works once the hidden_messages table exists)
       if (msgs.length) supabase.from("hidden_attachments").select("message_id, url").eq("user_id", me.id).in("message_id", msgs.map((x: any) => x.id)).then(({ data }) => {
         if (data?.length) setHiddenAtt((prev) => new Set([...prev, ...data.map((r: any) => `${r.message_id}|${r.url}`)]));
       });
-      if (msgs.length) supabase.from("hidden_messages").select("message_id").eq("user_id", me.id).in("message_id", msgs.map((x: any) => x.id)).then(({ data }) => {
+      if (all.length) supabase.from("hidden_messages").select("message_id").eq("user_id", me.id).in("message_id", all.map((x: any) => x.id)).then(({ data }) => {
         if (data?.length) {
           const ids = data.map((r: any) => r.message_id);
           setHidden((prev) => new Set([...prev, ...ids]));
@@ -369,7 +380,7 @@ function ChatContent() {
         }
       });
       // Deleted on this device but not yet synced: those rows must not come back out of the saved copy either
-      const localHidden = loadHiddenLocal(me.id).filter((id) => msgs.some((x: any) => x.id === id));
+      const localHidden = loadHiddenLocal(me.id).filter((id) => all.some((x: any) => x.id === id));
       if (localHidden.length) forgetChatMessages(convId, localHidden);
       loadReactions();
       // Nothing below needs to hold up showing the messages

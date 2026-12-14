@@ -442,12 +442,8 @@ export const forgetPerson = (personId: string) => {
 async function dropImages(urls: string[]) {
   const cache = await caches.open(IMAGES);
   await Promise.all(urls.map((u) => cache.delete(u).catch(() => false)));
-  const res = await cache.match(IMAGE_INDEX);
-  if (!res) return;
-  const index = (await res.json()) as { u: string; s: number; t: number }[];
-  if (!Array.isArray(index)) return;
-  const gone = new Set(urls);
-  await cache.put(IMAGE_INDEX, new Response(JSON.stringify(index.filter((r) => !gone.has(r?.u))), { headers: { "content-type": "application/json" } }));
+  // The service worker owns the shared index and drops entries whose file is gone on its next write, so no index
+  // rewrite is done here: two tabs writing it at once could lose the picture sizes the 80 MB limit relies on.
 }
 
 export const forgetPost = (postId: string) => {
