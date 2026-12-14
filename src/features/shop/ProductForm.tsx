@@ -79,7 +79,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
         setFeatured(!!p.featured); setPublished(!!p.published);
         setOptions((Array.isArray(p.options) ? p.options : []).map((o: { name: string; values: string[] }) => ({ id: crypto.randomUUID(), name: o.name, values: o.values })));
         setImages(productImages(p));
-        setVariants((p.product_variants || []).map((v: any) => ({ id: v.id, name: v.name, price: v.price ? String(v.price / 100) : "", touched: !!v.price && v.price !== p.price, stock: String(v.stock ?? 0), sku: v.sku || "", image: v.image_url || "" })));
+        setVariants([...(p.product_variants || [])].sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map((v: any) => ({ id: v.id, name: v.name, price: v.price ? String(v.price / 100) : "", touched: !!v.price && v.price !== p.price, stock: String(v.stock ?? 0), sku: v.sku || "", image: v.image_url || "" })));
         setLoading(false);
       }
     })();
@@ -120,6 +120,13 @@ export default function ProductForm({ productId }: { productId?: string }) {
   const removeValue = (i: number, v: string) => rebuild(options.map((g, idx) => (idx === i ? { ...g, values: g.values.filter((x) => x !== v) } : g)));
   const removeGroup = (i: number) => { const next = options.filter((_, idx) => idx !== i); setOptions(next); setVariants(combos(next).length ? combos(next).map((n) => variants.find((v) => v.name === n) || { name: n, price, touched: false, stock: "0", sku: "", image: "" }) : []); };
   const updateVariant = (i: number, patch: Partial<VariantRow>) => setVariants((prev) => prev.map((v, idx) => (idx === i ? { ...v, ...patch } : v)));
+  const moveVariant = (i: number, dir: -1 | 1) => setVariants((prev) => {
+    const j = i + dir;
+    if (j < 0 || j >= prev.length) return prev;
+    const next = [...prev];
+    [next[i], next[j]] = [next[j], next[i]];
+    return next;
+  });
   const setAllStock = (n: string) => setVariants((prev) => prev.map((v) => ({ ...v, stock: n })));
   const totalVariantStock = variants.reduce((n, v) => n + (parseInt(v.stock) || 0), 0);
 
@@ -169,7 +176,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
         const rows = [];
         for (const v of variants.filter((x) => x.name.trim())) {
           const img = v.file ? await uploadMedia(supabase, userId, v.file, "variant") : v.image || null;
-          rows.push({ product_id: id, name: v.name.trim(), price: v.touched && v.price ? Math.round(parseFloat(v.price) * 100) : null, stock: parseInt(v.stock) || 0, sku: v.sku.trim() || null, image_url: img });
+          rows.push({ product_id: id, name: v.name.trim(), price: v.touched && v.price ? Math.round(parseFloat(v.price) * 100) : null, stock: parseInt(v.stock) || 0, sku: v.sku.trim() || null, image_url: img, sort_order: rows.length });
         }
         const { error: vErr } = await supabase.from("product_variants").insert(rows);
         if (vErr) throw vErr;
@@ -310,8 +317,18 @@ export default function ProductForm({ productId }: { productId?: string }) {
               <p className="text-sm font-semibold">{variants.length} variation{variants.length === 1 ? "" : "s"} · {totalVariantStock} in stock</p>
               <button type="button" onClick={() => { const n = window.prompt("Set stock for every variation to:", "10"); if (n !== null && /^\d+$/.test(n)) setAllStock(n); }} className="h-9 px-3 rounded-full text-xs font-semibold text-blue-600 dark:text-blue-400 active:bg-blue-500/10">Set all stock</button>
             </div>
+            {variants.length > 1 && <p className="text-xs text-gray-500 px-1">Shoppers see this order.</p>}
             {variants.map((v, i) => (
               <div key={v.name} className="ui-card-sm p-3 md:p-4 space-y-3">
+                {variants.length > 1 && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-gray-500 px-1">Position {i + 1} of {variants.length}</span>
+                    <div className="flex shrink-0">
+                      <button type="button" onClick={() => moveVariant(i, -1)} disabled={i === 0} aria-label={`Move ${v.name || "variation"} up`} className="w-11 h-11 rounded-full text-lg text-blue-600 dark:text-blue-400 active:bg-blue-500/10 disabled:opacity-30">↑</button>
+                      <button type="button" onClick={() => moveVariant(i, 1)} disabled={i === variants.length - 1} aria-label={`Move ${v.name || "variation"} down`} className="w-11 h-11 rounded-full text-lg text-blue-600 dark:text-blue-400 active:bg-blue-500/10 disabled:opacity-30">↓</button>
+                    </div>
+                  </div>
+                )}
                 <div className="flex items-center gap-3">
                   <button type="button" onClick={() => setPickFor(pickFor === i ? null : i)} aria-label={`Photo for ${v.name}`} className="w-14 h-14 shrink-0 rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center text-gray-400">
                     {v.file ? <img src={URL.createObjectURL(v.file)} alt="" className="w-full h-full object-cover" /> : v.image ? <img src={v.image} alt="" className="w-full h-full object-cover" /> : <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>}

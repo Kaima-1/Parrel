@@ -51,7 +51,7 @@ export async function createPost(supabase: any, userId: string, content: string,
       const rows = [];
       for (let i = 0; i < vars.length; i++) {
         const img = await uploadMedia(supabase, userId, vars[i], "variant");
-        rows.push({ product_id: made.id, name: `Variation ${i + 1}`, price: null, stock: n.stock, sku: null, image_url: img });
+        rows.push({ product_id: made.id, name: `Variation ${i + 1}`, price: null, stock: n.stock, sku: null, image_url: img, sort_order: i });
         tick();
       }
       const { error: vErr } = await supabase.from("product_variants").insert(rows);

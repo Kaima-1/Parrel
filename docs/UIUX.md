@@ -267,3 +267,13 @@ States: disabled (out of stock / store on break), added (green "Added to cart"),
 Data / failure: no reads or writes change; only CSS positioning of the existing button row.
 Not doing: no change to button copy, colours, quantities, variants, or desktop layout; position stays in current spot in the buy box.
 Files: src/app/product/[id]/page.tsx, docs/UIUX.md.
+
+## 27. Brief: store owners order product variations (2026-12-14)
+
+Goal: a store owner controls the order their variations appear to shoppers instead of creation order.
+Primary action: tap the up or down arrow on a variation row in the product form; the row moves and the new order is saved with the product.
+Entry / exit: dashboard product create/edit form, variations section; saving returns to the products list as before.
+States: first row's up arrow and last row's down arrow disabled; a single variation hides the controls and hint; position label "Position 2 of 4"; shoppers see the saved order on the product page chips, the card photo swipe and the add-to-cart pick.
+Data / failure: new nullable `product_variants.sort_order` column backfilled from creation order; order saved with the existing delete-and-insert save; a failed save shows the form's existing error line.
+Not doing: no drag and drop, no reordering of option groups or product photos, no change to cart or checkout.
+Files: src/features/shop/ProductForm.tsx, src/features/shop/ProductCard.tsx, src/features/shop/ProductMenu.tsx, src/app/product/[id]/page.tsx, src/lib/posts.ts, supabase/migrations/137_variant_order.sql, docs/UIUX.md.

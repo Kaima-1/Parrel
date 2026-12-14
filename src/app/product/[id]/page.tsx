@@ -54,9 +54,10 @@ export default function ProductPage() {
       const { data } = await supabase.from("products").select("*, stores ( id, name, handle, owner_id, logo_url, description, vacation_mode, return_policy, size_guide ), product_variants (*)").eq("id", id).maybeSingle();
       if (!data) return setLoading(false);
       const store = Array.isArray(data.stores) ? data.stores[0] : data.stores;
-      setProduct({ ...data, stores: store });
+      const ordered = [...(data.product_variants || [])].sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+      setProduct({ ...data, stores: store, product_variants: ordered });
       trackView(supabase, "product", data.id);
-      if (data.product_variants?.length > 0) setVariant(data.product_variants.find((v: any) => v.stock > 0) || data.product_variants[0]);
+      if (ordered.length > 0) setVariant(ordered.find((v: any) => v.stock > 0) || ordered[0]);
       const [zoneRes, relatedRes, ratingRes] = await Promise.all([
         supabase.from("delivery_zones").select("*").eq("store_id", data.store_id).order("fee"),
         supabase.from("products").select("*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url )").eq("store_id", data.store_id).eq("published", true).neq("id", id).order("created_at", { ascending: false }).limit(4),

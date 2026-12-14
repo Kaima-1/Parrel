@@ -32,6 +32,8 @@ interface ProductMenuProps {
 }
 
 const MENU_WIDTH = 216;
+// The owner's saved order, so "first option" means the same here as on the product page.
+const bySortOrder = (a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0);
 
 // The three dot quick action menu for a product (and the ActionOverlay menu on long press).
 // Positioned with fixed coordinates or portaled so it never gets clipped by a card, scroll area or phone edge.
@@ -135,10 +137,10 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     }
     if (!hasVariants) { addToLocalCart({ product }); return; }
     // A product with options is added with its first option that is in stock (the one shown on the cover). The buyer can change it in the cart.
-    let list: any[] = product.product_variants || [];
+    let list: any[] = [...(product.product_variants || [])].sort(bySortOrder);
     if (!list[0]?.name) {
       const { data } = await supabase.from("product_variants").select("*").eq("product_id", product.id);
-      if (data?.length) list = data;
+      if (data?.length) list = [...data].sort(bySortOrder);
     }
     const pick = list.find((v) => (v.stock ?? 0) > 0) || list[0];
     if (!pick || (pick.stock ?? 0) <= 0) { setToast("This product is sold out."); return; }

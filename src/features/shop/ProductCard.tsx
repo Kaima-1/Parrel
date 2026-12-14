@@ -17,7 +17,7 @@ interface ProductCardProps {
 // One product tile. The photo is always 6:7; the text block takes the height it needs, so a masonry grid keeps the columns tight.
 // Products whose options have their own photo swipe between those photos, and the price follows the one in view.
 export default function ProductCard({ product, showStore = true, isRightColumn = false }: ProductCardProps) {
-  const photos = (product.product_variants || []).filter((v: any) => v.image_url);
+  const photos = [...(product.product_variants || [])].sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).filter((v: any) => v.image_url);
   const [active, setActive] = useState(0);
   const index = Math.min(active, Math.max(0, photos.length - 1));
   const variant = photos[index];
