@@ -1172,10 +1172,18 @@ function ChatContent() {
     for (const m of visible) {
       if (m.attachments?.length) {
         if (m.view_mode && m.view_mode !== "keep") continue;
-        m.attachments.forEach((a: any) => { if (a.kind === "image" || a.kind === "video") out.push({ ...a, meta: metaFor(m) }); });
+        m.attachments.forEach((a: any) => {
+          if (a.kind === "image" || a.kind === "video") {
+            if (hiddenAtt.has(`${m.id}|${a.url}`)) { /* skip deleted attachment */ }
+            else out.push({ ...a, meta: metaFor(m) });
+          }
+        });
       } else {
         const { kind } = classifyMessage(m.content || "");
-        if (kind === "image" || kind === "video") out.push({ url: m.content, kind, meta: metaFor(m) });
+        if (kind === "image" || kind === "video") {
+          const url = m.content || "";
+          if (!hiddenAtt.has(`${m.id}|${url}`)) out.push({ url, kind, meta: metaFor(m) });
+        }
       }
     }
     return out;

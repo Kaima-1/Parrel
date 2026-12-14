@@ -3,6 +3,10 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- **Bug fix**: Media files deleted individually from chat bubble viewer now stay deleted on refresh. Fixed `buildMediaList()` in `src/app/chat/page.tsx` to re-check `hiddenAtt` set before adding attachments to the media list for the viewer. The `visible` messages are already filtered, but `buildMediaList` now double-checks to handle edge cases where content-based media URLs might not be filtered.
+- Verified: `npx tsc --noEmit` ✓, tests ✓ (110 passed).
+
+## Previous work
 - Task (ship): store owners control the order of product variations (`sort_order` + up/down in the product form); shoppers see that order on the product page, card photo swipe and add-to-cart pick.
 - Changed: `supabase/migrations/137_variant_order.sql`, `src/features/shop/ProductForm.tsx`, `src/features/shop/ProductCard.tsx`, `src/features/shop/ProductMenu.tsx`, `src/app/product/[id]/page.tsx`, `src/lib/posts.ts`, `docs/UIUX.md`.
 - Hardened: variation inserts without an explicit position get the next position via a DB trigger (138), so every creation path keeps the owner's order.
