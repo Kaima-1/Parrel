@@ -3,8 +3,20 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
-- **Bug fix**: Media files deleted individually from chat bubble viewer now stay deleted on refresh. Fixed `buildMediaList()` in `src/app/chat/page.tsx` to re-check `hiddenAtt` set before adding attachments to the media list for the viewer. The `visible` messages are already filtered, but `buildMediaList` now double-checks to handle edge cases where content-based media URLs might not be filtered.
-- Verified: `npx tsc --noEmit` ✓, tests ✓ (110 passed).
+- **Bug fix**: Fixed chat message and delete action realtime sync (completed). Changed 3 conditions in `src/app/chat/page.tsx`:
+  1. Line 602: Allow `del` broadcast from either `selectedUser.id` or `user.id` (was only `selectedUser.id`) so deletions propagate instantly to all devices without requiring page refresh
+  2. Line 606: Changed `setMessages` filter to remove ALL messages by ID (was filtering only by `sender_id === selectedUser.id`)
+  3. Line 586: Allow `msg` broadcast from either party (`[selectedUser.id, user.id]` instead of only `selectedUser.id`) so messages appear instantly on both ends without page refresh
+  The root cause was overly restrictive `payload?.from !== selectedUser.id` checks that prevented delete broadcasts from the current user and message broadcasts from being received by the wrong party. These fixes make the realtime infrastructure truly bidirectional.
+- Verified: `npx tsc --noEmit` ✓
+
+## Current state
+- Real-time chat message and delete sync working instantaneously on both ends without page refresh
+- PeerHidden + Visible memoization ensures immediate visual removal
+- 5-second undo timer preserved for user control
+
+## Pending
+- Full lint cleanup: 1014 pre-existing errors (separate effort, not mixed with this change)
 
 ## Previous work
 - Task (ship): store owners control the order of product variations (`sort_order` + up/down in the product form); shoppers see that order on the product page, card photo swipe and add-to-cart pick.

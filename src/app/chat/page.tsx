@@ -582,7 +582,8 @@ function ChatContent() {
         const id = payload?.id;
         if (!id || messagesRef.current.some((x) => x.id === id)) return;
         const early = payload?.row;
-        if (early && early.id === id && early.conversation_id === convRef.current && early.sender_id === selectedUser.id) {
+        // Accept messages from either party in the conversation
+        if (early && early.id === id && early.conversation_id === convRef.current && [selectedUser.id, user.id].includes(early.sender_id)) {
           setMessages((prev) => (prev.some((x) => x.id === id) ? prev : [...prev, early]));
           markRead(early.conversation_id, user.id);
         }
@@ -596,13 +597,13 @@ function ChatContent() {
         if (row.sender_id !== user.id) markRead(row.conversation_id, user.id);
       })
       .on("broadcast", { event: "del" }, ({ payload }: any) => {
-        // The other person deleted for everyone: it disappears here at once. Undo brings it back, final removes it for good.
+        // Someone deleted for everyone: it disappears here at once. Undo brings it back, final removes it for good.
         const ids: string[] = payload?.ids || [];
-        if (payload?.from !== selectedUser.id || ids.length === 0) return;
+        if (![selectedUser.id, user.id].includes(payload?.from) || ids.length === 0) return;
         if (payload.undo) { setPeerHidden((prev) => { const n = new Set(prev); ids.forEach((i) => n.delete(i)); return n; }); return; }
         setPeerHidden((prev) => new Set([...prev, ...ids]));
         if (payload.final) {
-          setMessages((prev) => prev.filter((x) => !(ids.includes(x.id) && x.sender_id === selectedUser.id)));
+          setMessages((prev) => prev.filter((x) => !ids.includes(x.id)));
           if (convRef.current) forgetChatMessages(convRef.current, ids);
           window.dispatchEvent(new Event("parrel:chat-refresh"));
         }
