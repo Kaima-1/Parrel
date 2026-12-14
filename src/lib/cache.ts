@@ -403,9 +403,10 @@ const cleanLast = (m: any) => {
 };
 
 export const cacheChatList = (list: any[]) => {
+  // The profile rides along whole (it has banner/badges the chat header draws); setCache strips phone/email/address from it
   setCache("chats", (Array.isArray(list) ? list : []).map((row) => ({
     ...row,
-    user: row?.user ? { id: row.user.id, username: row.user.username, display_name: row.user.display_name, avatar_url: row.user.avatar_url } : null,
+    user: row?.user ?? null,
     lastMessage: cleanLast(row?.lastMessage),
   })));
 };
