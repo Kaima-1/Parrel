@@ -27,13 +27,15 @@ interface ProductMenuProps {
   overlayOpen?: boolean;
   /** Called when the long-press overlay closes */
   onOverlayClose?: () => void;
+  /** Whether the card is in the right column (for ActionOverlay alignment on mobile) */
+  isRightColumn?: boolean;
 }
 
 const MENU_WIDTH = 216;
 
 // The three dot quick action menu for a product (and the ActionOverlay menu on long press).
 // Positioned with fixed coordinates or portaled so it never gets clipped by a card, scroll area or phone edge.
-export default function ProductMenu({ product, context = "card", variant, onAddToCart, className = "", buttonClassName = "", preview, overlayOpen = false, onOverlayClose }: ProductMenuProps) {
+export default function ProductMenu({ product, context = "card", variant, onAddToCart, className = "", buttonClassName = "", preview, overlayOpen = false, onOverlayClose, isRightColumn = false }: ProductMenuProps) {
   const router = useRouter();
   const supabase = createClient();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -187,7 +189,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
 
       {overlayOpen && preview && typeof document !== "undefined" && createPortal(
         <ActionOverlay
-          align="left"
+          align={isRightColumn ? "right" : "left"}
           preview={preview}
           actions={menuActions}
           onClose={closeAll}

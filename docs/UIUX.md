@@ -230,6 +230,16 @@ Data / failure: no reads or writes; menu activation method changes only.
 Not doing: no change to menu items or desktop behavior; desktop keeps the 3-dot button.
 Files: src/features/shop/ProductCard.tsx, src/features/shop/ProductMenu.tsx, docs/UIUX.md.
 
+## 25. Brief: chat message text bumped up to match WhatsApp (2026-12-14)
+
+Goal: received and sent text-message bubbles read at WhatsApp's size on phones.
+Primary action: reading text messages; nothing to tap.
+Entry / exit: chat conversation view; unchanged.
+States: incoming bubble (#EFE9DB dark:#16146A), outgoing bubble (--bubble-me), voice notes, captions and shared-post notes all at 17px with WhatsApp's tight line spacing; file name/size metadata stays 14px.
+Data / failure: no reads or writes; only inline font-size class changes in chat components.
+Not doing: composer input, refused-message system bubble, file metadata, chat list previews, or any desktop layout change.
+Files: src/features/chat/MessageBubble.tsx, src/features/chat/OutboxBubble.tsx, docs/UIUX.md.
+
 ## 24. Brief: chat list pane responsive width on desktop resize (2026-12-14)
 
 Goal: the chat list pane on desktop uses proportional width instead of fixed 380px, leaving more room for conversations on mid-sized desktop viewports (768-1100px).

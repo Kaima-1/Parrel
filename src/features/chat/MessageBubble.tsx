@@ -248,7 +248,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
             <span className="min-w-0"><span className="block text-sm font-semibold truncate">{f.name || "File"}</span><span className="block text-xs opacity-75">{formatBytes(f.size)} · Tap to open</span></span>
           </button>
         ))}
-        {hasCaption && <div className={`w-fit max-w-full px-4 py-2.5 rounded-[22px] text-[15px] break-words [overflow-wrap:anywhere] ${bubble}`}><LongText text={message.content} linkClass={linkCls} /></div>}
+        {hasCaption && <div className={`w-fit max-w-full px-4 py-2.5 rounded-[22px] text-[17px] break-words [overflow-wrap:anywhere] ${bubble}`}><LongText text={message.content} linkClass={linkCls} /></div>}
       </div>
     );
   } else if (shared) {
@@ -257,11 +257,11 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
     body = note ? (
       <div className={`flex flex-col gap-1.5 ${isMe ? "items-end" : "items-start"}`}>
         <SharedPreview content={message.content} onOpenMedia={(url, kind) => onOpenMedia([{ url, kind: kind ?? "image" }], 0)} onOpenPost={onOpenPost} />
-        <div className={`px-4 py-2.5 rounded-[22px] break-words [overflow-wrap:anywhere] text-[15px] ${bubble}`}><LongText text={note} linkClass={linkCls} /></div>
+        <div className={`px-4 py-2.5 rounded-[22px] break-words [overflow-wrap:anywhere] text-[17px] ${bubble}`}><LongText text={note} linkClass={linkCls} /></div>
       </div>
     ) : <SharedPreview content={message.content} onOpenMedia={(url, kind) => onOpenMedia([{ url, kind: kind ?? "image" }], 0)} onOpenPost={onOpenPost} />;
   } else {
-    body = <LongText text={message.content} className="text-[15px] leading-snug" linkClass={linkCls} />;
+    body = <LongText text={message.content} className="text-[17px] leading-snug" linkClass={linkCls} />;
   }
 
   return (

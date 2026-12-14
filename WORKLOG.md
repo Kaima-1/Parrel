@@ -4,7 +4,8 @@ Read at session start and after context compaction. Update after meaningful deci
 
 ## Current state
 - Task: product card long press — now uses `ActionOverlay` with a lifted product card preview, full-card `LongPressArea` squeeze + iOS switch tick support, CSS-gated desktop 3-dot button, and auth/modal persistence in `ProductMenu`.
-- Changed: `src/features/shop/ProductCard.tsx`, `src/features/shop/ProductMenu.tsx`, `docs/UIUX.md` (brief #23).
+- Task: chat message text size bumped 15px → 17px (WhatsApp reference) in `MessageBubble.tsx` (plain body, media caption, shared-post note) and `OutboxBubble.tsx` (voice-note label, captions). UIUX brief #25 added.
+- Changed: `src/features/shop/ProductCard.tsx`, `src/features/shop/ProductMenu.tsx`, `docs/UIUX.md` (briefs #23, #25); `src/features/chat/MessageBubble.tsx`, `src/features/chat/OutboxBubble.tsx`.
 - Verified: `npx tsc --noEmit` ✓.
 
 ## Architecture contract (every change)
