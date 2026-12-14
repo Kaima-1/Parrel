@@ -369,7 +369,7 @@ function ChatContent() {
         forgetChatMessages(convId, gone);
       });
       // Messages this person deleted for themselves on another device (works once the hidden_messages table exists)
-      if (msgs.length) supabase.from("hidden_attachments").select("message_id, url").eq("user_id", me.id).in("message_id", msgs.map((x: any) => x.id)).then(({ data }) => {
+      if (all.length) supabase.from("hidden_attachments").select("message_id, url").eq("user_id", me.id).in("message_id", all.map((x: any) => x.id)).then(({ data }) => {
         if (data?.length) setHiddenAtt((prev) => new Set([...prev, ...data.map((r: any) => `${r.message_id}|${r.url}`)]));
       });
       if (all.length) supabase.from("hidden_messages").select("message_id").eq("user_id", me.id).in("message_id", all.map((x: any) => x.id)).then(({ data }) => {
