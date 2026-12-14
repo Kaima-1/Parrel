@@ -237,7 +237,7 @@ export default function CheckoutPage() {
       <main className="flex-1 min-w-0 p-4 md:p-8 pb-24 md:pb-8">
         <form onSubmit={placeOrder} className="w-full max-w-5xl mx-auto">
           {/* Phones: sticky place order band under the top bar */}
-          <div className="lg:hidden sticky top-[var(--topbar-h,53px)] z-40 -mx-4 md:-mx-8 -mt-4 md:-mt-8 mb-4 px-4 md:px-8 pt-2 pb-2 glass-bar border-b border-[var(--glass-line)]">
+          <div className="lg:hidden sticky top-[var(--topbar-h,53px)] z-40 -mx-4 px-4 mb-4 glass-bar border-b border-[var(--glass-line)]">
             <div className="flex items-center gap-3">
               <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Total</p><p className="text-lg font-black truncate">{formatPrice(grand.total)}</p></div>
               <button type="submit" disabled={placing} className="h-12 px-8 rounded-full bg-blue-600 text-white font-bold disabled:opacity-50 shrink-0">{placing ? "Placing..." : "Place order"}</button>

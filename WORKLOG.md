@@ -21,8 +21,9 @@ Read at session start and after context compaction. Update after meaningful deci
 - **File changed**: `src/app/chat/page.tsx` (added lines 420-423)
 - Verified: `npx tsc --noEmit` ✓
 
-## Pending
-- Full lint cleanup: 1014 pre-existing errors (separate effort, not mixed with this change)
+## Current state
+- **Completed**: Sticky buy/checkout/place-order bars across product page, cart, and checkout pages
+- Made button rows sticky under top bar with glass-bar styling, matching the shop tab row behavior
 
 ## Previous work
 - Task (ship): store owners control the order of product variations (`sort_order` + up/down in the product form); shoppers see that order on the product page, card photo swipe and add-to-cart pick.
@@ -56,7 +57,7 @@ Read at session start and after context compaction. Update after meaningful deci
 
 ## Remaining
 - Full lint cleanup: 1014 pre-existing errors (674 `any`, 91 unused, 70 set-state-in-effect, 64 `<img>`, React 19 warnings). Separate effort; do not mix with behavior changes.
-- Ship: remove outline from product card edges, add rounded bottom corners to media thumbnail (completed; pushed to main)
+- Ship: product card thumbnail bottom edge radius reduced to match the top edge (472e4f3, pushed to main)
 - Storage helpers are unit-tested; real Safari private mode and blocked cookies still unverified.
 - Large pages are extraction candidates: showcase 3673 lines, chat 1636, PostCard 1175.
 - Refund idempotency is a status pre-check, not atomic; push allowlist excludes self-hosted services.
