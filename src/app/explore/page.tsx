@@ -40,7 +40,7 @@ const MAINS: { key: Main; label: string }[] = [
 const SHOP_PAGES: PageDef[] = [{ key: "all", label: "For you" }, ...CATEGORIES.map((c) => ({ key: c.key, label: c.label }))];
 const POST_PAGES: PageDef[] = [{ key: "trending", label: "Trending" }, { key: "latest", label: "Latest" }, { key: "following", label: "Following" }];
 
-const PRODUCT_SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url )";
+const PRODUCT_SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url, sort_order )";
 const POST_SELECT = "*, profiles ( username, display_name, avatar_url )";
 const clean = (q: string) => q.replace(/[,()%*\\]/g, " ").trim();
 const RECENT_KEY = "parrel:recent-searches";

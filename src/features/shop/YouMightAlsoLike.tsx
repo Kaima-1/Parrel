@@ -8,7 +8,7 @@ import { ProductGridSkeleton } from "@/components/ui/PageSkeletons";
 import { getCache, setCache } from "@/lib/cache";
 import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
 
-const SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url )";
+const SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url, sort_order )";
 
 /**
  * Suggestions under the cart. It leans on the categories of what is already in the cart,

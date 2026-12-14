@@ -60,7 +60,7 @@ export default function ProductPage() {
       if (ordered.length > 0) setVariant(ordered.find((v: any) => v.stock > 0) || ordered[0]);
       const [zoneRes, relatedRes, ratingRes] = await Promise.all([
         supabase.from("delivery_zones").select("*").eq("store_id", data.store_id).order("fee"),
-        supabase.from("products").select("*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url )").eq("store_id", data.store_id).eq("published", true).neq("id", id).order("created_at", { ascending: false }).limit(4),
+        supabase.from("products").select("*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url, sort_order )").eq("store_id", data.store_id).eq("published", true).neq("id", id).order("created_at", { ascending: false }).limit(4),
         supabase.from("product_reviews").select("rating").eq("product_id", id),
       ]);
       setZones(zoneRes.data || []);

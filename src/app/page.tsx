@@ -24,7 +24,7 @@ import { useScrollRestore } from "@/hooks/useScrollRestore";
 // Everything is real data from the database. The feed of posts lives at /feed.
 // ---------------------------------------------------------------------------------------------
 
-const SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url )";
+const SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url, sort_order )";
 const PAGE = 24;
 
 type Tab = "foryou" | "new" | "deals" | "top";

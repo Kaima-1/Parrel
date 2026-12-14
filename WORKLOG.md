@@ -6,6 +6,7 @@ Read at session start and after context compaction. Update after meaningful deci
 - Task (ship): store owners control the order of product variations (`sort_order` + up/down in the product form); shoppers see that order on the product page, card photo swipe and add-to-cart pick.
 - Changed: `supabase/migrations/137_variant_order.sql`, `src/features/shop/ProductForm.tsx`, `src/features/shop/ProductCard.tsx`, `src/features/shop/ProductMenu.tsx`, `src/app/product/[id]/page.tsx`, `src/lib/posts.ts`, `docs/UIUX.md`.
 - Hardened: variation inserts without an explicit position get the next position via a DB trigger (138), so every creation path keeps the owner's order.
+- Fixed: home, explore, store, related and cart-suggestion product queries now select `sort_order`, so the saved order reaches the cards.
 - Task (ship): sticky product page buy-bar styled like screenshot with sticky scroll behaviour under top bar.
 - Changed: `src/app/product/[id]/page.tsx` (sticky buy bar with price + cart/buy buttons on navy pill matching screenshot). UIUX brief #26 added in `docs/UIUX.md`.
 - Task (ship): all toast texts on one line in every view (button labels too, no wrap at any width).

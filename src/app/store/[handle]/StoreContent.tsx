@@ -116,7 +116,7 @@ export default function StoreContent() {
         if (user) getFollowingIds(supabase, user.id).then((ids) => { setMyFollowing(ids); setIsFollowing(ids.includes(storeData.owner_id)); }).catch(() => {});
         const { data } = await supabase
           .from("products")
-          .select("*, product_variants ( id, name, price, stock, image_url )")
+          .select("*, product_variants ( id, name, price, stock, image_url, sort_order )")
           .eq("store_id", storeData.id)
           .eq("published", true)
           .order("created_at", { ascending: false });
