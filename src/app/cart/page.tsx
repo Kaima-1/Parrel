@@ -90,7 +90,16 @@ export default function CartPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 p-4 md:p-8 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+      <main className="flex-1 min-w-0 p-4 md:p-8 pb-24 md:pb-8">
+        {/* Phones and tablets: subtotal + Checkout stick under the top bar (desktop has the summary card) */}
+        {items.length > 0 && (
+          <div className="lg:hidden sticky top-[var(--topbar-h,53px)] z-40 -mx-4 md:-mx-8 -mt-4 md:-mt-8 mb-4 px-4 md:px-8 pt-2 pb-2 glass-bar border-b border-[var(--glass-line)]">
+            <div className="flex items-center gap-3">
+              <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Subtotal ({count})</p><p className="text-lg font-black truncate">{formatPrice(subtotal)}</p></div>
+              <button onClick={checkout} disabled={chosen.length === 0} className="h-12 px-8 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold disabled:opacity-40">Checkout</button>
+            </div>
+          </div>
+        )}
         <div className="max-w-5xl mx-auto">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-6">
             <div><h1 className="text-2xl md:text-3xl font-black whitespace-nowrap">Shopping cart</h1><p className="text-sm text-gray-500">{items.length} item{items.length === 1 ? "" : "s"}{selected.length > 0 && selected.length !== items.length ? `, ${selected.length} selected` : ""}</p></div>
@@ -152,14 +161,6 @@ export default function CartPage() {
           {alsoLike}
         </div>
       </main>
-
-      {/* Phones: summary bar above the bottom navigation */}
-      {items.length > 0 && (
-        <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0A084B]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3 pb-[calc(0.75rem)]">
-          <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Subtotal ({count})</p><p className="text-lg font-black truncate">{formatPrice(subtotal)}</p></div>
-          <button onClick={checkout} disabled={chosen.length === 0} className="h-12 px-8 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold disabled:opacity-40">Checkout</button>
-        </div>
-      )}
     </div>
   );
 }

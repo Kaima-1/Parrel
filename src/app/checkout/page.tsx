@@ -234,8 +234,15 @@ export default function CheckoutPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 p-4 md:p-8 pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+      <main className="flex-1 min-w-0 p-4 md:p-8 pb-24 md:pb-8">
         <form onSubmit={placeOrder} className="w-full max-w-5xl mx-auto">
+          {/* Phones: sticky place order band under the top bar */}
+          <div className="lg:hidden sticky top-[var(--topbar-h,53px)] z-40 -mx-4 md:-mx-8 -mt-4 md:-mt-8 mb-4 px-4 md:px-8 pt-2 pb-2 glass-bar border-b border-[var(--glass-line)]">
+            <div className="flex items-center gap-3">
+              <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Total</p><p className="text-lg font-black truncate">{formatPrice(grand.total)}</p></div>
+              <button type="submit" disabled={placing} className="h-12 px-8 rounded-full bg-blue-600 text-white font-bold disabled:opacity-50 shrink-0">{placing ? "Placing..." : "Place order"}</button>
+            </div>
+          </div>
           <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
             <Link href="/cart" className="hover:text-gray-900 dark:hover:text-white">Cart</Link><span>/</span><span className="text-gray-900 dark:text-white">Checkout</span>
           </div>
@@ -365,12 +372,6 @@ export default function CheckoutPage() {
                 {groups.length > 1 && <p className="text-xs text-gray-500 mt-3">You are ordering from {groups.length} stores. Each store ships separately.</p>}
               </div>
             </aside>
-          </div>
-
-          {/* Phones: sticky place order bar */}
-          <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0A084B]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3">
-            <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Total</p><p className="text-lg font-black truncate">{formatPrice(grand.total)}</p></div>
-            <button type="submit" disabled={placing} className="h-12 px-8 rounded-full bg-blue-600 text-white font-bold disabled:opacity-50 shrink-0">{placing ? "Placing..." : "Place order"}</button>
           </div>
         </form>
       </main>

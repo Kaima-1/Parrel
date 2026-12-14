@@ -277,3 +277,13 @@ States: first row's up arrow and last row's down arrow disabled; a single variat
 Data / failure: new nullable `product_variants.sort_order` column backfilled from creation order; order saved with the existing delete-and-insert save; a failed save shows the form's existing error line.
 Not doing: no drag and drop, no reordering of option groups or product photos, no change to cart or checkout.
 Files: src/features/shop/ProductForm.tsx, src/features/shop/ProductCard.tsx, src/features/shop/ProductMenu.tsx, src/app/product/[id]/page.tsx, src/lib/posts.ts, supabase/migrations/137_variant_order.sql, docs/UIUX.md.
+
+## 28. Brief: sticky buy, checkout and place-order bars (2026-12-14)
+
+Goal: each page's price-plus-primary-action row stays reachable under the app top bar while the page scrolls.
+Primary action: Add to cart / Buy now on a product, Checkout in the cart, Place order at checkout.
+Entry / exit: product `/product/[id]`, cart `/cart`, checkout `/checkout`; no navigation changes.
+States: disabled buttons behave as today (out of stock, nothing selected, placing); the cart bar is hidden when the cart is empty; cart and checkout bars show on phone and tablet only because desktop already has the sticky summary card.
+Data / failure: no reads or writes change; only the position and background of the existing rows.
+Not doing: no change to button copy, colours, quantities, variant choice, the navy pill on the product page, or the desktop layout.
+Files: src/app/product/[id]/page.tsx, src/app/cart/page.tsx, src/app/checkout/page.tsx, docs/UIUX.md, docs/VIEWOPT.md, WORKLOG.md.

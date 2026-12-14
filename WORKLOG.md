@@ -7,8 +7,8 @@ Read at session start and after context compaction. Update after meaningful deci
 - Changed: `supabase/migrations/137_variant_order.sql`, `src/features/shop/ProductForm.tsx`, `src/features/shop/ProductCard.tsx`, `src/features/shop/ProductMenu.tsx`, `src/app/product/[id]/page.tsx`, `src/lib/posts.ts`, `docs/UIUX.md`.
 - Hardened: variation inserts without an explicit position get the next position via a DB trigger (138), so every creation path keeps the owner's order.
 - Fixed: home, explore, store, related and cart-suggestion product queries now select `sort_order`, so the saved order reaches the cards.
-- Task (ship): sticky product page buy-bar styled like screenshot with sticky scroll behaviour under top bar.
-- Changed: `src/app/product/[id]/page.tsx` (sticky buy bar with price + cart/buy buttons on navy pill matching screenshot). UIUX brief #26 added in `docs/UIUX.md`.
+- Task (ship): buy, checkout and place-order rows stick under the top bar with the shop tab row's glass look; product row keeps its spot in the buy box, cart and checkout rows move from the bottom bar while scrolling.
+- Changed: `src/app/product/[id]/page.tsx`, `src/app/cart/page.tsx`, `src/app/checkout/page.tsx`, `docs/VIEWOPT.md`; brief #28 in `docs/UIUX.md`.
 - Task (ship): all toast texts on one line in every view (button labels too, no wrap at any width).
 - Changed: `src/components/ui/Toast.tsx` + `src/components/ui/UndoBar.tsx` (nowrap + truncate on message and action button; removed md re-wrap).
 - Task (ship): action overlay closes on single background tap (not double tap).
