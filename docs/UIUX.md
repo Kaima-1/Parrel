@@ -297,3 +297,13 @@ States: no new states; just copy that fits on one line at all widths.
 Data / failure: no reads or writes; only whitespace handling on the labels.
 Not doing: no change to colours, sizing, layout, or any other button copy.
 Files: src/app/dashboard/page.tsx, src/app/dashboard/products/page.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 30. Brief: individual media deletion in grouped chat bubbles (2026-12-14)
+
+Goal: deleting a single photo, video or file from a grouped chat bubble persists reliably across page refreshes, chat reopens and devices, whether triggered from the media viewer, file viewer or Details media/files tabs.
+Primary action: tap Delete in the viewer or Details item menu, then pick Delete for everyone or Delete for me.
+Entry / exit: chat room grouped bubble -> AttachmentViewer / FileViewer -> ChoiceSheet, or Details -> Media / Files item menu -> ChoiceSheet.
+States: optimistic hide with 5-second UndoBar; immediate flush on leaving the room or pagehide (with keepalive); error toast and rollback if the server rejects the change.
+Data / failure: server route `/api/chat/attachment` updates `messages.attachments` (or deletes the empty row) for `everyone` and upserts `hidden_attachments` for `me`; pending keys stay in `localStorage` until confirmed so a quick reload never flashes deleted media back.
+Not doing: no change to message bubble layout, multi-select bulk message delete UI, or view-once/timer media rules.
+Files: docs/UIUX.md, src/lib/chatAttachments.ts, src/lib/chatAttachments.test.ts, src/app/api/chat/attachment/route.ts, src/app/chat/page.tsx, src/features/chat/SharedHistory.tsx, WORKLOG.md.

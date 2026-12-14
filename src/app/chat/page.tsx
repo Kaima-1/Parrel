@@ -29,6 +29,7 @@ import Toast from "@/components/ui/Toast";
 import UndoBar from "@/components/ui/UndoBar";
 import AnchoredMenu from "@/components/ui/AnchoredMenu";
 import { loadHiddenLocal, saveHiddenLocal, removeHiddenLocal } from "@/lib/hiddenMessages";
+import { attKey, canDeleteSingleAttachment, filterHiddenAttachments, hiddenAttKey, pruneConfirmedHiddenAtts } from "@/lib/chatAttachments";
 import { readJson, writeJson } from "@/lib/storage";
 import CameraCapture from "@/features/chat/media/CameraCapture";
 import PostMediaEditor from "@/features/feed/components/PostMediaEditor";
@@ -198,7 +199,11 @@ function ChatContent() {
   const [chatDeleteAsk, setChatDeleteAsk] = useState<any>(null);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [fileView, setFileView] = useState<Attachment | null>(null);
-  const pendingDeletes = useRef<Map<string, { timer: any; commit: () => void }>>(new Map());
+  const pendingDeletes = useRef<Map<string, { timer: any; commit: (keepalive?: boolean) => void | Promise<void> }>>(new Map());
+  const attCommitQueue = useRef<Map<string, Promise<void>>>(new Map());
+  const flushPendingDeletes = useCallback((keepalive = false) => {
+    pendingDeletes.current.forEach((p) => { clearTimeout(p.timer); void p.commit(keepalive); });
+  }, []);
   const onlineUsers = useOnlineUsers();
   const [otherTyping, setOtherTyping] = useState(false);
   const [otherVoice, setOtherVoice] = useState(false);
@@ -275,7 +280,18 @@ function ChatContent() {
       };
     }));
 
-    const list = rows.filter(Boolean) as any[];
+    const rawList = rows.filter(Boolean) as any[];
+    const attMsgIds = rawList.filter((r) => r.lastMessage?.attachments?.length).map((r) => r.lastMessage.id);
+    const hiddenAttSet = new Set<string>(readJson<string[]>("local", hiddenAttKey(uid), []));
+    if (attMsgIds.length) {
+      const { data: hiddenAttRows } = await supabase.from("hidden_attachments").select("message_id, url").eq("user_id", uid).in("message_id", attMsgIds);
+      (hiddenAttRows || []).forEach((r: any) => hiddenAttSet.add(attKey(r.message_id, r.url)));
+    }
+    const list = rawList.map((r) => {
+      if (!r.lastMessage?.attachments?.length || !hiddenAttSet.size) return r;
+      const left = filterHiddenAttachments(r.lastMessage.id, r.lastMessage.attachments, hiddenAttSet);
+      return left.length === r.lastMessage.attachments.length ? r : { ...r, lastMessage: { ...r.lastMessage, attachments: left } };
+    });
     list.sort((a, b) => {
       if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
       const ta = a.lastMessage ? new Date(a.lastMessage.created_at).getTime() : 0;
@@ -370,7 +386,11 @@ function ChatContent() {
       });
       // Messages this person deleted for themselves on another device (works once the hidden_messages table exists)
       if (all.length) supabase.from("hidden_attachments").select("message_id, url").eq("user_id", me.id).in("message_id", all.map((x: any) => x.id)).then(({ data }) => {
-        if (data?.length) setHiddenAtt((prev) => new Set([...prev, ...data.map((r: any) => `${r.message_id}|${r.url}`)]));
+        const serverKeys = new Set((data || []).map((r: any) => attKey(r.message_id, r.url)));
+        const localKeys = readJson<string[]>("local", hiddenAttKey(me.id), []);
+        const pruned = pruneConfirmedHiddenAtts(localKeys, all, serverKeys);
+        if (pruned.length !== localKeys.length) writeJson("local", hiddenAttKey(me.id), pruned);
+        setHiddenAtt(new Set([...pruned, ...serverKeys]));
       });
       if (all.length) supabase.from("hidden_messages").select("message_id").eq("user_id", me.id).in("message_id", all.map((x: any) => x.id)).then(({ data }) => {
         if (data?.length) {
@@ -418,15 +438,17 @@ function ChatContent() {
           if (r) setReactions((prev) => [...prev.filter((x) => !ids.includes(x.message_id)), ...r]);
         });
         // Load hidden attachments for older messages so individual media deletion works
-        supabase.from("hidden_attachments").select("message_id, url").eq("user_id", user.id).in("message_id", ids).then(({ data }) => {
-          if (data?.length) setHiddenAtt((prev) => new Set([...prev, ...data.map((r: any) => `${r.message_id}|${r.url}`)]));
-        });
+        if (user?.id) {
+          supabase.from("hidden_attachments").select("message_id, url").eq("user_id", user.id).in("message_id", ids).then(({ data }) => {
+            if (data?.length) setHiddenAtt((prev) => new Set([...prev, ...data.map((r: any) => attKey(r.message_id, r.url))]));
+          });
+        }
       }
     } finally {
       loadingOlder.current = false;
       setLoadingOlderUi(false);
     }
-  }, [supabase]);
+  }, [supabase, user]);
 
   useEffect(() => {
     setMounted(true);
@@ -462,6 +484,7 @@ function ChatContent() {
     if (user) startConversation(other, user);
   };
   const closeChat = () => {
+    flushPendingDeletes(false);
     setShowDetails(false);
     openingId.current = null;
     const finish = () => {
@@ -497,8 +520,9 @@ function ChatContent() {
   // The address bar decides which conversation is open
   useEffect(() => {
     if (!user) return;
-    if (!withId) { openingId.current = null; setSelectedUser(null); setConversationId(null); setShowDetails(false); return; }
+    if (!withId) { flushPendingDeletes(false); openingId.current = null; setSelectedUser(null); setConversationId(null); setShowDetails(false); return; }
     if (selectedUser?.id === withId) return;
+    flushPendingDeletes(false);
     (async () => {
       let target = activeChatsRef.current.find((c: any) => c.user.id === withId)?.user || allUsers.find((p: any) => p.id === withId);
       if (!target) {
@@ -611,6 +635,11 @@ function ChatContent() {
           if (convRef.current) forgetChatMessages(convRef.current, ids);
           window.dispatchEvent(new Event("parrel:chat-refresh"));
         }
+      })
+      .on("broadcast", { event: "att" }, ({ payload }: any) => {
+        if (![selectedUser.id, user.id].includes(payload?.from) || !payload?.id) return;
+        setMessages((prev) => prev.map((x) => (x.id === payload.id ? { ...x, attachments: Array.isArray(payload.attachments) ? payload.attachments : [] } : x)));
+        refreshChats(user.id);
       })
       .on("presence", { event: "sync" }, () => setOtherOnline(Object.keys(channel.presenceState()).includes(selectedUser.id)))
       .subscribe(async (status: string) => {
@@ -972,31 +1001,82 @@ function ChatContent() {
     });
   };
   // Deleting one photo or video leaves the rest of the message alone
-  const attKey = (id: string, url: string) => `${id}|${url}`;
-  const hiddenAttKey = (uid: string) => `parrel:hidden-atts:${uid}`;
   const removeAttachment = (m: any, url: string, scope: "me" | "everyone") => {
     if (!user) return;
     const k = attKey(m.id, url);
     const key = `att:${scope}:${k}`;
+    const existing = pendingDeletes.current.get(key);
+    if (existing) clearTimeout(existing.timer);
     haptic(10);
     setHiddenAtt((prev) => new Set([...prev, k]));
-    if (scope === "me") {
+    const addLocalKey = () => {
       const all = readJson<string[]>("local", hiddenAttKey(user.id), []);
       writeJson("local", hiddenAttKey(user.id), Array.from(new Set([...all, k])).slice(-2000));
-    }
-    const unhide = () => setHiddenAtt((prev) => { const n = new Set(prev); n.delete(k); return n; });
-    const commit = async () => {
-      pendingDeletes.current.delete(key);
-      if (scope === "me") { supabase.from("hidden_attachments").upsert({ user_id: user.id, message_id: m.id, url }).then(() => {}); return; }
-      const fresh = messagesRef.current.find((x) => x.id === m.id) || m;
-      const left = (fresh.attachments || []).filter((a: any) => a.url !== url);
-      const { error } = await supabase.from("messages").update({ attachments: left }).eq("id", m.id).eq("sender_id", user.id);
-      if (error) { console.error(error); unhide(); setSendError("Could not delete. Please try again."); return; }
-      setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, attachments: left } : x)));
-      unhide();
-      refreshChats(user.id);
     };
-    const timer = setTimeout(commit, 5000);
+    const dropLocalKey = () => {
+      writeJson("local", hiddenAttKey(user.id), readJson<string[]>("local", hiddenAttKey(user.id), []).filter((x) => x !== k));
+    };
+    // Keep pending keys in localStorage for both scopes so a fast reload never flashes deleted media back.
+    addLocalKey();
+    const prevChats = activeChatsRef.current;
+    setActiveChats((chats) => {
+      const next = chats.map((c) => {
+        if (c.lastMessage?.id !== m.id || !Array.isArray(c.lastMessage?.attachments)) return c;
+        const left = c.lastMessage.attachments.filter((a: any) => a?.url !== url);
+        return { ...c, lastMessage: { ...c.lastMessage, attachments: left } };
+      });
+      cacheChatList(next);
+      return next;
+    });
+    const unhide = () => {
+      setHiddenAtt((prev) => { const n = new Set(prev); n.delete(k); return n; });
+      dropLocalKey();
+    };
+    const runCommit = async (keepalive = false) => {
+      pendingDeletes.current.delete(key);
+      try {
+        const res = await fetch("/api/chat/attachment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messageId: m.id, url, scope }),
+          keepalive,
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok) throw new Error(data?.error || "Could not delete item.");
+        if (scope === "me") {
+          refreshChats(user.id);
+          return;
+        }
+        if (data.deletedMessage) {
+          setMessages((prev) => prev.filter((x) => x.id !== m.id));
+          const conv = convRef.current ?? conversationId;
+          if (conv) forgetChatMessages(conv, [m.id]);
+          roomChannel.current?.send({ type: "broadcast", event: "del", payload: { ids: [m.id], from: user.id, final: true } });
+        } else {
+          const nextAtts = Array.isArray(data.attachments) ? data.attachments : [];
+          setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, attachments: nextAtts } : x)));
+          roomChannel.current?.send({ type: "broadcast", event: "att", payload: { id: m.id, attachments: nextAtts, from: user.id } });
+        }
+        unhide();
+        refreshChats(user.id);
+      } catch (err) {
+        console.error(err);
+        if (!keepalive) {
+          unhide();
+          setActiveChats(prevChats);
+          cacheChatList(prevChats);
+          setSendError("Could not delete. Please try again.");
+        }
+      }
+    };
+    const commit = (keepalive = false) => {
+      if (keepalive) return runCommit(true);
+      const prev = attCommitQueue.current.get(m.id) || Promise.resolve();
+      const next = prev.then(() => runCommit(false), () => runCommit(false));
+      attCommitQueue.current.set(m.id, next);
+      return next;
+    };
+    const timer = setTimeout(() => void commit(false), 5000);
     pendingDeletes.current.set(key, { timer, commit });
     setToast({
       text: "Deleted",
@@ -1004,7 +1084,8 @@ function ChatContent() {
         clearTimeout(timer);
         pendingDeletes.current.delete(key);
         unhide();
-        if (scope === "me") { writeJson("local", hiddenAttKey(user.id), readJson<string[]>("local", hiddenAttKey(user.id), []).filter((x) => x !== k)); }
+        setActiveChats(prevChats);
+        cacheChatList(prevChats);
         setToast(null);
       },
     });
@@ -1018,15 +1099,15 @@ function ChatContent() {
   const askDeleteItem = (id: string, item?: { url: string }) => {
     const m = messageById(id);
     if (!m) return;
-    const live = (m.attachments || []).filter((a: any) => !hiddenAtt.has(attKey(m.id, a.url)));
-    if (item && live.length > 1) setDeleteAtt({ m, url: item.url }); else setDeleteAsk([m]);
+    if (item && canDeleteSingleAttachment(m.attachments, m.content, m.id, hiddenAtt)) setDeleteAtt({ m, url: item.url });
+    else setDeleteAsk([m]);
   };
   // Leaving the page finishes any delete that is still waiting
   useEffect(() => {
-    const flush = () => pendingDeletes.current.forEach((p) => { clearTimeout(p.timer); p.commit(); });
+    const flush = () => flushPendingDeletes(true);
     window.addEventListener("pagehide", flush);
     return () => window.removeEventListener("pagehide", flush);
-  }, []);
+  }, [flushPendingDeletes]);
 
   // Jumps to a message in the chat and flashes it, loading older messages first when it is far back
   const goToMessage = async (id: string) => {
@@ -1607,6 +1688,7 @@ function ChatContent() {
                     onGoToMessage={goToMessage}
                     onForward={(m) => setForwardMsg(m)}
                     onDelete={(list) => setDeleteAsk(list)}
+                    onDeleteItem={(m, url) => askDeleteItem(m.id, { url })}
                     onToast={(text) => setToast({ text })}
                     tabRequest={detailsTab}
                   />
@@ -1642,7 +1724,7 @@ function ChatContent() {
           onClose={() => setFileView(null)}
           onGoToMessage={goToMessage}
           onShare={(f) => { const m = messageById(f.meta?.messageId); if (m) setForwardMsg(m); }}
-          onDelete={(id) => { const m = messageById(id); if (m) setDeleteAsk([m]); }}
+          onDelete={(id) => askDeleteItem(id, fileView)}
         />
       )}
       {deleteAtt && (() => {
@@ -1652,8 +1734,8 @@ function ChatContent() {
             title="Delete this item?"
             message="The rest of the message stays."
             choices={[
-              ...(mine ? [{ label: "Delete for everyone", hint: "Removed from both chats", danger: true, onClick: () => { setViewer(null); removeAttachment(deleteAtt.m, deleteAtt.url, "everyone"); } }] : []),
-              { label: "Delete for me", hint: "Only removed from your view", danger: !mine, onClick: () => { setViewer(null); removeAttachment(deleteAtt.m, deleteAtt.url, "me"); } },
+              ...(mine ? [{ label: "Delete for everyone", hint: "Removed from both chats", danger: true, onClick: () => { setViewer(null); setFileView(null); removeAttachment(deleteAtt.m, deleteAtt.url, "everyone"); } }] : []),
+              { label: "Delete for me", hint: "Only removed from your view", danger: !mine, onClick: () => { setViewer(null); setFileView(null); removeAttachment(deleteAtt.m, deleteAtt.url, "me"); } },
             ]}
             onClose={() => setDeleteAtt(null)}
           />

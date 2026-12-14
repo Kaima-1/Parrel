@@ -16,10 +16,8 @@ Read at session start and after context compaction. Update after meaningful deci
 - 5-second undo timer preserved for user control
 
 ## Bug fix: group media chat bubble individual media deletion
-- **Root cause**: `loadOlder` function loaded older messages but did not fetch `hidden_attachments` for those messages. When a user deleted an individual attachment from an older message in a group media chat, the hidden attachment key was added to `hiddenAtt` state, but the message itself had already been loaded without the proper hidden attachments data.
-- **Fix**: Added hidden attachments fetch in `loadOlder` function (after line 418) to populate `hiddenAtt` for older messages, matching the behavior in `startConversation`.
-- **File changed**: `src/app/chat/page.tsx` (added lines 420-423)
-- Verified: `npx tsc --noEmit` ✓
+- **Root cause**: `removeAttachment` delayed DB writes by 5s without persisting pending `"everyone"` keys locally or flushing reliably on navigation/reload (`keepalive`), silently ignored RLS/0-row `messages` updates before clearing `hiddenAtt`, missed `"att"` realtime sync, captured `user = null` in `loadOlder`, and routed `FileViewer`/`SharedHistory` deletes to whole-message deletion.
+- **Fix**: Added `POST /api/chat/attachment` (`requireUser` + `serviceClient`), pure helpers + unit tests (`src/lib/chatAttachments.ts`, `src/lib/chatAttachments.test.ts`), local pending persistence + `keepalive`/navigation flush + `"att"` realtime broadcast + `loadOlder` `user` dep + `fetchActiveChats` filtering in `src/app/chat/page.tsx`, and individual item deletion in `src/features/chat/SharedHistory.tsx`. Brief #30 in `docs/UIUX.md`.
 
 ## Current state
 - **Completed**: Sticky buy/checkout/place-order bars across product page, cart, and checkout pages
