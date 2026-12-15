@@ -16,8 +16,14 @@ Read at session start and after context compaction. Update after meaningful deci
 - **Fix**: Added `POST /api/chat/attachment` (`requireUser` + `serviceClient`), pure helpers + unit tests (`src/lib/chatAttachments.ts`, `src/lib/chatAttachments.test.ts`), local pending persistence + `keepalive`/navigation flush + `"att"` realtime broadcast + `loadOlder` `user` dep + `fetchActiveChats` filtering in `src/app/chat/page.tsx`, and individual item deletion in `src/features/chat/SharedHistory.tsx`. Brief #30 in `docs/UIUX.md`.
 
 ## Current state
-- **Completed**: Sticky buy/checkout/place-order bars across product page, cart, and checkout pages
-- Made button rows sticky under top bar with glass-bar styling, matching the shop tab row behavior
+- **Updated**: Purchase and checkout rows use sticky glass styling only on touch portrait viewports through 1024px; desktop and landscape keep normal flow
+- Product action bar uses square outer edges with pill buttons to match the supplied mobile reference
+
+
+## Task: portrait-only sticky purchase and checkout rows
+- Scoped the product, cart and checkout action bands to portrait touch devices through 1024px; desktop and landscape rows stay in normal flow.
+- Product bar outer corners are square; button shapes and all actions remain the same.
+- Changed: `src/app/product/[id]/page.tsx`, `src/app/cart/page.tsx`, `src/app/checkout/page.tsx`, `src/app/globals.css`, `docs/UIUX.md`, `docs/VIEWOPT.md`.
 
 ## Previous work
 - Task (ship): store owners control the order of product variations (`sort_order` + up/down in the product form); shoppers see that order on the product page, card photo swipe and add-to-cart pick.

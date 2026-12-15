@@ -203,8 +203,8 @@ export default function ProductPage() {
 
               {stock <= 0 && !away && !isMine && <NotifyMe productId={id} me={me} />}
 
-              <div className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 -mx-4 px-4 md:-mx-1 mb-4 glass-bar border-b border-[var(--glass-line)]">
-                <div className="flex items-center gap-3 rounded-full bg-[#0A084B] dark:bg-[#0A084B] px-3 py-2 shadow-sm">
+              <div className="portrait-action-bar mb-4">
+                <div className="flex items-center gap-3 bg-[#0A084B] dark:bg-[#0A084B] px-3 py-2 shadow-sm">
                   <span className="flex-1 min-w-0 text-white font-black truncate pl-2 md:pl-3">{formatPrice(price)}</span>
                   <button onClick={addToCart} disabled={!canBuy} className={`h-12 px-5 rounded-full font-bold border-2 transition-colors disabled:opacity-40 shrink-0 ${added ? "bg-green-600 border-green-600 text-white" : "border-white text-white hover:bg-white/10"}`}>{added ? "Added to cart" : "Add to cart"}</button>
                   <button onClick={buyNow} disabled={!canBuy} className="h-12 px-5 rounded-full font-bold bg-white text-black hover:opacity-85 disabled:opacity-40 shrink-0">Buy now</button>

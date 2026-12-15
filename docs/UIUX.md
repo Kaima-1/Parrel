@@ -317,3 +317,14 @@ States: outside tap closes on first tap on both touch (including non-clickable a
 Data / failure: no reads or writes; pure client event handling and router navigation to `/product/[id]`.
 Not doing: no change to popup visual styling, menu actions, or `ActionOverlay` preview non-interactivity on chat bubbles/comments/chat list.
 Files: docs/UIUX.md, src/hooks/useOutsideDismiss.ts, src/components/ui/ActionOverlay.tsx, src/features/shop/ProductMenu.tsx, src/components/layout/Navbar.tsx, src/app/dashboard/products/page.tsx, WORKLOG.md.
+
+
+## 32. Brief: portrait sticky purchase and checkout rows (2026-12-15)
+
+Goal: keep the product purchase, cart checkout and checkout place-order actions reachable in mobile and iPad portrait views.
+Primary action: tap Add to cart / Buy now, Checkout, or Place order in the row pinned under the app top bar.
+Entry / exit: product, cart and checkout pages; rows stay in normal page flow on desktop and landscape.
+States: existing disabled and loading states; glass row surface in light and dark modes; product row has a square outer bar with pill buttons.
+Data / failure: no reads or writes change; sticky and glass styling apply only to coarse-pointer portrait viewports up to 1024px.
+Not doing: no change to desktop layout, button copy, actions, price display, or bottom navigation.
+Files: src/app/product/[id]/page.tsx, src/app/cart/page.tsx, src/app/checkout/page.tsx, src/app/globals.css, docs/UIUX.md, docs/VIEWOPT.md.
