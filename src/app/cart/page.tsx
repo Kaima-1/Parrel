@@ -91,18 +91,6 @@ export default function CartPage() {
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
       <main className="flex-1 min-w-0 p-4 md:p-8 pb-24 md:pb-8">
-        {/* Phones and tablets: subtotal + Checkout stick under the top bar (desktop has the summary card) */}
-        {items.length > 0 && (
-          <div className="portrait-action-bar portrait-action-bleed lg:hidden mb-4">
-            <div className="flex items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Subtotal ({count})</p>
-                <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(subtotal)}</p>
-              </div>
-              <button onClick={checkout} disabled={chosen.length === 0} className="ui-btn h-12 px-6 text-sm whitespace-nowrap shrink-0">Checkout</button>
-            </div>
-          </div>
-        )}
         <div className="max-w-5xl mx-auto">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-6">
             <div><h1 className="text-2xl md:text-3xl font-black whitespace-nowrap">Shopping cart</h1><p className="text-sm text-gray-500">{items.length} item{items.length === 1 ? "" : "s"}{selected.length > 0 && selected.length !== items.length ? `, ${selected.length} selected` : ""}</p></div>
@@ -159,6 +147,18 @@ export default function CartPage() {
                 })}
               </div>
               <div className="hidden lg:block sticky top-6">{summary}</div>
+            </div>
+          )}
+          {/* Phones and tablets: subtotal + Checkout below the items, sticking under the top bar (desktop has the summary card) */}
+          {items.length > 0 && (
+            <div className="portrait-action-bar portrait-action-bleed lg:hidden mt-4">
+              <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Subtotal ({count})</p>
+                  <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(subtotal)}</p>
+                </div>
+                <button onClick={checkout} disabled={chosen.length === 0} className="ui-btn h-12 px-6 text-sm whitespace-nowrap shrink-0">Checkout</button>
+              </div>
             </div>
           )}
           {alsoLike}

@@ -236,16 +236,6 @@ export default function CheckoutPage() {
       <Navbar />
       <main className="flex-1 min-w-0 p-4 md:p-8 pb-24 md:pb-8">
         <form onSubmit={placeOrder} className="w-full max-w-5xl mx-auto">
-          {/* Phones: sticky place order band under the top bar */}
-          <div className="portrait-action-bar portrait-action-bleed lg:hidden mb-4">
-            <div className="flex items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Total</p>
-                <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(grand.total)}</p>
-              </div>
-              <button type="submit" disabled={placing} className="ui-btn h-12 px-6 text-sm whitespace-nowrap shrink-0">{placing ? "Placing..." : "Place order"}</button>
-            </div>
-          </div>
           <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
             <Link href="/cart" className="hover:text-gray-900 dark:hover:text-white">Cart</Link><span>/</span><span className="text-gray-900 dark:text-white">Checkout</span>
           </div>
@@ -375,6 +365,16 @@ export default function CheckoutPage() {
                 {groups.length > 1 && <p className="text-xs text-gray-500 mt-3">You are ordering from {groups.length} stores. Each store ships separately.</p>}
               </div>
             </aside>
+          </div>
+          {/* Phones and tablets: place order below the order summary, sticking under the top bar */}
+          <div className="portrait-action-bar portrait-action-bleed lg:hidden mt-6">
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Total</p>
+                <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(grand.total)}</p>
+              </div>
+              <button type="submit" disabled={placing} className="ui-btn h-12 px-6 text-sm whitespace-nowrap shrink-0">{placing ? "Placing..." : "Place order"}</button>
+            </div>
           </div>
         </form>
       </main>

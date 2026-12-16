@@ -341,10 +341,10 @@ Files: src/features/shop/ProductCard.tsx, src/lib/format.ts, src/lib/format.test
 
 ## 34. Brief: action bars stay stuck and share one design (2026-12-16)
 
-Goal: on phones in portrait, the purchase row on a product stays in its spot below the stock count and above the delivery cards at first, then sticks under the top bar for the whole page instead of unsticking part way down; the cart checkout row and checkout place-order row keep their top placement with the same design.
+Goal: on phones in portrait, the product, cart checkout and checkout place-order rows keep their natural in-flow spots (product: below the stock count and above the delivery cards; cart: below the items before recommendations; checkout: below the order summary) and stick under the top bar for the rest of the page, with the product bar never unsticking part way down.
 Primary action: Add to cart / Buy now, Checkout, or Place order in the glass band under the top bar.
 Entry / exit: product `/product/[id]`, cart `/cart`, checkout `/checkout`; no navigation changes.
 States: existing disabled, added, placing and out-of-stock states; light and dark glass band; secondary Add to cart is a ghost pill, primary actions use `ui-btn`.
-Data / failure: no reads or writes change; on portrait touch up to 1024px the product bar pins with `position: fixed` under `--topbar-h` once its wrapper reaches the top bar, with a wrapper height placeholder; portrait tablets get 2rem inner padding.
+Data / failure: no reads or writes change; on portrait touch up to 1024px the product bar pins with `position: fixed` under `--topbar-h` once its wrapper reaches the top bar, with a wrapper height placeholder; cart/checkout bars use CSS sticky in their page containers; portrait tablets get 2rem inner padding.
 Not doing: no change to desktop product layout (the navy bar stays in the buy box), button copy, actions, price data or bottom navigation.
 Files: src/app/product/[id]/page.tsx, src/app/cart/page.tsx, src/app/checkout/page.tsx, src/app/globals.css, docs/UIUX.md, docs/VIEWOPT.md, WORKLOG.md.
