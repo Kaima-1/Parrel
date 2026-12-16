@@ -60,28 +60,38 @@ export default function ProductPage() {
     probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;top:var(--topbar-h,53px)";
     document.body.appendChild(probe);
     let raf = 0;
+    const setStuck = (next: boolean, h: number) => {
+      if (barStuckRef.current === next && barSpaceRef.current === h) return;
+      barStuckRef.current = next;
+      barSpaceRef.current = h;
+      setBarStuck(next);
+      setBarSpace(h);
+    };
     const update = () => {
       raf = 0;
       const wrap = barWrapRef.current, bar = barRef.current;
-      if (!wrap || !bar || !mq.matches) {
-        if (barStuckRef.current) { barStuckRef.current = false; barSpaceRef.current = 0; setBarStuck(false); setBarSpace(0); }
-        return;
-      }
+      if (!wrap || !bar || !mq.matches) { setStuck(false, 0); return; }
       if (wrap.getBoundingClientRect().top <= probe.getBoundingClientRect().top) {
-        const h = bar.offsetHeight;
-        if (!barStuckRef.current) { barStuckRef.current = true; barSpaceRef.current = h; setBarStuck(true); setBarSpace(h); }
-        else if (barSpaceRef.current !== h) { barSpaceRef.current = h; setBarSpace(h); }
-      } else if (barStuckRef.current) {
-        barStuckRef.current = false; barSpaceRef.current = 0; setBarStuck(false); setBarSpace(0);
-      }
+        if (!barStuckRef.current) setStuck(true, bar.offsetHeight);
+      } else if (barStuckRef.current) setStuck(false, 0);
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    // Keeps the placeholder height in sync if the bar rewraps while pinned (font zoom, text change)
+    const ro = new ResizeObserver(() => {
+      const bar = barRef.current;
+      if (barStuckRef.current && bar) {
+        const h = bar.offsetHeight;
+        if (h !== barSpaceRef.current) { barSpaceRef.current = h; setBarSpace(h); }
+      }
+    });
+    if (barRef.current) ro.observe(barRef.current);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     mq.addEventListener("change", onScroll);
     update();
     return () => {
       if (raf) cancelAnimationFrame(raf);
+      ro.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       mq.removeEventListener("change", onScroll);
