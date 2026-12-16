@@ -99,7 +99,7 @@ export default function CartPage() {
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Subtotal ({count})</p>
                 <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(subtotal)}</p>
               </div>
-              <button onClick={checkout} disabled={chosen.length === 0} className="ui-btn h-12 px-6 text-sm shrink-0">Checkout</button>
+              <button onClick={checkout} disabled={chosen.length === 0} className="ui-btn h-12 px-6 text-sm whitespace-nowrap shrink-0">Checkout</button>
             </div>
           </div>
         )}

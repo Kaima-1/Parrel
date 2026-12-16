@@ -243,7 +243,7 @@ export default function CheckoutPage() {
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Total</p>
                 <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(grand.total)}</p>
               </div>
-              <button type="submit" disabled={placing} className="ui-btn h-12 px-6 text-sm shrink-0">{placing ? "Placing..." : "Place order"}</button>
+              <button type="submit" disabled={placing} className="ui-btn h-12 px-6 text-sm whitespace-nowrap shrink-0">{placing ? "Placing..." : "Place order"}</button>
             </div>
           </div>
           <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">

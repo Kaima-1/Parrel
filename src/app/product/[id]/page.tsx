@@ -106,13 +106,13 @@ export default function ProductPage() {
   };
 
   const actionBar = (glass: boolean) => glass ? (
-    <div className="flex items-center gap-2.5">
-      <div className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+      <div className="min-w-[6rem] flex-1">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Price</p>
         <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(price)}</p>
       </div>
-      <button onClick={addToCart} disabled={!canBuy} className={`h-12 px-4 rounded-full text-sm font-bold shrink-0 transition-transform active:scale-[0.97] disabled:opacity-40 ${added ? "bg-green-600 text-white" : "ui-btn-ghost"}`}>{added ? "Added to cart" : "Add to cart"}</button>
-      <button onClick={buyNow} disabled={!canBuy} className="ui-btn h-12 px-5 text-sm shrink-0">Buy now</button>
+      <button onClick={addToCart} disabled={!canBuy} className={`h-12 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 transition-transform active:scale-[0.97] disabled:opacity-40 ${added ? "bg-green-600 text-white" : "ui-btn-ghost"}`}>{added ? "Added to cart" : "Add to cart"}</button>
+      <button onClick={buyNow} disabled={!canBuy} className="ui-btn h-12 px-5 text-sm whitespace-nowrap shrink-0">Buy now</button>
     </div>
   ) : (
     <div className="flex items-center gap-3 bg-[#0A084B] dark:bg-[#0A084B] px-3 py-2 shadow-sm">
