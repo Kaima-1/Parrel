@@ -93,10 +93,13 @@ export default function CartPage() {
       <main className="flex-1 min-w-0 p-4 md:p-8 pb-24 md:pb-8">
         {/* Phones and tablets: subtotal + Checkout stick under the top bar (desktop has the summary card) */}
         {items.length > 0 && (
-          <div className="portrait-action-bar lg:hidden mb-4">
+          <div className="portrait-action-bar portrait-action-bleed lg:hidden mb-4">
             <div className="flex items-center gap-3">
-              <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Subtotal ({count})</p><p className="text-lg font-black truncate">{formatPrice(subtotal)}</p></div>
-              <button onClick={checkout} disabled={chosen.length === 0} className="h-12 px-8 rounded-full bg-black dark:bg-white text-white dark:text-black font-bold disabled:opacity-40">Checkout</button>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Subtotal ({count})</p>
+                <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(subtotal)}</p>
+              </div>
+              <button onClick={checkout} disabled={chosen.length === 0} className="ui-btn h-12 px-6 text-sm shrink-0">Checkout</button>
             </div>
           </div>
         )}

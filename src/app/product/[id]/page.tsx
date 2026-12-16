@@ -105,6 +105,23 @@ export default function ProductPage() {
     router.push("/checkout");
   };
 
+  const actionBar = (glass: boolean) => glass ? (
+    <div className="flex items-center gap-2.5">
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Price</p>
+        <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(price)}</p>
+      </div>
+      <button onClick={addToCart} disabled={!canBuy} className={`h-12 px-4 rounded-full text-sm font-bold shrink-0 transition-transform active:scale-[0.97] disabled:opacity-40 ${added ? "bg-green-600 text-white" : "ui-btn-ghost"}`}>{added ? "Added to cart" : "Add to cart"}</button>
+      <button onClick={buyNow} disabled={!canBuy} className="ui-btn h-12 px-5 text-sm shrink-0">Buy now</button>
+    </div>
+  ) : (
+    <div className="flex items-center gap-3 bg-[#0A084B] dark:bg-[#0A084B] px-3 py-2 shadow-sm">
+      <span className="flex-1 min-w-0 text-white font-black truncate pl-2 md:pl-3">{formatPrice(price)}</span>
+      <button onClick={addToCart} disabled={!canBuy} className={`h-12 px-5 rounded-full font-bold border-2 transition-colors disabled:opacity-40 shrink-0 ${added ? "bg-green-600 border-green-600 text-white" : "border-white text-white hover:bg-white/10"}`}>{added ? "Added to cart" : "Add to cart"}</button>
+      <button onClick={buyNow} disabled={!canBuy} className="h-12 px-5 rounded-full font-bold bg-white text-black hover:opacity-85 disabled:opacity-40 shrink-0">Buy now</button>
+    </div>
+  );
+
   const qtyBox = (
     <div className="flex items-center h-12 rounded-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#0A084B] shrink-0">
       <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity" disabled={qty <= 1} className="w-11 h-full rounded-l-full active:bg-gray-100 dark:active:bg-gray-800 disabled:opacity-30 text-lg">−</button>
@@ -117,6 +134,7 @@ export default function ProductPage() {
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
       <main className="flex-1 min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 overflow-x-clip">
+        <div className="portrait-action-bar portrait-action-dock">{actionBar(true)}</div>
         <div className="max-w-6xl mx-auto md:p-8">
           <nav className="hidden md:flex text-sm text-gray-500 mb-4 items-center gap-2 flex-wrap">
             <Link href="/explore" className="hover:text-gray-900 dark:hover:text-white">Shop</Link><span>/</span>
@@ -203,13 +221,7 @@ export default function ProductPage() {
 
               {stock <= 0 && !away && !isMine && <NotifyMe productId={id} me={me} />}
 
-              <div className="portrait-action-bar mb-4">
-                <div className="flex items-center gap-3 bg-[#0A084B] dark:bg-[#0A084B] px-3 py-2 shadow-sm">
-                  <span className="flex-1 min-w-0 text-white font-black truncate pl-2 md:pl-3">{formatPrice(price)}</span>
-                  <button onClick={addToCart} disabled={!canBuy} className={`h-12 px-5 rounded-full font-bold border-2 transition-colors disabled:opacity-40 shrink-0 ${added ? "bg-green-600 border-green-600 text-white" : "border-white text-white hover:bg-white/10"}`}>{added ? "Added to cart" : "Add to cart"}</button>
-                  <button onClick={buyNow} disabled={!canBuy} className="h-12 px-5 rounded-full font-bold bg-white text-black hover:opacity-85 disabled:opacity-40 shrink-0">Buy now</button>
-                </div>
-              </div>
+              <div className="portrait-action-bar portrait-action-inline mb-4">{actionBar(false)}</div>
               {isMine && <Link href={`/dashboard/products/${product.id}/edit`} className="hidden md:flex mt-3 h-12 items-center justify-center rounded-full border border-gray-300 dark:border-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-gray-900">Edit product</Link>}
 
               <div className="mt-6 grid sm:grid-cols-2 gap-3">

@@ -464,13 +464,16 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
   html::-webkit-scrollbar, body::-webkit-scrollbar, div::-webkit-scrollbar, section::-webkit-scrollbar, main::-webkit-scrollbar, ul::-webkit-scrollbar, ol::-webkit-scrollbar, aside::-webkit-scrollbar, nav::-webkit-scrollbar, textarea::-webkit-scrollbar { display: none; width: 0; height: 0; }
 }
 
-/* Purchase and checkout actions stick only on touch devices in portrait, including iPad. */
+/* Purchase and checkout actions stick for the whole page only on touch devices in portrait, including iPad. */
+.portrait-action-dock { display: none; }
+
 @media (orientation: portrait) and (pointer: coarse) and (max-width: 1024px) {
+  .portrait-action-dock { display: block; }
+  .portrait-action-inline { display: none; }
   .portrait-action-bar {
     position: sticky;
     top: var(--topbar-h, 53px);
-    margin-inline: -1rem;
-    padding-inline: 1rem;
+    padding: 10px 1rem;
     z-index: 40;
     background: color-mix(in srgb, var(--app-bg) 62%, transparent);
     -webkit-backdrop-filter: saturate(1.9) blur(26px);
@@ -478,8 +481,9 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
     border-bottom: 1px solid var(--glass-line);
     transition: top 300ms;
   }
+  .portrait-action-bleed { margin-inline: -1rem; }
   @media (min-width: 768px) {
-    .portrait-action-bar { margin-inline: -2rem; padding-inline: 2rem; }
+    .portrait-action-bleed { margin-inline: -2rem; padding-inline: 2rem; }
   }
 }
 

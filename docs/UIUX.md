@@ -338,3 +338,13 @@ States: cover slide shows the base product price and card state; variation slide
 Data / failure: no reads or writes change; a variation that repeats the cover photo is skipped, and with no cover the first variation leads.
 Not doing: no new upload field, no change to the product page gallery, variation order, photo styling or card layout.
 Files: src/features/shop/ProductCard.tsx, src/lib/format.ts, src/lib/format.test.ts, docs/UIUX.md, WORKLOG.md.
+
+## 34. Brief: action bars stay stuck and share one design (2026-12-16)
+
+Goal: on phones in portrait, the purchase row on a product, the checkout row on the cart and the place-order row on checkout stay under the top bar for the whole page instead of unsticking part way down.
+Primary action: Add to cart / Buy now, Checkout, or Place order in the glass band under the top bar.
+Entry / exit: product `/product/[id]`, cart `/cart`, checkout `/checkout`; no navigation changes.
+States: existing disabled, added, placing and out-of-stock states; light and dark glass band; secondary Add to cart is a ghost pill, primary actions use `ui-btn`.
+Data / failure: no reads or writes change; only DOM placement of the product bar and the bar styling/visibility classes.
+Not doing: no change to desktop product layout (the navy bar stays in the buy box), button copy, actions, price data or bottom navigation.
+Files: src/app/product/[id]/page.tsx, src/app/cart/page.tsx, src/app/checkout/page.tsx, src/app/globals.css, docs/UIUX.md, docs/VIEWOPT.md, WORKLOG.md.
