@@ -7,8 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Papa from "papaparse";
 import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, toCsv, validateImportRow } from "@/lib/importRules";
 
-const GENERIC_FIELDS = [["title", "Title"], ["sku", "SKU"], ["price", "Price"], ["stock", "Stock"], ["description", "Description"], ["image_url", "Image link"]] as const;
-const GUESS: Record<string, string[]> = { title: ["title", "name", "product name", "product"], sku: ["sku", "variant sku", "code"], price: ["price", "regular price", "variant price", "amount"], stock: ["stock", "quantity", "qty", "inventory"], description: ["description", "body (html)", "details"], image_url: ["image_url", "image", "image src", "images", "image link", "photo"] };
+const GENERIC_FIELDS = [["title", "Title"], ["sku", "SKU"], ["price", "Price"], ["stock", "Stock"], ["category", "Category"], ["description", "Description"], ["image_url", "Image link"]] as const;
+const GUESS: Record<string, string[]> = { title: ["title", "name", "product name", "product"], sku: ["sku", "variant sku", "code"], price: ["price", "regular price", "variant price", "amount"], stock: ["stock", "quantity", "qty", "inventory"], category: ["category", "type", "collection"], description: ["description", "body (html)", "details"], image_url: ["image_url", "image", "image src", "images", "image link", "photo"] };
 
 function ImportContent() {
   const [activeTab, setActiveTab] = useState<"csv" | "api">("csv");
@@ -20,7 +20,7 @@ function ImportContent() {
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
-  const [result, setResult] = useState<null | { added: number; updated: number; skipped: number; failed: number; failures: { row: number; title: string; reason: string }[] }>(null);
+  const [result, setResult] = useState<null | { added: number; updated: number; skipped: number; failed: number; missingCategory: number; missingImage: number; failures: { row: number; title: string; reason: string }[] }>(null);
   const [parsed, setParsed] = useState<null | { rows: any[]; headers: string[] }>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [rights, setRights] = useState(false);
@@ -41,9 +41,10 @@ function ImportContent() {
   const copied = useRef(new Map<string, string>());
   const copyPictures = async (urls: string[]): Promise<string[]> => {
     const list = urls.filter(Boolean);
-    if (copyOff.current || list.length === 0) return list;
-    const need = list.filter((u) => !copied.current.has(u)).slice(0, 8);
-    if (need.length) {
+    for (let i = 0; i < list.length; i += 8) {
+      if (copyOff.current) break;
+      const need = [...new Set(list.slice(i, i + 8))].filter((u) => !copied.current.has(u));
+      if (!need.length) continue;
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const res = await fetch("/api/import/images", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` }, body: JSON.stringify({ urls: need }) });
@@ -54,7 +55,8 @@ function ImportContent() {
         }
       } catch { /* the original links stay */ }
     }
-    return list.map((u) => copied.current.get(u) || u);
+    // Keep empty slots in place so variant image indices still line up with their variants.
+    return urls.map((u) => (u ? copied.current.get(u) || u : u));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -79,6 +81,9 @@ function ImportContent() {
   // Extracts product data AND SKU depending on platform
   const extractProductData = (row: any) => {
     let title: any = "", price: any = "", stock: any = "", description: any = "", images: string[] = [], sku: any = "";
+    let compareAtPrice: any = "", category: any = "", brand: any = "", tags: any = "", sizeGuide: any = "", weightGrams: any = "";
+    let material: any = "", fit: any = "", stretch: any = "", care: any = "", modelSize: any = "", fabricWeightGsm: any = "";
+    let variants: { name: any; price: any; stock: any; sku: any; image: any }[] = [];
 
     if (platform === "shopify") {
       title = row['Title'];
@@ -109,8 +114,35 @@ function ImportContent() {
       stock = g("stock");
       description = g("description");
       if (g("image_url")) images = String(g("image_url")).split(/[,|\n]/).map((x: string) => x.trim()).filter(Boolean);
+      // Optional catalogue columns, read by header name without adding more mapping boxes
+      const pick = (...names: string[]) => {
+        for (const name of names) {
+          const key = Object.keys(row).find((k) => k.trim().toLowerCase() === name);
+          if (key && String(row[key] ?? "").trim() !== "") return row[key];
+        }
+        return "";
+      };
+      compareAtPrice = pick("compare_at_price", "compare at price", "compare price");
+      category = g("category") || pick("category");
+      brand = pick("brand");
+      tags = pick("tags");
+      sizeGuide = pick("size_guide", "size guide");
+      weightGrams = pick("weight_grams", "weight");
+      material = pick("material");
+      fit = pick("fit");
+      stretch = pick("stretch");
+      care = pick("care");
+      modelSize = pick("model_size", "model size");
+      fabricWeightGsm = pick("fabric_weight_gsm", "fabric weight");
+      const list = (v: any) => String(v ?? "").split(";").map((s) => s.trim());
+      const names = list(pick("variant_names", "variant name"));
+      const prices = list(pick("variant_prices", "variant price"));
+      const stocks = list(pick("variant_stocks", "variant stock"));
+      const skus = list(pick("variant_skus", "variant sku"));
+      const variantImgs = list(pick("variant_images", "variant image"));
+      variants = names.map((name, i) => ({ name, price: prices[i] || "", stock: stocks[i] || "", sku: skus[i] || "", image: variantImgs[i] || "" }));
     }
-    return { title, sku, price, stock, description, images };
+    return { title, sku, price, stock, description, images, compareAtPrice, category, brand, tags, sizeGuide, weightGrams, material, fit, stretch, care, modelSize, fabricWeightGsm, variants };
   };
 
   // Step 1: read the file and show what will happen, before anything is saved
@@ -193,6 +225,8 @@ function ImportContent() {
         let successCount = 0;
         let skippedCount = 0;
         let updatedCount = 0;
+        let missingCategory = 0;
+        let missingImage = 0;
         const failures: { row: number; title: string; reason: string }[] = [];
         const processedInThisFile = new Set();
 
@@ -222,16 +256,33 @@ function ImportContent() {
             existingId = existingTitleMap.get(data.title.toLowerCase());
           }
 
-          const storedImages = await copyPictures(data.images);
+          const allStored = await copyPictures([...data.images, ...data.variants.map((v) => v.image || "")]);
+          const storedImages = allStored.slice(0, data.images.length);
           const productPayload = {
             store_id: storeData.id,
             title: data.title,
             sku: data.sku || null,
             price: data.priceKobo,
-            stock: data.stock,
+            compare_at_price: data.compareAtPriceKobo,
+            stock: data.variants.length > 0 ? 0 : data.stock,
             description: data.description,
             image_urls: storedImages,
+            category: data.category || null,
+            brand: data.brand || null,
+            tags: data.tags,
+            size_guide: data.sizeGuide || null,
+            weight_grams: data.weightGrams,
             published: false
+          };
+          const saveVariants = async (productId: string) => {
+            await supabase.from("product_variants").delete().eq("product_id", productId);
+            if (data.variants.length === 0) return null;
+            const rows = data.variants.map((v, idx) => ({
+              product_id: productId, name: v.name, price: v.priceKobo, stock: v.stock, sku: v.sku || null,
+              image_url: allStored[data.images.length + idx] || null, sort_order: idx,
+            }));
+            const { error } = await supabase.from("product_variants").insert(rows);
+            return error;
           };
 
           if (existingId) {
@@ -240,20 +291,30 @@ function ImportContent() {
               skippedCount++;
               continue; // Skip entirely
             } else if (duplicateStrategy === "update") {
-              // Update stock, price, and description of the existing product
               const { error: upErr } = await supabase.from("products").update({
-                price: productPayload.price,
-                stock: productPayload.stock,
-                description: productPayload.description
+                price: productPayload.price, compare_at_price: productPayload.compare_at_price, stock: productPayload.stock,
+                description: productPayload.description, category: productPayload.category, brand: productPayload.brand,
+                tags: productPayload.tags, size_guide: productPayload.size_guide, weight_grams: productPayload.weight_grams,
+                image_urls: productPayload.image_urls
               }).eq("id", existingId);
               if (upErr) failures.push({ row: line, title: data.title, reason: upErr.message });
-              else updatedCount++;
+              else {
+                const vErr = data.variants.length > 0 ? await saveVariants(existingId) : null;
+                if (vErr) failures.push({ row: line, title: data.title, reason: vErr.message });
+                else { updatedCount++; if (!data.category) missingCategory++; if (data.images.length === 0) missingImage++; }
+              }
             }
           } else {
-            // Insert New Product
-            const { error: insErr } = await supabase.from("products").insert(productPayload);
+            // Insert New Product, then its variations
+            const { data: inserted, error: insErr } = await supabase.from("products").insert(productPayload).select("id").single();
             if (insErr) failures.push({ row: line, title: data.title, reason: insErr.message });
-            else successCount++;
+            else {
+              const vErr = data.variants.length > 0 ? await saveVariants(inserted.id) : null;
+              if (vErr) {
+                await supabase.from("products").delete().eq("id", inserted.id);
+                failures.push({ row: line, title: data.title, reason: vErr.message });
+              } else { successCount++; if (!data.category) missingCategory++; if (data.images.length === 0) missingImage++; }
+            }
           }
 
           setProgress(`Processed ${i + 1} of ${rows.length}...`);
@@ -264,7 +325,7 @@ function ImportContent() {
           processed_rows: successCount + updatedCount
         }).eq("id", jobData?.id);
 
-        setResult({ added: successCount, updated: updatedCount, skipped: skippedCount, failed: failures.length, failures });
+        setResult({ added: successCount, updated: updatedCount, skipped: skippedCount, failed: failures.length, missingCategory, missingImage, failures });
         setProgress("");
         setIsUploading(false);
         setFile(null);
@@ -357,7 +418,12 @@ function ImportContent() {
                     <div key={l as string} className="py-2 ui-inset"><p className="text-xl font-black">{n as number}</p><p className="text-[11px] uppercase tracking-wider text-gray-500">{l}</p></div>
                   ))}
                 </div>
-                <p className="text-xs text-gray-500">Added products are drafts. Add a category and an image to each one, then publish them from the Products page.</p>
+                <p className="text-xs text-gray-500">
+                  {result.added > 0 ? "Added products are drafts. " : ""}
+                  {result.missingCategory > 0 || result.missingImage > 0
+                    ? `Some products still need ${[result.missingCategory > 0 ? "a category" : "", result.missingImage > 0 ? "an image" : ""].filter(Boolean).join(" and ")}. Add what is missing, then publish from the Products page.`
+                    : `Categories, details and pictures from your file were saved${result.added > 0 ? "; publish them from the Products page." : "."}`}
+                </p>
                 {result.failed > 0 && (
                   <div className="space-y-2">
                     <ul className="text-xs text-gray-600 dark:text-gray-300 space-y-1 max-h-32 overflow-y-auto">{result.failures.slice(0, 8).map((f, i) => <li key={i}>Line {f.row}{f.title ? ` (${f.title})` : ""}: {f.reason}</li>)}{result.failed > 8 && <li>and {result.failed - 8} more in the error file.</li>}</ul>

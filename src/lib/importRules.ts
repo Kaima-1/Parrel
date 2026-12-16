@@ -3,6 +3,7 @@
 export const MAX_IMPORT_ROWS = 2000;
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
 export const MAX_IMPORT_IMAGES = 10;
+export const MAX_IMPORT_VARIANTS = 20;
 export const MAX_PRICE_NAIRA = 10_000_000;
 export const MAX_STOCK = 100_000;
 
@@ -58,8 +59,19 @@ export function cleanImageUrls(list: unknown[]): { urls: string[]; dropped: numb
   return { urls, dropped };
 }
 
-export interface RawImportRow { title: unknown; sku: unknown; price: unknown; stock: unknown; description: unknown; images: unknown[] }
-export interface ImportRow { title: string; sku: string; priceKobo: number; stock: number; description: string; images: string[]; warnings: string[] }
+export interface RawImportVariant { name: unknown; price?: unknown; stock?: unknown; sku?: unknown; image?: unknown }
+export interface RawImportRow {
+  title: unknown; sku: unknown; price: unknown; stock: unknown; description: unknown; images: unknown[];
+  compareAtPrice?: unknown; category?: unknown; brand?: unknown; tags?: unknown; sizeGuide?: unknown; weightGrams?: unknown;
+  material?: unknown; fit?: unknown; stretch?: unknown; care?: unknown; modelSize?: unknown; fabricWeightGsm?: unknown;
+  variants?: RawImportVariant[];
+}
+export interface ImportVariant { name: string; priceKobo: number | null; stock: number; sku: string; image: string | null }
+export interface ImportRow {
+  title: string; sku: string; priceKobo: number; compareAtPriceKobo: number | null; stock: number; description: string;
+  images: string[]; category: string; brand: string; tags: string[]; sizeGuide: string; weightGrams: number | null;
+  variants: ImportVariant[]; warnings: string[];
+}
 export type RowCheck = { ok: true; row: ImportRow } | { ok: false; reason: string };
 
 /** Checks one row and returns either the cleaned product or the reason it was rejected (a plain sentence for the seller). */
@@ -74,12 +86,73 @@ export function validateImportRow(raw: RawImportRow): RowCheck {
   if (Number.isNaN(stock)) return { ok: false, reason: "The stock is not a whole number." };
   if (stock < 0 || stock > MAX_STOCK) return { ok: false, reason: "The stock must be between 0 and 100,000." };
 
+  let compareAtPriceKobo: number | null = null;
+  const compareRaw = String(raw.compareAtPrice ?? "").trim();
+  if (compareRaw !== "") {
+    const compare = parseMoney(compareRaw);
+    if (Number.isNaN(compare)) return { ok: false, reason: "The compare-at price is not a number." };
+    if (compare <= price) return { ok: false, reason: "The compare-at price must be more than the price." };
+    if (compare > MAX_PRICE_NAIRA) return { ok: false, reason: "The compare-at price is too large." };
+    compareAtPriceKobo = Math.round(compare * 100);
+  }
+
+  let weightGrams: number | null = null;
+  const weightRaw = String(raw.weightGrams ?? "").trim();
+  if (weightRaw !== "") {
+    if (!/^\d+$/.test(weightRaw) || parseInt(weightRaw, 10) > 100_000) return { ok: false, reason: "The weight must be a whole number of grams." };
+    weightGrams = parseInt(weightRaw, 10);
+  }
+
   const { urls, dropped } = cleanImageUrls(raw.images || []);
   const warnings: string[] = [];
   if (urls.length === 0) warnings.push("No usable image, add one before publishing.");
   if (dropped > 0) warnings.push(`${dropped} image link${dropped > 1 ? "s were" : " was"} skipped.`);
 
-  return { ok: true, row: { title, sku: cleanText(raw.sku, 100), priceKobo: Math.round(price * 100), stock, description: cleanText(raw.description), images: urls, warnings } };
+  const variants: ImportVariant[] = [];
+  const rawVariants = raw.variants || [];
+  if (rawVariants.length > MAX_IMPORT_VARIANTS) return { ok: false, reason: `There are more than ${MAX_IMPORT_VARIANTS} variations.` };
+  for (let i = 0; i < rawVariants.length; i++) {
+    const rv = rawVariants[i];
+    const name = cleanText(rv.name, 200);
+    if (!name) return { ok: false, reason: `Variation ${i + 1} has no name.` };
+    let vPrice: number | null = null;
+    const priceRaw = String(rv.price ?? "").trim();
+    if (priceRaw !== "") {
+      const p = parseMoney(priceRaw);
+      if (Number.isNaN(p)) return { ok: false, reason: `Variation "${name}" price is not a number.` };
+      if (p <= 0) return { ok: false, reason: `Variation "${name}" price must be more than 0.` };
+      if (p > MAX_PRICE_NAIRA) return { ok: false, reason: `Variation "${name}" price is too large.` };
+      vPrice = Math.round(p * 100);
+    }
+    const vStock = parseStock(rv.stock);
+    if (Number.isNaN(vStock)) return { ok: false, reason: `Variation "${name}" stock is not a whole number.` };
+    if (vStock < 0 || vStock > MAX_STOCK) return { ok: false, reason: `Variation "${name}" stock must be between 0 and 100,000.` };
+    let vImage: string | null = null;
+    const imageRaw = String(rv.image ?? "").trim();
+    if (imageRaw) {
+      const img = cleanImageUrls([imageRaw]);
+      if (img.urls.length) vImage = img.urls[0];
+      else warnings.push(`Variation "${name}" image link was skipped.`);
+    }
+    variants.push({ name, priceKobo: vPrice, stock: vStock, sku: cleanText(rv.sku, 100), image: vImage });
+  }
+
+  // Fit fields are kept on tags as key:value, so a fit check can read them without a new table.
+  const tagList = Array.isArray(raw.tags) ? raw.tags : String(raw.tags ?? "").split(";");
+  const tags = tagList.map((t) => cleanText(t, 80)).filter(Boolean).slice(0, 40);
+  for (const [key, value] of [["material", raw.material], ["fit", raw.fit], ["stretch", raw.stretch], ["care", raw.care], ["model", raw.modelSize], ["fabric-weight", raw.fabricWeightGsm]] as [string, unknown][]) {
+    const v = cleanText(value, 80);
+    if (v) tags.push(`${key}:${v}`);
+  }
+
+  return {
+    ok: true,
+    row: {
+      title, sku: cleanText(raw.sku, 100), priceKobo: Math.round(price * 100), compareAtPriceKobo, stock,
+      description: cleanText(raw.description), images: urls, category: cleanText(raw.category, 80), brand: cleanText(raw.brand, 100),
+      tags: tags.slice(0, 50), sizeGuide: cleanText(raw.sizeGuide), weightGrams, variants, warnings,
+    },
+  };
 }
 
 /** Builds CSV text. Every cell is cleaned the same way as an import, so the error file is safe to open in a spreadsheet. */

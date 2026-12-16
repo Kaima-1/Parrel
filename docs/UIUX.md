@@ -348,3 +348,13 @@ States: existing disabled, added, placing and out-of-stock states; light and dar
 Data / failure: no reads or writes change; on portrait touch up to 1024px the product bar pins with `position: fixed` under `--topbar-h` once its wrapper reaches the top bar, with a wrapper height placeholder; cart/checkout bars use CSS sticky in their page containers; portrait tablets get 2rem inner padding.
 Not doing: no change to desktop product layout (the navy bar stays in the buy box), button copy, actions, price data or bottom navigation.
 Files: src/app/product/[id]/page.tsx, src/app/cart/page.tsx, src/app/checkout/page.tsx, src/app/globals.css, docs/UIUX.md, docs/VIEWOPT.md, WORKLOG.md.
+
+## 35. Brief: undo bulk product actions (2026-12-16)
+
+Goal: undo the last bulk action (publish, drafts, category, price, stock or delete) from the selection bar without reselecting products.
+Primary action: tap Undo in the bulk action bar; the previous values (or deleted products and their variations) are restored.
+Entry / exit: `/dashboard/products` after selecting products; the bar stays visible after an action, and Clear or Dismiss closes it and drops the undo.
+States: Undo disabled while no action is available or while restoring; busy feedback; success toast "Undone"; failure keeps the undo available with a plain retry message.
+Data / failure: product updates restore snapshots per product; delete snapshots full product rows and variations and re-inserts them; a failed restore reports "Could not undo. Please try again."
+Not doing: no persistent undo history across reloads, no undo for single-row edit/duplicate, no change to selection checkboxes or product row layout.
+Files: src/app/dashboard/products/page.tsx, docs/UIUX.md, WORKLOG.md.
