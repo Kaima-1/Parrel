@@ -26,3 +26,4 @@ Full rules for safe-area and device handling. Read this before making a UI/view 
 ## Skeletons
 - loading.tsx and the page's own loading state must render the same component from src/components/ui/PageSkeletons.tsx.
 - Never draw a second inline animate-pulse skeleton in a page, and never show counts or numbers while loading.
+- Product, cart and checkout skeletons keep their action bars in flow with the real responsive classes (`.portrait-action-mobile`, `.portrait-action-inline`, `.portrait-action-bar`, `lg:hidden`), matching portrait touch, desktop and resized views.

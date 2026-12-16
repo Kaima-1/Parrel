@@ -363,7 +363,7 @@ export function ProductPageSkeleton() {
     <AppShellSkeleton>
       <SkeletonRoot label="Loading product">
         <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
-          <main className="flex-1 min-w-0 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-10 overflow-x-clip">
+          <main className="flex-1 min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 overflow-x-clip">
             <div className="max-w-6xl mx-auto md:p-8">
               {/* Breadcrumb row - hidden on phones */}
               <nav className="hidden md:flex text-sm text-gray-500 mb-4 items-center gap-2 flex-wrap">
@@ -423,8 +423,22 @@ export function ProductPageSkeleton() {
                     <Skeleton className="h-8 w-24 rounded-full" />
                   </div>
 
-                  {/* Add to cart and Buy now buttons */}
-                  <div className="hidden md:grid grid-cols-2 gap-3 mt-6">
+                  {/* Phones and tablets, portrait touch views: sticky price with Add to cart and Buy now */}
+                  <div className="portrait-action-mobile mb-4">
+                    <div className="portrait-action-bar portrait-action-bleed">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+                        <div className="min-w-[6rem] flex-1 space-y-1">
+                          <Skeleton className="h-3 w-10" />
+                          <Skeleton className="h-6 w-24" />
+                        </div>
+                        <Skeleton className="h-12 w-28 rounded-full shrink-0" />
+                        <Skeleton className="h-12 w-24 rounded-full shrink-0" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Desktop: Add to cart and Buy now buttons */}
+                  <div className="portrait-action-inline grid grid-cols-2 gap-3 mt-6">
                     <Skeleton className="h-13 w-full rounded-full font-bold border-2" />
                     <Skeleton className="h-13 w-full rounded-full" />
                   </div>
@@ -466,12 +480,6 @@ export function ProductPageSkeleton() {
               </div>
             </div>
           </main>
-          {/* Phones: fixed buy bar above the bottom nav */}
-          <div className="md:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0A084B]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-2.5">
-            <div className="min-w-0 shrink-0 max-w-[28%] space-y-1"><Skeleton className="h-5 w-16" /><Skeleton className="h-3 w-12" /></div>
-            <Skeleton className="flex-1 h-12 rounded-full" />
-            <Skeleton className="flex-1 h-12 rounded-full" />
-          </div>
         </div>
       </SkeletonRoot>
     </AppShellSkeleton>
@@ -757,7 +765,7 @@ export function CartPageSkeleton() {
   return (
     <AppShellSkeleton>
       <SkeletonRoot label="Loading cart">
-        <div className="h-full overflow-hidden max-w-5xl mx-auto p-4 md:p-8 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+        <div className="h-full overflow-hidden max-w-5xl mx-auto p-4 md:p-8 pb-24 md:pb-8">
         {/* Header: title, Deselect all / Clear cart. No item count while loading */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-6">
           <Skeleton className="h-8 md:h-9 w-48" />
@@ -804,6 +812,17 @@ export function CartPageSkeleton() {
           </div>
         </div>
 
+        {/* Phones and tablets: subtotal + Checkout below the items */}
+        <div className="portrait-action-bar portrait-action-bleed lg:hidden mt-4">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-6 w-24" />
+            </div>
+            <Skeleton className="h-12 w-28 rounded-full shrink-0" />
+          </div>
+        </div>
+
         {/* You might also like section */}
         <section className="mt-8" aria-label="You might also like">
           <Skeleton className="h-5 md:h-6 w-40 md:w-48 mb-3" />
@@ -817,11 +836,6 @@ export function CartPageSkeleton() {
           </div>
         </section>
       </div>
-      {/* Phones: sticky cart summary bar above the bottom navigation */}
-      <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0A084B]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3 pb-[calc(0.75rem)]">
-        <Skeleton className="flex-1 h-5 w-24" />
-        <Skeleton className="h-12 w-24 rounded-full" />
-      </div>
     </SkeletonRoot>
   </AppShellSkeleton>
   );
@@ -833,7 +847,7 @@ export function CheckoutPageSkeleton() {
   return (
     <AppShellSkeleton>
       <SkeletonRoot label="Loading checkout">
-        <div className="flex-1 min-w-0 p-4 md:p-8 pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+        <div className="flex-1 min-w-0 p-4 md:p-8 pb-24 md:pb-8">
           <div className="w-full max-w-5xl mx-auto">
             <Skeleton className="h-3 w-24 mb-3" />
             <Skeleton className="h-8 w-32 mb-6" />
@@ -869,15 +883,20 @@ export function CheckoutPageSkeleton() {
                   <Skeleton className="h-5 w-32 mb-4" />
                   <div className="space-y-2"><Skeleton className="h-3.5 w-full" /><Skeleton className="h-3.5 w-full" /></div>
                   <div className="flex justify-between items-end mt-4 pt-4 border-t border-gray-100 dark:border-gray-800"><Skeleton className="h-5 w-16" /><Skeleton className="h-8 w-24" /></div>
-                  <Skeleton className="h-12 w-full rounded-full mt-5" />
+                  <Skeleton className="hidden lg:block h-12 w-full rounded-full mt-5" />
                 </div>
               </aside>
             </div>
-          </div>
-          {/* Phones: sticky place order bar */}
-          <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0A084B]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3">
-            <Skeleton className="flex-1 h-5 w-24" />
-            <Skeleton className="h-12 w-24 rounded-full" />
+            {/* Phones and tablets: total + Place order below the order summary */}
+            <div className="portrait-action-bar portrait-action-bleed lg:hidden mt-6">
+              <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <Skeleton className="h-3 w-12" />
+                  <Skeleton className="h-6 w-24" />
+                </div>
+                <Skeleton className="h-12 w-28 rounded-full shrink-0" />
+              </div>
+            </div>
           </div>
         </div>
       </SkeletonRoot>

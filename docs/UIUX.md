@@ -368,3 +368,13 @@ States: existing disabled, added, placing and out-of-stock states; desktop produ
 Data / failure: no reads or writes change; the mobile glass bars are unchanged and desktop product no longer shows the navy price bar.
 Not doing: no change to mobile/portrait bars, button copy, actions, price data, or the cart/checkout desktop summary cards.
 Files: src/app/product/[id]/page.tsx, docs/UIUX.md, docs/VIEWOPT.md, WORKLOG.md.
+
+## 37. Brief: loading skeletons match the updated action rows (2026-12-16)
+
+Goal: product, cart and checkout loading screens mirror the current in-flow, sticky action rows on every view and while resizing.
+Primary action: wait for the page to load; the skeletons show the same price block and action pills as the real rows.
+Entry / exit: `/product/[id]`, `/cart`, `/checkout` initial loading states; unchanged routing.
+States: loading only; product skeleton shows the glass mobile bar in the buy box below the stock row plus the desktop two-button grid, cart and checkout show the mobile summary bar after the items or order summary, and no fixed bottom bar remains.
+Data / failure: no reads or writes; skeleton placeholders only, with no counts or prices shown while loading.
+Not doing: no change to the real pages, loading routes, other skeletons, or SKU/description skeleton content.
+Files: src/components/ui/PageSkeletons.tsx, docs/UIUX.md, docs/VIEWOPT.md, WORKLOG.md.
