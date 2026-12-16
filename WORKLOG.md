@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Task (ship): product cards lead with the product cover (first uploaded image), then swipe through ordered variation photos; variations repeating the cover are skipped and the first variation leads only when there is no cover (`productCardSlides` in `src/lib/format.ts`). Brief #33 in `docs/UIUX.md`.
 - Task (ship): universal single-tap outside popup dismissal (`useOutsideDismiss` swallows outside clicks on touch/mouse and closes on `pointerup` for touch so iOS non-clickable areas collapse in 1 tap; applied to `ProductMenu`, `Navbar`, `dashboard/products`), plus tappable lifted product preview in `ActionOverlay` (`onPreviewClick` opens `/product/[id]`). Brief #31 in `docs/UIUX.md`.
 - Verified: `npx tsc --noEmit` ✓.
 

@@ -328,3 +328,13 @@ States: existing disabled and loading states; glass row surface in light and dar
 Data / failure: no reads or writes change; sticky and glass styling apply only to coarse-pointer portrait viewports up to 1024px.
 Not doing: no change to desktop layout, button copy, actions, price display, or bottom navigation.
 Files: src/app/product/[id]/page.tsx, src/app/cart/page.tsx, src/app/checkout/page.tsx, src/app/globals.css, docs/UIUX.md, docs/VIEWOPT.md.
+
+## 33. Brief: product cover leads the card swipe (2026-12-16)
+
+Goal: a product's cover photo (first uploaded image) is the first photo shown on its card, and swiping moves from it through the variation photos.
+Primary action: swipe the card photo horizontally to change variation; tap still opens the product.
+Entry / exit: product cards on home, explore, store, related and suggestion rails; unchanged.
+States: cover slide shows the base product price and card state; variation slides keep their own price, stock and add-to-cart option; a single photo keeps the static image.
+Data / failure: no reads or writes change; a variation that repeats the cover photo is skipped, and with no cover the first variation leads.
+Not doing: no new upload field, no change to the product page gallery, variation order, photo styling or card layout.
+Files: src/features/shop/ProductCard.tsx, src/lib/format.ts, src/lib/format.test.ts, docs/UIUX.md, WORKLOG.md.

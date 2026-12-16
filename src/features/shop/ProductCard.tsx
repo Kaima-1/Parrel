@@ -5,7 +5,7 @@ import Link from "next/link";
 import ProductMenu from "@/features/shop/ProductMenu";
 import ProductImage from "@/components/ui/ProductImage";
 import Stars from "@/components/ui/Stars";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, productCardSlides } from "@/lib/format";
 import LongPressArea from "@/components/ui/LongPressArea";
 
 interface ProductCardProps {
@@ -15,12 +15,13 @@ interface ProductCardProps {
 }
 
 // One product tile. The photo is always 6:7; the text block takes the height it needs, so a masonry grid keeps the columns tight.
-// Products whose options have their own photo swipe between those photos, and the price follows the one in view.
+// The cover photo leads; swiping moves through the ordered variations, and the price follows the one in view.
 export default function ProductCard({ product, showStore = true, isRightColumn = false }: ProductCardProps) {
-  const photos = [...(product.product_variants || [])].sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).filter((v: any) => v.image_url);
+  const slides = productCardSlides(product);
   const [active, setActive] = useState(0);
-  const index = Math.min(active, Math.max(0, photos.length - 1));
-  const variant = photos[index];
+  const index = Math.min(active, Math.max(0, slides.length - 1));
+  const slide = slides[index];
+  const variant = slide?.variant;
   const start = useRef<{ x: number; y: number } | null>(null);
   const swipedAt = useRef(0);
   const price = variant?.price ?? product.price;
@@ -35,7 +36,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
   // Swiping is handled here instead of a native horizontal scroller: the page's SwipePane sets touch-action: pan-y on
   // everything inside it, which stops a nested scroller from panning sideways.
   const onTouchStart = (e: React.TouchEvent) => {
-    if (photos.length < 2 || e.touches.length !== 1) return;
+    if (slides.length < 2 || e.touches.length !== 1) return;
     start.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
   const onTouchEnd = (e: React.TouchEvent) => {
@@ -46,7 +47,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
     const dy = e.changedTouches[0].clientY - from.y;
     if (Math.abs(dx) < 36 || Math.abs(dx) <= Math.abs(dy)) return;
     swipedAt.current = Date.now();
-    const next = Math.max(0, Math.min(photos.length - 1, index + (dx < 0 ? 1 : -1)));
+    const next = Math.max(0, Math.min(slides.length - 1, index + (dx < 0 ? 1 : -1)));
     if (next !== index) setActive(next);
   };
 
@@ -61,7 +62,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
   const cardPreview = menuOpen ? (
     <div className="touch-nosel w-[82vw] max-w-[340px] rounded-[22px] bg-[var(--product-card-bg)] border border-gray-200 dark:border-gray-800 p-2.5 flex items-center gap-3 text-left">
       <div className="relative w-20 h-20 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800">
-        <ProductImage product={product} url={variant?.image_url} />
+        <ProductImage product={product} url={slide?.url} />
         {onSale && (
           <span className="absolute top-1.5 left-1.5 h-5 px-2 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center">
             -{discount}%
@@ -107,31 +108,31 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
         className="flex flex-col flex-1 min-w-0 group"
       >
         <div
-          data-no-swipe={photos.length > 1 ? "" : undefined}
+          data-no-swipe={slides.length > 1 ? "" : undefined}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           onTouchCancel={() => { start.current = null; }}
           className="relative aspect-[6/7] bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-xl"
         >
-          {photos.length > 1 ? (
+          {slides.length > 1 ? (
             <>
               <div className="h-full w-full overflow-hidden">
                 <div className="flex h-full w-full transition-transform duration-300 ease-out" style={{ transform: `translate3d(-${index * 100}%,0,0)` }}>
-                  {photos.map((v: any, i: number) => (
-                    <div key={v.id || i} className="w-full h-full shrink-0">
-                      <ProductImage product={product} url={v.image_url} />
+                  {slides.map((s, i) => (
+                    <div key={s.key || i} className="w-full h-full shrink-0">
+                      <ProductImage product={product} url={s.url} />
                     </div>
                   ))}
                 </div>
               </div>
               <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center gap-1">
-                {photos.map((v: any, i: number) => (
-                  <span key={v.id || i} className={`h-1.5 rounded-full bg-white shadow-sm transition-all ${i === index ? "w-3" : "w-1.5 opacity-60"}`} />
+                {slides.map((s, i) => (
+                  <span key={s.key || i} className={`h-1.5 rounded-full bg-white shadow-sm transition-all ${i === index ? "w-3" : "w-1.5 opacity-60"}`} />
                 ))}
               </div>
             </>
           ) : (
-            <ProductImage product={product} className="md:group-hover:scale-105 transition-transform duration-500" />
+            <ProductImage product={product} url={slide?.url} className="md:group-hover:scale-105 transition-transform duration-500" />
           )}
           {onSale && <span className="absolute top-2.5 left-2.5 h-6 px-2.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center">-{discount}%</span>}
           {soldOut && <span className="absolute inset-x-2.5 bottom-2.5 h-7 rounded-full bg-black/70 text-white text-xs font-semibold flex items-center justify-center">Sold out</span>}
@@ -153,7 +154,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
       </Link>
       <ProductMenu
         product={product}
-        variant={photos.length > 1 ? variant : undefined}
+        variant={slide?.variant}
         className="max-md:hidden hover-only absolute top-2 right-2 z-10"
         preview={cardPreview}
         overlayOpen={menuOpen}

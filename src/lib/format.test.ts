@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatPrice, productImages } from "./format";
+import { formatPrice, productImages, productCardSlides } from "./format";
 import { timeAgo } from "./time";
 
 describe("formatPrice", () => {
@@ -18,6 +18,30 @@ describe("productImages", () => {
     expect(productImages({ image_urls: [], image_url: "c" })).toEqual(["c"]);
     expect(productImages({})).toEqual([]);
     expect(productImages(null)).toEqual([]);
+  });
+});
+
+describe("productCardSlides", () => {
+  it("leads with the product cover, then ordered variation photos", () => {
+    const slides = productCardSlides({
+      image_urls: ["cover.jpg", "extra.jpg"],
+      product_variants: [
+        { id: "v2", image_url: "b.jpg", sort_order: 1 },
+        { id: "v1", image_url: "a.jpg", sort_order: 0 },
+      ],
+    });
+    expect(slides.map((s) => [s.url, s.variant?.id])).toEqual([["cover.jpg", undefined], ["a.jpg", "v1"], ["b.jpg", "v2"]]);
+  });
+  it("skips a variation that repeats the cover", () => {
+    const slides = productCardSlides({ image_urls: ["cover.jpg"], product_variants: [{ id: "v1", image_url: "cover.jpg", sort_order: 0 }] });
+    expect(slides.map((s) => s.url)).toEqual(["cover.jpg"]);
+  });
+  it("lets the first variation lead when there is no cover", () => {
+    const slides = productCardSlides({ image_urls: [], product_variants: [{ id: "v1", image_url: "a.jpg", sort_order: 0 }] });
+    expect(slides.map((s) => [s.url, s.variant?.id])).toEqual([["a.jpg", "v1"]]);
+  });
+  it("returns nothing without any photo", () => {
+    expect(productCardSlides({ image_urls: [], product_variants: [] })).toEqual([]);
   });
 });
 
