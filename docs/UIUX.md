@@ -346,7 +346,7 @@ Primary action: Add to cart / Buy now, Checkout, or Place order in the glass ban
 Entry / exit: product `/product/[id]`, cart `/cart`, checkout `/checkout`; no navigation changes.
 States: existing disabled, added, placing and out-of-stock states; light and dark glass band; secondary Add to cart is a ghost pill, primary actions use `ui-btn`.
 Data / failure: no reads or writes change; on portrait touch up to 1024px the product bar pins with `position: fixed` under `--topbar-h` once its wrapper reaches the top bar, with a wrapper height placeholder; cart/checkout bars use CSS sticky in their page containers; portrait tablets get 2rem inner padding.
-Not doing: no change to desktop product layout (the navy bar stays in the buy box), button copy, actions, price data or bottom navigation.
+Not doing: no change to mobile/portrait bars or the cart/checkout desktop summary cards; desktop product keeps its original two-button row (brief 36), not the navy price bar.
 Files: src/app/product/[id]/page.tsx, src/app/cart/page.tsx, src/app/checkout/page.tsx, src/app/globals.css, docs/UIUX.md, docs/VIEWOPT.md, WORKLOG.md.
 
 ## 35. Brief: undo bulk product actions (2026-12-16)
@@ -358,3 +358,13 @@ States: Undo disabled while no action is available or while restoring; busy feed
 Data / failure: product updates restore snapshots per product; delete snapshots full product rows and variations and re-inserts them; a failed restore reports "Could not undo. Please try again."
 Not doing: no persistent undo history across reloads, no undo for single-row edit/duplicate, no change to selection checkboxes or product row layout.
 Files: src/app/dashboard/products/page.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 36. Brief: desktop buy rows restored to the original layout (2026-12-16)
+
+Goal: desktop shows the original purchase rows instead of the mobile-matched bar design; only portrait touch views use the redesigned sticky bands.
+Primary action: Add to cart / Buy now on desktop product, Checkout on desktop cart, Place order on desktop checkout.
+Entry / exit: product `/product/[id]`, cart `/cart`, checkout `/checkout`; no navigation changes.
+States: existing disabled, added, placing and out-of-stock states; desktop product returns to two side-by-side pill buttons (outline Add to cart, black Buy now) in the buy box; cart and checkout desktop keep their sticky summary cards and buttons.
+Data / failure: no reads or writes change; the mobile glass bars are unchanged and desktop product no longer shows the navy price bar.
+Not doing: no change to mobile/portrait bars, button copy, actions, price data, or the cart/checkout desktop summary cards.
+Files: src/app/product/[id]/page.tsx, docs/UIUX.md, docs/VIEWOPT.md, WORKLOG.md.
