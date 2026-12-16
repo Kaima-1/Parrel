@@ -465,10 +465,10 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
 }
 
 /* Purchase and checkout actions stick for the whole page only on touch devices in portrait, including iPad. */
-.portrait-action-dock { display: none; }
+.portrait-action-mobile { display: none; }
 
 @media (orientation: portrait) and (pointer: coarse) and (max-width: 1024px) {
-  .portrait-action-dock { display: block; }
+  .portrait-action-mobile { display: block; }
   .portrait-action-inline { display: none; }
   .portrait-action-bar {
     position: sticky;
@@ -481,9 +481,17 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
     border-bottom: 1px solid var(--glass-line);
     transition: top 300ms;
   }
+  .portrait-action-bar.is-stuck {
+    position: fixed;
+    left: 0;
+    right: 0;
+    margin-inline: 0;
+    padding-inline: 1rem;
+  }
   .portrait-action-bleed { margin-inline: -1rem; }
   @media (min-width: 768px) {
     .portrait-action-bleed { margin-inline: -2rem; padding-inline: 2rem; }
+    .portrait-action-bar.is-stuck { padding-inline: 2rem; }
   }
 }
 

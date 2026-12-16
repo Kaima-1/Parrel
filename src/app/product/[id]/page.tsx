@@ -46,6 +46,48 @@ export default function ProductPage() {
   const [tab, setTab] = useState<Tab>("description");
   const [rating, setRating] = useState({ avg: 0, n: 0 });
   const scroller = useRef<HTMLDivElement>(null);
+  const barWrapRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const barStuckRef = useRef(false);
+  const barSpaceRef = useRef(0);
+  const [barStuck, setBarStuck] = useState(false);
+  const [barSpace, setBarSpace] = useState(0);
+
+  // Keeps the buy bar pinned for the whole page once it reaches the top bar (sticky alone stops at the buy box end)
+  useEffect(() => {
+    const mq = window.matchMedia("(orientation: portrait) and (pointer: coarse) and (max-width: 1024px)");
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;top:var(--topbar-h,53px)";
+    document.body.appendChild(probe);
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const wrap = barWrapRef.current, bar = barRef.current;
+      if (!wrap || !bar || !mq.matches) {
+        if (barStuckRef.current) { barStuckRef.current = false; barSpaceRef.current = 0; setBarStuck(false); setBarSpace(0); }
+        return;
+      }
+      if (wrap.getBoundingClientRect().top <= probe.getBoundingClientRect().top) {
+        const h = bar.offsetHeight;
+        if (!barStuckRef.current) { barStuckRef.current = true; barSpaceRef.current = h; setBarStuck(true); setBarSpace(h); }
+        else if (barSpaceRef.current !== h) { barSpaceRef.current = h; setBarSpace(h); }
+      } else if (barStuckRef.current) {
+        barStuckRef.current = false; barSpaceRef.current = 0; setBarStuck(false); setBarSpace(0);
+      }
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    mq.addEventListener("change", onScroll);
+    update();
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      mq.removeEventListener("change", onScroll);
+      probe.remove();
+    };
+  }, [loading]);
 
   useEffect(() => {
     (async () => {
@@ -134,7 +176,6 @@ export default function ProductPage() {
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
       <main className="flex-1 min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 overflow-x-clip">
-        <div className="portrait-action-bar portrait-action-dock">{actionBar(true)}</div>
         <div className="max-w-6xl mx-auto md:p-8">
           <nav className="hidden md:flex text-sm text-gray-500 mb-4 items-center gap-2 flex-wrap">
             <Link href="/explore" className="hover:text-gray-900 dark:hover:text-white">Shop</Link><span>/</span>
@@ -221,7 +262,11 @@ export default function ProductPage() {
 
               {stock <= 0 && !away && !isMine && <NotifyMe productId={id} me={me} />}
 
-              <div className="portrait-action-bar portrait-action-inline mb-4">{actionBar(false)}</div>
+              <div ref={barWrapRef} className="mb-4" style={barSpace ? { height: barSpace } : undefined}>
+                <div ref={barRef} className={`portrait-action-bar portrait-action-mobile portrait-action-bleed ${barStuck ? "is-stuck" : ""}`}>{actionBar(true)}</div>
+              </div>
+              <div className="portrait-action-inline mb-4">{actionBar(false)}</div>
+
               {isMine && <Link href={`/dashboard/products/${product.id}/edit`} className="hidden md:flex mt-3 h-12 items-center justify-center rounded-full border border-gray-300 dark:border-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-gray-900">Edit product</Link>}
 
               <div className="mt-6 grid sm:grid-cols-2 gap-3">
