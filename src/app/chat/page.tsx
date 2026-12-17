@@ -50,6 +50,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import CachedImage from "@/components/ui/CachedImage";
 import { useStories } from "@/components/providers/StoriesProvider";
 import { getFollowingIds, getOrCreateConversation, groupStories, hydratePosts, uploadMedia } from "@/lib/social";
+import { useStoryUpload } from "@/features/stories/useStoryUpload";
 import { registerPost, toFeedPost } from "@/lib/mediaFeed";
 import { shareNative } from "@/lib/share";
 import { isPhone } from "@/lib/deviceMedia";
@@ -148,6 +149,7 @@ function ChatContent() {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [captured, setCaptured] = useState<{ blob: Blob; kind: "image" | "video" } | null>(null);
   const [recordingVoice, setRecordingVoice] = useState(false);
+  const storyUpload = useStoryUpload({ userId: user?.id, onPosted: refreshStories, onError: (err) => { console.error(err); setSendError("Could not post your story."); } });
   const openImage = (url: string) => setViewer({ items: [{ url, kind: "image" }], start: 0, mode: "keep" });
   const [pendingPreviews, setPendingPreviews] = useState<{ file: File; url: string; kind: string }[]>([]);
   useEffect(() => {
@@ -1219,21 +1221,6 @@ function ChatContent() {
     setToast({ text: `Blocked @${name}` });
   };
 
-  const addStory = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !user) return;
-    try {
-      const url = await uploadMedia(supabase, user.id, file, "story");
-      const { error } = await supabase.from("stories").insert({ user_id: user.id, media_url: url });
-      if (error) throw error;
-      await refreshStories();
-    } catch (err) {
-      console.error(err);
-      setSendError("Could not post your story.");
-    }
-  };
-
   // ---------- Derived ----------
   const formatTime = (d: string) => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   // Messages this person deleted for themselves are left out everywhere
@@ -1381,7 +1368,7 @@ function ChatContent() {
                   <Avatar url={myProfile?.avatar_url} name={myProfile?.username} size={56} ring={!!mineGroup} />
                 </button>
                 <label htmlFor="chat-story-upload" className="absolute -bottom-0.5 -right-0.5 w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold border-2 border-white dark:border-black cursor-pointer">+</label>
-                <input id="chat-story-upload" type="file" accept="image/*,video/*" className="hidden" onChange={addStory} />
+                <input id="chat-story-upload" type="file" accept="image/*,video/*" className="hidden" onChange={storyUpload.pick} />
               </div>
               <span className="text-xs mt-1 truncate w-16 text-center">Your story</span>
             </div>
@@ -1805,6 +1792,7 @@ function ChatContent() {
           onClose={() => setDetailsMenu(null)}
         />
       )}
+      {storyUpload.editor}
       {cameraOpen && <CameraCapture onClose={() => setCameraOpen(false)} onCaptured={(r) => { setCameraOpen(false); setCaptured(r); }} />}
       {editIndex !== null && pending[editIndex] && (
         // The same editor as the post page: filters, edit sliders, ratio and draw

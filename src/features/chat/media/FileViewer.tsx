@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Attachment, formatBytes } from "@/features/chat/media/types";
 import { downloadFile } from "@/lib/download";
 import { formatSentAt } from "@/lib/dayLabel";
@@ -64,7 +65,7 @@ export default function FileViewer({ file, onClose, onShare, onGoToMessage, onDe
   const btn = "flex-1 flex flex-col items-center gap-1 py-2 min-h-[56px] active:opacity-60";
   const Ico = ({ p }: { p: string }) => <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={p} /></svg>;
 
-  return (
+  return createPortal((
     <div data-viewer className="fixed inset-0 z-[220] bg-[#0A084B] text-white flex flex-col anim-fade">
       <header className="shrink-0 flex items-center gap-2 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 border-b border-white/10">
         <button onClick={onClose} aria-label="Back" className="w-11 h-11 rounded-full flex items-center justify-center active:bg-white/15"><svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
@@ -106,5 +107,5 @@ export default function FileViewer({ file, onClose, onShare, onGoToMessage, onDe
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 }

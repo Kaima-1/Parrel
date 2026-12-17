@@ -10,7 +10,7 @@ import { useTheme } from "@/components/providers/ThemeProvider";
 import { useStories } from "@/components/providers/StoriesProvider";
 import { useHistoryLayer } from "@/hooks/useHistoryLayer";
 import NotificationsPanel from "@/features/notifications/NotificationsPanel";
-import { uploadMedia } from "@/lib/social";
+import { useStoryUpload } from "@/features/stories/useStoryUpload";
 import { loginUrl, getAuthUser } from "@/lib/auth";
 import CreatePostModal, { CreateMode } from "@/features/feed/components/CreatePostModal";
 import AccountSheet, { AccountSync } from "@/components/layout/AccountSheet";
@@ -53,8 +53,19 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   const [unreadCount, setUnreadCount] = useState(navCache.unread);
   const [chatUnread, setChatUnread] = useState(false);
   const [hasStore, setHasStore] = useState<boolean | null>(navCache.hasStore);
-  const [uploadingStory, setUploadingStory] = useState(false);
   const [meId, setMeId] = useState<string | null>(navCache.meId);
+  const { uploading: uploadingStory, pick: addStory, editor: storyEditor } = useStoryUpload({
+    userId: meId,
+    onPosted: async () => {
+      await refreshStories();
+      setShowCreate(false);
+      if (meId) openStory(meId);
+    },
+    onError: (err) => {
+      console.error(err);
+      showToast("Could not post your story. Please try again.");
+    },
+  });
   const [guest, setGuest] = useState(navCache.guest);
   const [isAdmin, setIsAdmin] = useState(adminCache.value === true);
   const [barHidden, setBarHidden] = useState(false);
@@ -254,26 +265,6 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   // Logging out always asks first, and the sheet also offers switching to another account
   const handleLogout = () => setAccountSheet("logout");
 
-  const addStory = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !meId) return;
-    setUploadingStory(true);
-    try {
-      const url = await uploadMedia(supabase, meId, file, "story");
-      const { error } = await supabase.from("stories").insert({ user_id: meId, media_url: url });
-      if (error) throw error;
-      await refreshStories();
-      setShowCreate(false);
-      openStory(meId);
-    } catch (err) {
-      console.error(err);
-      showToast("Could not post your story. Please try again.");
-    } finally {
-      setUploadingStory(false);
-    }
-  };
-
   const Badge = ({ className = "" }: { className?: string }) =>
     unreadCount > 0 && !showNotifs ? (
       <span className={`absolute min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center ${className}`}>
@@ -340,6 +331,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   return (
     <>
       <input ref={storyInput} type="file" accept="image/*,video/*" className="hidden" onChange={addStory} />
+      {storyEditor}
 
       {!guest && <AccountSync />}
       {accountSheet && <AccountSheet mode={accountSheet} onClose={() => setAccountSheet(null)} />}

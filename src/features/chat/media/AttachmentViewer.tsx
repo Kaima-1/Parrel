@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import VideoPlayer from "@/features/chat/media/VideoPlayer";
 import { Attachment, ViewMode } from "@/features/chat/media/types";
 import { downloadFile } from "@/lib/download";
@@ -91,7 +92,7 @@ export default function AttachmentViewer({ items, start = 0, mode = "keep", time
     </button>
   );
 
-  return (
+  return createPortal((
     <div data-viewer className="fixed inset-0 z-[220] bg-[#000017] flex flex-col anim-fade select-none touch-nosel" onContextMenu={secret ? (e) => e.preventDefault() : undefined}>
       {/* Top bar */}
       <div className={`absolute top-0 inset-x-0 z-20 flex items-center gap-1 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-6 bg-gradient-to-b from-black/80 to-transparent text-white transition-opacity duration-200 ${chrome ? "opacity-100" : "opacity-0 pointer-events-none"}`}>
@@ -185,5 +186,5 @@ export default function AttachmentViewer({ items, start = 0, mode = "keep", time
         </div>
       )}
     </div>
-  );
+  ), document.body);
 }
