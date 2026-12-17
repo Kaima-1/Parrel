@@ -240,8 +240,8 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
     body = (
       <div className={`flex flex-col gap-1.5 ${isMe ? "items-end" : "items-start"}`}>
         {media.length > 0 && (mediaCaption ? (
-          <div className={`flex w-fit max-w-[84%] flex-col rounded-[28px] p-4 md:max-w-[62%] ${bubble}`}>
-            <div className="px-0.5 pt-0.5 pb-3 text-[17px] leading-snug break-words [overflow-wrap:anywhere]">
+          <div className={`flex w-fit max-w-full flex-col rounded-[22px] p-2.5 ${bubble}`}>
+            <div className="px-0.5 pt-0.5 pb-2 text-[17px] leading-snug break-words [overflow-wrap:anywhere]">
               <LongText text={message.content} linkClass={linkCls} />
             </div>
             <MediaGrid items={media} onOpen={(i) => onOpenMedia(media, i)} inBubble />

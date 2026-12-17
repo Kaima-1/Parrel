@@ -66,8 +66,8 @@ export default function OutboxBubble({ item, onRetry, onRemove }: { item: Outbox
   const hasCaption = !!item.caption;
   return (
     <div className="flex flex-col items-end" data-outbox={item.id}>
-      <div className={hasCaption ? "flex w-fit max-w-[84%] flex-col rounded-[28px] bg-[var(--bubble-me)] p-4 text-white md:max-w-[62%]" : ""}>
-        {hasCaption && <div className="px-0.5 pt-0.5 pb-3 text-[17px] leading-snug break-words [overflow-wrap:anywhere]">{item.caption}</div>}
+      <div className={hasCaption ? "flex w-fit max-w-[84%] flex-col rounded-[22px] bg-[var(--bubble-me)] p-2.5 text-white md:max-w-[62%]" : ""}>
+        {hasCaption && <div className="px-0.5 pt-0.5 pb-2 text-[17px] leading-snug break-words [overflow-wrap:anywhere]">{item.caption}</div>}
         <div className={`relative grid ${single ? "grid-cols-1 max-w-full" : "grid-cols-2 w-[250px] md:w-[290px] max-w-full"} gap-0.5 overflow-hidden ${hasCaption ? "rounded-[16px]" : "rounded-[22px] border border-black/10 dark:border-white/10"}`} style={single ? { width: `min(${bubbleWidth(ratios[tiles[0].url])}px, 78vw)` } : undefined}>
         {shown.map((t, i) => (
           <div key={t.url} className={`relative overflow-hidden bg-gray-200 dark:bg-gray-800 ${single ? "" : "aspect-square"} ${tiles.length === 3 && i === 0 ? "col-span-2 !aspect-[2/1]" : ""}`} style={single ? { aspectRatio: clampRatio(ratios[t.url]) } : undefined}>
