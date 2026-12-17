@@ -160,46 +160,46 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           ) : (
             <ProductImage product={product} url={slide?.url} className="md:group-hover:scale-105 transition-transform duration-500" />
           )}
-          {onSale && <span className="absolute top-3 left-3 h-8 px-3 rounded-full bg-red-500 text-white text-[13px] font-bold flex items-center">-{discount}%</span>}
-          {soldOut && <span className="absolute inset-x-3 bottom-3 h-7 rounded-full bg-black/70 text-white text-[13px] font-semibold flex items-center justify-center">Sold out</span>}
+          {onSale && <span className="absolute top-3 left-3 h-7 px-2.5 rounded-full bg-red-500 text-white text-[12px] font-bold flex items-center">-{discount}%</span>}
+          {soldOut && <span className="absolute inset-x-3 bottom-3 h-7 rounded-full bg-black/70 text-white text-[12px] font-semibold flex items-center justify-center">Sold out</span>}
         </div>
-        <div className="px-3 pt-3 pb-3 flex flex-col gap-1.5 flex-1 min-w-0">
-          <h3 className="font-bold text-[15px] leading-[1.2] tracking-[-0.01em] line-clamp-2">{product.title}</h3>
+        <div className="px-3 pt-2.5 pb-3 flex flex-col gap-1.5 flex-1 min-w-0">
+          <h3 className="font-bold text-[14px] leading-[1.2] tracking-[-0.01em] line-clamp-2">{product.title}</h3>
           {showStore && product.stores?.name && (
-            <span className="text-[13px] text-gray-500 dark:text-gray-400 truncate">{product.stores.name}</span>
+            <span className="text-[12px] text-gray-500 dark:text-gray-400 truncate">{product.stores.name}</span>
           )}
           {(lowStock || product.rating_count > 0) && (
-            <div className="flex items-center gap-x-4 gap-y-2 min-w-0 flex-wrap">
+            <div className="flex items-center gap-x-2 gap-y-1 min-w-0 flex-wrap">
               {lowStock && (
-                <span className="h-9 px-3 rounded-full text-[13px] font-semibold flex items-center bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400">Only {stock} left</span>
+                <span className="h-7 px-2 rounded-full text-[11px] font-semibold flex items-center bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400">Only {stock} left</span>
               )}
               {product.rating_count > 0 && (
                 <span className="flex items-center gap-1 min-w-0">
-                  <svg width={16} height={16} viewBox="0 0 24 24" fill="currentColor" className="text-amber-400 shrink-0"><path d={STAR} /></svg>
-                  <span className="text-[14px] font-bold">{Number(product.rating_avg).toFixed(1)}</span>
-                  <span className="text-[13px] text-gray-500 truncate">({product.rating_count})</span>
+                  <svg width={12} height={12} viewBox="0 0 24 24" fill="currentColor" className="text-amber-400 shrink-0"><path d={STAR} /></svg>
+                  <span className="text-[12px] font-bold">{Number(product.rating_avg).toFixed(1)}</span>
+                  <span className="text-[11px] text-gray-500 truncate">({product.rating_count})</span>
                 </span>
               )}
             </div>
           )}
-          <p className="flex items-baseline gap-x-2 gap-y-1 flex-wrap">
-            <span className="font-extrabold text-[18px] leading-none tracking-[-0.01em] ui-num">{formatPrice(price)}</span>
-            {onSale && <span className="text-[13px] text-gray-500 line-through ui-num">{formatPrice(product.compare_at_price)}</span>}
+          <p className="flex items-baseline gap-x-1.5 gap-y-1 flex-wrap">
+            <span className="font-extrabold text-[16px] leading-none tracking-[-0.01em] ui-num">{formatPrice(price)}</span>
+            {onSale && <span className="text-[11px] text-gray-500 line-through ui-num">{formatPrice(product.compare_at_price)}</span>}
           </p>
           {shownBuyers.length > 0 && (
-            <div className="flex items-center gap-2.5 pt-0.5">
-              <div className="flex items-center -space-x-2.5">
+            <div className="flex items-center gap-1.5 pt-0.5">
+              <div className="flex items-center -space-x-2">
                 {shownBuyers.map((b) => (
-                  <Avatar key={b.id} url={b.avatar_url} name={b.display_name || b.username} size={32} className="ring-2 ring-[var(--product-card-bg)]" />
+                  <Avatar key={b.id} url={b.avatar_url} name={b.display_name || b.username} size={28} className="ring-2 ring-[var(--product-card-bg)]" />
                 ))}
               </div>
-              {moreFriends > 0 && <span className="text-[14px] font-semibold ui-num">+{moreFriends}</span>}
+              {moreFriends > 0 && <span className="text-[12px] font-semibold ui-num">+{moreFriends}</span>}
               {!soldOut && (
                 <button
                   type="button"
                   onClick={addToCart}
                   aria-label={`Add ${product.title} to cart`}
-                  className="ml-auto w-8 h-8 rounded-full bg-[var(--accent)] text-white flex items-center justify-center shrink-0 active:scale-90 transition-transform"
+                  className="ml-auto h-7 px-3.5 rounded-full bg-[var(--accent)] text-white flex items-center justify-center shrink-0 active:scale-95 transition-transform"
                 >
                   <svg className="w-[16px] h-[16px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l2.4 12.2a2 2 0 002 1.6h7.8a2 2 0 002-1.6L21 7H6M9 20a1 1 0 100 2 1 1 0 000-2zm9 0a1 1 0 100 2 1 1 0 000-2z" />
