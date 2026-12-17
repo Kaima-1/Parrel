@@ -339,6 +339,16 @@ Data / failure: reads product fields (title, stores.name, price, compare_at_pric
 Not doing: no change to menu items, desktop 3-dot button, card layout, or swipe actions; preview keeps its existing badges and cart-button behavior.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
 
+## 48. Brief: set explicit small mobile price sizes (2026-12-17)
+
+Goal: make the discounted price pair visibly smaller and prevent its original price from clipping on phones.
+Primary action: open the product card to view its details.
+Entry / exit: same product grids and routes; no navigation change.
+States: fixed smaller phone sizes for current and original prices; larger card-relative sizes are capped on tablet and desktop; both values stay on one line.
+Data / failure: no data or action changes; price presentation only.
+Not doing: no change to product saving, stock/rating, cart, image swipe or grid behavior.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
 ## 33. Brief: portrait sticky purchase and checkout rows (2026-12-15)
 
 Goal: keep the product purchase, cart checkout and checkout place-order actions reachable in mobile and iPad portrait views.
