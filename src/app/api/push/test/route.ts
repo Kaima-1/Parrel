@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/server/auth";
 import { serviceClient } from "@/lib/server/service";
 import { flushPushQueue, pushConfigured } from "@/lib/server/push";
 
+export const dynamic = "force-dynamic";
 
 /** Sends a test alert to the signed in person's own devices. */
 export async function POST() {

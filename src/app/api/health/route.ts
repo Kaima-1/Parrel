@@ -1,9 +1,8 @@
-import { connection, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 /** Used by uptime checks and by the daily keep alive job so the free database never pauses. */
 export async function GET() {
-  await connection();
   try {
     const supabase = await createServerSupabase();
     const { error } = await supabase.from("platform_settings").select("key").limit(1);
@@ -14,3 +13,4 @@ export async function GET() {
     return NextResponse.json({ ok: false }, { status: 503 });
   }
 }
+export const dynamic = "force-dynamic";

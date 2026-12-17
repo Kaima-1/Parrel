@@ -21,9 +21,6 @@ import SiteNotice from "@/components/system/SiteNotice";
 import EdgeSwipeBack from "@/components/system/EdgeSwipeBack";
 import "./globals.css";
 
-// Allows the shell's client hooks to render at request time; pages still keep their state via Cache Components
-export const instant = false;
-
 const originOf = (u?: string) => { try { return u ? new URL(u).origin : null; } catch { return null; } };
 const API_ORIGIN = originOf(process.env.NEXT_PUBLIC_SUPABASE_URL);
 const FILES_ORIGIN = originOf(process.env.R2_PUBLIC_URL);

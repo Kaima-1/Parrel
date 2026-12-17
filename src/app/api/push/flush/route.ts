@@ -3,6 +3,7 @@ import { cronAuthorized } from "@/lib/server/service";
 import { flushPushQueue } from "@/lib/server/push";
 import { requireUser } from "@/lib/server/auth";
 
+export const dynamic = "force-dynamic";
 
 let last = 0;
 

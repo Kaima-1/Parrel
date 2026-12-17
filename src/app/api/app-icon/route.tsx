@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 
+export const runtime = "nodejs";
 
 /**
  * The home screen icon: the full Parrel wordmark (not only the P) in white on the brand colour.

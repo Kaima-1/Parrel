@@ -1,11 +1,10 @@
 import type { MetadataRoute } from "next";
-import { cacheLife } from "next/cache";
 import { publicClient } from "@/lib/server/seo";
+
+export const revalidate = 3600;
 
 // Lists the public pages so search engines can find stores and products
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  "use cache";
-  cacheLife("hours");
   const base = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
   const entries: MetadataRoute.Sitemap = [
     { url: `${base}/explore`, changeFrequency: "daily", priority: 0.8 },
