@@ -12,7 +12,6 @@ export interface FriendBuyer {
 
 export interface FriendsBought {
   buyers: FriendBuyer[];
-  count: number;
 }
 
 export interface FriendsBoughtRow {
@@ -21,17 +20,18 @@ export interface FriendsBoughtRow {
   username: string | null;
   display_name: string | null;
   avatar_url: string | null;
-  bought_count: number | string;
 }
 
-/** Rows come one per followed buyer; the total buyer count repeats on each row. */
+/** Rows come one per followed buyer, newest purchase first. Only followed buyers are ever returned. */
 export function groupFriendsBought(ids: string[], rows: FriendsBoughtRow[]): Map<string, FriendsBought> {
   const wanted = new Set(ids);
   const out = new Map<string, FriendsBought>();
   for (const r of rows) {
     if (!wanted.has(r.product_id) || !r.buyer_id || !r.username) continue;
-    const entry = out.get(r.product_id) ?? { buyers: [], count: Number(r.bought_count) || 0 };
-    entry.buyers.push({ id: r.buyer_id, username: r.username, display_name: r.display_name, avatar_url: r.avatar_url });
+    const entry = out.get(r.product_id) ?? { buyers: [] };
+    if (!entry.buyers.some((b) => b.id === r.buyer_id)) {
+      entry.buyers.push({ id: r.buyer_id, username: r.username, display_name: r.display_name, avatar_url: r.avatar_url });
+    }
     out.set(r.product_id, entry);
   }
   return out;

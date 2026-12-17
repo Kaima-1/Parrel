@@ -302,12 +302,13 @@ export function ProductGridSkeleton({ count = 6, className = "" }: { count?: num
   return (
     <ProductGrid className={className}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="md:h-full rounded-2xl overflow-hidden bg-[var(--product-card-bg)]">
-          <Skeleton className="aspect-[6/7] w-full rounded-none" />
-          <div className="p-3 space-y-2">
-            <Skeleton className={`h-3.5 ${i % 3 === 0 ? "w-[62%]" : "w-[85%]"}`} />
-            <div className="flex gap-1.5"><Skeleton className="h-5 w-20 rounded-full" /><Skeleton className="h-5 w-14 rounded-full" /></div>
-            <Skeleton className="h-5 w-[42%]" />
+        <div key={i} className="md:h-full rounded-[22px] overflow-hidden bg-[var(--product-card-bg)]">
+          <Skeleton className="aspect-square w-full rounded-none" />
+          <div className="px-4 pt-4 pb-5 space-y-3">
+            <Skeleton className={`h-7 ${i % 3 === 0 ? "w-[62%]" : "w-[85%]"}`} />
+            <div className="flex gap-4"><Skeleton className="h-10 w-28 rounded-full" /><Skeleton className="h-6 w-20 rounded-full" /></div>
+            <Skeleton className="h-8 w-[55%]" />
+            <div className="flex items-center justify-between pt-1"><div className="flex -space-x-2.5"><Skeleton className="h-9 w-9 rounded-full" /><Skeleton className="h-9 w-9 rounded-full" /><Skeleton className="h-9 w-9 rounded-full" /></div><Skeleton className="h-9 w-9 rounded-full" /></div>
           </div>
         </div>
       ))}

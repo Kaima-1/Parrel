@@ -408,3 +408,23 @@ States: discounted pill top-left, sold out overlay, limited stock label only whe
 Data / failure: batched product_friends_bought RPC returns followed buyers' public profile fields and total buyer count; failure hides the friends row, card still renders.
 Not doing: no like button, no profile story ring on buyer avatars, no following-change refresh until reload, no change to swipe or long-press actions.
 Files: src/features/shop/ProductCard.tsx, src/lib/friendsBought.ts, src/lib/friendsBought.test.ts, src/components/ui/PageSkeletons.tsx, supabase/migrations/139_friends_bought.sql, docs/UIUX.md, WORKLOG.md.
+
+## 41. Brief: product cards match the reference and friends-bought is follow-only (2026-12-17)
+
+Goal: square product photos, card typography, spacing and row order match the reference image, and the community row counts only people the signed in shopper follows (max 3 avatars, "+N" beyond that).
+Primary action: scan photo, discount, title, stock/rating, price, followed buyers' avatars; tap the cart icon beside them to add the product.
+Entry / exit: same product grids; long-press preview unchanged (no outline, rounded).
+States: square product photo with reference-sized title, stock/rating, price and comparison price; limited-stock label uses the first in-stock option like the product page (products with variants no longer look unstocked), hidden when above threshold or sold out; store name line removed from the card; followed-buyer row shows only when at least one followed buyer purchased, cart icon only there and not when sold out. Long-press preview has rounded corners and no colored frame.
+Data / failure: migration 140 reshapes product_friends_bought to return followed buyers' public profile fields only (no all-buyer count); RPC failure hides the row.
+Not doing: no like button, no buyer story ring, no live follow-change refresh until reload, no change to swipe or long-press actions.
+Files: src/features/shop/ProductCard.tsx, src/lib/friendsBought.ts, src/lib/friendsBought.test.ts, src/components/ui/PageSkeletons.tsx, supabase/migrations/140_friends_bought_followed_only.sql, docs/UIUX.md, WORKLOG.md.
+
+## 42. Brief: media bubbles, story editing and chat media viewer (2026-12-17)
+
+Goal: make captions and attached chat media read as one spaced bubble, let people edit story media before posting, and keep chat media viewers above app navigation.
+Primary action: post the edited story, or close the media viewer after viewing.
+Entry / exit: choose media for a chat message or story; Escape/back and the viewer back button close the media layer.
+States: existing upload progress and failure feedback; photo/video edit controls; viewer chrome respects safe areas and remains above the app bar.
+Data / failure: story upload happens after editing and refreshes stories on success; a failure keeps the existing retry/error path.
+Not doing: changing story audience, publishing, message send behavior, or viewer actions.
+Files: src/features/chat/MessageBubble.tsx, src/features/chat/OutboxBubble.tsx, src/features/chat/media/AttachmentViewer.tsx, src/features/chat/media/FileViewer.tsx, src/features/stories/useStoryUpload.tsx, src/app/chat/page.tsx, WORKLOG.md.
