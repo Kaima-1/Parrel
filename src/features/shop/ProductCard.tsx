@@ -161,7 +161,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
             </div>
           )}
           <p className="flex flex-nowrap items-baseline gap-x-1 min-w-0 whitespace-nowrap">
-            <span style={{ fontSize: "10px" }} className="font-extrabold leading-none tracking-[-0.02em] tabular-nums whitespace-nowrap shrink-0">{formatPrice(price)}</span>
+            <span className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] tabular-nums whitespace-nowrap shrink-0">{formatPrice(price)}</span>
             {onSale && <span style={{ fontSize: "8px" }} className="text-gray-500 line-through tabular-nums whitespace-nowrap shrink-0">{formatPrice(product.compare_at_price)}</span>}
           </p>
           {shownBuyers.length > 0 && (
