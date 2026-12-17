@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanImageUrls, cleanText, MAX_IMPORT_IMAGES, parseMoney, parseStock, toCsv, validateImportRow } from "./importRules";
+import { cleanImageUrls, cleanText, MAX_IMPORT_IMAGES, optionsFromVariants, parseMoney, parseStock, toCsv, validateImportRow } from "./importRules";
 
 describe("cleanText", () => {
   it("neutralises spreadsheet formulas", () => {
@@ -98,6 +98,17 @@ describe("validateImportRow", () => {
     expect(validateImportRow({ ...good, compareAtPrice: "abc" }).ok).toBe(false);
     expect(validateImportRow({ ...good, variants: [{ name: "" }] })).toEqual({ ok: false, reason: "Variation 1 has no name." });
     expect(validateImportRow({ ...good, variants: [{ name: "S", stock: "-1" }] }).ok).toBe(false);
+  });
+});
+
+describe("optionsFromVariants", () => {
+  it("builds option groups from size and colour variation names", () => {
+    expect(optionsFromVariants(["S / Indigo", "M / Indigo", "S / Terracotta"])).toEqual([
+      { name: "Size", values: ["S", "M"] },
+      { name: "Colour", values: ["Indigo", "Terracotta"] },
+    ]);
+    expect(optionsFromVariants(["One Size"])).toEqual([{ name: "Option", values: ["One Size"] }]);
+    expect(optionsFromVariants([])).toBeNull();
   });
 });
 

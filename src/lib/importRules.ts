@@ -155,6 +155,23 @@ export function validateImportRow(raw: RawImportRow): RowCheck {
   };
 }
 
+/** Turns variation names such as "S / Indigo" into the option groups the product form edits. */
+export function optionsFromVariants(names: string[]): { name: string; values: string[] }[] | null {
+  if (names.length === 0) return null;
+  const parts = names.map((n) => n.split("/").map((p) => p.trim()).filter(Boolean));
+  const width = Math.max(...parts.map((p) => p.length));
+  if (width <= 1) {
+    const values = [...new Set(names.map((n) => n.trim()).filter(Boolean))];
+    return values.length ? [{ name: "Option", values }] : null;
+  }
+  const labels = ["Size", "Colour", "Style", "Option 4", "Option 5"];
+  const groups = Array.from({ length: width }, (_, col) => ({
+    name: labels[col] || `Option ${col + 1}`,
+    values: [...new Set(parts.map((p) => p[col] || "").filter(Boolean))],
+  })).filter((g) => g.values.length > 0);
+  return groups.length ? groups : null;
+}
+
 /** Builds CSV text. Every cell is cleaned the same way as an import, so the error file is safe to open in a spreadsheet. */
 export function toCsv(headers: string[], rows: unknown[][]): string {
   const cell = (v: unknown) => `"${cleanText(v, 1000).replace(/"/g, '""')}"`;

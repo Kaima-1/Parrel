@@ -29,6 +29,23 @@ import { categoryLabel } from "@/lib/categories";
 import CachedImage from "@/components/ui/CachedImage";
 type Tab = "description" | "delivery";
 
+const FIT_FIELDS: [string, string][] = [["material", "Material"], ["fit", "Fit"], ["stretch", "Stretch"], ["care", "Care"], ["model", "Model"], ["fabric-weight", "Fabric weight"]];
+
+function fitDetails(tags: unknown) {
+  const list = Array.isArray(tags) ? tags.map(String) : [];
+  return FIT_FIELDS.map(([key, label]) => {
+    const value = list.find((t) => t.startsWith(`${key}:`))?.slice(key.length + 1).trim();
+    return value ? { label, value } : null;
+  }).filter(Boolean) as { label: string; value: string }[];
+}
+
+function sizeGuideRows(guide: string) {
+  return guide.split("|").map((part) => part.trim()).filter(Boolean).map((part) => {
+    const at = part.indexOf(":");
+    return at > 0 ? { size: part.slice(0, at).trim(), detail: part.slice(at + 1).trim() } : { size: "", detail: part };
+  });
+}
+
 export default function ProductPage() {
   const id = useParams().id as string;
   const router = useRouter();
@@ -139,6 +156,8 @@ export default function ProductPage() {
   const away = !!product.stores?.vacation_mode;
   const canBuy = stock > 0 && !away;
   const lowAt = product.low_stock_threshold ?? 5;
+  const fit = fitDetails(product.tags);
+  const sizes = product.size_guide ? sizeGuideRows(product.size_guide) : [];
 
   const scrollTo = (i: number) => { const el = scroller.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" }); setImageIndex(i); };
 
@@ -302,7 +321,27 @@ export default function ProductPage() {
               {tab === "description" && (
                 <div className="max-w-3xl">
                   <p className="whitespace-pre-wrap break-words text-gray-700 dark:text-gray-300 leading-relaxed">{product.description || "The seller has not added a description yet."}</p>
-                  {product.size_guide && <div className="mt-5 rounded-2xl bg-gray-50 dark:bg-[#0A084B] p-4"><p className="text-sm font-bold mb-1">Size guide</p><p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">{product.size_guide}</p></div>}
+                  {fit.length > 0 && (
+                    <div className="mt-5 rounded-2xl bg-gray-50 dark:bg-[#0A084B] p-4">
+                      <p className="text-sm font-bold mb-3">Material &amp; fit</p>
+                      <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                        {fit.map((f) => <div key={f.label} className="flex justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-2"><dt className="text-gray-500 shrink-0">{f.label}</dt><dd className="font-semibold text-right break-words">{f.value}</dd></div>)}
+                      </dl>
+                    </div>
+                  )}
+                  {sizes.length > 0 && (
+                    <div className="mt-5 rounded-2xl bg-gray-50 dark:bg-[#0A084B] p-4">
+                      <p className="text-sm font-bold mb-3">Size chart</p>
+                      {sizes.some((s) => s.size) ? (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-sm text-left">
+                            <thead><tr className="text-xs uppercase tracking-wider text-gray-500"><th className="py-2 pr-4">Size</th><th className="py-2">Measurements</th></tr></thead>
+                            <tbody>{sizes.map((s, i) => <tr key={i} className="border-t border-gray-200 dark:border-gray-800"><td className="py-2 pr-4 font-bold whitespace-nowrap">{s.size}</td><td className="py-2 text-gray-600 dark:text-gray-400">{s.detail}</td></tr>)}</tbody>
+                          </table>
+                        </div>
+                      ) : <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">{product.size_guide}</p>}
+                    </div>
+                  )}
                   <dl className="mt-6 grid grid-cols-2 gap-y-3 text-sm max-w-md">
                     {product.category && <><dt className="text-gray-500">Category</dt><dd className="font-semibold">{categoryLabel(product.category)}</dd></>}
                     {product.brand && <><dt className="text-gray-500">Brand</dt><dd className="font-semibold">{product.brand}</dd></>}

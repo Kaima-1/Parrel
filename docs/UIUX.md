@@ -378,3 +378,23 @@ States: loading only; product skeleton shows the glass mobile bar in the buy box
 Data / failure: no reads or writes; skeleton placeholders only, with no counts or prices shown while loading.
 Not doing: no change to the real pages, loading routes, other skeletons, or SKU/description skeleton content.
 Files: src/components/ui/PageSkeletons.tsx, docs/UIUX.md, docs/VIEWOPT.md, WORKLOG.md.
+
+## 38. Brief: fit details and a readable size chart (2026-12-17)
+
+Goal: imported clothing shows its material, fit, stretch, care and model notes plus a size chart that is easy to scan on a product page.
+Primary action: read the description, then compare the size chart before choosing a variation.
+Entry / exit: product `/product/[id]`, Description tab; no routing change.
+States: products with fit tags show a "Material & fit" block; products with a size guide show one row per size; products without either keep the current description only.
+Data / failure: reads the existing `tags` key:value entries and `size_guide`; no new reads or writes, and missing values are hidden rather than shown blank.
+Not doing: no new database columns, no fit calculator, no change to variation selection, pricing, gallery or delivery content.
+Files: src/app/product/[id]/page.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 39. Brief: import history with bulk product management (2026-12-17)
+
+Goal: a seller can see every past import and remove or manage the products it brought in without hunting through the Products page.
+Primary action: open Import history, pick an import, select its products, then Delete or move them to Publish/Drafts.
+Entry / exit: `/dashboard/import` gets a third tab next to CSV Upload and Direct Connect; returning to CSV keeps the existing flow.
+States: loading, empty ("No imports yet"), failed import, import with zero linked products, selected count, working and success/error notes; older imports without row links fall back to products created in the job's time window.
+Data / failure: reads `import_jobs` and `import_rows`; new imports write one `import_rows` link per saved product; bulk actions update or delete selected products and their variations, with a confirmation before delete and an inline error if the database refuses.
+Not doing: no API connection history, no store-settings import, no persistent undo, no change to the existing CSV mapping or Products page bulk bar.
+Files: src/app/dashboard/import/page.tsx, src/app/product/[id]/page.tsx, docs/UIUX.md, WORKLOG.md.
