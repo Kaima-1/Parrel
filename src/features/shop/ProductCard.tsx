@@ -85,8 +85,8 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
   };
 
   const cardPreview = menuOpen ? (
-    <div className="touch-nosel w-[82vw] max-w-[340px] rounded-[22px] overflow-hidden bg-[var(--product-card-bg)] flex items-center gap-3 text-left">
-      <div className="relative w-20 h-20 overflow-hidden shrink-0">
+    <div className="touch-nosel w-[82vw] max-w-[340px] rounded-[24px] overflow-hidden border border-indigo-700/70 bg-gray-950 flex items-center gap-3 p-2.5 text-left text-white shadow-2xl">
+      <div className="relative w-[84px] h-[84px] rounded-[16px] overflow-hidden shrink-0">
         <ProductImage product={product} url={slide?.url} />
         {onSale && (
           <span className="absolute top-2 left-2 h-5 px-2 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center">
@@ -102,11 +102,11 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
       <div className="min-w-0 flex-1 flex flex-col gap-0.5">
         <p className="font-bold text-[16px] leading-snug line-clamp-2">{product.title}</p>
         {product.stores?.name && (
-          <span className="text-[12px] text-gray-500 dark:text-gray-400 truncate">{product.stores.name}</span>
+          <span className="text-[12px] text-gray-400 truncate">{product.stores.name}</span>
         )}
-        <p className="pt-0.5 flex items-baseline gap-x-1.5 flex-wrap">
-          <span className="font-bold text-[9px] ui-num">{formatPrice(price)}</span>
-          {onSale && <span className="text-[8px] text-gray-400 line-through ui-num">{formatPrice(product.compare_at_price)}</span>}
+        <p className="pt-0.5 flex items-baseline gap-x-1.5 flex-nowrap">
+          <span className="font-extrabold text-[26px] leading-none ui-num whitespace-nowrap">{formatPrice(price)}</span>
+          {onSale && <span className="text-[11px] text-gray-400 line-through ui-num whitespace-nowrap">{formatPrice(product.compare_at_price)}</span>}
         </p>
       </div>
     </div>

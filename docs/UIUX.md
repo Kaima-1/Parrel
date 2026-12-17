@@ -448,3 +448,12 @@ States: existing upload progress and failure feedback; photo/video edit controls
 Data / failure: story upload happens after editing and refreshes stories on success; a failure keeps the existing retry/error path.
 Not doing: changing story audience, publishing, message send behavior, or viewer actions.
 Files: src/features/chat/MessageBubble.tsx, src/features/chat/OutboxBubble.tsx, src/features/chat/media/AttachmentViewer.tsx, src/features/chat/media/FileViewer.tsx, src/features/stories/useStoryUpload.tsx, src/app/chat/page.tsx, WORKLOG.md.
+## 44. Brief: mobile product long-press preview (2026-12-17)
+
+Goal: make a touch long-press on a product card match the supplied phone reference.
+Primary action: tap the lifted preview to open product details, or choose an action from the menu.
+Entry / exit: product cards on touch phones and tablets; tap outside or press Escape to close.
+States: blurred dark backdrop, rounded product preview with photo/title/store/prominent price, and dark rounded action rows including danger styling.
+Data / failure: uses the current card product and store fields; actions and their existing feedback remain unchanged.
+Not doing: no changes to desktop card controls, product page, menu actions, or other long-press overlays.
+Files: src/features/shop/ProductCard.tsx, src/features/shop/ProductMenu.tsx, src/components/ui/ActionOverlay.tsx, docs/UIUX.md, WORKLOG.md.

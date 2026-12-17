@@ -20,6 +20,8 @@ export interface ActionOverlayProps {
   onClose: () => void;
   /** Optional tap handler on the lifted preview (e.g. open product details) */
   onPreviewClick?: () => void;
+  /** Product long-press menus use the dark, right-aligned card from the mobile reference. */
+  productMenu?: boolean;
   /** A small line above the menu, for example when a message was sent */
   meta?: string;
 }
@@ -27,7 +29,7 @@ export interface ActionOverlayProps {
 // Press and hold popup for phones: blurred background, the pressed item lifted up, reactions and a menu
 const EMOJI_STACK = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
-export default function ActionOverlay({ preview, align = "left", actions, onReact, onClose, onPreviewClick, meta }: ActionOverlayProps) {
+export default function ActionOverlay({ preview, align = "left", actions, onReact, onClose, onPreviewClick, productMenu = false, meta }: ActionOverlayProps) {
   const [library, setLibrary] = useState(false);
   const { suggested } = useEmojiSuggestions(6);
   const react = (emoji: string) => { haptics.select(); recordEmoji(emoji); onReact?.(emoji); };
@@ -39,7 +41,7 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const side = align === "right" ? "items-end" : "items-start";
+  const side = productMenu ? "items-end" : align === "right" ? "items-end" : "items-start";
 
   // Only a tap on the empty background closes the overlay. Taps on the emoji row and the menu never reach it.
   const closeOnBackground = (e: React.MouseEvent) => {
@@ -76,7 +78,7 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
           >{preview}</div>
 
           {/* Same card as the product menu, so every quick action menu in the app looks alike */}
-          <div className={`w-[250px] max-w-full ${MENU_CARD} anim-pop shrink-0`}>
+          <div className={`max-w-full ${productMenu ? "w-[262px] rounded-[28px] border border-white/10 bg-gray-950/95 p-3 text-white shadow-2xl backdrop-blur-2xl" : `w-[250px] ${MENU_CARD}`} anim-pop shrink-0`}>
             {meta && <p className="px-4 pt-2.5 pb-1 text-xs font-medium text-gray-500 dark:text-gray-400">{meta}</p>}
             {actions.map((a) => (
               <PopRow key={a.label} label={a.label} hint={a.hint} icon={a.icon} danger={a.danger} onClick={a.onClick} />

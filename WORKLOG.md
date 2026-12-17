@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Task (ship): touch product long-press preview matches the supplied mobile reference: dark lifted card with prominent price, blurred backdrop and right-aligned dark rounded action menu. Brief #44 in `docs/UIUX.md`.
 - Task (ship): captions and attached chat media share a roomier rounded bubble; story image/video uploads open the existing media editor before upload; chat media/file viewers render above the app bar from the document layer. Brief #42 in `docs/UIUX.md`.
 - Task (ship): product cards match the reference layout (square photo; proportional fonts: selling price same size as title (14px bold), compare price same size as rating value (12px strike-through), store name row 12px muted, badges 11-12px; orange limited-stock label, single-star rating, no like button; followed-buyers' avatars (28px, max 3, "+N" beyond) + pill cart icon button (h-7 px-3.5 rounded-full) render from batched `product_friends_bought` RPC (migration 140); long-press preview has rounded corners and no colored frame; layout optimized for all views incl. 320px so badges/prices don't wrap. Briefs #40, #41, #43 in `docs/UIUX.md`.
 - Task (ship): import page has an Import history tab for past CSV jobs with bulk publish, drafts and delete (legacy jobs infer products by creation window); imports now save option groups, link products through `import_rows`, and the product page shows a Material & fit block and a size chart from imported tags/size guide. Briefs #38 and #39 in `docs/UIUX.md`.
@@ -14,8 +15,8 @@ Read at session start and after context compaction. Update after meaningful deci
 - Task (ship): product cards lead with the product cover (first uploaded image), then swipe through ordered variation photos; variations repeating the cover are skipped and the first variation leads only when there is no cover (`productCardSlides` in `src/lib/format.ts`). Brief #33 in `docs/UIUX.md`.
 - Task (ship): universal single-tap outside popup dismissal (`useOutsideDismiss` swallows outside clicks on touch/mouse and closes on `pointerup` for touch so iOS non-clickable areas collapse in 1 tap; applied to `ProductMenu`, `Navbar`, `dashboard/products`), plus tappable lifted product preview in `ActionOverlay` (`onPreviewClick` opens `/product/[id]`). Brief #31 in `docs/UIUX.md`.
 - Verified: `npx tsc --noEmit` ✓.
-- Long-press preview on product cards matches the reference image: dark rounded surface, edge-to-edge thumbnail (thumbnail radius removed so image fills its rounded box), bold 14px title, 12px muted store name line, selling price 11.5px beside compare price 11px line-through on one line; no outline/colored outline around the preview.
-- Changed: `src/features/shop/ProductCard.tsx`, `docs/UIUX.md` (brief #43).
+- Product long-press preview keeps its rounded product thumbnail and now uses reference-sized title/store/price styling with a dedicated dark action panel; other long-press overlays retain the shared menu design.
+- Changed: `src/features/shop/ProductCard.tsx`, `src/features/shop/ProductMenu.tsx`, `src/components/ui/ActionOverlay.tsx`, `docs/UIUX.md` (brief #44).
 
 ## Current state
 - Real-time chat message and delete sync working instantaneously on both ends without page refresh

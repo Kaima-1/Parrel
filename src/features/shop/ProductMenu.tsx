@@ -196,6 +196,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
           align={isRightColumn ? "right" : "left"}
           preview={preview}
           actions={menuActions}
+          productMenu
           onPreviewClick={context === "card" ? () => { closeAll(); router.push(path); } : undefined}
           onClose={closeAll}
         />,
