@@ -339,6 +339,16 @@ Data / failure: reads product fields (title, stores.name, price, compare_at_pric
 Not doing: no change to menu items, desktop 3-dot button, card layout, or swipe actions; preview keeps its existing badges and cart-button behavior.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
 
+## 59. Brief: match card and thumbnail radius to the reference (2026-12-17)
+
+Goal: use the reference's 24px corner shape on both the card edge and the taller thumbnail.
+Primary action: open a product card to view details.
+Entry / exit: same product grids and routes; no navigation change.
+States: card and thumbnail share a 24px radius; thumbnail keeps the taller 0.85 aspect ratio.
+Data / failure: no data or action changes; radius only.
+Not doing: no skeleton, typography, price, badge, avatar, swipe or grid changes.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
 ## 57. Brief: match card frame and taller photo to reference (2026-12-17)
 
 Goal: give product cards the visibly rounded outer corners and taller product photo shown in the reference.

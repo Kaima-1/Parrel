@@ -5,7 +5,7 @@ Read at session start and after context compaction. Update after meaningful deci
 ## Current state
 - Task (ship): touch product long-press preview matches the supplied mobile reference: dark lifted card with prominent price, blurred backdrop and right-aligned dark rounded action menu. Brief #44 in `docs/UIUX.md`.
 - Task (ship): captions and attached chat media share a roomier rounded bubble; story image/video uploads open the existing media editor before upload; chat media/file viewers render above the app bar from the document layer. Brief #42 in `docs/UIUX.md`.
-- Task (ship): product card outer edge and taller 0.85-ratio photo use the same 28px corner radius. Brief #58 in `docs/UIUX.md`.
+- Task (ship): product card outer edge and taller 0.85-ratio photo use the reference-matched 24px corner radius. Brief #59 in `docs/UIUX.md`.
 - Task (ship): product title restores its prior 16px–56px responsive scale; selling price uses the identical scale and the percentage pill matches its height. Brief #56 in `docs/UIUX.md`.
 - Task (ship): import page has an Import history tab for past CSV jobs with bulk publish, drafts and delete (legacy jobs infer products by creation window); imports now save option groups, link products through `import_rows`, and the product page shows a Material & fit block and a size chart from imported tags/size guide. Briefs #38 and #39 in `docs/UIUX.md`.
 - Task (ship): bulk selection bar on `/dashboard/products` keeps the selection after an action and has an Undo button that restores the last publish, drafts, category, price, stock or delete (deleted products and variations are restored); import column mapping shows Category and the success note only asks for missing category/image. Brief #35 in `docs/UIUX.md`.
@@ -20,6 +20,8 @@ Read at session start and after context compaction. Update after meaningful deci
 - Changed: `src/features/shop/ProductCard.tsx`, `src/features/shop/ProductMenu.tsx`, `src/components/ui/ActionOverlay.tsx`, `docs/UIUX.md` (brief #44).
 - Product card edge and taller 0.85-ratio photo share 28px corners; skeleton untouched.
 - Changed: `src/features/shop/ProductCard.tsx`, `docs/UIUX.md` (brief #58).
+- Reference's rounded card/photo corners measure approximately 24px; matching radius applied to both, taller photo retained.
+- Changed: `src/features/shop/ProductCard.tsx`, `docs/UIUX.md` (brief #59).
 - Product title scale restored; selling price and adjacent percentage now match its responsive size/height.
 - Changed: `src/features/shop/ProductCard.tsx`, `docs/UIUX.md` (brief #56).
 
