@@ -339,6 +339,16 @@ Data / failure: reads product fields (title, stores.name, price, compare_at_pric
 Not doing: no change to menu items, desktop 3-dot button, card layout, or swipe actions; preview keeps its existing badges and cart-button behavior.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
 
+## 60. Brief: tune card price and single-line title (2026-12-17)
+
+Goal: slightly enlarge the selling price, keep the discount proportionally smaller, and truncate long product names with an ellipsis.
+Primary action: open a product card to view details.
+Entry / exit: same product grids and routes; no navigation change.
+States: selling price scales slightly above title size; percentage is about two-thirds its size; long titles end with an ellipsis on one line.
+Data / failure: no data or action changes; text sizing and truncation only.
+Not doing: no change to card radius, thumbnail shape, price content, stock, rating, saving, cart or swipe behavior.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
 ## 59. Brief: match card and thumbnail radius to the reference (2026-12-17)
 
 Goal: use the reference's 24px corner shape on both the card edge and the taller thumbnail.

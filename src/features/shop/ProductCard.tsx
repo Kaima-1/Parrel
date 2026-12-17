@@ -138,7 +138,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           {soldOut && <span className="absolute inset-x-3 bottom-3 h-7 rounded-full bg-black/70 text-white text-[12px] font-semibold flex items-center justify-center">Sold out</span>}
         </div>
         <div className="px-2.5 pt-2.5 pb-3 md:px-6 md:pt-5 md:pb-6 flex flex-col gap-2 md:gap-[clamp(8px,1.3cqi,16px)] flex-1 min-w-0">
-          <h3 className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] line-clamp-2">{product.title}</h3>
+          <h3 className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] truncate">{product.title}</h3>
           {/* Store name removed per brief #43 */}
           {(lowStock || product.rating_count > 0) && (
             <div className="flex items-center gap-x-2 gap-y-1 min-w-0 flex-wrap">
@@ -155,8 +155,8 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
             </div>
           )}
           <p className="flex flex-nowrap items-baseline gap-x-1 min-w-0 whitespace-nowrap">
-            <span className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] tabular-nums whitespace-nowrap shrink-0">{formatPrice(price)}</span>
-            {onSale && <span className="inline-flex h-[1.08em] items-center px-[0.25em] rounded-full bg-red-500 text-white font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] whitespace-nowrap shrink-0">-{discount}%</span>}
+            <span className="font-bold text-[clamp(18px,8cqi,60px)] leading-[1.08] tracking-[-0.02em] tabular-nums whitespace-nowrap shrink-0">{formatPrice(price)}</span>
+            {onSale && <span className="inline-flex h-[1.08em] items-center px-[0.25em] rounded-full bg-red-500 text-white font-bold text-[clamp(12px,5.2cqi,40px)] leading-[1.08] whitespace-nowrap shrink-0">-{discount}%</span>}
           </p>
           {shownBuyers.length > 0 && (
             <div className="flex items-center gap-1.5 md:gap-[clamp(6px,1.5cqi,18px)] pt-1 min-w-0">
