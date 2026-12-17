@@ -183,8 +183,8 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
             </div>
           )}
           <p className="flex items-baseline gap-x-1.5 gap-y-1 flex-wrap">
-            <span className="font-extrabold text-[16px] leading-none tracking-[-0.01em] ui-num">{formatPrice(price)}</span>
-            {onSale && <span className="text-[11px] text-gray-500 line-through ui-num">{formatPrice(product.compare_at_price)}</span>}
+            <span className="font-extrabold text-[14px] leading-none tracking-[-0.01em] ui-num">{formatPrice(price)}</span>
+            {onSale && <span className="text-[12px] text-gray-500 line-through ui-num">{formatPrice(product.compare_at_price)}</span>}
           </p>
           {shownBuyers.length > 0 && (
             <div className="flex items-center gap-1.5 pt-0.5">
