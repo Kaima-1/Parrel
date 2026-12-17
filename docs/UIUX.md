@@ -339,6 +339,16 @@ Data / failure: reads product fields (title, stores.name, price, compare_at_pric
 Not doing: no change to menu items, desktop 3-dot button, card layout, or swipe actions; preview keeps its existing badges and cart-button behavior.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
 
+## 50. Brief: fix product prices at small fixed sizes (2026-12-17)
+
+Goal: make the product card selling and original prices visibly smaller so the pair fits side by side.
+Primary action: open a product card to view its details.
+Entry / exit: same product grids and routes; no navigation change.
+States: fixed 10px selling price and 8px original price at every viewport; the sale pair stays on one line.
+Data / failure: no data or action changes; price text size only.
+Not doing: no changes to product-page prices, saving, stock/rating, cart, image swipe or grid behavior.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
 ## 49. Brief: let card price size utilities take effect (2026-12-17)
 
 Goal: make the smaller current and original price sizes actually apply on product cards.
