@@ -5,7 +5,7 @@ Read at session start and after context compaction. Update after meaningful deci
 ## Current state
 - Task (ship): touch product long-press preview matches the supplied mobile reference: dark lifted card with prominent price, blurred backdrop and right-aligned dark rounded action menu. Brief #44 in `docs/UIUX.md`.
 - Task (ship): captions and attached chat media share a roomier rounded bubble; story image/video uploads open the existing media editor before upload; chat media/file viewers render above the app bar from the document layer. Brief #42 in `docs/UIUX.md`.
-- Task (ship): product cards match the supplied reference across device widths: roomy two-column tablet/desktop grid; square photo, discount and functional save heart, size-responsive title/price, one-line stock/rating chips, followed-buyer avatars; limited-stock label has no box icon. Brief #45 in `docs/UIUX.md`.
+- Task (ship): responsive product cards use the supplied reference; no like button on the thumbnail; discounted current and original prices remain side by side with size-responsive text; limited-stock text has no box icon. Brief #46 in `docs/UIUX.md`.
 - Task (ship): import page has an Import history tab for past CSV jobs with bulk publish, drafts and delete (legacy jobs infer products by creation window); imports now save option groups, link products through `import_rows`, and the product page shows a Material & fit block and a size chart from imported tags/size guide. Briefs #38 and #39 in `docs/UIUX.md`.
 - Task (ship): bulk selection bar on `/dashboard/products` keeps the selection after an action and has an Undo button that restores the last publish, drafts, category, price, stock or delete (deleted products and variations are restored); import column mapping shows Category and the success note only asks for missing category/image. Brief #35 in `docs/UIUX.md`.
 - Task (ship): mobile portrait action bars stay in their natural spots and stick for the whole page: product bar in the buy box (below stock, above delivery cards) pins with fixed under `--topbar-h` on scroll with a height placeholder; cart checkout row sits below the items before recommendations and checkout place-order row below the order summary, both CSS-sticky; all three share the glass band with label + tabular price and house `ui-btn`/`ui-btn-ghost` pills. Brief #34 in `docs/UIUX.md`.
@@ -17,8 +17,8 @@ Read at session start and after context compaction. Update after meaningful deci
 - Verified: `npx tsc --noEmit` ✓.
 - Product long-press preview keeps its rounded product thumbnail and now uses reference-sized title/store/price styling with a dedicated dark action panel; other long-press overlays retain the shared menu design.
 - Changed: `src/features/shop/ProductCard.tsx`, `src/features/shop/ProductMenu.tsx`, `src/components/ui/ActionOverlay.tsx`, `docs/UIUX.md` (brief #44).
-- Product grid and cards scale with available width; stock/rating labels and price values stay intact on one line, the skeleton mirrors the photo, heart, status, price and buyer rows, and the limited-stock chip has no icon.
-- Changed: `src/features/shop/ProductCard.tsx`, `src/features/shop/ProductGrid.tsx`, `src/features/shop/SaveProduct.tsx`, `src/components/ui/PageSkeletons.tsx`, `docs/UIUX.md` (brief #45).
+- Product cards keep the discounted prices on one line and remove the thumbnail save heart; product-page saving remains available.
+- Changed: `src/features/shop/ProductCard.tsx`, `src/components/ui/PageSkeletons.tsx`, `docs/UIUX.md` (brief #46).
 
 ## Current state
 - Real-time chat message and delete sync working instantaneously on both ends without page refresh

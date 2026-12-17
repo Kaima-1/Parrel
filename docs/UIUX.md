@@ -467,3 +467,13 @@ States: responsive square photo, discount and save controls, title, single-line 
 Data / failure: use current product, rating, stock and followed-buyer data; save uses the existing product save action and its login/error behavior.
 Not doing: no product query, stock threshold, swipe, cart or buyer-count logic changes.
 Files: src/features/shop/ProductCard.tsx, src/features/shop/ProductGrid.tsx, src/features/shop/SaveProduct.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 46. Brief: keep product card prices on one line (2026-12-17)
+
+Goal: remove the save heart from product thumbnails and keep discounted current and original prices beside each other at every card width.
+Primary action: open a product card; product saving remains available from its product page.
+Entry / exit: same product grids and routes; no navigation change.
+States: sale price pair stays on one line with responsive text sizing; titles, stock labels and ratings remain readable without splitting individual words; loading card has no thumbnail heart.
+Data / failure: no data or action changes; card and skeleton layout only.
+Not doing: no change to product-page saving, stock, rating, cart, image swipe or grid behavior.
+Files: src/features/shop/ProductCard.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md, WORKLOG.md.

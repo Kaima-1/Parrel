@@ -306,7 +306,6 @@ export function ProductGridSkeleton({ count = 6, className = "" }: { count?: num
           <div className="relative aspect-square">
             <Skeleton className="absolute inset-0 rounded-none" />
             <Skeleton className="absolute top-3 left-3 md:top-6 md:left-6 h-7 md:h-12 w-20 md:w-36 rounded-full" />
-            <Skeleton className="absolute top-3 right-3 md:top-6 md:right-6 w-11 h-11 md:w-14 md:h-14 rounded-full" />
             <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5"><Skeleton className="h-1.5 w-5 rounded-full" /><Skeleton className="h-1.5 w-1.5 rounded-full" /><Skeleton className="h-1.5 w-1.5 rounded-full" /></div>
           </div>
           <div className="px-2.5 pt-2.5 pb-3 md:px-6 md:pt-5 md:pb-6 space-y-2 md:space-y-4">

@@ -1,11 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
-import { getAuthUser } from "@/lib/auth";
 import ProductMenu from "@/features/shop/ProductMenu";
-import SaveProduct from "@/features/shop/SaveProduct";
 import ProductImage from "@/components/ui/ProductImage";
 import Avatar from "@/components/ui/Avatar";
 import { formatPrice, productCardSlides } from "@/lib/format";
@@ -50,13 +47,6 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
   const moreFriends = friends ? friends.buyers.length - shownBuyers.length : 0;
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [me, setMe] = useState<any>(undefined);
-
-  useEffect(() => {
-    let active = true;
-    getAuthUser(createClient()).then(({ data: { user } }) => { if (active) setMe(user); });
-    return () => { active = false; };
-  }, []);
 
   // Swiping is handled here instead of a native horizontal scroller: the page's SwipePane sets touch-action: pan-y on
   // everything inside it, which stops a nested scroller from panning sideways.
@@ -152,7 +142,6 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           )}
           {onSale && <span className="absolute top-3 left-3 md:top-6 md:left-6 h-7 md:h-[clamp(2rem,6cqi,3.5rem)] px-2.5 md:px-5 rounded-full bg-red-500 text-white text-[12px] md:text-[clamp(12px,2.5cqi,24px)] font-bold flex items-center whitespace-nowrap">-{discount}%</span>}
           {soldOut && <span className="absolute inset-x-3 bottom-3 h-7 rounded-full bg-black/70 text-white text-[12px] font-semibold flex items-center justify-center">Sold out</span>}
-          {me !== undefined && <div className="absolute top-3 right-3 md:top-6 md:right-6" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}><SaveProduct productId={product.id} me={me} compact /></div>}
         </div>
         <div className="px-2.5 pt-2.5 pb-3 md:px-6 md:pt-5 md:pb-6 flex flex-col gap-2 md:gap-[clamp(8px,1.3cqi,16px)] flex-1 min-w-0">
           <h3 className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] line-clamp-2">{product.title}</h3>
@@ -171,9 +160,9 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
               )}
             </div>
           )}
-          <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 min-w-0">
-            <span className="font-extrabold text-[clamp(12px,7cqi,52px)] leading-none tracking-[-0.02em] ui-num whitespace-nowrap shrink-0">{formatPrice(price)}</span>
-            {onSale && <span className="text-[clamp(9px,3.4cqi,28px)] text-gray-500 line-through ui-num whitespace-nowrap shrink-0">{formatPrice(product.compare_at_price)}</span>}
+          <p className="flex flex-nowrap items-baseline gap-x-1 min-w-0 whitespace-nowrap">
+            <span className="font-extrabold text-[clamp(9px,7cqi,52px)] leading-none tracking-[-0.02em] ui-num whitespace-nowrap shrink-0">{formatPrice(price)}</span>
+            {onSale && <span className="text-[clamp(8px,3.4cqi,28px)] text-gray-500 line-through ui-num whitespace-nowrap shrink-0">{formatPrice(product.compare_at_price)}</span>}
           </p>
           {shownBuyers.length > 0 && (
             <div className="flex items-center gap-1.5 md:gap-[clamp(6px,1.5cqi,18px)] pt-1 min-w-0">
