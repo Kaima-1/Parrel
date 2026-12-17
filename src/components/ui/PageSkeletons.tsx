@@ -302,7 +302,7 @@ export function ProductGridSkeleton({ count = 6, className = "" }: { count?: num
   return (
     <ProductGrid className={className}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="@container/card md:h-full rounded-[22px] md:rounded-[28px] overflow-hidden border border-gray-200/70 dark:border-white/[0.06] bg-[var(--product-card-bg)]">
+        <div key={i} className="@container/card md:h-full rounded-[24px] overflow-hidden border border-gray-200/70 dark:border-white/[0.06] bg-[var(--product-card-bg)]">
           <div className="relative aspect-square">
             <Skeleton className="absolute inset-0 rounded-none" />
             <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5"><Skeleton className="h-1.5 w-5 rounded-full" /><Skeleton className="h-1.5 w-1.5 rounded-full" /><Skeleton className="h-1.5 w-1.5 rounded-full" /></div>

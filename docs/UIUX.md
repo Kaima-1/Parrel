@@ -349,6 +349,26 @@ Data / failure: use the existing product price, compare price, stock and followe
 Not doing: no change to product saving, ratings, cart, image swipe or long-press preview.
 Files: src/features/shop/ProductCard.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md, WORKLOG.md.
 
+## 56. Brief: restore title size and match price to it (2026-12-17)
+
+Goal: restore the product title's previous responsive size and make the selling price match it.
+Primary action: open a product card to view details.
+Entry / exit: same product grids and routes; no navigation change.
+States: product title returns to its prior 16px–56px responsive scale; selling price uses that exact scale and discount pill matches its height.
+Data / failure: no data or action changes; typography only.
+Not doing: no changes to the card radius, sale percentage, original-price visibility, stock, rating, cart or image swipe.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 55. Brief: match product card corner radius to reference (2026-12-17)
+
+Goal: match the product card and photo corner rounding to the supplied reference.
+Primary action: open a product card to view details.
+Entry / exit: same product grids and routes; no navigation change.
+States: card frame, square photo and loading skeleton use consistent 24px rounded corners on phones, tablets and desktop.
+Data / failure: no data or action changes; corner radius only.
+Not doing: no changes to card size, content, image crop, swipe, actions or grid behavior.
+Files: src/features/shop/ProductCard.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md, WORKLOG.md.
+
 ## 54. Brief: place a size-matched sale pill beside selling price (2026-12-17)
 
 Goal: show the discount beside the selling price, matching its height, and keep the row fitted to phone, tablet and desktop cards.
