@@ -457,3 +457,13 @@ States: blurred dark backdrop, rounded product preview with photo/title/store/pr
 Data / failure: uses the current card product and store fields; actions and their existing feedback remain unchanged.
 Not doing: no changes to desktop card controls, product page, menu actions, or other long-press overlays.
 Files: src/features/shop/ProductCard.tsx, src/features/shop/ProductMenu.tsx, src/components/ui/ActionOverlay.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 45. Brief: responsive product cards match the reference (2026-12-17)
+
+Goal: product cards match the supplied reference and remain readable without splitting labels or prices at every device width.
+Primary action: open a product from its card; save it, swipe its photos or add it to cart using the existing controls.
+Entry / exit: home, explore, store, related and suggestion product grids; routes and card navigation remain unchanged.
+States: responsive square photo, discount and save controls, title, single-line stock/rating chips, sale price, buyer avatars and matching loading skeleton; stock chip has no box icon.
+Data / failure: use current product, rating, stock and followed-buyer data; save uses the existing product save action and its login/error behavior.
+Not doing: no product query, stock threshold, swipe, cart or buyer-count logic changes.
+Files: src/features/shop/ProductCard.tsx, src/features/shop/ProductGrid.tsx, src/features/shop/SaveProduct.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md, WORKLOG.md.
