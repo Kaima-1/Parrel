@@ -15,6 +15,7 @@ import PopRow from "@/components/ui/PopRow";
 import { formatPrice, productImages } from "@/lib/format";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
 import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
+import CachedImage from "@/components/ui/CachedImage";
 
 type Filter = "all" | "published" | "draft" | "low" | "out";
 type Sort = "newest" | "oldest" | "price_high" | "price_low" | "stock_low" | "name";
@@ -326,7 +327,7 @@ export default function DashboardProducts() {
                     <div key={p.id} className="p-3 md:p-4 flex items-center gap-3">
                       <input type="checkbox" checked={selected.includes(p.id)} onChange={() => setSelected((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))} aria-label={`Select ${p.title}`} className="w-5 h-5 shrink-0 rounded" />
                       <Link href={`/dashboard/products/${p.id}/edit`} className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-800 overflow-hidden shrink-0 flex items-center justify-center text-gray-400 text-[10px]">
-                        {img ? <img src={img} alt="" className="w-full h-full object-cover" /> : "No photo"}
+                        {img ? <CachedImage src={img} alt="" className="w-full h-full object-cover" /> : "No photo"}
                       </Link>
                       <div className="min-w-0 flex-1">
                         <Link href={`/dashboard/products/${p.id}/edit`} className="font-bold break-words block">{p.title}</Link>

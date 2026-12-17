@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { requireBearerUser } from "@/lib/server/auth";
 import { clipText } from "@/lib/text";
 
-export const runtime = "nodejs";
 
 // Seller description assistant. Off until ANTHROPIC_API_KEY is set. Each person gets a daily allowance (script 128).
 const configuredLimit = Number(process.env.AI_DAILY_LIMIT || 10);

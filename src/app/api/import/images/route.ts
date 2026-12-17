@@ -3,7 +3,6 @@ import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { requireBearerUser } from "@/lib/server/auth";
 import { fetchPublicImage } from "@/lib/server/safeFetch";
 
-export const runtime = "nodejs";
 
 // Copies product pictures from other websites into Parrel's own storage during a CSV import,
 // so imported products keep their pictures even if the original shop changes or goes away.

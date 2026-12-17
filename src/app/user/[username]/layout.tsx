@@ -14,6 +14,8 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
   });
 }
 
-export default function UserLayout({ children }: { children: React.ReactNode }) {
+export default async function UserLayout({ children, params }: { children: React.ReactNode; params: Promise<{ username: string }> }) {
+  // Reading the param on the server lets the client page use useParams without bailing out during prerender.
+  await params;
   return children;
 }

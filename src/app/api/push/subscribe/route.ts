@@ -3,7 +3,6 @@ import { serviceClient } from "@/lib/server/service";
 import { requireUser } from "@/lib/server/auth";
 import { isAllowedPushEndpoint } from "@/lib/server/pushEndpoint";
 
-export const dynamic = "force-dynamic";
 
 /** Saves this device so it can receive alerts. The device belongs to whoever is signed in right now. */
 export async function POST(req: Request) {

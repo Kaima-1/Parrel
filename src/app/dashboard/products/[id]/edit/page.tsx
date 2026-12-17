@@ -1,9 +1,6 @@
-"use client";
-
-import { useParams } from "next/navigation";
 import ProductForm from "@/features/shop/ProductForm";
 
-export default function EditProductPage() {
-  const params = useParams();
-  return <ProductForm productId={params.id as string} />;
+export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <ProductForm productId={id} />;
 }

@@ -63,7 +63,9 @@ async function ProductJsonLd({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-export default function ProductLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
+export default async function ProductLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
+  // Reading the param on the server lets the client page use useParams without bailing out during prerender.
+  await params;
   return (
     <>
       <Suspense fallback={null}><ProductJsonLd params={params} /></Suspense>
