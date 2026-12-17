@@ -100,12 +100,12 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
         )}
       </div>
       <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-        <p className="font-bold text-[14px] leading-snug line-clamp-2">{product.title}</p>
+        <p className="font-bold text-[16px] leading-snug line-clamp-2">{product.title}</p>
         {product.stores?.name && (
           <span className="text-[12px] text-gray-500 dark:text-gray-400 truncate">{product.stores.name}</span>
         )}
         <p className="pt-0.5 flex items-baseline gap-x-1.5 flex-wrap">
-          <span className="font-bold text-[11.5px] ui-num">{formatPrice(price)}</span>
+          <span className="font-bold text-[20px] ui-num">{formatPrice(price)}</span>
           {onSale && <span className="text-[11px] text-gray-400 line-through ui-num">{formatPrice(product.compare_at_price)}</span>}
         </p>
       </div>
