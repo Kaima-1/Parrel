@@ -16,6 +16,11 @@ interface ProductCardProps {
 }
 
 const STAR = "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
+const PILL_GLASS_STYLE = {
+  background: "color-mix(in srgb, var(--app-bg) 42%, transparent)",
+  backdropFilter: "blur(6px)",
+  WebkitBackdropFilter: "blur(6px)",
+} as const;
 
 // One product tile. The photo is taller on phones and square on desktop; the text block takes the height it needs, so a masonry grid keeps the columns tight.
 // The cover photo leads; swiping moves through the ordered variations, and the price follows the one in view.
@@ -137,19 +142,19 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           )}
           {soldOut && <span className="absolute inset-x-3 bottom-3 h-7 rounded-full bg-black/70 text-white text-[12px] font-semibold flex items-center justify-center">Sold out</span>}
         </div>
-        <div className="px-2.5 pt-2.5 pb-3 md:px-0 md:pt-1.5 md:pb-2.5 flex flex-col gap-2 flex-1 min-w-0">
+        <div className="px-[5px] pt-2.5 pb-3 md:px-0 md:pt-1.5 md:pb-2.5 flex flex-col gap-1 flex-1 min-w-0">
           <h3 className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] truncate">{product.title}</h3>
           {/* Store name removed per brief #43 */}
           {(lowStock || product.rating_count > 0) && (
-            <div className="flex items-center gap-x-2 gap-y-1 min-w-0 flex-wrap md:hidden">
+            <div className="flex flex-nowrap items-center gap-x-1 min-w-0 md:hidden">
               {lowStock && (
-                <span className="glass inline-flex h-7 md:h-[clamp(2rem,6cqi,3.5rem)] w-fit px-2 md:px-[clamp(8px,2.2cqi,20px)] rounded-full border border-white/25 dark:border-white/15 text-[11px] md:text-[clamp(11px,2.5cqi,22px)] font-semibold items-center text-red-500 dark:text-red-400 whitespace-nowrap shrink-0">Only {stock} left</span>
+                <span style={PILL_GLASS_STYLE} className="glass inline-flex h-6 min-w-0 max-w-full px-1 rounded-xl border border-white/25 dark:border-white/15 text-[clamp(8px,5cqi,10px)] font-semibold items-center text-red-500 dark:text-red-400 whitespace-nowrap shrink">Only {stock} left</span>
               )}
               {product.rating_count > 0 && (
-                <span className="glass inline-flex h-7 md:h-[clamp(2rem,6cqi,3.5rem)] w-fit gap-1 px-2 md:px-[clamp(8px,2.2cqi,20px)] rounded-full border border-white/25 dark:border-white/15 items-center min-w-0 whitespace-nowrap shrink-0">
-                  <svg className="w-3 h-3 md:w-[clamp(12px,3cqi,26px)] md:h-[clamp(12px,3cqi,26px)] text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="0.6" strokeLinejoin="round"><path d={STAR} /></svg>
-                  <span className="text-[12px] md:text-[clamp(12px,2.8cqi,24px)] font-bold">{Number(product.rating_avg).toFixed(1)}</span>
-                  <span className="text-[11px] md:text-[clamp(11px,2.4cqi,20px)] text-gray-500">({product.rating_count})</span>
+                <span style={PILL_GLASS_STYLE} className="glass inline-flex h-6 min-w-0 max-w-full gap-0.5 px-1 rounded-xl border border-white/25 dark:border-white/15 items-center whitespace-nowrap shrink">
+                  <svg className="w-2.5 h-2.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="0.6" strokeLinejoin="round"><path d={STAR} /></svg>
+                  <span className="text-[clamp(9px,5cqi,10px)] font-bold">{Number(product.rating_avg).toFixed(1)}</span>
+                  <span className="text-[clamp(8px,4.5cqi,9px)] text-gray-500">({product.rating_count})</span>
                 </span>
               )}
             </div>
@@ -159,7 +164,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
             {onSale && <span className="inline-flex h-[1.08em] items-center px-[0.25em] rounded-full bg-red-500 text-white font-bold text-[clamp(12px,5.2cqi,40px)] leading-[1.08] whitespace-nowrap shrink-0">-{discount}%</span>}
           </p>
           {shownBuyers.length > 0 && (
-            <div className="flex items-center gap-1.5 pt-1 min-w-0 md:hidden">
+            <div className="flex items-center gap-1.5 min-w-0 md:hidden">
               <div className="flex items-center -space-x-2">
                 {shownBuyers.map((b) => (
                   <Avatar key={b.id} url={b.avatar_url} name={b.display_name || b.username} size={28} className="!w-7 !h-7 md:!w-[clamp(2rem,6cqi,3.5rem)] md:!h-[clamp(2rem,6cqi,3.5rem)] ring-2 ring-[var(--product-card-bg)]" />

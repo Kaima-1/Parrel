@@ -647,3 +647,13 @@ States: desktop hides stock/rating and buyer details; name and price align flush
 Data / failure: no data or action changes; desktop presentation only.
 Not doing: no change to the desktop grid, mobile cards, product actions or loading skeletons.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 64. Brief: keep product card pills compact and aligned (2026-12-18)
+
+Goal: keep the limited stock and rating glass pills on one row across phone widths and tighten product detail spacing.
+Primary action: browse product cards and open a product.
+Entry / exit: same product grids and routes; no navigation change.
+States: pills stay side by side with responsive text sizing, translucent backgrounds, light blur and tighter corners; detail inset and row spacing are reduced.
+Data / failure: no data or action changes; presentation only.
+Not doing: no change to desktop's title-and-price layout, product actions, desktop grid or skeletons.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
