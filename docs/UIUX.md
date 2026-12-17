@@ -657,3 +657,13 @@ States: pills stay side by side with responsive text sizing, translucent backgro
 Data / failure: no data or action changes; presentation only.
 Not doing: no change to desktop's title-and-price layout, product actions, desktop grid or skeletons.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 65. Brief: inset desktop product card details (2026-12-18)
+
+Goal: give desktop product names and prices comfortable space from the card edges.
+Primary action: browse and open a product card.
+Entry / exit: same product grids and routes; no navigation change.
+States: desktop title and price share a 12px horizontal inset; phone card inset is unchanged.
+Data / failure: no data or action changes; desktop spacing only.
+Not doing: no changes to card size, grid, mobile details, imagery or loading skeletons.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
