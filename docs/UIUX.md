@@ -627,3 +627,13 @@ States: desktop uses auto-filled 200px columns with 16px gaps and square thumbna
 Data / failure: no data or action changes; responsive layout only.
 Not doing: no change to card text, prices, badges, actions or loading skeletons.
 Files: src/features/shop/ProductGrid.tsx, src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 62. Brief: tighten product card corners and glass pills (2026-12-18)
+
+Goal: match product card corner rounding to the Deals row and style stock and rating labels as compact glass pills.
+Primary action: browse product cards and open a product.
+Entry / exit: same product grids and routes; no navigation change.
+States: product card and thumbnail use 16px corners; stock pill uses red text; rating pill includes the rounded yellow star; both pills fit their contents with a glass surface.
+Data / failure: no data or action changes; presentation only.
+Not doing: no changes to loading skeletons, prices, product actions or Deals row cards.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.

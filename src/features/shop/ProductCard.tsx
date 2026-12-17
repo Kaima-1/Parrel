@@ -100,7 +100,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
   return (
     <LongPressArea
       onLongPress={() => setMenuOpen(true)}
-      className="@container/card group relative flex flex-col h-auto md:h-full min-w-0 border border-gray-200/70 dark:border-white/[0.06] bg-[var(--product-card-bg)] rounded-[24px] overflow-hidden md:hover:shadow-lg"
+      className="@container/card group relative flex flex-col h-auto md:h-full min-w-0 border border-gray-200/70 dark:border-white/[0.06] bg-[var(--product-card-bg)] rounded-2xl overflow-hidden md:hover:shadow-lg"
     >
       <Link
         href={`/product/${product.id}`}
@@ -113,7 +113,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           onTouchCancel={() => { start.current = null; }}
-          className="relative aspect-[0.85] md:aspect-square bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-[24px]"
+          className="relative aspect-[0.85] md:aspect-square bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-2xl"
         >
           {slides.length > 1 ? (
             <>
@@ -143,11 +143,11 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           {(lowStock || product.rating_count > 0) && (
             <div className="flex items-center gap-x-2 gap-y-1 min-w-0 flex-wrap">
               {lowStock && (
-                <span className="h-7 md:h-[clamp(2rem,6cqi,3.5rem)] px-2 md:px-[clamp(8px,2.2cqi,20px)] rounded-full text-[11px] md:text-[clamp(11px,2.5cqi,22px)] font-semibold flex items-center bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 whitespace-nowrap shrink-0">Only {stock} left</span>
+                <span className="glass inline-flex h-7 md:h-[clamp(2rem,6cqi,3.5rem)] w-fit px-2 md:px-[clamp(8px,2.2cqi,20px)] rounded-full border border-white/25 dark:border-white/15 text-[11px] md:text-[clamp(11px,2.5cqi,22px)] font-semibold items-center text-red-500 dark:text-red-400 whitespace-nowrap shrink-0">Only {stock} left</span>
               )}
               {product.rating_count > 0 && (
-                <span className="flex items-center gap-1 min-w-0 whitespace-nowrap shrink-0">
-                  <svg className="w-3 h-3 md:w-[clamp(12px,3cqi,26px)] md:h-[clamp(12px,3cqi,26px)] text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d={STAR} /></svg>
+                <span className="glass inline-flex h-7 md:h-[clamp(2rem,6cqi,3.5rem)] w-fit gap-1 px-2 md:px-[clamp(8px,2.2cqi,20px)] rounded-full border border-white/25 dark:border-white/15 items-center min-w-0 whitespace-nowrap shrink-0">
+                  <svg className="w-3 h-3 md:w-[clamp(12px,3cqi,26px)] md:h-[clamp(12px,3cqi,26px)] text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="0.6" strokeLinejoin="round"><path d={STAR} /></svg>
                   <span className="text-[12px] md:text-[clamp(12px,2.8cqi,24px)] font-bold">{Number(product.rating_avg).toFixed(1)}</span>
                   <span className="text-[11px] md:text-[clamp(11px,2.4cqi,20px)] text-gray-500">({product.rating_count})</span>
                 </span>
