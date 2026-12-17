@@ -4,8 +4,10 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import ProductMenu from "@/features/shop/ProductMenu";
 import ProductImage from "@/components/ui/ProductImage";
-import Stars from "@/components/ui/Stars";
+import Avatar from "@/components/ui/Avatar";
 import { formatPrice, productCardSlides } from "@/lib/format";
+import { addToLocalCart } from "@/lib/cart";
+import { useFriendsBought } from "@/lib/friendsBought";
 import LongPressArea from "@/components/ui/LongPressArea";
 
 interface ProductCardProps {
@@ -13,6 +15,8 @@ interface ProductCardProps {
   showStore?: boolean;
   isRightColumn?: boolean;
 }
+
+const STAR = "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
 
 // One product tile. The photo is always 6:7; the text block takes the height it needs, so a masonry grid keeps the columns tight.
 // The cover photo leads; swiping moves through the ordered variations, and the price follows the one in view.
@@ -27,9 +31,14 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
   const price = variant?.price ?? product.price;
   const onSale = product.compare_at_price && product.compare_at_price > price;
   const discount = onSale ? Math.round((1 - price / product.compare_at_price) * 100) : 0;
+  const hasVariants = product.product_variants?.length > 0;
   const soldOut = variant
     ? (variant.stock ?? 1) <= 0
-    : product.stock !== undefined && product.stock <= 0 && !(product.product_variants?.length > 0);
+    : product.stock !== undefined && product.stock <= 0 && !hasVariants;
+  const lowAt = product.low_stock_threshold ?? 5;
+  const stock: number | undefined = variant?.stock ?? product.stock;
+  const lowStock = !soldOut && typeof stock === "number" && stock > 0 && stock <= lowAt;
+  const friends = useFriendsBought(product.id);
 
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -59,9 +68,19 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
     setMenuOpen(false);
   };
 
+  const addToCart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (soldOut) return;
+    if (!hasVariants) { addToLocalCart({ product }); return; }
+    const list = [...(product.product_variants || [])].sort((a: { sort_order?: number }, b: { sort_order?: number }) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+    const pick = variant && (variant.stock ?? 0) > 0 ? variant : list.find((v: { stock?: number }) => (v.stock ?? 0) > 0);
+    if (pick) addToLocalCart({ product, variant: pick });
+  };
+
   const cardPreview = menuOpen ? (
-    <div className="touch-nosel w-[82vw] max-w-[340px] rounded-[22px] bg-[var(--product-card-bg)] border border-gray-200 dark:border-gray-800 p-2.5 flex items-center gap-3 text-left">
-      <div className="relative w-20 h-20 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800">
+    <div className="touch-nosel w-[82vw] max-w-[340px] rounded-2xl overflow-hidden bg-[var(--product-card-bg)] p-2.5 flex items-center gap-3 text-left">
+      <div className="relative w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800">
         <ProductImage product={product} url={slide?.url} />
         {onSale && (
           <span className="absolute top-1.5 left-1.5 h-5 px-2 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center">
@@ -80,7 +99,8 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           <div className="flex items-center gap-1 min-w-0">
             {product.rating_count > 0 ? (
               <>
-                <Stars value={Number(product.rating_avg)} size={12} />
+                <svg width={12} height={12} viewBox="0 0 24 24" fill="currentColor" className="text-amber-400 shrink-0"><path d={STAR} /></svg>
+                <span className="text-[11px] font-semibold">{Number(product.rating_avg).toFixed(1)}</span>
                 <span className="text-[11px] text-gray-500">({product.rating_count})</span>
               </>
             ) : (
@@ -99,7 +119,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
   return (
     <LongPressArea
       onLongPress={() => setMenuOpen(true)}
-      className="group relative flex flex-col h-auto md:h-full bg-[var(--product-card-bg)] rounded-xl overflow-hidden md:hover:shadow-lg"
+      className="group relative flex flex-col h-auto md:h-full bg-[var(--product-card-bg)] rounded-2xl overflow-hidden md:hover:shadow-lg"
     >
       <Link
         href={`/product/${product.id}`}
@@ -112,7 +132,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           onTouchCancel={() => { start.current = null; }}
-          className="relative aspect-[6/7] bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-xl"
+          className="relative aspect-[6/7] bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-2xl"
         >
           {slides.length > 1 ? (
             <>
@@ -134,22 +154,53 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           ) : (
             <ProductImage product={product} url={slide?.url} className="md:group-hover:scale-105 transition-transform duration-500" />
           )}
-          {onSale && <span className="absolute top-2.5 left-2.5 h-6 px-2.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center">-{discount}%</span>}
+          {onSale && <span className="absolute top-2.5 left-2.5 h-7 px-3 rounded-full bg-red-500 text-white text-[13px] font-bold flex items-center">-{discount}%</span>}
           {soldOut && <span className="absolute inset-x-2.5 bottom-2.5 h-7 rounded-full bg-black/70 text-white text-xs font-semibold flex items-center justify-center">Sold out</span>}
         </div>
-        <div className="px-2.5 pt-2 pb-2.5 flex flex-col gap-0.5 flex-1 min-w-0">
-          <h3 className="font-semibold text-sm leading-snug line-clamp-2">{product.title}</h3>
-          {(product.rating_count > 0 || (showStore && product.stores?.name)) && (
-            <div className="flex items-center gap-1 min-w-0">
-              {product.rating_count > 0
-                ? <><Stars value={Number(product.rating_avg)} size={12} /><span className="text-[11px] text-gray-500">({product.rating_count})</span></>
-                : <span className="text-xs text-gray-500 truncate">{product.stores.name}</span>}
+        <div className="px-3 pt-2.5 pb-3 flex flex-col gap-1.5 flex-1 min-w-0">
+          <h3 className="font-bold text-[15px] leading-snug line-clamp-2">{product.title}</h3>
+          {(lowStock || product.rating_count > 0 || (showStore && product.stores?.name)) && (
+            <div className="flex items-center gap-2 min-w-0 flex-wrap">
+              {lowStock && (
+                <span className="h-6 px-2.5 rounded-full text-[11px] font-semibold flex items-center bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400">Only {stock} left</span>
+              )}
+              {product.rating_count > 0 ? (
+                <span className="flex items-center gap-1 min-w-0">
+                  <svg width={13} height={13} viewBox="0 0 24 24" fill="currentColor" className="text-amber-400 shrink-0"><path d={STAR} /></svg>
+                  <span className="text-[13px] font-bold">{Number(product.rating_avg).toFixed(1)}</span>
+                  <span className="text-xs text-gray-500 truncate">({product.rating_count})</span>
+                </span>
+              ) : showStore && product.stores?.name ? (
+                <span className="text-xs text-gray-500 truncate">{product.stores.name}</span>
+              ) : null}
             </div>
           )}
           <p className="pt-0.5 flex items-baseline gap-2 flex-wrap">
-            <span className="font-bold text-[15px]">{formatPrice(price)}</span>
-            {onSale && <span className="text-xs text-gray-400 line-through">{formatPrice(product.compare_at_price)}</span>}
+            <span className="font-bold text-[19px] leading-none ui-num">{formatPrice(price)}</span>
+            {onSale && <span className="text-[13px] text-gray-500 line-through ui-num">{formatPrice(product.compare_at_price)}</span>}
           </p>
+          {friends && (
+            <div className="flex items-center gap-2 pt-0.5">
+              <div className="flex items-center -space-x-2">
+                {friends.buyers.slice(0, 3).map((b) => (
+                  <Avatar key={b.id} url={b.avatar_url} name={b.display_name || b.username} size={32} className="ring-2 ring-[var(--product-card-bg)]" />
+                ))}
+              </div>
+              {friends.count > 0 && <span className="text-xs font-semibold text-gray-500 ui-num">+{friends.count}</span>}
+              {!soldOut && (
+                <button
+                  type="button"
+                  onClick={addToCart}
+                  aria-label={`Add ${product.title} to cart`}
+                  className="ml-auto w-8 h-8 rounded-full bg-[var(--accent)] text-white flex items-center justify-center shrink-0 active:scale-90 transition-transform"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l2.4 12.2a2 2 0 002 1.6h7.8a2 2 0 002-1.6L21 7H6M9 20a1 1 0 100 2 1 1 0 000-2zm9 0a1 1 0 100 2 1 1 0 000-2z" />
+                  </svg>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </Link>
       <ProductMenu

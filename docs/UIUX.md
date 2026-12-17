@@ -398,3 +398,13 @@ States: loading, empty ("No imports yet"), failed import, import with zero linke
 Data / failure: reads `import_jobs` and `import_rows`; new imports write one `import_rows` link per saved product; bulk actions update or delete selected products and their variations, with a confirmation before delete and an inline error if the database refuses.
 Not doing: no API connection history, no store-settings import, no persistent undo, no change to the existing CSV mapping or Products page bulk bar.
 Files: src/app/dashboard/import/page.tsx, src/app/product/[id]/page.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 40. Brief: product card redesign and friends-bought community row (2026-12-17)
+
+Goal: product cards read cleanly at a glance and show which followed shoppers bought the product, with a one-tap cart action.
+Primary action: scan photo, discount, title, stock/rating, price; tap the cart icon beside friends' avatars to add the product.
+Entry / exit: home, explore, store, related and suggestion grids (unchanged); long-press preview keeps its menu.
+States: discounted pill top-left, sold out overlay, limited stock label only when stock is at or under the product's low threshold (orange label from the product page, no box icon), rating or store line, sale compare price, friends row only when a followed buyer exists, cart icon hidden when sold out; no like button on the thumbnail.
+Data / failure: batched product_friends_bought RPC returns followed buyers' public profile fields and total buyer count; failure hides the friends row, card still renders.
+Not doing: no like button, no profile story ring on buyer avatars, no following-change refresh until reload, no change to swipe or long-press actions.
+Files: src/features/shop/ProductCard.tsx, src/lib/friendsBought.ts, src/lib/friendsBought.test.ts, src/components/ui/PageSkeletons.tsx, supabase/migrations/139_friends_bought.sql, docs/UIUX.md, WORKLOG.md.
