@@ -339,6 +339,16 @@ Data / failure: reads product fields (title, stores.name, price, compare_at_pric
 Not doing: no change to menu items, desktop 3-dot button, card layout, or swipe actions; preview keeps its existing badges and cart-button behavior.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
 
+## 49. Brief: let card price size utilities take effect (2026-12-17)
+
+Goal: make the smaller current and original price sizes actually apply on product cards.
+Primary action: open a product card to view its details.
+Entry / exit: same product grids and routes; no navigation change.
+States: sale pair stays side by side with explicit small phone sizes and capped desktop sizes; numerals stay tabular.
+Data / failure: no data or action changes; remove the shared numeric size override from card price text.
+Not doing: no changes to product-page prices, saving, stock/rating, cart, image swipe or grid behavior.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
 ## 48. Brief: set explicit small mobile price sizes (2026-12-17)
 
 Goal: make the discounted price pair visibly smaller and prevent its original price from clipping on phones.
