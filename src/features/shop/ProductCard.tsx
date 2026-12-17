@@ -78,11 +78,6 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
     <div className="touch-nosel w-[82vw] max-w-[340px] rounded-[24px] overflow-hidden border border-indigo-700/70 bg-gray-950 flex items-center gap-3 p-2.5 text-left text-white shadow-2xl">
       <div className="relative w-[84px] h-[84px] rounded-[16px] overflow-hidden shrink-0">
         <ProductImage product={product} url={slide?.url} />
-        {onSale && (
-          <span className="absolute top-2 left-2 h-5 px-2 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center">
-            -{discount}%
-          </span>
-        )}
         {soldOut && (
           <span className="absolute inset-x-2 bottom-2 h-5 rounded-full bg-black/70 text-white text-[10px] font-semibold flex items-center justify-center">
             Sold out
@@ -94,9 +89,9 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
         {product.stores?.name && (
           <span className="text-[12px] text-gray-400 truncate">{product.stores.name}</span>
         )}
-        <p className="pt-0.5 flex items-baseline gap-x-1.5 flex-nowrap">
-          <span className="font-extrabold text-[26px] leading-none ui-num whitespace-nowrap">{formatPrice(price)}</span>
-          {onSale && <span className="text-[11px] text-gray-400 line-through ui-num whitespace-nowrap">{formatPrice(product.compare_at_price)}</span>}
+        <p className="pt-0.5 flex items-baseline gap-x-1 flex-nowrap">
+          <span className="font-bold text-[18px] leading-[1.08] tabular-nums whitespace-nowrap">{formatPrice(price)}</span>
+          {onSale && <span className="inline-flex h-[1.08em] items-center px-[0.25em] rounded-full bg-red-500 text-white text-[18px] font-bold leading-[1.08] whitespace-nowrap">-{discount}%</span>}
         </p>
       </div>
     </div>
@@ -140,11 +135,10 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           ) : (
             <ProductImage product={product} url={slide?.url} className="md:group-hover:scale-105 transition-transform duration-500" />
           )}
-          {onSale && <span className="absolute top-3 left-3 md:top-6 md:left-6 h-7 md:h-[clamp(2rem,6cqi,3.5rem)] px-2.5 md:px-5 rounded-full bg-red-500 text-white text-[12px] md:text-[clamp(12px,2.5cqi,24px)] font-bold flex items-center whitespace-nowrap">-{discount}%</span>}
           {soldOut && <span className="absolute inset-x-3 bottom-3 h-7 rounded-full bg-black/70 text-white text-[12px] font-semibold flex items-center justify-center">Sold out</span>}
         </div>
         <div className="px-2.5 pt-2.5 pb-3 md:px-6 md:pt-5 md:pb-6 flex flex-col gap-2 md:gap-[clamp(8px,1.3cqi,16px)] flex-1 min-w-0">
-          <h3 className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] line-clamp-2">{product.title}</h3>
+          <h3 className="font-bold text-[clamp(12px,5.2cqi,38px)] leading-[1.08] tracking-[-0.02em] line-clamp-2">{product.title}</h3>
           {/* Store name removed per brief #43 */}
           {(lowStock || product.rating_count > 0) && (
             <div className="flex items-center gap-x-2 gap-y-1 min-w-0 flex-wrap">
@@ -161,14 +155,14 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
             </div>
           )}
           <p className="flex flex-nowrap items-baseline gap-x-1 min-w-0 whitespace-nowrap">
-            <span className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] tabular-nums whitespace-nowrap shrink-0">{formatPrice(price)}</span>
-            {onSale && <span style={{ fontSize: "8px" }} className="text-gray-500 line-through tabular-nums whitespace-nowrap shrink-0">{formatPrice(product.compare_at_price)}</span>}
+            <span className="font-bold text-[clamp(12px,5.2cqi,38px)] leading-[1.08] tracking-[-0.02em] tabular-nums whitespace-nowrap shrink-0">{formatPrice(price)}</span>
+            {onSale && <span className="inline-flex h-[1.08em] items-center px-[0.25em] rounded-full bg-red-500 text-white font-bold text-[clamp(12px,5.2cqi,38px)] leading-[1.08] whitespace-nowrap shrink-0">-{discount}%</span>}
           </p>
           {shownBuyers.length > 0 && (
             <div className="flex items-center gap-1.5 md:gap-[clamp(6px,1.5cqi,18px)] pt-1 min-w-0">
               <div className="flex items-center -space-x-2">
                 {shownBuyers.map((b) => (
-                  <Avatar key={b.id} url={b.avatar_url} name={b.display_name || b.username} size={48} className="!w-10 !h-10 md:!w-14 md:!h-14 ring-2 ring-[var(--product-card-bg)]" />
+                  <Avatar key={b.id} url={b.avatar_url} name={b.display_name || b.username} size={28} className="!w-7 !h-7 md:!w-[clamp(2rem,6cqi,3.5rem)] md:!h-[clamp(2rem,6cqi,3.5rem)] ring-2 ring-[var(--product-card-bg)]" />
                 ))}
               </div>
               {moreFriends > 0 && <span className="text-[12px] md:text-[clamp(12px,3cqi,26px)] font-semibold ui-num whitespace-nowrap">+{moreFriends}</span>}

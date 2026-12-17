@@ -339,6 +339,36 @@ Data / failure: reads product fields (title, stores.name, price, compare_at_pric
 Not doing: no change to menu items, desktop 3-dot button, card layout, or swipe actions; preview keeps its existing badges and cart-button behavior.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
 
+## 52. Brief: align product avatars and sale price badge (2026-12-17)
+
+Goal: match buyer avatar height to the low-stock pill and show the struck-through original price on the thumbnail instead of a discount percentage.
+Primary action: open a product card to view its details.
+Entry / exit: same product grids and routes; no navigation change.
+States: buyer avatars match the stock-pill height across breakpoints; sale thumbnail badge shows the original price crossed out; selling price remains beside the title-sized row.
+Data / failure: use the existing product price, compare price, stock and followed-buyer data; no query or action changes.
+Not doing: no change to product saving, ratings, cart, image swipe or long-press preview.
+Files: src/features/shop/ProductCard.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 54. Brief: place a size-matched sale pill beside selling price (2026-12-17)
+
+Goal: show the discount beside the selling price, matching its height, and keep the row fitted to phone, tablet and desktop cards.
+Primary action: open a product card or its long-press preview.
+Entry / exit: same product grids, preview and routes; no navigation change.
+States: no percentage or original price on thumbnails; discount pill sits beside selling price in card and preview at the same text size/height; title and card price scale together for narrow cards.
+Data / failure: use the existing price and compare-price fields; no query or action changes.
+Not doing: no changes to saving, stock/rating, cart, image swipe or long-press actions.
+Files: src/features/shop/ProductCard.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 53. Brief: hide original prices on cards and previews (2026-12-17)
+
+Goal: remove the struck-through original price from product cards and their long-press previews.
+Primary action: open a product card or its long-press preview to see the selling price.
+Entry / exit: same product grids, preview and routes; no navigation change.
+States: card shows only the selling price; preview keeps its selling price; no compare-price badge or text.
+Data / failure: no data or action changes; hide compare-price presentation only.
+Not doing: no changes to selling-price typography, stock, rating, avatars, cart or swipe behavior.
+Files: src/features/shop/ProductCard.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md, WORKLOG.md.
+
 ## 51. Brief: match selling price to product title size (2026-12-17)
 
 Goal: render the current selling price at the same responsive font size as the product title.

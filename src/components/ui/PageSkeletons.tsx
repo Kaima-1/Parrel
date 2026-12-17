@@ -305,14 +305,13 @@ export function ProductGridSkeleton({ count = 6, className = "" }: { count?: num
         <div key={i} className="@container/card md:h-full rounded-[22px] md:rounded-[28px] overflow-hidden border border-gray-200/70 dark:border-white/[0.06] bg-[var(--product-card-bg)]">
           <div className="relative aspect-square">
             <Skeleton className="absolute inset-0 rounded-none" />
-            <Skeleton className="absolute top-3 left-3 md:top-6 md:left-6 h-7 md:h-12 w-20 md:w-36 rounded-full" />
             <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5"><Skeleton className="h-1.5 w-5 rounded-full" /><Skeleton className="h-1.5 w-1.5 rounded-full" /><Skeleton className="h-1.5 w-1.5 rounded-full" /></div>
           </div>
           <div className="px-2.5 pt-2.5 pb-3 md:px-6 md:pt-5 md:pb-6 space-y-2 md:space-y-4">
             <Skeleton className={`h-8 md:h-14 ${i % 3 === 0 ? "w-[62%]" : "w-[85%]"}`} />
             <div className="flex gap-2"><Skeleton className="h-7 md:h-10 w-24 md:w-36 rounded-full" /><Skeleton className="h-7 md:h-10 w-16 md:w-24 rounded-full" /></div>
-            <Skeleton className="h-7 md:h-12 w-[65%]" />
-            <div className="flex items-center gap-1.5 pt-1"><Skeleton className="h-10 w-10 rounded-full" /><Skeleton className="h-10 w-10 rounded-full" /><Skeleton className="h-10 w-10 rounded-full" /><Skeleton className="h-5 w-12 rounded-md" /></div>
+            <div className="flex items-center gap-1.5"><Skeleton className="h-7 md:h-12 w-[45%]" /><Skeleton className="h-7 md:h-12 w-10 md:w-20 rounded-full" /></div>
+            <div className="flex items-center gap-1.5 pt-1"><Skeleton className="h-7 w-7 md:h-[clamp(2rem,6cqi,3.5rem)] md:w-[clamp(2rem,6cqi,3.5rem)] rounded-full" /><Skeleton className="h-7 w-7 md:h-[clamp(2rem,6cqi,3.5rem)] md:w-[clamp(2rem,6cqi,3.5rem)] rounded-full" /><Skeleton className="h-7 w-7 md:h-[clamp(2rem,6cqi,3.5rem)] md:w-[clamp(2rem,6cqi,3.5rem)] rounded-full" /><Skeleton className="h-5 w-12 rounded-md" /></div>
           </div>
         </div>
       ))}
