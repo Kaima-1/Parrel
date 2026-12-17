@@ -477,3 +477,13 @@ States: sale price pair stays on one line with responsive text sizing; titles, s
 Data / failure: no data or action changes; card and skeleton layout only.
 Not doing: no change to product-page saving, stock, rating, cart, image swipe or grid behavior.
 Files: src/features/shop/ProductCard.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 47. Brief: reduce product card price type (2026-12-17)
+
+Goal: shrink current and original product prices so discounted values stay beside each other and fit narrow cards.
+Primary action: open a product card to view its details.
+Entry / exit: same product grids and routes; no navigation change.
+States: current and struck-through original prices use smaller responsive type on a single line; the thumbnail remains without a save heart.
+Data / failure: no data or action changes; price presentation only.
+Not doing: no changes to product saving, title, stock/rating, cart, image swipe or grid behavior.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
