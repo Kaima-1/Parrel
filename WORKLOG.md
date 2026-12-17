@@ -14,7 +14,7 @@ Read at session start and after context compaction. Update after meaningful deci
 - Task (ship): product cards lead with the product cover (first uploaded image), then swipe through ordered variation photos; variations repeating the cover are skipped and the first variation leads only when there is no cover (`productCardSlides` in `src/lib/format.ts`). Brief #33 in `docs/UIUX.md`.
 - Task (ship): universal single-tap outside popup dismissal (`useOutsideDismiss` swallows outside clicks on touch/mouse and closes on `pointerup` for touch so iOS non-clickable areas collapse in 1 tap; applied to `ProductMenu`, `Navbar`, `dashboard/products`), plus tappable lifted product preview in `ActionOverlay` (`onPreviewClick` opens `/product/[id]`). Brief #31 in `docs/UIUX.md`.
 - Verified: `npx tsc --noEmit` ✓.
-- Long-press preview on product cards now matches the reference image: dark rounded surface, edge-to-edge thumbnail (no colored frame behind it), bold 14px title, no store name line, larger price; no outline/colored outline around the preview.
+- Long-press preview on product cards matches the reference image: dark rounded surface, edge-to-edge thumbnail (thumbnail radius removed so image fills its rounded box), bold 14px title, 12px muted store name line, selling price beside compare price on one line; no outline/colored outline around the preview.
 - Changed: `src/features/shop/ProductCard.tsx`, `docs/UIUX.md` (brief #43).
 
 ## Current state
