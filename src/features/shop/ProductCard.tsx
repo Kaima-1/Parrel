@@ -85,36 +85,23 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
   };
 
   const cardPreview = menuOpen ? (
-    <div className="touch-nosel w-[82vw] max-w-[340px] rounded-[22px] overflow-hidden bg-transparent flex items-center gap-3 text-left">
-      <div className="relative w-20 h-20 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800">
+    <div className="touch-nosel w-[82vw] max-w-[340px] rounded-[22px] overflow-hidden bg-[var(--product-card-bg)] flex items-center gap-3 text-left">
+      <div className="relative w-20 h-20 rounded-[20px] overflow-hidden shrink-0">
         <ProductImage product={product} url={slide?.url} />
         {onSale && (
-          <span className="absolute top-1.5 left-1.5 h-5 px-2 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center">
+          <span className="absolute top-2 left-2 h-5 px-2 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center">
             -{discount}%
           </span>
         )}
         {soldOut && (
-          <span className="absolute inset-x-1.5 bottom-1.5 h-5 rounded-full bg-black/70 text-white text-[10px] font-semibold flex items-center justify-center">
+          <span className="absolute inset-x-2 bottom-2 h-5 rounded-full bg-black/70 text-white text-[10px] font-semibold flex items-center justify-center">
             Sold out
           </span>
         )}
       </div>
       <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-        <p className="font-semibold text-sm leading-snug line-clamp-2">{product.title}</p>
-        {(product.rating_count > 0 || product.stores?.name) && (
-          <div className="flex items-center gap-1 min-w-0">
-            {product.rating_count > 0 ? (
-              <>
-                <svg width={12} height={12} viewBox="0 0 24 24" fill="currentColor" className="text-amber-400 shrink-0"><path d={STAR} /></svg>
-                <span className="text-[11px] font-semibold">{Number(product.rating_avg).toFixed(1)}</span>
-                <span className="text-[11px] text-gray-500">({product.rating_count})</span>
-              </>
-            ) : (
-              <span className="text-xs text-gray-500 truncate">{product.stores.name}</span>
-            )}
-          </div>
-        )}
-        <p className="pt-0.5 flex items-baseline gap-2 flex-wrap">
+        <p className="font-bold text-[14px] leading-snug line-clamp-2">{product.title}</p>
+        <p className="pt-0.5 flex items-baseline gap-x-1.5 flex-wrap">
           <span className="font-bold text-[15px] ui-num">{formatPrice(price)}</span>
           {onSale && <span className="text-xs text-gray-400 line-through ui-num">{formatPrice(product.compare_at_price)}</span>}
         </p>
@@ -165,9 +152,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
         </div>
         <div className="px-3 pt-2.5 pb-3 flex flex-col gap-1.5 flex-1 min-w-0">
           <h3 className="font-bold text-[14px] leading-[1.2] tracking-[-0.01em] line-clamp-2">{product.title}</h3>
-          {showStore && product.stores?.name && (
-            <span className="text-[12px] text-gray-500 dark:text-gray-400 truncate">{product.stores.name}</span>
-          )}
+          {/* Store name removed per brief #43 */}
           {(lowStock || product.rating_count > 0) && (
             <div className="flex items-center gap-x-2 gap-y-1 min-w-0 flex-wrap">
               {lowStock && (

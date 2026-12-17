@@ -329,7 +329,17 @@ Not doing: no change to popup visual styling, menu actions, or `ActionOverlay` p
 Files: docs/UIUX.md, src/hooks/useOutsideDismiss.ts, src/components/ui/ActionOverlay.tsx, src/features/shop/ProductMenu.tsx, src/components/layout/Navbar.tsx, src/app/dashboard/products/page.tsx, WORKLOG.md.
 
 
-## 32. Brief: portrait sticky purchase and checkout rows (2026-12-15)
+## 43. Brief: product card store name removed and layout optimized (2026-12-17)
+
+Goal: the long-press ActionOverlay preview of a product card looks like the reference image — a dark rounded surface with the product thumbnail, title, store name and price, no colored frame/outline around it.
+Primary action: long-press a product card to open the preview overlay; tap the preview to open the product page.
+Entry / exit: any product grid; tap backdrop or Escape to close; tap preview navigates to /product/[id].
+States: preview shows thumbnail (sale badge / sold-out overlay as applicable), title, store name line, price; no outline or colored frame; rounded corners.
+Data / failure: reads product fields (title, stores.name, price, compare_at_price, stock); no writes.
+Not doing: no change to menu items, desktop 3-dot button, card layout, or swipe actions; preview keeps its existing badges and cart-button behavior.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 33. Brief: portrait sticky purchase and checkout rows (2026-12-15)
 
 Goal: keep the product purchase, cart checkout and checkout place-order actions reachable in mobile and iPad portrait views.
 Primary action: tap Add to cart / Buy now, Checkout, or Place order in the row pinned under the app top bar.
