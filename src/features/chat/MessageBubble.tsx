@@ -78,7 +78,7 @@ function LongText({ text, className = "", linkClass = "text-sky-500 dark:text-sk
 }
 
 // A single photo or video keeps the shape it had while uploading (its real width and height). Several are squares.
-function MediaGrid({ items, onOpen, inBubble = false }: { items: Attachment[]; onOpen: (index: number) => void; inBubble?: boolean }) {
+function MediaGrid({ items, onOpen }: { items: Attachment[]; onOpen: (index: number) => void }) {
   const shown = items.slice(0, 4);
   const extra = items.length - 4;
   const single = items.length === 1;
@@ -91,7 +91,7 @@ function MediaGrid({ items, onOpen, inBubble = false }: { items: Attachment[]; o
     ? { width: `min(${bubbleWidth(ratio)}px, 78vw)` }
     : undefined;
   return (
-    <div className={`grid ${cols} gap-0.5 overflow-hidden max-w-full ${inBubble ? "rounded-[16px]" : "rounded-[22px] border border-black/10 dark:border-white/10"} ${single ? "" : "w-[250px] md:w-[290px]"}`} style={box}>
+    <div className={`grid ${cols} gap-0.5 rounded-[22px] overflow-hidden border border-black/10 dark:border-white/10 ${single ? "max-w-full" : "w-[250px] md:w-[290px] max-w-full"}`} style={box}>
       {shown.map((a, i) => (
         <button key={a.url} onClick={() => onOpen(i)} className={`relative overflow-hidden bg-gray-200 dark:bg-gray-800 ${single ? "" : "aspect-square"} ${items.length === 3 && i === 0 ? "col-span-2 !aspect-[2/1]" : ""}`} style={single ? { aspectRatio: clampRatio(ratio) } : undefined}>
           {a.kind === "video" ? (
@@ -135,7 +135,6 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
   const audio = atts.filter((a) => a.kind === "audio");
   const files = atts.filter((a) => a.kind === "file");
   const hasCaption = atts.length > 0 && (message.content || "").trim().length > 0;
-  const mediaCaption = hasCaption && media.length > 0;
   const bareContent = !isSecret && (shared || (media.length > 0 && audio.length === 0 && files.length === 0));
 
   // Desktop popups close when you click outside them or scroll
@@ -239,14 +238,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
   else if (atts.length > 0) {
     body = (
       <div className={`flex flex-col gap-1.5 ${isMe ? "items-end" : "items-start"}`}>
-        {media.length > 0 && (mediaCaption ? (
-          <div className={`flex w-fit max-w-full flex-col rounded-[22px] p-2.5 ${bubble}`}>
-            <div className="px-0.5 pt-0.5 pb-2 text-[17px] leading-snug break-words [overflow-wrap:anywhere]">
-              <LongText text={message.content} linkClass={linkCls} />
-            </div>
-            <MediaGrid items={media} onOpen={(i) => onOpenMedia(media, i)} inBubble />
-          </div>
-        ) : <MediaGrid items={media} onOpen={(i) => onOpenMedia(media, i)} />)}
+        {media.length > 0 && <MediaGrid items={media} onOpen={(i) => onOpenMedia(media, i)} />}
         {audio.map((a) => (
           <div key={a.url} className={`px-3 py-2.5 rounded-[22px] ${bubble}`}><AudioPlayer src={a.url} duration={a.duration} isMe={isMe} /></div>
         ))}
@@ -256,7 +248,7 @@ function MessageBubble({ message, isMe, myId, replyTo, reactions, isLastMine, on
             <span className="min-w-0"><span className="block text-sm font-semibold truncate">{f.name || "File"}</span><span className="block text-xs opacity-75">{formatBytes(f.size)} · Tap to open</span></span>
           </button>
         ))}
-        {hasCaption && !mediaCaption && <div className={`w-fit max-w-full px-4 py-2.5 rounded-[22px] text-[17px] leading-snug break-words [overflow-wrap:anywhere] ${bubble}`}><LongText text={message.content} linkClass={linkCls} /></div>}
+        {hasCaption && <div className={`w-fit max-w-full px-4 py-2.5 rounded-[22px] text-[17px] break-words [overflow-wrap:anywhere] ${bubble}`}><LongText text={message.content} linkClass={linkCls} /></div>}
       </div>
     );
   } else if (shared) {

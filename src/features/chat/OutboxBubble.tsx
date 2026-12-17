@@ -63,12 +63,9 @@ export default function OutboxBubble({ item, onRetry, onRemove }: { item: Outbox
   if (onlyFile && kind0 === "audio") return <FileUpload item={item} total={total} failed={failed} onRetry={onRetry} onRemove={onRemove} audio />;
 
   // Same frame as the sent message (MessageBubble's MediaGrid): same border, gaps, widths and background, so nothing shifts when it is sent
-  const hasCaption = !!item.caption;
   return (
     <div className="flex flex-col items-end" data-outbox={item.id}>
-      <div className={hasCaption ? "flex w-fit max-w-[84%] flex-col rounded-[22px] bg-[var(--bubble-me)] p-2.5 text-white md:max-w-[62%]" : ""}>
-        {hasCaption && <div className="px-0.5 pt-0.5 pb-2 text-[17px] leading-snug break-words [overflow-wrap:anywhere]">{item.caption}</div>}
-        <div className={`relative grid ${single ? "grid-cols-1 max-w-full" : "grid-cols-2 w-[250px] md:w-[290px] max-w-full"} gap-0.5 overflow-hidden ${hasCaption ? "rounded-[16px]" : "rounded-[22px] border border-black/10 dark:border-white/10"}`} style={single ? { width: `min(${bubbleWidth(ratios[tiles[0].url])}px, 78vw)` } : undefined}>
+      <div className={`relative grid ${single ? "grid-cols-1 max-w-full" : "grid-cols-2 w-[250px] md:w-[290px] max-w-full"} gap-0.5 rounded-[22px] overflow-hidden border border-black/10 dark:border-white/10`} style={single ? { width: `min(${bubbleWidth(ratios[tiles[0].url])}px, 78vw)` } : undefined}>
         {shown.map((t, i) => (
           <div key={t.url} className={`relative overflow-hidden bg-gray-200 dark:bg-gray-800 ${single ? "" : "aspect-square"} ${tiles.length === 3 && i === 0 ? "col-span-2 !aspect-[2/1]" : ""}`} style={single ? { aspectRatio: clampRatio(ratios[t.url]) } : undefined}>
             {t.kind === "image" ? <img src={t.url} alt="" className="absolute inset-0 w-full h-full object-cover" />
@@ -100,8 +97,8 @@ export default function OutboxBubble({ item, onRetry, onRemove }: { item: Outbox
             </button>
           )}
         </div>
-        </div>
       </div>
+      {item.caption && <div className="mt-1 w-fit max-w-[250px] px-4 py-2.5 rounded-[22px] text-[17px] break-words [overflow-wrap:anywhere] bg-[var(--bubble-me)] text-white">{item.caption}</div>}
       <Status item={item} total={total} failed={failed} onRemove={onRemove} size={first ? formatBytes(first.size) : ""} />
     </div>
   );
