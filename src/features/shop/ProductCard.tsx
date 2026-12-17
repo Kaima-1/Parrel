@@ -105,8 +105,8 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           <span className="text-[12px] text-gray-500 dark:text-gray-400 truncate">{product.stores.name}</span>
         )}
         <p className="pt-0.5 flex items-baseline gap-x-1.5 flex-wrap">
-          <span className="font-bold text-[20px] ui-num">{formatPrice(price)}</span>
-          {onSale && <span className="text-[11px] text-gray-400 line-through ui-num">{formatPrice(product.compare_at_price)}</span>}
+          <span className="font-bold text-[9px] ui-num">{formatPrice(price)}</span>
+          {onSale && <span className="text-[8px] text-gray-400 line-through ui-num">{formatPrice(product.compare_at_price)}</span>}
         </p>
       </div>
     </div>
@@ -171,8 +171,8 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
             </div>
           )}
           <p className="flex items-baseline gap-x-1.5 gap-y-1 flex-wrap">
-            <span className="font-bold text-[11.5px] leading-none tracking-[-0.01em] ui-num">{formatPrice(price)}</span>
-            {onSale && <span className="text-[11px] text-gray-500 line-through ui-num">{formatPrice(product.compare_at_price)}</span>}
+            <span className="font-bold text-[9px] leading-none tracking-[-0.01em] ui-num">{formatPrice(price)}</span>
+            {onSale && <span className="text-[8px] text-gray-500 line-through ui-num">{formatPrice(product.compare_at_price)}</span>}
           </p>
           {shownBuyers.length > 0 && (
             <div className="flex items-center gap-1.5 pt-0.5">
