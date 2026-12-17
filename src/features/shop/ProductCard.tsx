@@ -137,11 +137,11 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           )}
           {soldOut && <span className="absolute inset-x-3 bottom-3 h-7 rounded-full bg-black/70 text-white text-[12px] font-semibold flex items-center justify-center">Sold out</span>}
         </div>
-        <div className="px-2.5 pt-2.5 pb-3 md:px-6 md:pt-5 md:pb-6 flex flex-col gap-2 md:gap-[clamp(8px,1.3cqi,16px)] flex-1 min-w-0">
+        <div className="px-2.5 pt-2.5 pb-3 md:px-0 md:pt-1.5 md:pb-2.5 flex flex-col gap-2 flex-1 min-w-0">
           <h3 className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] truncate">{product.title}</h3>
           {/* Store name removed per brief #43 */}
           {(lowStock || product.rating_count > 0) && (
-            <div className="flex items-center gap-x-2 gap-y-1 min-w-0 flex-wrap">
+            <div className="flex items-center gap-x-2 gap-y-1 min-w-0 flex-wrap md:hidden">
               {lowStock && (
                 <span className="glass inline-flex h-7 md:h-[clamp(2rem,6cqi,3.5rem)] w-fit px-2 md:px-[clamp(8px,2.2cqi,20px)] rounded-full border border-white/25 dark:border-white/15 text-[11px] md:text-[clamp(11px,2.5cqi,22px)] font-semibold items-center text-red-500 dark:text-red-400 whitespace-nowrap shrink-0">Only {stock} left</span>
               )}
@@ -159,7 +159,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
             {onSale && <span className="inline-flex h-[1.08em] items-center px-[0.25em] rounded-full bg-red-500 text-white font-bold text-[clamp(12px,5.2cqi,40px)] leading-[1.08] whitespace-nowrap shrink-0">-{discount}%</span>}
           </p>
           {shownBuyers.length > 0 && (
-            <div className="flex items-center gap-1.5 md:gap-[clamp(6px,1.5cqi,18px)] pt-1 min-w-0">
+            <div className="flex items-center gap-1.5 pt-1 min-w-0 md:hidden">
               <div className="flex items-center -space-x-2">
                 {shownBuyers.map((b) => (
                   <Avatar key={b.id} url={b.avatar_url} name={b.display_name || b.username} size={28} className="!w-7 !h-7 md:!w-[clamp(2rem,6cqi,3.5rem)] md:!h-[clamp(2rem,6cqi,3.5rem)] ring-2 ring-[var(--product-card-bg)]" />

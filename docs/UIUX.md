@@ -637,3 +637,13 @@ States: product card and thumbnail use 16px corners; stock pill uses red text; r
 Data / failure: no data or action changes; presentation only.
 Not doing: no changes to loading skeletons, prices, product actions or Deals row cards.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 63. Brief: simplify desktop product card details (2026-12-18)
+
+Goal: make desktop product cards show only the product name and selling price with its discount percentage.
+Primary action: open a product card.
+Entry / exit: same product grids and routes; no navigation change.
+States: desktop hides stock/rating and buyer details; name and price align flush with the thumbnail edges; mobile details remain unchanged.
+Data / failure: no data or action changes; desktop presentation only.
+Not doing: no change to the desktop grid, mobile cards, product actions or loading skeletons.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.

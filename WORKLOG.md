@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Task (ship): desktop product cards now show only the title and selling price with any discount percent; card detail text aligns with the thumbnail edge, while mobile details remain intact. Brief #63 in `docs/UIUX.md`.
 - Task (ship): product card and thumbnail corners now match the Deals row's 16px radius; stock and rating labels use compact glass pills, with red low-stock text and a softly rounded star. Brief #62 in `docs/UIUX.md`.
 - Task (ship): restore compact desktop product cards to auto-filled 200px columns with 16px gaps and square desktop thumbnails; retain the phone masonry layout and taller thumbnail. Brief #61 in `docs/UIUX.md`.
 - Task (ship): touch product long-press preview matches the supplied mobile reference: dark lifted card with prominent price, blurred backdrop and right-aligned dark rounded action menu. Brief #44 in `docs/UIUX.md`.
