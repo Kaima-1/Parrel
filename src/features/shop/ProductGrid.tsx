@@ -2,13 +2,13 @@ import { Children, type ReactNode, isValidElement, cloneElement } from "react";
 
 /**
  * Product grid: two independent columns on phones for masonry effect (short details don't leave gaps
- * under tall cards). From md up, cards use a roomy two-column layout like the product reference.
+ * under tall cards). From md up, cards return to compact 200px auto-filled columns.
  * Cards alternate columns on mobile to maintain reading order and work with infinite scroll.
  */
 export default function ProductGrid({ children, className = "" }: { children: ReactNode; className?: string }) {
   const items = Children.toArray(children);
   // Page-specific margins can be passed without losing the default columns; a page that sets its own md columns wins.
-  const layout = className.includes("md:grid-cols") ? "" : "md:grid-cols-2 md:gap-5";
+  const layout = className.includes("md:grid-cols") ? "" : "md:grid-cols-[repeat(auto-fill,200px)] md:gap-4";
   const column = (offset: number, isRight: boolean) =>
     items
       .filter((_, i) => i % 2 === offset)

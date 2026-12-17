@@ -617,3 +617,13 @@ States: current and struck-through original prices use smaller responsive type o
 Data / failure: no data or action changes; price presentation only.
 Not doing: no changes to product saving, title, stock/rating, cart, image swipe or grid behavior.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 61. Brief: restore compact desktop product cards (2026-12-18)
+
+Goal: restore the previous compact desktop product card width and grid density.
+Primary action: browse and open product cards.
+Entry / exit: same product grids and routes; no navigation change.
+States: desktop uses auto-filled 200px columns with 16px gaps and square thumbnails; phone layout retains two masonry columns and taller thumbnails.
+Data / failure: no data or action changes; responsive layout only.
+Not doing: no change to card text, prices, badges, actions or loading skeletons.
+Files: src/features/shop/ProductGrid.tsx, src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.

@@ -17,7 +17,7 @@ interface ProductCardProps {
 
 const STAR = "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
 
-// One product tile. The square photo follows the reference; the text block takes the height it needs, so a masonry grid keeps the columns tight.
+// One product tile. The photo is taller on phones and square on desktop; the text block takes the height it needs, so a masonry grid keeps the columns tight.
 // The cover photo leads; swiping moves through the ordered variations, and the price follows the one in view.
 export default function ProductCard({ product, showStore = true, isRightColumn = false }: ProductCardProps) {
   const slides = productCardSlides(product);
@@ -113,7 +113,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           onTouchCancel={() => { start.current = null; }}
-          className="relative aspect-[0.85] bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-[24px]"
+          className="relative aspect-[0.85] md:aspect-square bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-[24px]"
         >
           {slides.length > 1 ? (
             <>

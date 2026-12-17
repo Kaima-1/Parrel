@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Task (ship): restore compact desktop product cards to auto-filled 200px columns with 16px gaps and square desktop thumbnails; retain the phone masonry layout and taller thumbnail. Brief #61 in `docs/UIUX.md`.
 - Task (ship): touch product long-press preview matches the supplied mobile reference: dark lifted card with prominent price, blurred backdrop and right-aligned dark rounded action menu. Brief #44 in `docs/UIUX.md`.
 - Task (ship): captions and attached chat media share a roomier rounded bubble; story image/video uploads open the existing media editor before upload; chat media/file viewers render above the app bar from the document layer. Brief #42 in `docs/UIUX.md`.
 - Task (ship): product card outer edge and taller 0.85-ratio photo use the reference-matched 24px corner radius. Brief #59 in `docs/UIUX.md`.
