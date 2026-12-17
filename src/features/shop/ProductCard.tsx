@@ -100,7 +100,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
   return (
     <LongPressArea
       onLongPress={() => setMenuOpen(true)}
-      className="@container/card group relative flex flex-col h-auto md:h-full min-w-0 border border-gray-200/70 dark:border-white/[0.06] bg-[var(--product-card-bg)] rounded-[24px] overflow-hidden md:hover:shadow-lg"
+      className="@container/card group relative flex flex-col h-auto md:h-full min-w-0 border border-gray-200/70 dark:border-white/[0.06] bg-[var(--product-card-bg)] rounded-[28px] overflow-hidden md:hover:shadow-lg"
     >
       <Link
         href={`/product/${product.id}`}
@@ -113,7 +113,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           onTouchCancel={() => { start.current = null; }}
-          className="relative aspect-square bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-[24px]"
+          className="relative aspect-[0.85] bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-[28px]"
         >
           {slides.length > 1 ? (
             <>

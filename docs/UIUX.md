@@ -339,6 +339,26 @@ Data / failure: reads product fields (title, stores.name, price, compare_at_pric
 Not doing: no change to menu items, desktop 3-dot button, card layout, or swipe actions; preview keeps its existing badges and cart-button behavior.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
 
+## 57. Brief: match card frame and taller photo to reference (2026-12-17)
+
+Goal: give product cards the visibly rounded outer corners and taller product photo shown in the reference.
+Primary action: open a product card to view details.
+Entry / exit: same product grids and routes; no navigation change.
+States: outer card uses 32px corners; photo and skeleton use a taller 0.85 aspect ratio with 24px photo corners.
+Data / failure: no data or action changes; dimensions and corner radius only.
+Not doing: no changes to card text, price, badges, avatar sizing, image crop mode, swipe or grid behavior.
+Files: src/features/shop/ProductCard.tsx, src/components/ui/PageSkeletons.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 58. Brief: match outer and thumbnail corners (2026-12-17)
+
+Goal: use the same rounded corner radius on the product card edge and its taller thumbnail, matching the supplied image.
+Primary action: open a product card to view details.
+Entry / exit: same product grids and routes; no navigation change.
+States: card edge and photo use identical 28px radii; photo keeps its taller 0.85 aspect ratio.
+Data / failure: no data or action changes; card radius and photo shape only.
+Not doing: no skeleton changes, text, price, badge, avatar, swipe or grid behavior changes.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
 ## 52. Brief: align product avatars and sale price badge (2026-12-17)
 
 Goal: match buyer avatar height to the low-stock pill and show the struck-through original price on the thumbnail instead of a discount percentage.
