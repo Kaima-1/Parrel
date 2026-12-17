@@ -131,11 +131,6 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
                   ))}
                 </div>
               </div>
-              <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center gap-1">
-                {slides.map((s, i) => (
-                <span key={s.key || i} className={`h-1.5 md:h-2 rounded-full bg-white shadow-sm transition-all ${i === index ? "w-5 md:w-7" : "w-1.5 md:w-2 opacity-60"}`} />
-                ))}
-              </div>
             </>
           ) : (
             <ProductImage product={product} url={slide?.url} className="md:group-hover:scale-105 transition-transform duration-500" />

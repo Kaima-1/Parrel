@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Task (ship): remove the product thumbnail pagination dots at every viewport while keeping photo swipe navigation. Brief #66 in `docs/UIUX.md`.
 - Task (ship): desktop product names and prices now have a consistent 12px inset from the card edges; phone spacing is unchanged. Brief #65 in `docs/UIUX.md`.
 - Task (ship): keep the phone stock/rating pills on one line with responsive sizing, translucent lightly blurred surfaces and tighter corners; halve the mobile detail inset and tighten row spacing. Brief #64 in `docs/UIUX.md`.
 - Task (ship): desktop product cards now show only the title and selling price with any discount percent; card detail text aligns with the thumbnail edge, while mobile details remain intact. Brief #63 in `docs/UIUX.md`.

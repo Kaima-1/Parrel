@@ -667,3 +667,13 @@ States: desktop title and price share a 12px horizontal inset; phone card inset 
 Data / failure: no data or action changes; desktop spacing only.
 Not doing: no changes to card size, grid, mobile details, imagery or loading skeletons.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 66. Brief: remove product thumbnail pagination dots (2026-12-18)
+
+Goal: remove the horizontal pagination dots shown over product thumbnails.
+Primary action: swipe a product thumbnail to view its other images.
+Entry / exit: same product cards and routes; no navigation change.
+States: thumbnail has no pagination dots at any viewport; image swipe still changes the active photo.
+Data / failure: no data or action changes; thumbnail presentation only.
+Not doing: no changes to image swipe behavior, card details, grid or loading skeletons.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
