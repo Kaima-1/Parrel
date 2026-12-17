@@ -117,6 +117,16 @@ Primary action: hold the comment to open its actions.
 Entry / exit: hold opens the overlay; release closes it without an action.
 States: lifted preview on the feed surface, menu open.
 Data / failure: no reads or writes; no extra tint or card colour behind the lifted text.
+
+## 13. Brief: product card font sizes match reference images (2026-12-17)
+
+Goal: product card tiles use readable proportional fonts matching the reference images (title ~16px bold, store name ~13px muted, price ~18px bold, compare price ~13px line-through), with a store name row between title and price.
+Primary action: tap the card image/title to open the product page.
+Entry / exit: cards appear on home, explore, store, related and cart-suggestion grids; tapping navigates to /product/[id].
+States: default (in stock), low stock badge, rating row, on-sale strike-through, sold out overlay, long-press preview.
+Data / failure: reads product fields (title, stores.name, price, compare_at_price, stock); no writes.
+Not doing: no change to photo slides, badge colour, buyer avatars, cart button, or long-press preview layout.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md.
 Not doing: no change to press feedback, menu actions or layout.
 Files: src/features/feed/components/PostCard.tsx, src/components/ui/LongPressArea.tsx (back to its earlier press feedback), docs/UIUX.md.
 
