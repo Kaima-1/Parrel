@@ -717,3 +717,13 @@ States: desktop thumbnail uses a non-shrinking 3:4 aspect ratio; phone thumbnail
 Data / failure: no data or action changes; image sizing only.
 Not doing: no changes to grid width, card details, mobile ratio or loading skeletons.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 71. Brief: use rounded rating stars throughout the app (2026-12-18)
+
+Goal: match the supplied rounded star shape consistently wherever product ratings appear.
+Primary action: read and submit product ratings.
+Entry / exit: same review screens, product cards and rating summaries; no navigation change.
+States: product cards, read-only ratings, review summaries and dashboard review rows share one rounded five-point star path.
+Data / failure: no data or action changes; icon presentation only.
+Not doing: no changes to rating values, colors, review behavior or non-rating star symbols.
+Files: src/components/ui/icons.tsx, src/components/ui/Stars.tsx, src/features/shop/ProductCard.tsx, src/app/dashboard/reviews/page.tsx, docs/UIUX.md, WORKLOG.md.

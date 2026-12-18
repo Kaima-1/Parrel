@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Task (ship): use one rounded five-point star shape for product cards, shared ratings, product reviews and dashboard review rows. Brief #71 in `docs/UIUX.md`.
 - Task (ship): make desktop thumbnails taller with a non-shrinking 3:4 portrait ratio; keep the phone thumbnail ratio and desktop grid unchanged. Brief #70 in `docs/UIUX.md`.
 - Task (ship): shift the mobile stock/rating pill row left by its inner text inset so the first pill text aligns with title and price. Brief #69 in `docs/UIUX.md`.
 - Task (ship): restore the 0.85-ratio thumbnail height at desktop widths while leaving the desktop grid and card spacing unchanged. Brief #68 in `docs/UIUX.md`.

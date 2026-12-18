@@ -5,6 +5,7 @@ import Link from "next/link";
 import ProductMenu from "@/features/shop/ProductMenu";
 import ProductImage from "@/components/ui/ProductImage";
 import Avatar from "@/components/ui/Avatar";
+import { STAR_D } from "@/components/ui/icons";
 import { formatPrice, productCardSlides } from "@/lib/format";
 import { useFriendsBought } from "@/lib/friendsBought";
 import LongPressArea from "@/components/ui/LongPressArea";
@@ -15,7 +16,6 @@ interface ProductCardProps {
   isRightColumn?: boolean;
 }
 
-const STAR = "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
 const PILL_GLASS_STYLE = {
   background: "color-mix(in srgb, var(--app-bg) 42%, transparent)",
   backdropFilter: "blur(6px)",
@@ -147,7 +147,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
               )}
               {product.rating_count > 0 && (
                 <span style={PILL_GLASS_STYLE} className="glass inline-flex h-auto min-w-0 max-w-full gap-0.5 px-1.5 py-0.5 rounded-xl border border-white/25 dark:border-white/15 items-center whitespace-nowrap shrink">
-                  <svg className="w-2.5 h-2.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="0.6" strokeLinejoin="round"><path d={STAR} /></svg>
+                  <svg className="w-2.5 h-2.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d={STAR_D} /></svg>
                   <span className="text-[clamp(10px,5.5cqi,11px)] leading-tight font-bold">{Number(product.rating_avg).toFixed(1)}</span>
                   <span className="text-[clamp(9px,5cqi,10px)] leading-tight text-gray-500">({product.rating_count})</span>
                 </span>

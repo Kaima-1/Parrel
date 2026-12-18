@@ -44,7 +44,7 @@ export const PEOPLE_D = "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656
 export const REFUND_D = "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6";
 
 // Shop Review icons (src/features/shop/Reviews.tsx)
-export const STAR_D = "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
+export const STAR_D = "M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.107a.563.563 0 0 0 .475.345l5.518.443c.499.04.701.663.32.988l-4.199 3.586a.563.563 0 0 0-.182.557l1.285 5.376a.562.562 0 0 1-.84.61l-4.725-2.957a.563.563 0 0 0-.598 0l-4.725 2.957a.562.562 0 0 1-.84-.61l1.285-5.376a.563.563 0 0 0-.182-.557L2.097 10.382a.562.562 0 0 1 .32-.988l5.518-.443a.563.563 0 0 0 .475-.345l2.125-5.107Z";
 
 // PhotoStrip icon (src/components/ui/PhotoStrip.tsx)
 export const PLAY_D = "M8 5v14l11-7z";
