@@ -22,7 +22,7 @@ const PILL_GLASS_STYLE = {
   WebkitBackdropFilter: "blur(6px)",
 } as const;
 
-// One product tile. The photo is taller on phones and square on desktop; the text block takes the height it needs, so a masonry grid keeps the columns tight.
+// One product tile. The photo uses a tall portrait ratio on phone and an even taller, non-shrinking ratio on desktop; the text block takes the height it needs.
 // The cover photo leads; swiping moves through the ordered variations, and the price follows the one in view.
 export default function ProductCard({ product, showStore = true, isRightColumn = false }: ProductCardProps) {
   const slides = productCardSlides(product);
@@ -118,7 +118,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           onTouchCancel={() => { start.current = null; }}
-          className="relative aspect-[0.85] bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-2xl"
+          className="relative aspect-[0.85] md:aspect-[0.75] md:shrink-0 bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-2xl"
         >
           {slides.length > 1 ? (
             <>

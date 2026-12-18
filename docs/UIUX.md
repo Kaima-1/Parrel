@@ -707,3 +707,13 @@ States: the mobile stock/rating row shifts left by the pill's inner text padding
 Data / failure: no data or action changes; horizontal alignment only.
 Not doing: no changes to desktop card details, pill styling, swipe behavior or loading skeletons.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 70. Brief: increase desktop thumbnail height (2026-12-18)
+
+Goal: make desktop product thumbnails visibly taller.
+Primary action: browse product cards and open a product.
+Entry / exit: same product grids and routes; no navigation change.
+States: desktop thumbnail uses a non-shrinking 3:4 aspect ratio; phone thumbnail keeps its current 0.85 ratio.
+Data / failure: no data or action changes; image sizing only.
+Not doing: no changes to grid width, card details, mobile ratio or loading skeletons.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
