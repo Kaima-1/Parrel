@@ -727,3 +727,13 @@ States: product cards, read-only ratings, review summaries and dashboard review 
 Data / failure: no data or action changes; icon presentation only.
 Not doing: no changes to rating values, colors, review behavior or non-rating star symbols.
 Files: src/components/ui/icons.tsx, src/components/ui/Stars.tsx, src/features/shop/ProductCard.tsx, src/app/dashboard/reviews/page.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 72. Brief: give product pills clear edge spacing (2026-12-18)
+
+Goal: align pill text with card details while keeping the pill borders off both the text and card edge.
+Primary action: browse product cards.
+Entry / exit: same product grids and routes; no navigation change.
+States: stock and rating pills use tighter horizontal padding and a small edge gap; their text remains aligned with the other detail rows.
+Data / failure: no data or action changes; pill spacing only.
+Not doing: no changes to desktop details, vertical spacing, pill colors or rating behavior.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
