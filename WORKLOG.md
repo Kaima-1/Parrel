@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Task (ship): size phone stock/rating pills to their text while slightly increasing text and horizontal padding; reduce title/pill and pill/price gaps and avatar bottom padding, preserving thumbnail/title and price/avatar spacing. Brief #67 in `docs/UIUX.md`.
 - Task (ship): remove the product thumbnail pagination dots at every viewport while keeping photo swipe navigation. Brief #66 in `docs/UIUX.md`.
 - Task (ship): desktop product names and prices now have a consistent 12px inset from the card edges; phone spacing is unchanged. Brief #65 in `docs/UIUX.md`.
 - Task (ship): keep the phone stock/rating pills on one line with responsive sizing, translucent lightly blurred surfaces and tighter corners; halve the mobile detail inset and tighten row spacing. Brief #64 in `docs/UIUX.md`.

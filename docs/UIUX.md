@@ -677,3 +677,13 @@ States: thumbnail has no pagination dots at any viewport; image swipe still chan
 Data / failure: no data or action changes; thumbnail presentation only.
 Not doing: no changes to image swipe behavior, card details, grid or loading skeletons.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 67. Brief: tighten product pill and avatar spacing (2026-12-18)
+
+Goal: size stock and rating pills close to their text while slightly increasing text and side padding.
+Primary action: browse product cards and open a product.
+Entry / exit: same product grids and routes; no navigation change.
+States: pills use content-sized height; title-to-pill and pill-to-price gaps shrink; the avatar bottom inset shrinks while thumbnail-to-title and price-to-avatar gaps stay unchanged.
+Data / failure: no data or action changes; presentation only.
+Not doing: no changes to pill row behavior, desktop layout, product data or loading skeletons.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
