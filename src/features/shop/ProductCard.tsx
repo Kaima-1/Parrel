@@ -118,7 +118,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           onTouchCancel={() => { start.current = null; }}
-          className="relative aspect-[0.85] md:aspect-square bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-2xl"
+          className="relative aspect-[0.85] bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-2xl"
         >
           {slides.length > 1 ? (
             <>

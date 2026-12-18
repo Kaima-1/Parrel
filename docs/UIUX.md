@@ -687,3 +687,13 @@ States: pills use content-sized height; title-to-pill and pill-to-price gaps shr
 Data / failure: no data or action changes; presentation only.
 Not doing: no changes to pill row behavior, desktop layout, product data or loading skeletons.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 68. Brief: restore taller desktop product thumbnails (2026-12-18)
+
+Goal: restore the taller 0.85-ratio product thumbnail on desktop.
+Primary action: browse product cards and open a product.
+Entry / exit: same product grids and routes; no navigation change.
+States: product thumbnails keep the 0.85 ratio on phone, tablet and desktop.
+Data / failure: no data or action changes; image sizing only.
+Not doing: no changes to desktop grid dimensions, product details, card spacing or loading skeletons.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
