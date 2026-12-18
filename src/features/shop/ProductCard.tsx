@@ -141,7 +141,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           <h3 className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] truncate">{product.title}</h3>
           {/* Store name removed per brief #43 */}
           {(lowStock || product.rating_count > 0) && (
-            <div className="-mt-0.5 flex flex-nowrap items-center gap-x-1 min-w-0 md:hidden">
+            <div className="-mt-0.5 -ml-1.5 flex flex-nowrap items-center gap-x-1 min-w-0 md:hidden">
               {lowStock && (
                 <span style={PILL_GLASS_STYLE} className="glass inline-flex h-auto min-w-0 max-w-full px-1.5 py-0.5 rounded-xl border border-white/25 dark:border-white/15 text-[clamp(9px,5.5cqi,11px)] leading-tight font-semibold items-center text-red-500 dark:text-red-400 whitespace-nowrap shrink">Only {stock} left</span>
               )}

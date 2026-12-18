@@ -697,3 +697,13 @@ States: product thumbnails keep the 0.85 ratio on phone, tablet and desktop.
 Data / failure: no data or action changes; image sizing only.
 Not doing: no changes to desktop grid dimensions, product details, card spacing or loading skeletons.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 69. Brief: align pill text with product details (2026-12-18)
+
+Goal: align the first pill's text with the title and price text in product cards.
+Primary action: browse product cards and open a product.
+Entry / exit: same product grids and routes; no navigation change.
+States: the mobile stock/rating row shifts left by the pill's inner text padding; pill size and vertical spacing stay unchanged.
+Data / failure: no data or action changes; horizontal alignment only.
+Not doing: no changes to desktop card details, pill styling, swipe behavior or loading skeletons.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
