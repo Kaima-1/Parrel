@@ -4,10 +4,8 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import ProductMenu from "@/features/shop/ProductMenu";
 import ProductImage from "@/components/ui/ProductImage";
-import Avatar from "@/components/ui/Avatar";
 import { STAR_D } from "@/components/ui/icons";
 import { formatPrice, productCardSlides } from "@/lib/format";
-import { useFriendsBought } from "@/lib/friendsBought";
 import LongPressArea from "@/components/ui/LongPressArea";
 
 interface ProductCardProps {
@@ -47,10 +45,6 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
   const stock: number | undefined = variant ? variant.stock : hasVariants ? shownVariant?.stock ?? 0 : product.stock;
   const lowAt = product.low_stock_threshold ?? 5;
   const lowStock = !soldOut && typeof stock === "number" && stock > 0 && stock <= lowAt;
-  const friends = useFriendsBought(product.id);
-  const shownBuyers = friends ? friends.buyers.slice(0, 3) : [];
-  const moreFriends = friends ? friends.buyers.length - shownBuyers.length : 0;
-
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Swiping is handled here instead of a native horizontal scroller: the page's SwipePane sets touch-action: pan-y on
@@ -80,7 +74,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
   };
 
   const cardPreview = menuOpen ? (
-    <div className="touch-nosel w-[82vw] max-w-[340px] rounded-[24px] overflow-hidden border border-indigo-700/70 bg-gray-950 flex items-center gap-3 p-2.5 text-left text-white shadow-2xl">
+    <div className="touch-nosel w-[82vw] max-w-[340px] rounded-[24px] overflow-hidden bg-[var(--product-card-bg)] flex items-center gap-3 p-2.5 text-left text-[var(--app-text)] shadow-2xl">
       <div className="relative w-[84px] h-[84px] rounded-[16px] overflow-hidden shrink-0">
         <ProductImage product={product} url={slide?.url} />
         {soldOut && (
@@ -158,16 +152,6 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
             <span className="font-bold text-[clamp(18px,8cqi,60px)] leading-[1.08] tracking-[-0.02em] tabular-nums whitespace-nowrap shrink-0">{formatPrice(price)}</span>
             {onSale && <span className="inline-flex h-[1.08em] items-center px-[0.25em] rounded-full bg-red-500 text-white font-bold text-[clamp(12px,5.2cqi,40px)] leading-[1.08] whitespace-nowrap shrink-0">-{discount}%</span>}
           </p>
-          {shownBuyers.length > 0 && (
-            <div className="flex items-center gap-1.5 min-w-0 md:hidden">
-              <div className="flex items-center -space-x-2">
-                {shownBuyers.map((b) => (
-                  <Avatar key={b.id} url={b.avatar_url} name={b.display_name || b.username} size={28} className="!w-7 !h-7 md:!w-[clamp(2rem,6cqi,3.5rem)] md:!h-[clamp(2rem,6cqi,3.5rem)] ring-2 ring-[var(--product-card-bg)]" />
-                ))}
-              </div>
-              {moreFriends > 0 && <span className="text-[12px] md:text-[clamp(12px,3cqi,26px)] font-semibold ui-num whitespace-nowrap">+{moreFriends}</span>}
-            </div>
-          )}
         </div>
       </Link>
       <ProductMenu

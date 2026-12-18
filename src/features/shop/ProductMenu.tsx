@@ -10,7 +10,10 @@ import { addToLocalCart } from "@/lib/cart";
 import { isPhone } from "@/lib/deviceMedia";
 import { MENU_CARD } from "@/components/ui/menuStyles";
 import PopRow from "@/components/ui/PopRow";
+import Avatar from "@/components/ui/Avatar";
 import ActionOverlay from "@/components/ui/ActionOverlay";
+import CommunityPurchasesTray from "@/features/shop/CommunityPurchasesTray";
+import { useFriendsBought } from "@/lib/friendsBought";
 import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
 import type { MenuAction } from "@/types/ui";
 
@@ -28,11 +31,11 @@ interface ProductMenuProps {
   overlayOpen?: boolean;
   /** Called when the long-press overlay closes */
   onOverlayClose?: () => void;
-  /** Whether the card is in the right column (for ActionOverlay alignment on mobile) */
+  /** Fallback overlay alignment when the card position is unavailable. */
   isRightColumn?: boolean;
 }
 
-const MENU_WIDTH = 216;
+const MENU_WIDTH = 250;
 // The owner's saved order, so "first option" means the same here as on the product page.
 const bySortOrder = (a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0);
 
@@ -42,13 +45,17 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
   const router = useRouter();
   const supabase = createClient();
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const anchorRect = useRef<DOMRect | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number; maxH?: number }>({ top: 0, left: 0 });
   const [me, setMe] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [communityOpen, setCommunityOpen] = useState(false);
+  const [overlayAlign, setOverlayAlign] = useState<"left" | "center" | "right">(isRightColumn ? "right" : "left");
   const [toast, setToast] = useState("");
+  const community = useFriendsBought(product.id);
 
   const hasVariants = product.product_variants?.length > 0;
   const soldOut = product.stock !== undefined && product.stock <= 0 && !hasVariants;
@@ -75,6 +82,24 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     });
     return () => { cancelled = true; };
   }, [open, overlayOpen, me, supabase]);
+
+  useLayoutEffect(() => {
+    if (!overlayOpen) return;
+    const updateAlign = () => {
+      const rect = menuRootRef.current?.parentElement?.getBoundingClientRect();
+      if (!rect) { setOverlayAlign(isRightColumn ? "right" : "left"); return; }
+      const width = window.visualViewport?.width ?? window.innerWidth;
+      const center = rect.left + rect.width / 2;
+      setOverlayAlign(center < width * 0.38 ? "left" : center > width * 0.62 ? "right" : "center");
+    };
+    updateAlign();
+    window.addEventListener("resize", updateAlign);
+    window.visualViewport?.addEventListener("resize", updateAlign);
+    return () => {
+      window.removeEventListener("resize", updateAlign);
+      window.visualViewport?.removeEventListener("resize", updateAlign);
+    };
+  }, [overlayOpen, product.id, isRightColumn]);
 
   useOutsideDismiss(
     open,
@@ -162,17 +187,36 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     try { await navigator.clipboard.writeText(`${window.location.origin}${path}`); setToast("Link copied"); } catch { setToast("Could not copy link."); }
   };
 
+  const openCommunity = () => {
+    closeAll();
+    setCommunityOpen(true);
+  };
+
+  const communityAction: MenuAction[] = community?.buyers.length ? [{
+    label: "Friends bought",
+    iconNode: (
+      <span aria-hidden="true" className="flex items-center -space-x-2 shrink-0">
+        {community.buyers.slice(0, 3).map((buyer) => (
+          <Avatar key={buyer.id} url={buyer.avatar_url} name={buyer.display_name || buyer.username} size={22} className="!w-[22px] !h-[22px] ring-2 ring-[var(--app-bg)]" />
+        ))}
+        {community.buyers.length > 3 && <span className="ml-1 text-[11px] font-semibold ui-num">+{community.buyers.length - 3}</span>}
+      </span>
+    ),
+    onClick: openCommunity,
+  }] : [];
+
   const menuActions: MenuAction[] = [
     { label: "Share", onClick: () => { closeAll(); setSharing(true); } },
     ...(!soldOut && (context === "card" || context === "page") ? [{ label: "Add to cart", onClick: addToCart }] : []),
     ...(product.stores?.handle ? [{ label: "Visit store", onClick: () => { closeAll(); router.push(`/store/${product.stores.handle}`); } }] : []),
     { label: "Copy link", onClick: copyLink },
+    ...communityAction,
     ...(isOwn ? [{ label: "Edit product", hint: "Change photos, price and details", onClick: () => { closeAll(); router.push(`/dashboard/products/${product.id}/edit`); } }] : []),
     ...(!isOwn ? [{ label: "Report", danger: true, onClick: report }] : []),
   ];
 
   return (
-    <div data-product-menu={product.id} className={className} onPointerDown={(e) => e.stopPropagation()}>
+    <div ref={menuRootRef} data-product-menu={product.id} className={className} onPointerDown={(e) => e.stopPropagation()}>
       <button
         ref={buttonRef}
         onClick={toggle}
@@ -185,7 +229,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
       {open && typeof document !== "undefined" && createPortal(
         <div ref={menuRef} data-product-menu-pop={product.id} style={{ top: pos.top, left: pos.left, width: MENU_WIDTH, maxHeight: pos.maxH, overflowY: "auto", visibility: pos.maxH === undefined ? "hidden" : "visible" }} className={`fixed ${MENU_CARD} !overflow-y-auto z-[140] anim-pop`}>
           {menuActions.map((a) => (
-            <PopRow key={a.label} label={a.label} hint={a.hint} danger={a.danger} onClick={a.onClick} />
+            <PopRow key={a.label} label={a.label} hint={a.hint} icon={a.icon} iconNode={a.iconNode} danger={a.danger} onClick={a.onClick} />
           ))}
         </div>,
         document.body
@@ -193,7 +237,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
 
       {overlayOpen && preview && typeof document !== "undefined" && createPortal(
         <ActionOverlay
-          align={isRightColumn ? "right" : "left"}
+          align={overlayAlign}
           preview={preview}
           actions={menuActions}
           productMenu
@@ -205,6 +249,10 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
 
       {toast && typeof document !== "undefined" && createPortal(<div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-10 left-1/2 -translate-x-1/2 toast-pill text-[var(--app-text)] px-5 min-h-[44px] flex items-center rounded-full z-[150] text-sm font-semibold anim-pop">{toast}</div>, document.body)}
       {sharing && <ShareModal path={path} title="Share product" onClose={() => setSharing(false)} />}
+      {communityOpen && !!community?.buyers.length && typeof document !== "undefined" && createPortal(
+        <CommunityPurchasesTray productId={product.id} buyers={community.buyers} onClose={() => setCommunityOpen(false)} />,
+        document.body,
+      )}
     </div>
   );
 }

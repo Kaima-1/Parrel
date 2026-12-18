@@ -737,3 +737,13 @@ States: stock and rating pills use tighter horizontal padding and a small edge g
 Data / failure: no data or action changes; pill spacing only.
 Not doing: no changes to desktop details, vertical spacing, pill colors or rating behavior.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 73. Brief: align product previews and add community purchase tray (2026-12-18)
+
+Goal: align long-press product previews by grid column, match their surface to the product card, and let buyers browse followed friends' purchases and reviews.
+Primary action: tap the friends-bought row under Copy link to open the community tray.
+Entry / exit: product action menu or long press; close the tray or backdrop to return to the menu/card.
+States: previews align left, center or right by card position; tray handles loading, reviews, no reviews, empty and retry states across touch and desktop views.
+Data / failure: reads followed buyers through the existing RPC and their product reviews; review lookup failures offer retry without hiding friend rows.
+Not doing: no order or purchase changes, new database access paths or changes to other product actions.
+Files: src/features/shop/ProductCard.tsx, src/features/shop/ProductMenu.tsx, src/features/shop/CommunityPurchasesTray.tsx, src/components/ui/ActionOverlay.tsx, src/components/ui/PopRow.tsx, src/types/ui.ts, docs/UIUX.md, WORKLOG.md.

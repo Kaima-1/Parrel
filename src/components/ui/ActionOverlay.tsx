@@ -13,14 +13,14 @@ import type { MenuAction } from "@/types/ui";
 export interface ActionOverlayProps {
   /** The pressed item, shown lifted above the menu */
   preview: React.ReactNode;
-  align?: "left" | "right";
+  align?: "left" | "center" | "right";
   actions: MenuAction[];
   /** Shows the emoji reaction row (with a + button for any emoji from the keyboard) */
   onReact?: (emoji: string) => void;
   onClose: () => void;
   /** Optional tap handler on the lifted preview (e.g. open product details) */
   onPreviewClick?: () => void;
-  /** Product long-press menus use the dark, right-aligned card from the mobile reference. */
+  /** Product long-press menus use the dark action panel and lifted product preview. */
   productMenu?: boolean;
   /** A small line above the menu, for example when a message was sent */
   meta?: string;
@@ -41,7 +41,8 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const side = productMenu ? "items-end" : align === "right" ? "items-end" : "items-start";
+  const side = align === "right" ? "items-end" : align === "center" ? "items-center" : "items-start";
+  const width = productMenu ? "w-full md:max-w-none md:mx-0" : "md:max-w-xl md:mx-auto md:w-full";
 
   // Only a tap on the empty background closes the overlay. Taps on the emoji row and the menu never reach it.
   const closeOnBackground = (e: React.MouseEvent) => {
@@ -55,7 +56,7 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
       <div className="absolute inset-0 bg-black/45 backdrop-blur-md anim-fade pointer-events-none" />
       {/* Scrolls when everything does not fit, and centers when it does, so no action is ever cut off */}
       <div className="absolute inset-0 overflow-y-auto overscroll-contain" onClick={closeOnBackground}>
-        <div className={`min-h-full flex flex-col justify-center gap-3 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] md:max-w-xl md:mx-auto md:w-full ${side}`} onClick={closeOnBackground}>
+        <div className={`min-h-full flex flex-col justify-center gap-3 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] ${width} ${side}`} onClick={closeOnBackground}>
           {onReact && (
             <div className="max-w-full anim-pop">
               <div className="flex items-center gap-1 px-2 py-1.5 rounded-full glass-pop shadow-xl">
@@ -81,7 +82,7 @@ export default function ActionOverlay({ preview, align = "left", actions, onReac
           <div className={`max-w-full ${productMenu ? "w-[262px] rounded-[28px] border border-white/10 bg-gray-950/95 p-3 text-white shadow-2xl backdrop-blur-2xl" : `w-[250px] ${MENU_CARD}`} anim-pop shrink-0`}>
             {meta && <p className="px-4 pt-2.5 pb-1 text-xs font-medium text-gray-500 dark:text-gray-400">{meta}</p>}
             {actions.map((a) => (
-              <PopRow key={a.label} label={a.label} hint={a.hint} icon={a.icon} danger={a.danger} onClick={a.onClick} />
+              <PopRow key={a.label} label={a.label} hint={a.hint} icon={a.icon} iconNode={a.iconNode} danger={a.danger} onClick={a.onClick} />
             ))}
           </div>
         </div>
