@@ -8,6 +8,8 @@ export interface FriendBuyer {
   username: string;
   display_name: string | null;
   avatar_url: string | null;
+  group: "friend" | "other";
+  shared_count: number;
 }
 
 export interface FriendsBought {
@@ -20,9 +22,11 @@ export interface FriendsBoughtRow {
   username: string | null;
   display_name: string | null;
   avatar_url: string | null;
+  buyer_group: "friend" | "other";
+  shared_count: number;
 }
 
-/** Rows come one per followed buyer, newest purchase first. Only followed buyers are ever returned. */
+/** Rows come friend-first, newest purchase first, for mutual friends and eligible friends-of-friends only. */
 export function groupFriendsBought(ids: string[], rows: FriendsBoughtRow[]): Map<string, FriendsBought> {
   const wanted = new Set(ids);
   const out = new Map<string, FriendsBought>();
@@ -30,7 +34,7 @@ export function groupFriendsBought(ids: string[], rows: FriendsBoughtRow[]): Map
     if (!wanted.has(r.product_id) || !r.buyer_id || !r.username) continue;
     const entry = out.get(r.product_id) ?? { buyers: [] };
     if (!entry.buyers.some((b) => b.id === r.buyer_id)) {
-      entry.buyers.push({ id: r.buyer_id, username: r.username, display_name: r.display_name, avatar_url: r.avatar_url });
+      entry.buyers.push({ id: r.buyer_id, username: r.username, display_name: r.display_name, avatar_url: r.avatar_url, group: r.buyer_group, shared_count: Number(r.shared_count) || 0 });
     }
     out.set(r.product_id, entry);
   }

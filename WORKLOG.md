@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Task (ship): split Community purchases into Friends and Others; recommend only accounts followed by at least two mutual friends on profile and product trays; retain eligible followers the viewer has not followed back. Brief #76 in `docs/UIUX.md`.
 - Task (ship): rename the followed-buyer menu row and tray to Community and preserve backdrop blur while the tray is open on touch devices. Brief #74 in `docs/UIUX.md`.
 - Task (ship): align the stock text and rating star to the card detail text, and slightly enlarge both pills without changing row spacing. Brief #75 in `docs/UIUX.md`.
 - Task (ship): align long-press previews by card position, remove the preview's accent outline and match its card surface; move followed-buyer avatars into the product menu after Copy link and open a responsive tray with friend names and reviews. Brief #73 in `docs/UIUX.md`.

@@ -339,6 +339,16 @@ Data / failure: reads product fields (title, stores.name, price, compare_at_pric
 Not doing: no change to menu items, desktop 3-dot button, card layout, or swipe actions; preview keeps its existing badges and cart-button behavior.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
 
+## 76. Brief: split community buyers and use mutual-friend recommendations (2026-12-18)
+
+Goal: show product purchasers in Friends and Others sections, and use one recommendation rule across profile suggestions and community purchases.
+Primary action: browse purchases from mutual friends and accounts followed by at least two mutual friends.
+Entry / exit: Community purchases tray or profile follow recommendations; existing close and follow controls remain.
+States: empty sections are omitted; review loading, error and retry states remain available; eligible followers not followed back may appear.
+Data / failure: a mutual friend follows the viewer back; recommended buyers must be followed by at least two such friends; blocks and private purchase visibility are respected.
+Not doing: no changes to purchasing, follow actions, or recommendation eligibility outside these two surfaces.
+Files: src/features/shop/CommunityPurchasesTray.tsx, src/features/shop/ProductMenu.tsx, src/lib/friendsBought.ts, src/lib/friendsBought.test.ts, src/features/profile/ProfileView.tsx, src/types/entities.ts, supabase/migrations/141_mutual_friend_recommendations.sql, docs/UIUX.md, WORKLOG.md.
+
 ## 60. Brief: tune card price and single-line title (2026-12-17)
 
 Goal: slightly enlarge the selling price, keep the discount proportionally smaller, and truncate long product names with an ellipsis.

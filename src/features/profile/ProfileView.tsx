@@ -135,7 +135,6 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<SuggestedProfile[] | null>(null);
   const [hiddenSuggestions, setHiddenSuggestions] = useState<string[]>([]);
-  const [mutuals, setMutuals] = useState<Record<string, number>>({});
   const online = useOnlineUsers();
 
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -313,7 +312,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
     }
   };
 
-  // Suggested accounts: a random mix of friends of friends, accounts your friends follow, people in your location and popular accounts
+  // Suggestions include people followed by at least two mutual friends.
   const loadSuggestions = async () => {
     if (!me) return;
     try {
@@ -322,15 +321,8 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
       const list = (data || [])
         .filter((r: any) => r.s_id !== profileId && !myFollowing.includes(r.s_id))
         .slice(0, 12)
-        .map((r: any) => ({ id: r.s_id, username: r.s_username, display_name: r.s_display_name, avatar_url: r.s_avatar_url, reason: r.s_reason }));
+        .map((r: any) => ({ id: r.s_id, username: r.s_username, display_name: r.s_display_name, avatar_url: r.s_avatar_url, reason: r.s_reason, sharedCount: Number(r.s_shared) || 0 }));
       setSuggestions(list);
-      // Mutual count: people you follow who follow them
-      if (list.length && myFollowing.length) {
-        const { data: rows } = await supabase.from("follows").select("follower_id, following_id").in("following_id", list.map((u: any) => u.id)).in("follower_id", myFollowing.slice(0, 300));
-        const m: Record<string, number> = {};
-        (rows || []).forEach((r: any) => { m[r.following_id] = (m[r.following_id] || 0) + 1; });
-        setMutuals(m);
-      }
     } catch (err) {
       console.error(err);
       setSuggestions([]);
@@ -488,7 +480,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
                           {online.has(u.id) && <span aria-label="Active now" className="absolute bottom-0.5 right-0.5 w-[18px] h-[18px] rounded-full bg-emerald-500 border-[3px] border-[var(--card-bg,var(--app-bg))]" />}
                         </div>
                         <p className="mt-1 w-full text-center text-[13.5px] leading-[18px] font-bold truncate">{u.display_name || u.username}</p>
-                        <p className="w-full text-center text-[12px] leading-4 text-gray-500 dark:text-gray-400 truncate mb-1.5">{(mutuals[u.id] || 0) > 0 ? `${mutuals[u.id]} mutual` : "Suggested"}{online.has(u.id) ? " · Active" : ""}</p>
+                        <p className="w-full text-center text-[12px] leading-4 text-gray-500 dark:text-gray-400 truncate mb-1.5">{u.sharedCount ? `${u.sharedCount} mutual` : "Suggested"}{online.has(u.id) ? " · Active" : ""}</p>
                         <div className="w-full flex justify-center mt-auto"><FollowPill block on={myFollowing.includes(u.id)} onClick={() => quickFollow(u.id)} /></div>
                       </div>
                     ))}

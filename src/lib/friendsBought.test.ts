@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { groupFriendsBought } from "./friendsBought";
 
 const row = (product_id: string, buyer_id: string, username: string) => ({
-  product_id, buyer_id, username, display_name: null, avatar_url: null,
+  product_id, buyer_id, username, display_name: null, avatar_url: null, buyer_group: "friend" as const, shared_count: 0,
 });
 
 describe("groupFriendsBought", () => {
@@ -25,5 +25,10 @@ describe("groupFriendsBought", () => {
       row("p1", "b2", "ada"),
     ]);
     expect(out.get("p1")?.buyers).toHaveLength(1);
+  });
+
+  it("retains friend-of-friend group and mutual count", () => {
+    const out = groupFriendsBought(["p1"], [{ ...row("p1", "b1", "ada"), buyer_group: "other", shared_count: 2 }]);
+    expect(out.get("p1")?.buyers[0]).toMatchObject({ group: "other", shared_count: 2 });
   });
 });

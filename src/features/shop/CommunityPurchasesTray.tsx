@@ -67,8 +67,8 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
       z={250}
     >
       <div className="shrink-0 px-4 pb-3 md:pt-4 border-b border-gray-200 dark:border-gray-800 flex items-center gap-2">
-        <h2 className="flex-1 text-center font-bold">Community</h2>
-        <button onClick={onClose} aria-label="Close community" className="w-9 h-9 rounded-full text-gray-500 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
+        <h2 className="flex-1 text-center font-bold">Community purchases</h2>
+        <button onClick={onClose} aria-label="Close community purchases" className="w-9 h-9 rounded-full text-gray-500 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       </div>
@@ -76,8 +76,13 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
         {buyers.length === 0 ? (
           <p className="py-10 text-center text-sm text-gray-500">No friends have purchased this product yet.</p>
         ) : (
-          <div className="divide-y divide-gray-200 dark:divide-gray-800">
-            {buyers.map((buyer) => {
+          <div>
+            {([ ["friend", "Friends"], ["other", "Others"] ] as const).map(([group, heading]) => {
+              const sectionBuyers = buyers.filter((buyer) => buyer.group === group);
+              if (!sectionBuyers.length) return null;
+              return <section key={group} className="divide-y divide-gray-200 dark:divide-gray-800">
+                <h3 className="sticky top-0 z-10 bg-[var(--app-bg)] py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{heading}{group === "other" && <span className="ml-1 normal-case tracking-normal">· friends of your friends</span>}</h3>
+                {sectionBuyers.map((buyer) => {
               const review = reviews.get(buyer.id);
               const name = buyer.display_name || buyer.username;
               return (
@@ -98,6 +103,8 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
                   </div>
                 </article>
               );
+                })}
+              </section>;
             })}
           </div>
         )}
