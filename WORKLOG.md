@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Product card stock/rating pills and the community purchase tray rating pill now have slightly shorter top and bottom edges (vertical padding 4px to 2px) with unchanged text size. Brief #83 in docs/UIUX.md.
 - Community purchases review rows now show the rating pill and title under the username, with the description on its own line below; the star and description align to the username edge and the username, title and description keep one ~7px gap. Brief #82 in docs/UIUX.md.
 - Product long-press menus now allow the first tap on the backdrop and actions. Brief #81 in docs/UIUX.md.
 - Product long-press menus, navigation menus and dropdown lists now use the shared theme-aware top-bar glass. Brief #80 in docs/UIUX.md.

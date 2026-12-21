@@ -837,3 +837,13 @@ States: the rating pill's star and the description sit on the username's left ed
 Data / failure: existing review data only; a title-less review shows the pill with the description below.
 Not doing: no changes to review writing, follow behavior or other trays.
 Files: src/features/shop/CommunityPurchasesTray.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 83. Brief: slimmer stock and rating pills
+
+Goal: make the product card stock/rating pills and the community tray rating pill slightly shorter without shrinking their text.
+Primary action: read stock and rating details on product cards and community purchase rows.
+Entry / exit: product card grids and the Community purchases tray; no interaction change.
+States: pill text and star size are unchanged; only vertical padding is reduced from 4px to 2px.
+Data / failure: no data or behavior changes.
+Not doing: no change to horizontal padding, pill colors, alignment, spacing between rows, or the loading skeletons.
+Files: src/features/shop/ProductCard.tsx, src/features/shop/CommunityPurchasesTray.tsx, docs/UIUX.md, WORKLOG.md.
