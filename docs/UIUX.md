@@ -857,3 +857,13 @@ States: active main pills and desktop section tabs use `--accent` (burgundy in l
 Data / failure: no reads or writes; colour tokens only.
 Not doing: no change to tab layout, labels, content, search or other pages.
 Files: src/app/explore/page.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 85. Brief: top-aligned community review rows without hover underline
+
+Goal: align the reviewer's username top edge with the profile picture and remove mouse-hover underlines from usernames and reviews.
+Primary action: read a friend's review and optionally open the username or review.
+Entry / exit: existing Community purchases tray; opening a username or review still navigates and closes the tray.
+States: the username, rating/title row and description shift up 10px as one block beside the avatar, preserving their internal gaps; the follow pill stays centred with the avatar.
+Data / failure: no data or behavior changes; existing loading, no-review and retry states remain.
+Not doing: no changes to follow behavior, review writing, tray chrome or other trays.
+Files: src/features/shop/CommunityPurchasesTray.tsx, docs/UIUX.md, WORKLOG.md.
