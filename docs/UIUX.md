@@ -827,3 +827,13 @@ States: the opening hold is consumed, and subsequent taps reach the overlay.
 Data / failure: existing actions and feedback remain unchanged.
 Not doing: no changes to product data or menu appearance.
 Files: src/hooks/useLongPress.ts, src/components/ui/PopRow.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 82. Brief: two-line community review rows
+
+Goal: make Community purchases review rows read as rating, title, then description.
+Primary action: tap the review area to open its full review on the product.
+Entry / exit: existing Community purchases tray; the product review sheet shows the selected review.
+States: the rating pill and title share one line under the username row, the description sits on its own truncated line, and existing loading and retry states remain.
+Data / failure: existing review data only; a title-less review shows the pill with the description below.
+Not doing: no changes to review writing, follow behavior or other trays.
+Files: src/features/shop/CommunityPurchasesTray.tsx, docs/UIUX.md, WORKLOG.md.
