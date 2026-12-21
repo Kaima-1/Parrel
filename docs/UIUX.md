@@ -847,3 +847,13 @@ States: pill text and star size are unchanged; only vertical padding is reduced 
 Data / failure: no data or behavior changes.
 Not doing: no change to horizontal padding, pill colors, alignment, spacing between rows, or the loading skeletons.
 Files: src/features/shop/ProductCard.tsx, src/features/shop/CommunityPurchasesTray.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 84. Brief: theme-colored active explore tabs
+
+Goal: active Explore tabs use the current theme's accent colour instead of the inverted black/white pill.
+Primary action: tap a main pill (Shop, Posts, Stores, People) or a desktop section tab to switch.
+Entry / exit: `/explore`; no navigation change.
+States: active main pills and desktop section tabs use `--accent` (burgundy in light, pink in dark) with a contrasting label; inactive tabs and pager dots keep their behaviour.
+Data / failure: no reads or writes; colour tokens only.
+Not doing: no change to tab layout, labels, content, search or other pages.
+Files: src/app/explore/page.tsx, docs/UIUX.md, WORKLOG.md.
