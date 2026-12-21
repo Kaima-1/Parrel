@@ -747,3 +747,23 @@ States: previews align left, center or right by card position; tray handles load
 Data / failure: reads followed buyers through the existing RPC and their product reviews; review lookup failures offer retry without hiding friend rows.
 Not doing: no order or purchase changes, new database access paths or changes to other product actions.
 Files: src/features/shop/ProductCard.tsx, src/features/shop/ProductMenu.tsx, src/features/shop/CommunityPurchasesTray.tsx, src/components/ui/ActionOverlay.tsx, src/components/ui/PopRow.tsx, src/types/ui.ts, docs/UIUX.md, WORKLOG.md.
+
+## 74. Brief: name the buyer tray Community and retain touch backdrop blur (2026-12-18)
+
+Goal: use the concise Community label for the product menu entry and buyer tray, with the background remaining blurred while the tray is open on phones and touch tablets.
+Primary action: tap Community in a product action menu to inspect followed buyers and their reviews.
+Entry / exit: product action menu; close the tray or tap its backdrop to return.
+States: the tray backdrop stays dimmed and blurred on coarse-pointer devices; desktop keeps the existing backdrop treatment.
+Data / failure: existing followed-buyer and review loading, empty, and retry states are unchanged.
+Not doing: no changes to buyer data, review behavior, or other menu actions.
+Files: src/features/shop/ProductMenu.tsx, src/features/shop/CommunityPurchasesTray.tsx, src/components/ui/BottomSheet.tsx, src/app/globals.css, docs/UIUX.md, WORKLOG.md.
+
+## 75. Brief: align and slightly enlarge product detail pills (2026-12-18)
+
+Goal: align both pill contents with the product title and price while slightly enlarging the stock and rating pills.
+Primary action: scan stock and rating details on a product card.
+Entry / exit: product card grids across phone and tablet views; no interaction change.
+States: stock text and the rating star share the same left content alignment; existing no-wrap behavior remains.
+Data / failure: no data or behavior changes.
+Not doing: no change to product name, price, or their vertical spacing.
+Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.

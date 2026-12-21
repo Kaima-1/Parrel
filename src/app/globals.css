@@ -368,6 +368,9 @@ html.layer-open, html.layer-open body, html.page-locked, html.page-locked body {
 }
 :root:not(.dark) { --color-black: #000017; }
 .scrim { background: rgba(0, 0, 23, 0.5); }
+@media (pointer: coarse) {
+  .community-tray-backdrop { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+}
 /* A plain dim, for trays that open over media: no blur, so the picture stays sharp behind them */
 .scrim-plain { background: rgba(0, 0, 23, 0.42); }
 .dark .skeleton { background-color: #0A084B; }

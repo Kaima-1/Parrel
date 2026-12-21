@@ -3,6 +3,8 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Task (ship): rename the followed-buyer menu row and tray to Community and preserve backdrop blur while the tray is open on touch devices. Brief #74 in `docs/UIUX.md`.
+- Task (ship): align the stock text and rating star to the card detail text, and slightly enlarge both pills without changing row spacing. Brief #75 in `docs/UIUX.md`.
 - Task (ship): align long-press previews by card position, remove the preview's accent outline and match its card surface; move followed-buyer avatars into the product menu after Copy link and open a responsive tray with friend names and reviews. Brief #73 in `docs/UIUX.md`.
 - Task (ship): keep pill text aligned with detail rows while giving pill edges a small gap from the card edge and tightening their horizontal text padding. Brief #72 in `docs/UIUX.md`.
 - Task (ship): use one rounded five-point star shape for product cards, shared ratings, product reviews and dashboard review rows. Brief #71 in `docs/UIUX.md`.

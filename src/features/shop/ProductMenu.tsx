@@ -193,7 +193,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
   };
 
   const communityAction: MenuAction[] = community?.buyers.length ? [{
-    label: "Friends bought",
+    label: "Community",
     iconNode: (
       <span aria-hidden="true" className="flex items-center -space-x-2 shrink-0">
         {community.buyers.slice(0, 3).map((buyer) => (

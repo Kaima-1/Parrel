@@ -61,13 +61,14 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
   return (
     <BottomSheet
       onClose={onClose}
+      blurBackdrop
       className="h-[72dvh] max-h-[calc(100dvh-1rem)]"
       desktopClass="md:left-1/2 md:top-1/2 md:bottom-auto md:-translate-x-1/2 md:-translate-y-1/2 md:w-[min(440px,calc(100vw-2rem))] md:h-[min(560px,80dvh)] md:max-h-[calc(100dvh-2rem)]"
       z={250}
     >
       <div className="shrink-0 px-4 pb-3 md:pt-4 border-b border-gray-200 dark:border-gray-800 flex items-center gap-2">
-        <h2 className="flex-1 text-center font-bold">Community purchases</h2>
-        <button onClick={onClose} aria-label="Close community purchases" className="w-9 h-9 rounded-full text-gray-500 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
+        <h2 className="flex-1 text-center font-bold">Community</h2>
+        <button onClick={onClose} aria-label="Close community" className="w-9 h-9 rounded-full text-gray-500 hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       </div>

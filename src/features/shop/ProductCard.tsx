@@ -135,15 +135,15 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           <h3 className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] truncate">{product.title}</h3>
           {/* Store name removed per brief #43 */}
           {(lowStock || product.rating_count > 0) && (
-            <div className="-mt-0.5 -ml-1 flex flex-nowrap items-center gap-x-1 min-w-0 md:hidden">
+            <div className="-mt-0.5 -ml-[5px] flex flex-nowrap items-center gap-x-1 min-w-0 md:hidden">
               {lowStock && (
-                <span style={PILL_GLASS_STYLE} className="glass inline-flex h-auto min-w-0 max-w-full px-1 py-0.5 rounded-xl border border-white/25 dark:border-white/15 text-[clamp(9px,5.5cqi,11px)] leading-tight font-semibold items-center text-red-500 dark:text-red-400 whitespace-nowrap shrink">Only {stock} left</span>
+                <span style={PILL_GLASS_STYLE} className="glass inline-flex h-auto min-w-0 max-w-full px-[5px] py-1 rounded-xl border border-white/25 dark:border-white/15 text-[clamp(10px,5.7cqi,12px)] leading-tight font-semibold items-center text-red-500 dark:text-red-400 whitespace-nowrap shrink">Only {stock} left</span>
               )}
               {product.rating_count > 0 && (
-                <span style={PILL_GLASS_STYLE} className="glass inline-flex h-auto min-w-0 max-w-full gap-0.5 px-1 py-0.5 rounded-xl border border-white/25 dark:border-white/15 items-center whitespace-nowrap shrink">
-                  <svg className="w-2.5 h-2.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d={STAR_D} /></svg>
-                  <span className="text-[clamp(10px,5.5cqi,11px)] leading-tight font-bold">{Number(product.rating_avg).toFixed(1)}</span>
-                  <span className="text-[clamp(9px,5cqi,10px)] leading-tight text-gray-500">({product.rating_count})</span>
+                <span style={PILL_GLASS_STYLE} className="glass inline-flex h-auto min-w-0 max-w-full gap-0.5 px-[5px] py-1 rounded-xl border border-white/25 dark:border-white/15 items-center whitespace-nowrap shrink">
+                  <svg className="w-3 h-3 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d={STAR_D} /></svg>
+                  <span className="text-[clamp(10px,5.7cqi,12px)] leading-tight font-bold">{Number(product.rating_avg).toFixed(1)}</span>
+                  <span className="text-[clamp(9px,5.2cqi,11px)] leading-tight text-gray-500">({product.rating_count})</span>
                 </span>
               )}
             </div>
