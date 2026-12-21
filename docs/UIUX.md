@@ -787,3 +787,13 @@ States: stock text and the rating star share the same left content alignment; ex
 Data / failure: no data or behavior changes.
 Not doing: no change to product name, price, or their vertical spacing.
 Files: src/features/shop/ProductCard.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 78. Brief: translucent system menus
+
+Goal: give system menu popups the translucent finish of the Parrel top bar.
+Primary action: select an existing menu item.
+Entry / exit: existing menu triggers, outside tap and Escape retain their behavior.
+States: light and dark menus show blurred content behind their surfaces on all devices.
+Data / failure: existing menu content and actions remain unchanged.
+Not doing: no navigation, data, layout or interaction changes.
+Files: src/app/globals.css, docs/UIUX.md, WORKLOG.md.

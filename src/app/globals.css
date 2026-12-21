@@ -430,12 +430,14 @@ html.layer-open, html.layer-open body, html.page-locked, html.page-locked body {
 /* Glass popups: the page shows through, blurred. No divider lines anywhere, rows are separated by space. */
 .glass-pop {
   color: var(--app-text);
-  background: color-mix(in srgb, var(--app-bg) 92%, transparent);
-  -webkit-backdrop-filter: saturate(1.9) blur(34px);
-  backdrop-filter: saturate(1.9) blur(34px);
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(1.6) blur(22px);
+  backdrop-filter: saturate(1.6) blur(22px);
   border: 1px solid var(--glass-line);
 }
-.dark .glass-pop { background: color-mix(in srgb, var(--app-bg) 94%, transparent); }
+@media (prefers-reduced-transparency: reduce) {
+  .glass-pop { background: var(--app-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 .pop-row:active { opacity: 1; }
 
 /* Phones: no scrollbar is ever drawn */

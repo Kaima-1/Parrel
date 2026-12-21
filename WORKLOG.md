@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- System popup surfaces share the Parrel top bar translucent glass, blur and border in light and dark themes. Brief #78 in docs/UIUX.md.
 - Task (ship): restyle Community purchases to match the likes tray reference, with compact uppercase sections, profile rows and follow controls. Brief #77 in `docs/UIUX.md`.
 - Task (ship): split Community purchases into Friends and Others; recommend only accounts followed by at least two mutual friends on profile and product trays; retain eligible followers the viewer has not followed back. Brief #76 in `docs/UIUX.md`.
 - Task (ship): rename the followed-buyer menu row and tray to Community and preserve backdrop blur while the tray is open on touch devices. Brief #74 in `docs/UIUX.md`.
