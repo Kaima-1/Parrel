@@ -145,7 +145,7 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
                                 {review.title || (!review.body && "View review")}
                               </span>
                             </span>
-                            {review.body && <span className="mt-1 block truncate pl-[3.25rem] text-gray-600 dark:text-gray-300">{review.body.replace(/\s+/g, " ")}</span>}
+                            {review.body && <span className="block truncate pl-[3.25rem] text-gray-600 dark:text-gray-300">{review.body.replace(/\s+/g, " ")}</span>}
                           </Link>
                         ) : (
                           <p className="mt-0.5 pl-[3.25rem] text-xs text-gray-500">Purchased this product{loading ? " · loading review" : ""}</p>
