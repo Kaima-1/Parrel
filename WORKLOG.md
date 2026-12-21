@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Product long-press menus now allow the first tap on the backdrop and actions. Brief #81 in docs/UIUX.md.
 - Product long-press menus, navigation menus and dropdown lists now use the shared theme-aware top-bar glass. Brief #80 in docs/UIUX.md.
 - Community purchases rows now place avatars beside usernames, show a single-star rating pill and one-line review link, and open the selected full review. Brief #79 in docs/UIUX.md.
 - System popup surfaces share the Parrel top bar translucent glass, blur and border in light and dark themes. Brief #78 in docs/UIUX.md.

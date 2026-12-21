@@ -817,3 +817,13 @@ States: light and dark menus use the shared glass surface with readable text and
 Data / failure: menu actions and their existing feedback remain unchanged.
 Not doing: no changes to previews, navigation or menu contents.
 Files: src/components/ui/ActionOverlay.tsx, src/components/ui/DropdownSelect.tsx, src/components/layout/Navbar.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 81. Brief: single-tap product menu interactions
+
+Goal: dismiss or use a product long-press menu on the first tap.
+Primary action: tap a menu option or the background once.
+Entry / exit: hold a product card; tap outside to dismiss or choose an action.
+States: the opening hold is consumed, and subsequent taps reach the overlay.
+Data / failure: existing actions and feedback remain unchanged.
+Not doing: no changes to product data or menu appearance.
+Files: src/hooks/useLongPress.ts, src/components/ui/PopRow.tsx, docs/UIUX.md, WORKLOG.md.
