@@ -5,7 +5,7 @@ import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 import FollowPill from "@/components/ui/FollowPill";
 import BottomSheet from "@/components/ui/BottomSheet";
-import Stars from "@/components/ui/Stars";
+import { STAR_D } from "@/components/ui/icons";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
 import { confirmUnfollow } from "@/lib/confirm";
@@ -13,6 +13,7 @@ import { getFollowingIds, setFollow } from "@/lib/social";
 import type { FriendBuyer } from "@/lib/friendsBought";
 
 interface ProductReview {
+  id: string;
   user_id: string;
   rating: number;
   title: string | null;
@@ -82,7 +83,7 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
       try {
         const { data, error } = await createClient()
           .from("product_reviews")
-          .select("user_id, rating, title, body")
+          .select("id, user_id, rating, title, body")
           .eq("product_id", productId)
           .in("user_id", buyerIds);
         if (cancelled) return;
@@ -127,22 +128,28 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
                   const review = reviews.get(buyer.id);
                   const name = buyer.display_name || buyer.username;
                   return (
-                    <article key={buyer.id} className="flex items-center gap-3 py-3">
-                      <Avatar url={buyer.avatar_url} name={name} size={56} userId={buyer.id} username={buyer.username} />
-                      <div className="min-w-0 flex-1">
-                        <Link href={`/user/${buyer.username}`} onClick={onClose} className="block font-bold text-base leading-5 truncate hover:underline">{buyer.username}</Link>
-                        <p className="text-sm leading-5 text-gray-500 dark:text-gray-400 truncate">{buyer.display_name || buyer.username}</p>
+                    <article key={buyer.id} className="py-3">
+                      <div className="flex items-center gap-3">
+                        <Avatar url={buyer.avatar_url} name={name} size={40} userId={buyer.id} username={buyer.username} />
+                        <Link href={`/user/${buyer.username}`} onClick={onClose} className="min-w-0 flex-1 font-bold text-base leading-5 truncate hover:underline">{buyer.username}</Link>
+                        {followReady && meId !== buyer.id && <FollowPill size="sm" busy={busyFollows.has(buyer.id)} on={following.includes(buyer.id)} onClick={() => void toggleFollow(buyer)} />}
+                      </div>
                         {review ? (
-                          <div className="mt-1 min-w-0">
-                            <div className="flex items-center gap-1.5"><Stars value={Number(review.rating)} size={13} /><span className="text-xs text-gray-500">{Number(review.rating).toFixed(1)}</span></div>
-                            {review.title && <p className="mt-0.5 text-sm font-semibold break-words">{review.title}</p>}
-                            {review.body && <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words">{review.body}</p>}
-                          </div>
+                          <Link href={`/product/${productId}?review=${encodeURIComponent(review.id)}#reviews`} onClick={onClose} className="mt-2 flex min-w-0 items-center gap-2 rounded-lg text-sm hover:underline">
+                            <span style={{ background: "color-mix(in srgb, var(--app-bg) 42%, transparent)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }} className="glass inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-white/25 px-[5px] py-1 dark:border-white/15">
+                              <svg className="h-3 w-3 text-amber-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={STAR_D} /></svg>
+                              <span className="text-xs font-bold tabular-nums">{Number(review.rating).toFixed(1)}</span>
+                            </span>
+                            <span className="min-w-0 truncate text-gray-600 dark:text-gray-300">
+                              {review.title && <span className="font-semibold text-[var(--app-text)]">{review.title}</span>}
+                              {review.title && review.body ? " · " : ""}
+                              {review.body?.replace(/\s+/g, " ")}
+                              {!review.title && !review.body && "View review"}
+                            </span>
+                          </Link>
                         ) : (
                           <p className="mt-0.5 text-xs text-gray-500">Purchased this product{loading ? " · loading review" : ""}</p>
                         )}
-                      </div>
-                      {followReady && meId !== buyer.id && <FollowPill size="sm" busy={busyFollows.has(buyer.id)} on={following.includes(buyer.id)} onClick={() => void toggleFollow(buyer)} />}
                     </article>
                   );
                 })}

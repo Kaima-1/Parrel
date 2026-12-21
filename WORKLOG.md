@@ -3,6 +3,8 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Product long-press menus, navigation menus and dropdown lists now use the shared theme-aware top-bar glass. Brief #80 in docs/UIUX.md.
+- Community purchases rows now place avatars beside usernames, show a single-star rating pill and one-line review link, and open the selected full review. Brief #79 in docs/UIUX.md.
 - System popup surfaces share the Parrel top bar translucent glass, blur and border in light and dark themes. Brief #78 in docs/UIUX.md.
 - Task (ship): restyle Community purchases to match the likes tray reference, with compact uppercase sections, profile rows and follow controls. Brief #77 in `docs/UIUX.md`.
 - Task (ship): split Community purchases into Friends and Others; recommend only accounts followed by at least two mutual friends on profile and product trays; retain eligible followers the viewer has not followed back. Brief #76 in `docs/UIUX.md`.

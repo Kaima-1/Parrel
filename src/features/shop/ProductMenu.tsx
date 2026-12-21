@@ -197,7 +197,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     iconNode: (
       <span aria-hidden="true" className="flex items-center -space-x-2 shrink-0">
         {community.buyers.slice(0, 3).map((buyer) => (
-          <Avatar key={buyer.id} url={buyer.avatar_url} name={buyer.display_name || buyer.username} size={22} className="!w-[22px] !h-[22px] ring-2 ring-[var(--app-bg)]" />
+          <Avatar key={buyer.id} url={buyer.avatar_url} name={buyer.display_name || buyer.username} size={22} className="!w-[22px] !h-[22px]" />
         ))}
         {community.buyers.length > 3 && <span className="ml-1 text-[11px] font-semibold ui-num">+{community.buyers.length - 3}</span>}
       </span>

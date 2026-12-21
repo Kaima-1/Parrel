@@ -797,3 +797,23 @@ States: light and dark menus show blurred content behind their surfaces on all d
 Data / failure: existing menu content and actions remain unchanged.
 Not doing: no navigation, data, layout or interaction changes.
 Files: src/app/globals.css, docs/UIUX.md, WORKLOG.md.
+
+## 79. Brief: compact community review rows
+
+Goal: make Community purchases easier to scan and open in full.
+Primary action: tap the review text to open its full review on the product.
+Entry / exit: existing Community purchases tray; the product review sheet shows the selected review.
+States: avatar and username share a header, a single star rating pill precedes one truncated review line, and existing loading and retry states remain.
+Data / failure: use the existing review and follow data, with the selected review ID for navigation.
+Not doing: no changes to review writing, follow behavior or other trays.
+Files: src/features/shop/CommunityPurchasesTray.tsx, src/features/shop/Reviews.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 80. Brief: unify translucent popup menus
+
+Goal: give product and system menus the active theme's top-bar glass appearance.
+Primary action: choose an existing menu option.
+Entry / exit: retain existing menu triggers and dismissal behavior.
+States: light and dark menus use the shared glass surface with readable text and active rows.
+Data / failure: menu actions and their existing feedback remain unchanged.
+Not doing: no changes to previews, navigation or menu contents.
+Files: src/components/ui/ActionOverlay.tsx, src/components/ui/DropdownSelect.tsx, src/components/layout/Navbar.tsx, docs/UIUX.md, WORKLOG.md.
