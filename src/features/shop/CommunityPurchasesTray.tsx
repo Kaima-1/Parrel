@@ -135,8 +135,8 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
                         {followReady && meId !== buyer.id && <FollowPill size="sm" busy={busyFollows.has(buyer.id)} on={following.includes(buyer.id)} onClick={() => void toggleFollow(buyer)} />}
                       </div>
                         {review ? (
-                          <Link href={`/product/${productId}?review=${encodeURIComponent(review.id)}#reviews`} onClick={onClose} className="mt-2 block min-w-0 rounded-lg pl-[3.25rem] text-sm hover:underline">
-                            <span className="flex min-w-0 items-center gap-2">
+                          <Link href={`/product/${productId}?review=${encodeURIComponent(review.id)}#reviews`} onClick={onClose} className="mt-1 block min-w-0 rounded-lg text-sm hover:underline">
+                            <span className="flex min-w-0 items-center gap-2 pl-[calc(3.25rem-6px)]">
                               <span style={{ background: "color-mix(in srgb, var(--app-bg) 42%, transparent)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }} className="glass inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-white/25 px-[5px] py-1 dark:border-white/15">
                                 <svg className="h-3 w-3 text-amber-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={STAR_D} /></svg>
                                 <span className="text-xs font-bold tabular-nums">{Number(review.rating).toFixed(1)}</span>
@@ -145,7 +145,7 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
                                 {review.title || (!review.body && "View review")}
                               </span>
                             </span>
-                            {review.body && <span className="mt-1 block truncate text-gray-600 dark:text-gray-300">{review.body.replace(/\s+/g, " ")}</span>}
+                            {review.body && <span className="mt-1 block truncate pl-[3.25rem] text-gray-600 dark:text-gray-300">{review.body.replace(/\s+/g, " ")}</span>}
                           </Link>
                         ) : (
                           <p className="mt-0.5 pl-[3.25rem] text-xs text-gray-500">Purchased this product{loading ? " · loading review" : ""}</p>

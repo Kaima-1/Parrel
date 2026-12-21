@@ -833,7 +833,7 @@ Files: src/hooks/useLongPress.ts, src/components/ui/PopRow.tsx, docs/UIUX.md, WO
 Goal: make Community purchases review rows read as rating, title, then description.
 Primary action: tap the review area to open its full review on the product.
 Entry / exit: existing Community purchases tray; the product review sheet shows the selected review.
-States: the rating pill and title share one line indented to the username's left edge, the description sits on its own truncated line at the same inset, and existing loading and retry states remain.
+States: the rating pill's star and the description sit on the username's left edge (the pill shifted left by its 6px inner inset), rows are tightened, and existing loading and retry states remain.
 Data / failure: existing review data only; a title-less review shows the pill with the description below.
 Not doing: no changes to review writing, follow behavior or other trays.
 Files: src/features/shop/CommunityPurchasesTray.tsx, docs/UIUX.md, WORKLOG.md.
