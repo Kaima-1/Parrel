@@ -3,9 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
+import FollowPill from "@/components/ui/FollowPill";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Stars from "@/components/ui/Stars";
 import { createClient } from "@/lib/supabase/client";
+import { getAuthUser } from "@/lib/auth";
+import { confirmUnfollow } from "@/lib/confirm";
+import { getFollowingIds, setFollow } from "@/lib/social";
 import type { FriendBuyer } from "@/lib/friendsBought";
 
 interface ProductReview {
@@ -26,8 +30,45 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [meId, setMeId] = useState<string | null>(null);
+  const [following, setFollowing] = useState<string[]>([]);
+  const [followReady, setFollowReady] = useState(false);
+  const [busyFollows, setBusyFollows] = useState<Set<string>>(new Set());
+  const [followFailed, setFollowFailed] = useState(false);
   const buyerIds = buyers.map((buyer) => buyer.id);
   const buyerKey = buyerIds.join("|");
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const supabase = createClient();
+      const { data: { user } } = await getAuthUser(supabase);
+      if (!user) { if (!cancelled) setFollowReady(true); return; }
+      const ids = await getFollowingIds(supabase, user.id);
+      if (cancelled) return;
+      setMeId(user.id);
+      setFollowing(ids);
+      setFollowReady(true);
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const toggleFollow = async (buyer: FriendBuyer) => {
+    if (!meId || busyFollows.has(buyer.id)) return;
+    const wasFollowing = following.includes(buyer.id);
+    if (wasFollowing && !(await confirmUnfollow(buyer.username))) return;
+    setBusyFollows((prev) => new Set(prev).add(buyer.id));
+    setFollowing((prev) => wasFollowing ? prev.filter((id) => id !== buyer.id) : [...prev, buyer.id]);
+    try {
+      await setFollow(createClient(), meId, buyer.id, !wasFollowing);
+    } catch (err) {
+      console.error(err);
+      setFollowing((prev) => wasFollowing ? [...prev, buyer.id] : prev.filter((id) => id !== buyer.id));
+      setFollowFailed(true);
+    } finally {
+      setBusyFollows((prev) => { const next = new Set(prev); next.delete(buyer.id); return next; });
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -74,40 +115,42 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
       </div>
       <div data-sheet-scroll className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 no-scrollbar pb-[max(1rem,env(safe-area-inset-bottom))]">
         {buyers.length === 0 ? (
-          <p className="py-10 text-center text-sm text-gray-500">No friends have purchased this product yet.</p>
+          <p className="py-10 text-center text-sm text-gray-500">No friends or mutuals have purchased this product yet.</p>
         ) : (
           <div>
             {([ ["friend", "Friends"], ["other", "Others"] ] as const).map(([group, heading]) => {
               const sectionBuyers = buyers.filter((buyer) => buyer.group === group);
               if (!sectionBuyers.length) return null;
-              return <section key={group} className="divide-y divide-gray-200 dark:divide-gray-800">
-                <h3 className="sticky top-0 z-10 bg-[var(--app-bg)] py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{heading}{group === "other" && <span className="ml-1 normal-case tracking-normal">· friends of your friends</span>}</h3>
+              return <section key={group} className="pb-2">
+                <h3 className="sticky top-0 z-10 bg-[var(--app-bg)] pt-4 pb-2 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">{heading}{group === "other" && <span className="ml-1 normal-case tracking-normal">· friends of your friends</span>}</h3>
                 {sectionBuyers.map((buyer) => {
-              const review = reviews.get(buyer.id);
-              const name = buyer.display_name || buyer.username;
-              return (
-                <article key={buyer.id} className="flex gap-3 py-4">
-                  <Avatar url={buyer.avatar_url} name={name} size={42} userId={buyer.id} username={buyer.username} />
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/user/${buyer.username}`} onClick={onClose} className="font-bold text-sm hover:underline">{name}</Link>
-                    {review ? (
-                      <>
-                        <div className="mt-1 flex items-center gap-1.5"><Stars value={Number(review.rating)} size={13} /><span className="text-xs text-gray-500">{Number(review.rating).toFixed(1)}</span></div>
-                        {review.title && <p className="mt-1 text-sm font-semibold break-words">{review.title}</p>}
-                        {review.body && <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words">{review.body}</p>}
-                        {!review.title && !review.body && <p className="mt-1 text-xs text-gray-500">Purchased this product</p>}
-                      </>
-                    ) : (
-                      <p className="mt-1 text-sm text-gray-500">Purchased this product{loading ? " · loading review" : ""}</p>
-                    )}
-                  </div>
-                </article>
-              );
+                  const review = reviews.get(buyer.id);
+                  const name = buyer.display_name || buyer.username;
+                  return (
+                    <article key={buyer.id} className="flex items-center gap-3 py-3">
+                      <Avatar url={buyer.avatar_url} name={name} size={56} userId={buyer.id} username={buyer.username} />
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/user/${buyer.username}`} onClick={onClose} className="block font-bold text-base leading-5 truncate hover:underline">{buyer.username}</Link>
+                        <p className="text-sm leading-5 text-gray-500 dark:text-gray-400 truncate">{buyer.display_name || buyer.username}</p>
+                        {review ? (
+                          <div className="mt-1 min-w-0">
+                            <div className="flex items-center gap-1.5"><Stars value={Number(review.rating)} size={13} /><span className="text-xs text-gray-500">{Number(review.rating).toFixed(1)}</span></div>
+                            {review.title && <p className="mt-0.5 text-sm font-semibold break-words">{review.title}</p>}
+                            {review.body && <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words">{review.body}</p>}
+                          </div>
+                        ) : (
+                          <p className="mt-0.5 text-xs text-gray-500">Purchased this product{loading ? " · loading review" : ""}</p>
+                        )}
+                      </div>
+                      {followReady && meId !== buyer.id && <FollowPill size="sm" busy={busyFollows.has(buyer.id)} on={following.includes(buyer.id)} onClick={() => void toggleFollow(buyer)} />}
+                    </article>
+                  );
                 })}
               </section>;
             })}
           </div>
         )}
+        {followFailed && <p role="status" className="py-2 text-center text-xs text-red-500">Could not update follow. Try again.</p>}
         {failed && (
           <div className="pb-4 text-center">
             <p className="text-xs text-gray-500">Reviews couldn’t load.</p>

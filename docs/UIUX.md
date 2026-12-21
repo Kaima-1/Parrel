@@ -349,6 +349,16 @@ Data / failure: a mutual friend follows the viewer back; recommended buyers must
 Not doing: no changes to purchasing, follow actions, or recommendation eligibility outside these two surfaces.
 Files: src/features/shop/CommunityPurchasesTray.tsx, src/features/shop/ProductMenu.tsx, src/lib/friendsBought.ts, src/lib/friendsBought.test.ts, src/features/profile/ProfileView.tsx, src/types/entities.ts, supabase/migrations/141_mutual_friend_recommendations.sql, docs/UIUX.md, WORKLOG.md.
 
+## 77. Brief: match the community tray to the likes tray (2026-12-18)
+
+Goal: style Community purchases like the reference likes tray, with a centered title, Friends and Others headings, profile rows and follow controls.
+Primary action: review a purchaser or follow an eligible mutual recommendation.
+Entry / exit: open Community purchases from a product menu; close with the X, backdrop or sheet gesture.
+States: friend rows show current follow state; Others rows can be followed; reviews keep loading, empty and retry states.
+Data / failure: follow changes use the shared follow helper and confirmed unfollows; failed changes restore the previous state and show an error.
+Not doing: no changes to buyer eligibility, review content or global likes tray styling.
+Files: src/features/shop/CommunityPurchasesTray.tsx, docs/UIUX.md, WORKLOG.md.
+
 ## 60. Brief: tune card price and single-line title (2026-12-17)
 
 Goal: slightly enlarge the selling price, keep the discount proportionally smaller, and truncate long product names with an ellipsis.
