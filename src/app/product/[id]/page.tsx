@@ -57,7 +57,7 @@ export default function ProductPage() {
   const [imageIndex, setImageIndex] = useState(0);
   const [variant, setVariant] = useState<any>(null);
   const [qty, setQty] = useState(1);
-  const [trayMode, setTrayMode] = useState<"cart" | "buy" | null>(null);
+  const [trayMode, setTrayMode] = useState<"cart" | "buy" | "fit" | null>(null);
   const [tab, setTab] = useState<Tab>("description");
   const [rating, setRating] = useState({ avg: 0, n: 0 });
   const scroller = useRef<HTMLDivElement>(null);
@@ -222,6 +222,7 @@ export default function ProductPage() {
                   {gallery.map((src, i) => <button key={src} onClick={() => scrollTo(i)} className={`w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 transition-colors ${i === imageIndex ? "border-black dark:border-white" : "border-transparent opacity-70 hover:opacity-100"}`}><CachedImage src={src} alt="" className="w-full h-full object-cover" /></button>)}
                 </div>
               )}
+              <button type="button" onClick={() => setTrayMode("fit")} className="ui-btn-ghost h-12 rounded-full text-sm font-extrabold press mx-4 mt-3 block w-[calc(100%-2rem)] md:mx-0 md:w-full lg:hidden">Fit check</button>
             </div>
 
             {/* Buy box */}
@@ -248,6 +249,8 @@ export default function ProductPage() {
                 <span className="text-3xl md:text-4xl font-black">{formatPrice(price)}</span>
                 {onSale && <><span className="text-lg text-gray-400 line-through">{formatPrice(product.compare_at_price)}</span><span className="h-6 px-2.5 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-xs font-bold flex items-center">Save {discountPct}%</span></>}
               </div>
+
+              <button type="button" onClick={() => setTrayMode("fit")} className="ui-btn-ghost h-12 rounded-full text-sm font-extrabold press mt-4 hidden w-full lg:block">Fit check</button>
 
               {away && <p className="mt-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 text-sm px-4 py-3">This store is on a break and is not taking orders right now.</p>}
 

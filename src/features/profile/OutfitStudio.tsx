@@ -63,7 +63,7 @@ export default function OutfitStudio() {
   const [future, setFuture] = useState<FitRef[][]>([]);
   const [outfitId, setOutfitId] = useState<string | null>(null);
   const [outfitName, setOutfitName] = useState("My outfit");
-  const [tone, setTone] = useState(MANNEQUIN_TONES[1]);
+  const [tone] = useState(MANNEQUIN_TONES[1]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [review, setReview] = useState<{ mode: "cart" | "buy"; lines: ReviewLine[]; checked: Record<string, boolean> } | null>(null);
@@ -349,19 +349,6 @@ export default function OutfitStudio() {
             >
               {saving ? "Saving…" : "Save"}
             </button>
-            <div className="absolute right-4 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-2">
-              {MANNEQUIN_TONES.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTone(t)}
-                  aria-label={`Mannequin tone ${t}`}
-                  aria-pressed={tone === t}
-                  className={`h-8 w-8 rounded-full border-2 ${tone === t ? "border-white ring-2 ring-white/60" : "border-white/40"}`}
-                  style={{ backgroundColor: t }}
-                />
-              ))}
-            </div>
             <div className="absolute inset-x-8 bottom-12 top-10 flex items-center justify-center">
               <FitMannequin items={mannequinItems} tone={tone} className="h-full w-full" />
             </div>

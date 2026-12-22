@@ -9,6 +9,7 @@ import Navbar from "@/components/layout/Navbar";
 import ProductImage from "@/components/ui/ProductImage";
 import { CartLine, enrichCart, groupByStore, readCart, writeCart } from "@/lib/cart";
 import { readCartOutfits, writeCartOutfits, type CartOutfit } from "@/lib/fit";
+import FitMannequin from "@/features/shop/FitMannequin";
 import { formatPrice } from "@/lib/format";
 import YouMightAlsoLike from "@/features/shop/YouMightAlsoLike";
 import { CartPageSkeleton } from "@/components/ui/PageSkeletons";
@@ -87,7 +88,10 @@ export default function CartPage() {
   const chosen = useMemo(() => items.filter((i) => selected.includes(i.cartItemId) && !i.unavailable), [items, selected]);
   const subtotal = chosen.reduce((n, i) => n + i.price * i.quantity, 0);
   const count = chosen.reduce((n, i) => n + i.quantity, 0);
-  const groups = useMemo(() => groupByStore(items), [items]);
+  const outfitsWith = (id: string) => outfits.filter((g) => g.lineIds.includes(id));
+  // A line shows under Items only when it holds more units than its outfits account for.
+  const solo = items.filter((i) => i.quantity > outfitsWith(i.cartItemId).length);
+  const groups = groupByStore(solo);
   const availableIds = useMemo(() => items.filter((i) => !i.unavailable).map((i) => i.cartItemId), [items]);
   const soldOutCount = items.filter((i) => i.unavailable).length;
   const allAvailableSelected = availableIds.length > 0 && availableIds.every((id) => selected.includes(id));
@@ -129,6 +133,27 @@ export default function CartPage() {
       <Navbar />
       <main className="flex-1 min-w-0 p-4 md:p-8 pb-24 md:pb-8">
         <div className="max-w-5xl mx-auto">
+              <div role="tablist" aria-label="Cart sections" className="mb-4 grid grid-cols-2 sm:inline-grid rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] p-1">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === "items"}
+                  onClick={() => setTab("items")}
+                  className={`h-11 rounded-full px-4 text-sm font-bold press ${tab === "items" ? "bg-black text-white dark:bg-white dark:text-black" : "text-gray-600 dark:text-gray-300"}`}
+                >
+                  Items ({solo.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === "outfits"}
+                  onClick={() => setTab("outfits")}
+                  className={`h-11 rounded-full px-4 text-sm font-bold press ${tab === "outfits" ? "bg-black text-white dark:bg-white dark:text-black" : "text-gray-600 dark:text-gray-300"}`}
+                >
+                  Outfits ({outfits.length})
+                </button>
+              </div>
+
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-4">
             <div><h1 className="text-2xl md:text-3xl font-black whitespace-nowrap">Shopping cart</h1><p className="text-sm text-gray-500">{items.length} item{items.length === 1 ? "" : "s"}{selected.length > 0 && selected.length !== items.length ? `, ${selected.length} selected` : ""}</p></div>
             {items.length > 0 && (
@@ -154,27 +179,6 @@ export default function CartPage() {
                 </div>
               )}
 
-              <div role="tablist" aria-label="Cart sections" className="mb-5 inline-flex rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] p-1">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === "items"}
-                  onClick={() => setTab("items")}
-                  className={`h-11 rounded-full px-4 text-sm font-bold press ${tab === "items" ? "bg-black text-white dark:bg-white dark:text-black" : "text-gray-600 dark:text-gray-300"}`}
-                >
-                  Items ({items.length})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === "outfits"}
-                  onClick={() => setTab("outfits")}
-                  className={`h-11 rounded-full px-4 text-sm font-bold press ${tab === "outfits" ? "bg-black text-white dark:bg-white dark:text-black" : "text-gray-600 dark:text-gray-300"}`}
-                >
-                  Outfits ({outfits.length})
-                </button>
-              </div>
-
               <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
                 <div className="space-y-4 min-w-0">
                   {tab === "items" ? groups.map((g) => {
@@ -198,6 +202,7 @@ export default function CartPage() {
                                   {item.unavailable && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-red-500">Sold out</span>}
                                 </div>
                                 {item.variantName && <p className="text-sm text-gray-500 truncate">{item.variantName}</p>}
+                                {outfitsWith(item.cartItemId).length > 0 && <p className="text-xs font-semibold text-orange-500">Also in outfit: {outfitsWith(item.cartItemId).map((g) => g.name).join(", ")}</p>}
                                 <p className="font-black mt-1">{formatPrice(item.price)}</p>
                                 <div className="flex items-center justify-between mt-auto pt-2">
                                   <div className="flex items-center border border-gray-200 dark:border-gray-700 rounded-full overflow-hidden">
@@ -205,7 +210,7 @@ export default function CartPage() {
                                     <span className="w-8 text-center text-sm font-semibold">{item.quantity}</span>
                                     <button onClick={() => setQuantity(item.cartItemId, item.quantity + 1)} aria-label="Increase quantity" className="w-11 h-11 active:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-30" disabled={item.unavailable || (item.maxStock != null && item.quantity >= item.maxStock)}>+</button>
                                   </div>
-                                  <button onClick={() => remove(item.cartItemId)} className="h-11 px-3 -mr-3 rounded-full text-sm font-semibold text-red-500 active:bg-red-50 dark:active:bg-red-900/20">Remove</button>
+                                  <button onClick={() => outfitsWith(item.cartItemId).length ? setQuantity(item.cartItemId, outfitsWith(item.cartItemId).length) : remove(item.cartItemId)} className="h-11 px-3 -mr-3 rounded-full text-sm font-semibold text-red-500 active:bg-red-50 dark:active:bg-red-900/20">Remove</button>
                                 </div>
                                 {item.notice ? <p className="text-xs font-semibold text-orange-500 mt-1">{item.notice}</p> : item.maxStock != null && item.maxStock <= 5 && <p className="text-xs text-orange-500 mt-1">{item.maxStock > 0 ? `Only ${item.maxStock} left` : "Out of stock"}</p>}
                               </div>
@@ -242,28 +247,9 @@ export default function CartPage() {
                             {groupSoldOut > 0 && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-red-500">{groupSoldOut} sold out</span>}
                             <button type="button" onClick={() => removeOutfit(group.id)} className="ml-auto h-11 px-3 rounded-full text-xs font-bold text-red-500 active:bg-red-50 dark:active:bg-red-900/20">Remove outfit</button>
                           </div>
-                          <div className="divide-y divide-gray-100 dark:divide-gray-800">
-                            {lines.map((item) => (
-                              <div key={item.cartItemId} className={`p-4 flex gap-3 ${item.unavailable ? "opacity-75" : ""}`}>
-                                <input
-                                  type="checkbox"
-                                  disabled={item.unavailable}
-                                  checked={selected.includes(item.cartItemId) && !item.unavailable}
-                                  onChange={() => toggle(item.cartItemId)}
-                                  aria-label={`Select ${item.title} from ${group.name}`}
-                                  className="w-5 h-5 mt-1 shrink-0 rounded accent-black dark:accent-white"
-                                />
-                                <Link href={`/product/${item.id}`} className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 block"><ProductImage url={item.image} /></Link>
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    <Link href={`/product/${item.id}`} className="font-semibold line-clamp-2 break-words">{item.title}</Link>
-                                    {item.unavailable && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-red-500">Sold out</span>}
-                                  </div>
-                                  {item.variantName && <p className="text-sm text-gray-500 truncate">{item.variantName}</p>}
-                                  <p className="font-black mt-1 text-sm">{formatPrice(item.price)} <span className="font-medium text-gray-500">× {item.quantity}</span></p>
-                                </div>
-                              </div>
-                            ))}
+                          <div className="flex flex-col items-center gap-2 p-4">
+                            <div className="h-56 w-40 rounded-2xl bg-gray-100 dark:bg-black/30 md:h-72 md:w-52"><FitMannequin items={available.map((l) => ({ title: l.title, variantName: l.variantName }))} className="h-full w-full" /></div>
+                            <p className="text-lg font-black">{formatPrice(available.reduce((n, l) => n + l.price, 0))}</p>
                           </div>
                           {groupSoldOut > 0 && (
                             <p className="px-4 py-3 text-xs font-semibold text-orange-600 dark:text-orange-300">
