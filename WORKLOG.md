@@ -78,6 +78,8 @@ Read at session start and after context compaction. Update after meaningful deci
 - Changed: `src/app/product/[id]/page.tsx`, `src/app/cart/page.tsx`, `src/app/checkout/page.tsx`, `src/app/globals.css`, `docs/UIUX.md`, `docs/VIEWOPT.md`.
 
 ## Previous work
+- Task (ship): "Recently viewed" on the product details page now sits after "Reviews"; brief #93 in `docs/UIUX.md`.
+- Changed: `src/app/product/[id]/page.tsx`, `docs/UIUX.md`, `WORKLOG.md`.
 - Task (ship): store owners control the order of product variations (`sort_order` + up/down in the product form); shoppers see that order on the product page, card photo swipe and add-to-cart pick.
 - Changed: `supabase/migrations/137_variant_order.sql`, `src/features/shop/ProductForm.tsx`, `src/features/shop/ProductCard.tsx`, `src/features/shop/ProductMenu.tsx`, `src/app/product/[id]/page.tsx`, `src/lib/posts.ts`, `docs/UIUX.md`.
 - Hardened: variation inserts without an explicit position get the next position via a DB trigger (138), so every creation path keeps the owner's order.

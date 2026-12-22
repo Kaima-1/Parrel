@@ -937,3 +937,13 @@ States: loading skeletons follow the same column counts; empty, error and sold-o
 Data / failure: no data change and no new failure path.
 Not doing: no card redesign, no page gutter change, no change to the 200px desktop card size or pages that set their own md columns.
 Files: src/features/shop/ProductGrid.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 93. Brief: recently viewed sits after product reviews
+
+Goal: keep the product page reading order products, then reviews, then recently viewed.
+Primary action: none added; the existing recently viewed cards still open their product.
+Entry / exit: unchanged; the section only moves below the reviews block.
+States: loading, empty and error states of both sections are unchanged.
+Data / failure: no data change and no new failure path.
+Not doing: no restyle, no change to what recently viewed lists or where reviews/questions sit.
+Files: src/app/product/[id]/page.tsx, docs/UIUX.md, WORKLOG.md.

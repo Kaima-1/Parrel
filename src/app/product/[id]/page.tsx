@@ -373,9 +373,9 @@ export default function ProductPage() {
 
           <ProductPosts productId={id} />
 
-          <RecentlyViewed product={product} />
-
           <div className="mt-8 px-4 md:px-0"><Reviews productId={id} me={me} isOwner={isMine} variantNames={variants.map((v) => v.name)} /></div>
+
+          <RecentlyViewed product={product} />
 
           <ProductQuestions productId={id} me={me} isOwner={isMine} />
 
