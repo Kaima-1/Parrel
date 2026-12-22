@@ -13,9 +13,9 @@ import { showToast } from "@/lib/toast";
 import {
   cleanRefs,
   cleanOutfitName,
+  DEFAULT_MANNEQUIN_TONE,
   loadFitProfile,
   loadOutfits,
-  MANNEQUIN_TONES,
   recommendSize,
   refKey,
   saveOutfit,
@@ -24,7 +24,13 @@ import {
   type Outfit,
 } from "@/lib/fit";
 
-const toneDefault = "#c68b66";
+type TrayTab = "options" | "fit" | "ai";
+
+const TABS: { key: TrayTab; label: string }[] = [
+  { key: "options", label: "Options" },
+  { key: "fit", label: "Fit check" },
+  { key: "ai", label: "AI try-on" },
+];
 
 export default function ProductFitTray({
   product,
@@ -49,9 +55,7 @@ export default function ProductFitTray({
     () => initialVariant ?? variants.find((v: any) => (v.stock ?? 0) > 0) ?? variants[0] ?? null,
   );
   const [qty, setQty] = useState(Math.max(1, initialQty || 1));
-  const [tab, setTab] = useState<"options" | "fit">("options");
-  const [expanded, setExpanded] = useState(false);
-  const [tone, setTone] = useState(toneDefault);
+  const [tab, setTab] = useState<TrayTab>("options");
   const [userId, setUserId] = useState<string | null>(null);
   const [profile, setProfile] = useState<FitProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
@@ -94,6 +98,9 @@ export default function ProductFitTray({
   const maxQty = Math.max(1, Math.min(stock || 1, 10));
   const canBuy = !away && stock > 0 && !(hasVariants && !chosenVariant);
   const image: string | null = chosenVariant?.image_url || product.image_urls?.[0] || product.image_url || null;
+  const variantName = chosenVariant?.name || "Standard";
+  const hasMeasurements = !!profile && Object.keys(profile.measurements).length > 0;
+  const canUseAi = !!userId && !!profile?.consentAt && hasMeasurements;
   const recommendation = useMemo(
     () => (profile ? recommendSize(product.size_guide, profile.measurements, profile.fitPreference) : null),
     [product.size_guide, profile],
@@ -107,6 +114,12 @@ export default function ProductFitTray({
   const chooseVariant = (next: any) => {
     setVariant(next);
     setError("");
+  };
+
+  const switchTab = (next: TrayTab) => {
+    setTab(next);
+    setError("");
+    if (next !== "fit") setOutfitPanel("none");
   };
 
   const currentRef: FitRef | null = useMemo(() => {
@@ -148,7 +161,7 @@ export default function ProductFitTray({
       return false;
     }
     if (!canBuy) {
-      setError("This option is sold out.");
+      setError(away ? "This store is on a break." : "This option is sold out.");
       return false;
     }
     return true;
@@ -211,7 +224,7 @@ export default function ProductFitTray({
   };
 
   const runFitCheck = async () => {
-    if (!userId || !profile || !profile.consentAt) return;
+    if (!canUseAi) return;
     setAiBusy(true);
     setAiError("");
     setAiText("");
@@ -223,339 +236,373 @@ export default function ProductFitTray({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setAiError(data?.error || "The AI fit check is busy. Try again in a moment.");
+        setAiError(data?.error || "The AI try-on is busy. Try again in a moment.");
         return;
       }
       setAiText(typeof data?.text === "string" ? data.text : "");
     } catch {
-      setAiError("Could not reach the AI fit check. Check your connection and try again.");
+      setAiError("Could not reach the AI try-on. Check your connection and try again.");
     } finally {
       setAiBusy(false);
     }
   };
 
-  const sheetClass = expanded
-    ? "bg-[#101012] text-white h-[95dvh] max-h-[960px] md:h-[88dvh] md:max-h-[860px]"
-    : "bg-[#101012] text-white h-[86dvh] max-h-[860px] md:h-auto md:max-h-[90dvh]";
-  const desktopClass = expanded
-    ? "md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[760px] md:max-h-[88dvh]"
-    : "md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[470px] md:max-h-[90dvh]";
+  const tall = tab !== "options";
+  const sheetClass = tall
+    ? "bg-[var(--app-bg)] text-[var(--app-text)] h-[92dvh] max-h-[920px] md:h-[86dvh] md:max-h-[840px]"
+    : "bg-[var(--app-bg)] text-[var(--app-text)] h-[62dvh] min-h-[430px] max-h-[600px] md:h-[520px] md:max-h-[78dvh]";
+  const desktopClass = tall
+    ? "md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[580px] md:max-h-[86dvh]"
+    : "md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[470px] md:max-h-[78dvh]";
+
+  const mannequinItems = [{ productId: product.id, title: product.title, category: product.category, variantName: chosenVariant?.name }];
 
   return (
-    <BottomSheet
-      onClose={onClose}
-      className={sheetClass}
-      desktopClass={desktopClass}
-      expand={{
-        expanded,
-        onExpand: () => setExpanded(true),
-        onCollapse: () => {
-          setExpanded(false);
-          setTab("options");
-        },
-      }}
-    >
+    <BottomSheet onClose={onClose} className={sheetClass} desktopClass={desktopClass}>
       <div className="flex min-h-0 flex-1 flex-col">
-        <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="relative bg-[radial-gradient(circle_at_50%_42%,#35363c_0%,#151518_52%,#0b0b0d_100%)] px-4 pb-3 pt-2">
-            <div className="flex items-center justify-between">
-              <button type="button" onClick={onClose} aria-label="Close product options" className="grid h-11 w-11 place-items-center rounded-full bg-black/45 text-white press">
-                <span className="text-xl leading-none" aria-hidden>×</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setExpanded((v) => !v)}
-                className="h-11 rounded-full bg-white px-4 text-sm font-extrabold text-black press"
-                aria-label={expanded ? "Collapse tray" : "Expand tray to fullscreen"}
-              >
-                {expanded ? "Collapse" : "Expand"}
-              </button>
-            </div>
-            <div className="relative mx-auto mt-1 flex h-[190px] w-full max-w-[320px] items-center justify-center">
-              <FitMannequin
-                items={[{ productId: product.id, title: product.title, category: product.category, variantName: chosenVariant?.name }]}
-                tone={tone}
-                className="h-full w-full"
-              />
-              <div className="absolute right-0 top-1/2 flex -translate-y-1/2 flex-col gap-2.5">
-                {MANNEQUIN_TONES.map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    aria-label={`Mannequin tone ${t}`}
-                    aria-pressed={tone === t}
-                    onClick={() => setTone(t)}
-                    className={`h-8 w-8 rounded-full border-2 ${tone === t ? "border-white ring-2 ring-white/60" : "border-white/45"}`}
-                    style={{ backgroundColor: t }}
-                  />
-                ))}
-              </div>
-              {image && (
-                <img src={image} alt="" className="absolute bottom-1 left-0 h-14 w-14 rounded-xl border border-white/20 object-cover shadow-lg" />
-              )}
-            </div>
-            <div className="mt-1 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-extrabold">{product.title}</p>
-                <p className="text-xs text-white/60">{store?.name || "Parrel store"}</p>
-              </div>
-              <p className="shrink-0 text-base font-extrabold">{formatPrice(price)}</p>
-            </div>
-            <div role="tablist" aria-label="Product and fit check" className="mt-3 inline-flex rounded-full bg-white/10 p-1">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "options"}
-                onClick={() => setTab("options")}
-                className={`h-10 rounded-full px-4 text-[13px] font-extrabold press ${tab === "options" ? "bg-white text-black" : "text-white/75"}`}
-              >
-                Product options
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "fit"}
-                onClick={() => {
-                  setTab("fit");
-                  setExpanded(true);
-                }}
-                className={`h-10 rounded-full px-4 text-[13px] font-extrabold press ${tab === "fit" ? "bg-white text-black" : "text-white/75"}`}
-              >
-                Fit check
-              </button>
-            </div>
+        <div className="shrink-0 border-b border-[var(--card-edge)] px-4 pb-3 pt-2">
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close product tray"
+              className="grid h-11 w-11 place-items-center rounded-full bg-[var(--inset-bg)] text-xl leading-none text-[var(--app-text)] press"
+            >
+              <span aria-hidden>×</span>
+            </button>
+            <span className="text-[15px] font-extrabold tabular-nums">{formatPrice(price)}</span>
           </div>
 
-          <div className="space-y-4 px-4 pb-5 pt-1">
-            {tab === "options" ? (
-              <>
-                {hasVariants && (
-                  <section>
-                    <div className="mb-2 flex items-center justify-between">
-                      <h2 className="text-[13px] font-extrabold">Choose an option</h2>
-                      {chosenVariant && (
-                        <span className="text-xs text-white/60">
-                          {(chosenVariant.stock ?? 0) > 0 && (chosenVariant.stock ?? 0) <= 5 ? `Only ${chosenVariant.stock} left` : chosenVariant.name}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {variants.map((v: any) => {
-                        const active = chosenVariant?.id === v.id;
-                        const out = (v.stock ?? 0) <= 0;
-                        return (
-                          <button
-                            key={v.id}
-                            type="button"
-                            onClick={() => chooseVariant(v)}
-                            aria-pressed={active}
-                            className={`flex min-h-[44px] items-center gap-2 rounded-2xl border px-3 text-left text-[13px] font-bold press ${
-                              active ? "border-white bg-white text-black" : "border-white/15 bg-white/5 text-white"
-                            } ${out ? "opacity-45" : ""}`}
-                          >
-                            {v.image_url && <img src={v.image_url} alt="" className="h-8 w-8 rounded-lg object-cover" />}
-                            <span>
-                              {v.name}
-                              {out && <span className="ml-1 text-[11px] font-semibold">Sold out</span>}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-                )}
-                <section className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 p-3">
-                  <span className="text-sm font-bold">Quantity</span>
-                  <div className="flex items-center gap-1">
-                    <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Decrease quantity" className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-lg font-bold press disabled:opacity-35">
-                      −
-                    </button>
-                    <span className="w-8 text-center text-base font-extrabold" aria-live="polite">{qty}</span>
-                    <button type="button" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} aria-label="Increase quantity" className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-lg font-bold press disabled:opacity-35">
-                      +
-                    </button>
-                  </div>
-                </section>
-                {away && <p className="rounded-2xl bg-amber-500/15 p-3 text-[13px] font-semibold text-amber-200">This store is on a break, so this item cannot be bought right now. You can still add it to an outfit.</p>}
-                {hasVariants && !chosenVariant && <p className="text-[13px] text-white/70">Choose an option to continue.</p>}
-              </>
-            ) : (
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                  <h2 className="text-base font-extrabold">Your fit check</h2>
-                  {profileLoading ? (
-                    <div className="mt-3 space-y-2" aria-label="Loading your fit profile">
-                      <div className="h-4 w-2/3 animate-pulse rounded-full bg-white/10" />
-                      <div className="h-4 w-1/2 animate-pulse rounded-full bg-white/10" />
-                    </div>
-                  ) : !userId ? (
-                    <div className="mt-2 space-y-3 text-[13px] text-white/75">
-                      <p>Sign in to save your measurements and get size recommendations.</p>
-                      <a href={signedInUrl} className="inline-flex h-11 items-center rounded-full bg-white px-4 font-extrabold text-black press">
-                        Sign in
-                      </a>
-                    </div>
-                  ) : !profile || !Object.keys(profile.measurements).length ? (
-                    <div className="mt-2 space-y-3 text-[13px] text-white/75">
-                      <p>Add your body measurements once and Parrel Fit will recommend sizes from each store&apos;s size chart.</p>
-                      <a href="/profile/edit#measurement-profile" className="inline-flex h-11 items-center rounded-full bg-white px-4 font-extrabold text-black press">
-                        Add measurement profile
-                      </a>
-                    </div>
-                  ) : (
-                    <div className="mt-3 space-y-3">
-                      {recommendation ? (
-                        <div className="rounded-2xl bg-white p-3 text-black">
-                          <div className="flex items-center justify-between gap-2">
-                            <div>
-                              <p className="text-[11px] font-extrabold uppercase tracking-wide text-black/50">Recommended size</p>
-                              <p className="text-2xl font-black">{recommendation.size}</p>
-                            </div>
-                            <span className="rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-extrabold">{recommendation.confidence === "good" ? "Good match" : "Approximate"}</span>
-                          </div>
-                          <p className="mt-1 text-xs leading-relaxed text-black/65">{recommendation.reason}</p>
-                        </div>
-                      ) : (
-                        <p className="rounded-2xl bg-white/5 p-3 text-[13px] text-white/70">
-                          This store&apos;s chart does not have measurements to compare. Check the size guide below or ask the AI fit check for general advice.
-                        </p>
-                      )}
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/65">
-                        <span>{profile.measurements.height ? `${Math.round(profile.measurements.height)} cm` : ""} {profile.measurements.weight ? `· ${Math.round(profile.measurements.weight)} kg` : ""}</span>
-                        <a href="/profile/edit#measurement-profile" className="inline-flex h-11 items-center font-extrabold text-white underline underline-offset-4">
-                          Edit measurements
-                        </a>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {userId && profile && profile.consentAt && (
-                  <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                    <h2 className="text-sm font-extrabold">Optional AI fit check</h2>
-                    <p className="mt-1 text-xs leading-relaxed text-white/60">
-                      Uses your saved measurements and this product&apos;s size chart to suggest how it may fit. It is guidance only.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={runFitCheck}
-                      disabled={aiBusy || !Object.keys(profile.measurements).length}
-                      className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-full bg-white px-4 text-sm font-extrabold text-black press disabled:opacity-45"
-                    >
-                      {aiBusy ? "Checking fit…" : aiText ? "Run fit check again" : "Check fit with AI"}
-                    </button>
-                    {aiError && <p role="alert" className="mt-2 text-xs font-semibold text-red-300">{aiError}</p>}
-                    {aiText && (
-                      <div className="mt-3 rounded-2xl bg-black/30 p-3 text-[13px] leading-relaxed text-white/90">
-                        <p className="whitespace-pre-line">{aiText}</p>
-                        <p className="mt-2 text-[11px] text-white/45">AI advice can be wrong. Always check the store size chart before buying.</p>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {product.size_guide && (
-                  <details className="rounded-2xl border border-white/10 bg-white/5 p-3">
-                    <summary className="cursor-pointer text-sm font-extrabold">Store size chart</summary>
-                    <div className="mt-2 space-y-1.5 text-xs text-white/70">
-                      {String(product.size_guide)
-                        .split("|")
-                        .map((row) => row.trim())
-                        .filter(Boolean)
-                        .map((row, i) => <p key={i}>{row}</p>)}
-                    </div>
-                  </details>
-                )}
-              </div>
-            )}
-
-            {outfitPanel !== "none" && (
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-3">
-                {outfitPanel === "list" ? (
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-extrabold">Add to an outfit</h2>
-                      <button type="button" onClick={() => setOutfitPanel("none")} className="h-10 px-2 text-xs font-bold text-white/65 press">
-                        Close
-                      </button>
-                    </div>
-                    {outfits.length ? (
-                      <div className="mt-2 space-y-2">
-                        {outfits.map((o) => (
-                          <button
-                            key={o.id}
-                            type="button"
-                            disabled={outfitBusy}
-                            onClick={() => addToExistingOutfit(o)}
-                            className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl bg-white/10 px-3 text-left text-sm font-bold press disabled:opacity-50"
-                          >
-                            <span className="min-w-0 truncate">{o.name}</span>
-                            <span className="shrink-0 text-xs text-white/60">{o.items.length} item{o.items.length === 1 ? "" : "s"}</span>
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="mt-2 text-xs text-white/65">No outfits yet. Use Create new outfit below.</p>
-                    )}
-                  </div>
+          <div className="mt-2 flex items-start gap-3">
+            <div role="tablist" aria-label="Product tray tabs" className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+              {TABS.map((item) => {
+                const active = tab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => switchTab(item.key)}
+                    className={`h-11 shrink-0 rounded-full border px-3.5 text-[12.5px] font-extrabold press ${
+                      active
+                        ? "border-transparent bg-[var(--app-text)] text-[var(--app-bg)]"
+                        : "border-[var(--card-edge)] bg-[var(--card-bg)] text-[var(--app-text)]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex w-[64px] shrink-0 flex-col items-center gap-1">
+              <div className="h-14 w-14 overflow-hidden rounded-2xl border border-[var(--card-edge)] bg-[var(--inset-bg)]">
+                {image ? (
+                  <img src={image} alt="" className="h-full w-full object-cover" />
                 ) : (
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-extrabold">Create new outfit</h2>
-                      <button type="button" onClick={() => setOutfitPanel("none")} className="h-10 px-2 text-xs font-bold text-white/65 press">
-                        Close
-                      </button>
-                    </div>
-                    <label className="mt-2 block text-xs font-semibold text-white/70" htmlFor="fit-tray-outfit-name">
-                      Outfit name
-                    </label>
-                    <input
-                      id="fit-tray-outfit-name"
-                      value={outfitName}
-                      onChange={(e) => setOutfitName(e.target.value.slice(0, 80))}
-                      maxLength={80}
-                      placeholder="Weekend look"
-                      className="mt-1 h-11 w-full rounded-xl border border-white/15 bg-black/25 px-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-white/60"
-                    />
-                    <button
-                      type="button"
-                      disabled={outfitBusy || !outfitName.trim()}
-                      onClick={createOutfit}
-                      className="mt-2 h-11 w-full rounded-full bg-white text-sm font-extrabold text-black press disabled:opacity-45"
-                    >
-                      {outfitBusy ? "Saving…" : "Create outfit with this item"}
-                    </button>
-                  </div>
+                  <div className="grid h-full w-full place-items-center text-lg font-black text-gray-400">{String(product.title || "P").charAt(0)}</div>
                 )}
               </div>
-            )}
-
-            {error && (
-              <div role="alert" className="rounded-2xl bg-red-500/15 p-3 text-[13px] font-semibold text-red-200">
-                {error}
-                {!userId && (
-                  <>
-                    {" "}
-                    <a href={signedInUrl} className="underline">Sign in</a>
-                  </>
-                )}
-              </div>
-            )}
-            {outfitPanel === "none" && error && !userId && (
-              <div className="text-right text-xs">
-                <a href={signedInUrl} className="font-bold text-white underline">Sign in</a>
-              </div>
-            )}
+              <span className="w-full truncate text-center text-[10.5px] font-bold leading-tight text-gray-600 dark:text-gray-300" title={variantName}>
+                {variantName}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="shrink-0 space-y-2 border-t border-white/10 bg-[#101012] px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3">
+        <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+          {tab === "options" && (
+            <div className="space-y-4">
+              {hasVariants ? (
+                <section>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h2 className="text-[13px] font-extrabold">Choose an option</h2>
+                    {chosenVariant && (
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        {(chosenVariant.stock ?? 0) > 0 && (chosenVariant.stock ?? 0) <= 5 ? `Only ${chosenVariant.stock} left` : `${variants.length} option${variants.length === 1 ? "" : "s"}`}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {variants.map((v: any) => {
+                      const active = chosenVariant?.id === v.id;
+                      const out = (v.stock ?? 0) <= 0;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => chooseVariant(v)}
+                          aria-pressed={active}
+                          className={`flex min-h-[52px] items-center gap-2 rounded-2xl border p-2 text-left text-[12.5px] font-bold press ${
+                            active
+                              ? "border-transparent bg-[var(--app-text)] text-[var(--app-bg)]"
+                              : "border-[var(--card-edge)] bg-[var(--card-bg)] text-[var(--app-text)]"
+                          } ${out && !active ? "opacity-55" : ""}`}
+                        >
+                          {v.image_url && <img src={v.image_url} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover" />}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">{v.name}</span>
+                            <span className={`block text-[10.5px] font-semibold ${active ? "opacity-65" : "text-gray-500 dark:text-gray-400"}`}>
+                              {out ? "Sold out" : formatPrice(v.price ?? product.price)}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ) : (
+                <p className="text-[13px] text-gray-500 dark:text-gray-400">This product has one standard option.</p>
+              )}
+
+              <section className="ui-inset flex items-center justify-between gap-3 p-3">
+                <span className="text-sm font-bold">Quantity</span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                    disabled={qty <= 1}
+                    aria-label="Decrease quantity"
+                    className="grid h-11 w-11 place-items-center rounded-full border border-[var(--card-edge)] bg-[var(--card-bg)] text-lg font-bold press disabled:opacity-35"
+                  >
+                    −
+                  </button>
+                  <span className="w-8 text-center text-base font-extrabold tabular-nums" aria-live="polite">{qty}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
+                    disabled={qty >= maxQty}
+                    aria-label="Increase quantity"
+                    className="grid h-11 w-11 place-items-center rounded-full border border-[var(--card-edge)] bg-[var(--card-bg)] text-lg font-bold press disabled:opacity-35"
+                  >
+                    +
+                  </button>
+                </div>
+              </section>
+
+              {away && (
+                <p className="rounded-2xl bg-amber-500/10 p-3 text-[13px] font-semibold text-amber-700 dark:text-amber-300">
+                  This store is on a break, so this item cannot be bought right now.
+                </p>
+              )}
+              {hasVariants && !chosenVariant && <p className="text-[13px] text-gray-500 dark:text-gray-400">Choose an option to continue.</p>}
+            </div>
+          )}
+
+          {tab === "fit" && (
+            <div className="space-y-4">
+              <section className="ui-card-sm p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wide text-gray-500 dark:text-gray-400">Recommended size</p>
+                    {profileLoading ? (
+                      <div className="mt-2 space-y-2" aria-label="Loading your fit profile">
+                        <div className="h-8 w-16 animate-pulse rounded-lg bg-black/10 dark:bg-white/10" />
+                        <div className="h-3 w-52 max-w-full animate-pulse rounded-full bg-black/5 dark:bg-white/10" />
+                      </div>
+                    ) : !userId ? (
+                      <div className="mt-1 space-y-2.5">
+                        <p className="text-[13px] leading-snug text-gray-600 dark:text-gray-300">Sign in to get a size recommendation from your measurements.</p>
+                        <a href={signedInUrl} className="ui-btn inline-flex h-11 items-center rounded-full px-4 text-[13px] font-extrabold press">
+                          Sign in
+                        </a>
+                      </div>
+                    ) : !profile || !hasMeasurements ? (
+                      <div className="mt-1 space-y-2.5">
+                        <p className="text-[13px] leading-snug text-gray-600 dark:text-gray-300">Add your body measurements to get personalized size recommendations.</p>
+                        <a href="/profile/edit" className="ui-btn inline-flex h-11 items-center rounded-full px-4 text-[13px] font-extrabold press">
+                          Add measurements
+                        </a>
+                      </div>
+                    ) : recommendation ? (
+                      <>
+                        <div className="mt-0.5 flex items-baseline gap-2">
+                          <p className="text-3xl font-black leading-none">{recommendation.size}</p>
+                          <span className="rounded-full bg-[var(--inset-bg)] px-2.5 py-1 text-[11px] font-extrabold">
+                            {recommendation.confidence === "good" ? "Good match" : "Approximate"}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-xs leading-relaxed text-gray-600 dark:text-gray-300">{recommendation.reason}</p>
+                      </>
+                    ) : (
+                      <p className="mt-1 text-[13px] leading-snug text-gray-600 dark:text-gray-300">
+                        This product&apos;s size chart does not have measurements to compare yet.
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {userId && !profileLoading && profile && hasMeasurements && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--card-edge)] pt-3 text-xs text-gray-500 dark:text-gray-400">
+                    <span>
+                      {profile.measurements.height ? `${Math.round(profile.measurements.height)} cm` : ""}
+                      {profile.measurements.height && profile.measurements.weight ? " · " : ""}
+                      {profile.measurements.weight ? `${Math.round(profile.measurements.weight)} kg` : ""}
+                    </span>
+                    <a href="/profile/edit" className="inline-flex h-11 items-center text-xs font-extrabold text-[var(--app-text)] underline underline-offset-4">
+                      Edit measurements
+                    </a>
+                  </div>
+                )}
+              </section>
+
+              <section className="overflow-hidden rounded-3xl border border-[var(--card-edge)] bg-[var(--inset-bg)]">
+                <div className="flex h-[280px] items-center justify-center md:h-[320px]">
+                  <FitMannequin items={mannequinItems} tone={DEFAULT_MANNEQUIN_TONE} className="h-full w-full max-w-[300px] p-2" />
+                </div>
+              </section>
+
+              <p className="text-center text-[12px] text-gray-500 dark:text-gray-400">
+                Preview uses your exact product option. Size advice is guidance only.
+              </p>
+
+              {outfitPanel !== "none" && (
+                <div className="ui-card-sm border border-[var(--card-edge)] bg-[var(--card-bg)] p-3">
+                  {outfitPanel === "list" ? (
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-sm font-extrabold">Add to an outfit</h2>
+                        <button type="button" onClick={() => setOutfitPanel("none")} className="h-10 px-2 text-xs font-bold text-gray-500 press dark:text-gray-400">
+                          Close
+                        </button>
+                      </div>
+                      {outfits.length ? (
+                        <div className="mt-2 space-y-2">
+                          {outfits.map((o) => (
+                            <button
+                              key={o.id}
+                              type="button"
+                              disabled={outfitBusy}
+                              onClick={() => addToExistingOutfit(o)}
+                              className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--card-edge)] bg-[var(--inset-bg)] px-3 text-left text-sm font-bold press disabled:opacity-50"
+                            >
+                              <span className="min-w-0 truncate">{o.name}</span>
+                              <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{o.items.length} item{o.items.length === 1 ? "" : "s"}</span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">No outfits yet. Use Create new outfit below.</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-sm font-extrabold">Create new outfit</h2>
+                        <button type="button" onClick={() => setOutfitPanel("none")} className="h-10 px-2 text-xs font-bold text-gray-500 press dark:text-gray-400">
+                          Close
+                        </button>
+                      </div>
+                      <label className="mt-2 block text-xs font-semibold text-gray-500 dark:text-gray-400" htmlFor="fit-tray-outfit-name">
+                        Outfit name
+                      </label>
+                      <input
+                        id="fit-tray-outfit-name"
+                        value={outfitName}
+                        onChange={(e) => setOutfitName(e.target.value.slice(0, 80))}
+                        maxLength={80}
+                        placeholder="Weekend look"
+                        className="ui-field mt-1 h-11 w-full rounded-xl px-3 text-sm"
+                      />
+                      <button
+                        type="button"
+                        disabled={outfitBusy || !outfitName.trim()}
+                        onClick={createOutfit}
+                        className="ui-btn mt-2 h-11 w-full rounded-full text-sm font-extrabold press disabled:opacity-45"
+                      >
+                        {outfitBusy ? "Saving..." : "Create outfit with this item"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === "ai" && (
+            <div className="space-y-4">
+              <section className="ui-card-sm p-4">
+                <h2 className="text-base font-extrabold">AI try-on fit advice</h2>
+                <p className="mt-1 text-[13px] leading-relaxed text-gray-600 dark:text-gray-300">
+                  Optional AI review of how this option may fit using your saved measurements and this product&apos;s size chart.
+                </p>
+                <p className="mt-1 text-[11.5px] text-gray-500 dark:text-gray-400">Guidance only. Always check the product details before buying.</p>
+                {profileLoading ? (
+                  <div className="mt-3 space-y-2" aria-label="Loading your fit profile">
+                    <div className="h-11 w-full animate-pulse rounded-full bg-black/5 dark:bg-white/10" />
+                    <div className="h-3 w-2/3 animate-pulse rounded-full bg-black/5 dark:bg-white/10" />
+                  </div>
+                ) : !userId ? (
+                  <div className="mt-3 space-y-2.5">
+                    <p className="text-[13px] text-gray-600 dark:text-gray-300">Sign in to use AI try-on with your measurement profile.</p>
+                    <a href={signedInUrl} className="ui-btn inline-flex h-11 items-center rounded-full px-4 text-[13px] font-extrabold press">
+                      Sign in
+                    </a>
+                  </div>
+                ) : !canUseAi ? (
+                  <div className="mt-3 space-y-2.5">
+                    <p className="text-[13px] text-gray-600 dark:text-gray-300">
+                      {hasMeasurements ? "Save consent in your measurement profile to use AI try-on." : "Add your body measurements in Edit profile to use AI try-on."}
+                    </p>
+                    <a href="/profile/edit" className="ui-btn inline-flex h-11 items-center rounded-full px-4 text-[13px] font-extrabold press">
+                      Open Edit profile
+                    </a>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={runFitCheck}
+                    disabled={aiBusy || !canBuy}
+                    className="ui-btn mt-4 inline-flex h-12 w-full items-center justify-center rounded-full text-sm font-extrabold press disabled:opacity-45"
+                  >
+                    {aiBusy ? "Checking fit..." : aiText ? "Run AI try-on again" : "Try on with AI"}
+                  </button>
+                )}
+                {!canBuy && canUseAi && (
+                  <p className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                    {away ? "This store is on a break right now." : "This option is sold out."}
+                  </p>
+                )}
+                {aiError && (
+                  <p role="alert" className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-600 dark:text-red-300">
+                    {aiError}
+                  </p>
+                )}
+                {aiText && (
+                  <div className="mt-3 rounded-2xl bg-[var(--inset-bg)] p-3 text-[13px] leading-relaxed">
+                    <p className="whitespace-pre-line">{aiText}</p>
+                    <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">AI advice can be wrong. Check the product details before buying.</p>
+                  </div>
+                )}
+              </section>
+
+              <section className="overflow-hidden rounded-3xl border border-[var(--card-edge)] bg-[var(--inset-bg)]">
+                <div className="flex h-[260px] items-center justify-center md:h-[300px]">
+                  <FitMannequin items={mannequinItems} tone={DEFAULT_MANNEQUIN_TONE} className="h-full w-full max-w-[300px] p-2" />
+                </div>
+              </section>
+            </div>
+          )}
+
+          {error && (
+            <div role="alert" className="mt-4 rounded-2xl bg-red-500/10 p-3 text-[13px] font-semibold text-red-600 dark:text-red-300">
+              {error}
+              {!userId && (
+                <>
+                  {" "}
+                  <a href={signedInUrl} className="underline">Sign in</a>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="shrink-0 space-y-2 border-t border-[var(--card-edge)] bg-[var(--app-bg)] px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3">
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={handleAdd}
               disabled={!canBuy}
-              className={`min-h-[48px] rounded-full px-3 text-sm font-extrabold press disabled:opacity-40 ${mode === "cart" ? "bg-white text-black" : "bg-white/15 text-white"}`}
+              className={`h-12 rounded-full px-3 text-sm font-extrabold press disabled:opacity-40 ${mode === "cart" ? "ui-btn" : "ui-btn-ghost"}`}
             >
               {canBuy ? "Add to cart" : away ? "Store on break" : "Sold out"}
             </button>
@@ -563,29 +610,31 @@ export default function ProductFitTray({
               type="button"
               onClick={handleBuy}
               disabled={!canBuy}
-              className={`min-h-[48px] rounded-full px-3 text-sm font-extrabold press disabled:opacity-40 ${mode === "buy" ? "bg-white text-black" : "bg-white/15 text-white"}`}
+              className={`h-12 rounded-full px-3 text-sm font-extrabold press disabled:opacity-40 ${mode === "buy" ? "ui-btn" : "ui-btn-ghost"}`}
             >
               Buy now
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={openOutfitList}
-              disabled={!canBuy || (hasVariants && !chosenVariant)}
-              className="min-h-[44px] rounded-full border border-white/20 bg-transparent px-3 text-[13px] font-extrabold text-white press disabled:opacity-40"
-            >
-              Add to outfit
-            </button>
-            <button
-              type="button"
-              onClick={openCreateOutfit}
-              disabled={!canBuy || (hasVariants && !chosenVariant)}
-              className="min-h-[44px] rounded-full border border-white/20 bg-transparent px-3 text-[13px] font-extrabold text-white press disabled:opacity-40"
-            >
-              Create new outfit
-            </button>
-          </div>
+          {tab === "fit" && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={openOutfitList}
+                disabled={!canBuy || !currentRef}
+                className="ui-btn-ghost h-11 rounded-full px-3 text-[12.5px] font-extrabold press disabled:opacity-40"
+              >
+                Add to outfit
+              </button>
+              <button
+                type="button"
+                onClick={openCreateOutfit}
+                disabled={!canBuy || !currentRef}
+                className="ui-btn-ghost h-11 rounded-full px-3 text-[12.5px] font-extrabold press disabled:opacity-40"
+              >
+                Create new outfit
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </BottomSheet>

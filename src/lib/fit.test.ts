@@ -25,6 +25,13 @@ describe("parseMeasurements", () => {
     expect(parseMeasurements({ height: 170, weight: "bad", waist: 74, hips: 999 })).toEqual({ height: 170, waist: 74 });
     expect(parseMeasurements(null)).toEqual({});
   });
+
+  it("keeps professional tailoring fields within range", () => {
+    expect(parseMeasurements({ neck: 38, shoulder: 46, sleeve: 62, inseam: 80, thigh: 58, calf: 36, foot: 25.5 })).toEqual({
+      neck: 38, shoulder: 46, sleeve: 62, inseam: 80, thigh: 58, calf: 36, foot: 25.5,
+    });
+    expect(parseMeasurements({ shoulder: 999, neck: "bad" })).toEqual({});
+  });
 });
 
 describe("cleanRefs", () => {

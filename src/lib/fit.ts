@@ -2,13 +2,16 @@ import { addToLocalCart, readCart, writeCart, type CartLine } from "./cart";
 import { readJson, writeJson } from "./storage";
 
 export type FitPreference = "slim" | "regular" | "relaxed";
-export type MeasurementKey = "height" | "weight" | "bust" | "waist" | "hips" | "underbust" | "foot";
+export type MeasurementKey = "height" | "weight" | "bust" | "waist" | "hips" | "underbust" | "neck" | "shoulder" | "sleeve" | "inseam" | "thigh" | "calf" | "foot";
 export type MeasurementValues = Partial<Record<MeasurementKey, number>>;
 export type UnitSystem = "metric" | "imperial";
+export type MeasurementGroup = "core" | "tailoring";
 
 export interface MeasurementField {
   key: MeasurementKey;
   label: string;
+  group: MeasurementGroup;
+  hint: string;
   unit: "cm" | "kg";
   min: number;
   max: number;
@@ -17,13 +20,19 @@ export interface MeasurementField {
 }
 
 export const MEASUREMENT_FIELDS: MeasurementField[] = [
-  { key: "height", label: "Height", unit: "cm", min: 120, max: 220, step: 1, marks: [154, 164, 174, 184] },
-  { key: "weight", label: "Weight", unit: "kg", min: 30, max: 200, step: 1, marks: [44, 54, 64, 74, 84] },
-  { key: "bust", label: "Bust", unit: "cm", min: 60, max: 170, step: 1, marks: [79, 89, 99, 109] },
-  { key: "waist", label: "Waist", unit: "cm", min: 45, max: 170, step: 1, marks: [64, 74, 84, 94] },
-  { key: "hips", label: "Hips", unit: "cm", min: 60, max: 180, step: 1, marks: [89, 99, 109, 119] },
-  { key: "underbust", label: "Underbust", unit: "cm", min: 55, max: 160, step: 1, marks: [70, 75, 85, 95] },
-  { key: "foot", label: "Foot length", unit: "cm", min: 18, max: 35, step: 0.1, marks: [22.9, 23.9, 24.9, 25.9] },
+  { key: "height", label: "Height", group: "core", hint: "Stand straight without shoes.", unit: "cm", min: 120, max: 220, step: 1, marks: [150, 160, 170, 180, 190, 200] },
+  { key: "weight", label: "Weight", group: "core", hint: "Morning weight in light clothing.", unit: "kg", min: 30, max: 200, step: 1, marks: [40, 60, 80, 100, 120, 140] },
+  { key: "bust", label: "Bust / chest", group: "core", hint: "Around the fullest part of your chest.", unit: "cm", min: 60, max: 170, step: 1, marks: [76, 86, 96, 106, 116, 126] },
+  { key: "waist", label: "Waist", group: "core", hint: "Natural waist, usually near the navel.", unit: "cm", min: 45, max: 170, step: 1, marks: [56, 66, 76, 86, 96, 106] },
+  { key: "hips", label: "Hips", group: "core", hint: "Around the fullest part of your hips.", unit: "cm", min: 60, max: 180, step: 1, marks: [80, 90, 100, 110, 120, 130] },
+  { key: "underbust", label: "Underbust", group: "core", hint: "Snug measurement under the bust.", unit: "cm", min: 55, max: 160, step: 1, marks: [60, 70, 80, 90, 100, 110] },
+  { key: "neck", label: "Neck", group: "tailoring", hint: "Around the base of your neck.", unit: "cm", min: 25, max: 60, step: 0.5, marks: [30, 35, 40, 45, 50, 55] },
+  { key: "shoulder", label: "Shoulder width", group: "tailoring", hint: "Across the back, shoulder point to shoulder point.", unit: "cm", min: 30, max: 70, step: 0.5, marks: [34, 38, 42, 46, 50, 54] },
+  { key: "sleeve", label: "Sleeve length", group: "tailoring", hint: "Shoulder point to wrist.", unit: "cm", min: 40, max: 90, step: 0.5, marks: [50, 55, 60, 65, 70, 75] },
+  { key: "inseam", label: "Inseam", group: "tailoring", hint: "Crotch to ankle bone.", unit: "cm", min: 55, max: 110, step: 0.5, marks: [65, 70, 75, 80, 85, 90] },
+  { key: "thigh", label: "Thigh", group: "tailoring", hint: "Around the fullest part of your thigh.", unit: "cm", min: 35, max: 100, step: 0.5, marks: [45, 52, 59, 66, 73, 80] },
+  { key: "calf", label: "Calf", group: "tailoring", hint: "Around the widest part of your calf.", unit: "cm", min: 22, max: 65, step: 0.5, marks: [28, 33, 38, 43, 48, 53] },
+  { key: "foot", label: "Foot length", group: "tailoring", hint: "Heel to the tip of your longest toe.", unit: "cm", min: 18, max: 35, step: 0.1, marks: [22, 23, 24, 25, 26, 27] },
 ];
 
 const FIELD_BY_KEY = new Map(MEASUREMENT_FIELDS.map((f) => [f.key, f]));
@@ -304,6 +313,25 @@ export async function loadOutfits(supabase: any, userId: string): Promise<Outfit
   }));
 }
 
+export async function loadProfileOutfits(supabase: any, profileId: string): Promise<Outfit[]> {
+  if (!isUuid(profileId)) return [];
+  const { data, error } = await supabase
+    .from("saved_outfits")
+    .select("id, name, items, created_at, updated_at")
+    .eq("user_id", profileId)
+    .order("updated_at", { ascending: false })
+    .limit(50);
+  if (error) throw new Error("Could not load saved outfits.");
+  if (!Array.isArray(data)) return [];
+  return data.map((row: any) => ({
+    id: row.id,
+    name: cleanOutfitName(row.name) || "My outfit",
+    items: cleanRefs(row.items),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }));
+}
+
 export async function saveOutfit(
   supabase: any,
   userId: string,
@@ -509,6 +537,12 @@ const KEY_SYNONYMS: Record<MeasurementKey, string[]> = {
   waist: ["waist"],
   hips: ["hips", "hip"],
   underbust: ["underbust", "under bust"],
+  neck: ["neck"],
+  shoulder: ["shoulder width", "shoulders", "shoulder"],
+  sleeve: ["sleeve length", "sleeve", "arm length"],
+  inseam: ["inseam length", "inseam", "inner leg"],
+  thigh: ["thigh"],
+  calf: ["calf"],
   foot: ["foot length", "foot"],
 };
 
@@ -541,9 +575,10 @@ function parseSizeGuide(guide: string): SizeRow[] {
         const unit = (match[3] || "").toLowerCase();
         if (unit.startsWith("in")) { lo *= 2.54; hi *= 2.54; }
         else if (unit.startsWith("lb")) { lo *= 0.45359237; hi *= 0.45359237; }
-        else if (key === "bust" || key === "waist" || key === "hips" || key === "underbust" || key === "foot" || key === "height") {
-          // A chart with no unit in a marketplace that lists cm is treated as cm.
+        else if (key === "weight") {
+          // Weight without a unit is treated as kg.
         }
+        // Any length without a unit in a marketplace that lists cm is treated as cm.
         ranges[key] = [Math.min(lo, hi), Math.max(lo, hi)];
         break;
       }

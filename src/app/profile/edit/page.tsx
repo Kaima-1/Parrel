@@ -3,12 +3,12 @@ import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import { Icon, PageHeader } from "@/components/ui/Surface";
 import { uploadMedia } from "@/lib/social";
 import { checkUsername } from "@/lib/validators";
-import MeasurementProfile from "@/features/profile/MeasurementProfile";
 
 export default function EditProfilePage() {
   const supabase = createClient();
@@ -182,7 +182,19 @@ export default function EditProfilePage() {
             </section>
           ))}
 
-          <MeasurementProfile />
+          <section className="ui-card p-4 md:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-[16px] font-bold">Measurement profile</h2>
+                <p className="mt-1 text-[13.5px] text-gray-500 dark:text-gray-400">
+                  Save body measurements and fit preferences for product size recommendations and your outfit mannequin.
+                </p>
+              </div>
+              <Link href="/profile/edit/measurements" className="ui-btn-ghost inline-flex h-11 shrink-0 items-center rounded-full px-4 text-[13px] font-bold press">
+                Open
+              </Link>
+            </div>
+          </section>
 
           <button type="submit" disabled={saving || !!uploading} className="ui-btn w-full h-12 text-[15px]">
             {saving ? "Saving..." : "Save changes"}

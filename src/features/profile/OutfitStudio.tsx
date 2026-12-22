@@ -318,9 +318,9 @@ export default function OutfitStudio() {
         <div className="mx-auto max-w-5xl space-y-4" aria-label="Loading outfit studio">
           <div className="h-[340px] animate-pulse rounded-3xl bg-[#151518]/90" />
           <div className="h-12 w-2/3 animate-pulse rounded-full bg-black/5 dark:bg-white/10" />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
+          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 md:gap-3">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <div key={i} className="aspect-square animate-pulse rounded-[22px] bg-black/5 dark:bg-white/10" />
             ))}
           </div>
         </div>
@@ -521,11 +521,12 @@ export default function OutfitStudio() {
               {filteredWardrobe.length === 0 ? (
                 <div className="ui-card p-5 text-sm text-gray-500 dark:text-gray-400">No saved items in this category yet.</div>
               ) : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 md:gap-3">
                   {filteredWardrobe.map((item) => {
                     const selected = !!selectedForProduct(item.productId);
                     const allSoldOut = isVariantSoldOut(item, null);
                     const firstAvailable = item.variants.find((v) => v.stock > 0) ?? null;
+                    const itemPrice = firstAvailable?.price ?? item.price;
                     return (
                       <button
                         key={item.productId}
@@ -534,29 +535,37 @@ export default function OutfitStudio() {
                         disabled={allSoldOut && !selected}
                         aria-pressed={selected}
                         aria-label={`${selected ? "Remove" : "Add"} ${item.title} ${selected ? "from" : "to"} outfit`}
-                        className={`group overflow-hidden rounded-2xl border bg-[var(--app-bg)] text-left press disabled:cursor-not-allowed ${
-                          selected ? "border-[var(--accent)] ring-2 ring-[var(--accent)]/35" : "border-black/10 dark:border-white/12"
+                        title={item.title}
+                        className={`group relative aspect-square w-full overflow-hidden rounded-[22px] border bg-[var(--inset-bg)] text-left press disabled:cursor-not-allowed ${
+                          selected
+                            ? "border-[var(--accent)] ring-2 ring-[var(--accent)]"
+                            : "border-[var(--card-edge)]"
                         } ${allSoldOut && !selected ? "opacity-60" : ""}`}
                       >
-                        <div className="relative aspect-[4/5] w-full overflow-hidden bg-black/[0.04] dark:bg-white/[0.06]">
-                          {(item.image || firstAvailable?.imageUrl) ? (
-                            <img src={firstAvailable?.imageUrl || item.image || ""} alt="" className="h-full w-full object-cover transition-transform group-hover:scale-[1.02]" />
-                          ) : (
-                            <div className="grid h-full w-full place-items-center text-2xl font-black text-gray-400">{item.title.charAt(0)}</div>
+                        {(item.image || firstAvailable?.imageUrl) ? (
+                          <img src={firstAvailable?.imageUrl || item.image || ""} alt="" className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
+                        ) : (
+                          <div className="grid h-full w-full place-items-center text-2xl font-black text-gray-400">{item.title.charAt(0)}</div>
+                        )}
+                        {allSoldOut && (
+                          <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-1 text-[9.5px] font-extrabold text-white shadow-sm">
+                            Sold out
+                          </span>
+                        )}
+                        {selected && (
+                          <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-[var(--accent)] text-[12px] font-black text-white shadow-sm">
+                            ✓
+                          </span>
+                        )}
+                        <div className="absolute bottom-2 right-2 flex max-w-[calc(100%-16px)] items-center justify-end gap-1.5">
+                          {item.purchased && (
+                            <span className="shrink-0 rounded-full border border-[var(--card-edge)] bg-[var(--app-bg)]/90 px-1.5 py-1 text-[9px] font-extrabold leading-none text-[var(--app-text)] shadow-sm backdrop-blur">
+                              Purchased
+                            </span>
                           )}
-                          <div className="absolute left-2 top-2 flex flex-wrap gap-1">
-                            {allSoldOut && <span className="rounded-full bg-red-600 px-2 py-1 text-[10px] font-extrabold text-white">Sold out</span>}
-                            {item.purchased && <span className="rounded-full bg-black/75 px-2 py-1 text-[10px] font-extrabold text-white">Purchased</span>}
-                          </div>
-                          {selected && <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-[var(--accent)] text-[13px] font-black text-white">✓</span>}
-                        </div>
-                        <div className="space-y-1 p-2.5">
-                          <p className="line-clamp-2 text-[13px] font-bold leading-snug">{item.title}</p>
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-[13px] font-extrabold">{formatPrice(item.price)}</p>
-                            {item.variants.length > 0 && <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">{item.variants.length} options</span>}
-                          </div>
-                          {item.purchased && <p className="text-[10.5px] font-semibold text-gray-500 dark:text-gray-400">Already purchased — buy again?</p>}
+                          <span className="shrink-0 rounded-full bg-black/75 px-2 py-1 text-[10px] font-extrabold leading-none text-white shadow-sm backdrop-blur">
+                            {formatPrice(itemPrice)}
+                          </span>
                         </div>
                       </button>
                     );
