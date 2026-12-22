@@ -1,5 +1,15 @@
 # Parrel UI/UX contract
 
+## 99. Brief: rounded, bold post engagement icons
+
+Goal: give post engagement buttons a rounder, heavier appearance across the feed and media viewer.
+Primary action: like, comment, repost, share or save using the existing controls.
+Entry / exit: existing post cards and full-screen media viewer retain their navigation.
+States: preserve selected, unselected, pressed and focus states, counts and accessible labels.
+Data / failure: existing reads and writes remain unchanged; no new failure path.
+Not doing: no changes to action order, layout, safe areas or skeletons.
+Files: src/features/feed/components/PostCard.tsx, src/components/media/MediaViewer.tsx, docs/UIUX.md, WORKLOG.md.
+
 Read before adding a screen, flow or visible state. `docs/VIEWOPT.md` covers device, safe-area, keyboard and skeleton mechanics; this file is the product design standard.
 
 ## 1. Design brief (write before code)

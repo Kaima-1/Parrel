@@ -48,8 +48,8 @@ const Ico = {
   heart: "M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z",
   comment: "M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z",
   repost: "M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15",
-  share: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8",
-  save: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z",
+  share: "M20.5 3.5Q22 3 21.3 4.5L13 20q-.7 1.4-1.3-.3l-2.3-5.8-5.8-2.3q-1.7-.6-.1-1.3L20.5 3.5zM9.4 13.9 15 8.5",
+  save: "M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14.5q0 1.7-1.5.9l-4.7-2.5q-.8-.4-1.6 0l-4.7 2.5Q5 21.2 5 19.5V5z",
   more: "M5 12h.01M12 12h.01M19 12h.01",
   link: "M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1",
   user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
@@ -553,7 +553,8 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const count = "text-[14px] font-bold tabular-nums leading-none";
   const btn = "flex items-center gap-1.5 press h-11 min-w-[40px]";
   const canUp = video && pos > 0;
-  const iconStroke = (on?: boolean, color = "") => ({ className: `w-[26px] h-[26px] ${color}`, fill: on ? "currentColor" : "none", stroke: "currentColor", viewBox: "0 0 24 24", strokeWidth: 2 });
+  const iconStroke = (on?: boolean, color = "") => ({ className: `w-[26px] h-[26px] ${color}`, fill: on ? "currentColor" : "none", stroke: "currentColor", viewBox: "0 0 24 24", strokeWidth: 2.7 });
+  const engagementButton = "press rounded-full focus-visible:outline-2 focus-visible:outline-offset-2";
   const round = { background: T.soft, border: `1px solid ${T.line}` } as React.CSSProperties;
   const glide = start.current ? "none" : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)";
   // The picture always fills the whole screen. The panel floats over it, and a tap hides the panel to show everything.
@@ -657,27 +658,27 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
           {video && <SeekBar line video={vEl} light={false} onDrag={setSeeking} />}
           {/* Same buttons, same order as the post card: like, comment, repost, share, and save on the far right */}
           <div className="px-4 md:px-8 pt-3 pb-1.5 flex items-center gap-7 md:gap-12 md:max-w-[720px] md:mx-auto">
-            <button onClick={like} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className="flex items-center gap-1.5 press">
+            <button onClick={like} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className={`flex items-center gap-1.5 ${engagementButton}`}>
               <span key={popKey} className={`relative inline-flex ${flags.liked && popKey ? "anim-heart" : ""}`}>
                 <svg {...iconStroke(flags.liked, flags.liked ? "text-red-500" : "")} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.heart} /></svg>
               </span>
               {flags.likes > 0 && !(post.raw?.hide_like_count && !isOwn) && <span className="text-[14px] font-semibold tabular-nums">{formatCount(flags.likes)}</span>}
             </button>
-            <button onClick={() => { haptics.tap(); setPanel("comments"); }} aria-label="Comments" className="flex items-center gap-1.5 press">
+            <button onClick={() => { haptics.tap(); setPanel("comments"); }} aria-label="Comments" className={`flex items-center gap-1.5 ${engagementButton}`}>
               <svg {...iconStroke()} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.comment} /></svg>
               {flags.comments > 0 && <span className="text-[14px] font-semibold tabular-nums">{formatCount(flags.comments)}</span>}
             </button>
             {!post.raw?.reposts_off && (
-              <button onClick={repost} aria-label={flags.reposted ? "Undo repost" : "Repost"} aria-pressed={flags.reposted} className="flex items-center gap-1.5 press">
+              <button onClick={repost} aria-label={flags.reposted ? "Undo repost" : "Repost"} aria-pressed={flags.reposted} className={`flex items-center gap-1.5 ${engagementButton}`}>
                 <svg {...iconStroke(false, flags.reposted ? "text-green-400" : "")} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.repost} /></svg>
                 {flags.reposts > 0 && !(post.raw?.hide_share_count && !isOwn) && <span className="text-[14px] font-semibold tabular-nums">{formatCount(flags.reposts)}</span>}
               </button>
             )}
-            <button onClick={() => { haptics.tap(); setPanel("share"); }} aria-label="Share" className="press">
+            <button onClick={() => { haptics.tap(); setPanel("share"); }} aria-label="Share" className={engagementButton}>
               <svg {...iconStroke()} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.share} /></svg>
             </button>
             <span className="flex-1" />
-            <button onClick={save} aria-label={flags.saved ? "Remove from saved" : "Save"} aria-pressed={flags.saved} className="press">
+            <button onClick={save} aria-label={flags.saved ? "Remove from saved" : "Save"} aria-pressed={flags.saved} className={engagementButton}>
               <svg {...iconStroke(flags.saved)} style={{ width: 25, height: 25 }}><path strokeLinecap="round" strokeLinejoin="round" d={Ico.save} /></svg>
             </button>
           </div>

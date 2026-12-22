@@ -789,7 +789,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
 
   // Instagram style: the buttons sit together on the left, the count only shows when there is something to count,
   // and the bookmark sits alone on the right. The view count is a small grey line right under the buttons.
-  const actionBtn = "flex items-center gap-1 press min-h-[40px] min-w-[36px]";
+  const actionBtn = "flex items-center gap-1 press rounded-full min-h-[40px] min-w-[36px] focus-visible:outline-2 focus-visible:outline-offset-2";
   const icon = "w-[25px] h-[25px] text-gray-900 dark:text-gray-100";
   const count = "text-[14px] font-bold text-left tabular-nums whitespace-nowrap leading-none";
   const viewCount = post.views_count || 0;
@@ -798,39 +798,39 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
       <div className="flex items-center justify-between w-full">
         <div className="flex items-center gap-3.5">
           <div className="flex items-center">
-            <button onClick={handleLike} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className="press min-h-[40px] min-w-[34px] flex items-center">
+            <button onClick={handleLike} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className="press rounded-full min-h-[40px] min-w-[34px] flex items-center focus-visible:outline-2 focus-visible:outline-offset-2">
               <span key={likePop} className={`relative inline-flex ${flags.liked && likePop > 0 ? "anim-heart" : ""}`}>
                 {flags.liked && likePop > 0 && <span className="heart-ring absolute inset-0 rounded-full bg-red-500/35" />}
-                {flags.liked ? <HeartFilled cls="w-[25px] h-[25px] text-red-500" /> : <HeartOutline cls={icon} sw={2.1} />}
+                {flags.liked ? <HeartFilled cls="w-[25px] h-[25px] text-red-500" /> : <HeartOutline cls={icon} sw={2.7} />}
               </span>
             </button>
             {flags.likes > 0 && !(post.hide_like_count && !isOwn) && <button data-panel-trigger={post.id} onClick={() => togglePanel("likes")} aria-label="See who liked this" className={`${count} -ml-0.5 pr-1 min-h-[40px]`}><span key={flags.likes} className="inline-block anim-count">{formatCount(flags.likes)}</span></button>}
           </div>
 
           <button data-panel-trigger={post.id} onClick={() => togglePanel("comments")} aria-label="Comments" className={actionBtn}>
-            <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+            <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.7} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
             {commentsCount > 0 && <span className={count}>{formatCount(commentsCount)}</span>}
           </button>
 
           {!post.reposts_off && (
             <div className="relative flex items-center">
-              <button onClick={toggleRepost} aria-label={flags.reposted ? "Undo repost" : "Repost"} className="press min-h-[40px] min-w-[34px] flex items-center">
-                <svg className={`w-[25px] h-[25px] ${flags.reposted ? "text-green-500" : "text-gray-900 dark:text-gray-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+              <button onClick={toggleRepost} aria-label={flags.reposted ? "Undo repost" : "Repost"} className="press rounded-full min-h-[40px] min-w-[34px] flex items-center focus-visible:outline-2 focus-visible:outline-offset-2">
+                <svg className={`w-[25px] h-[25px] ${flags.reposted ? "text-green-500" : "text-gray-900 dark:text-gray-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.7} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
               </button>
               {flags.reposts > 0 && !(post.hide_share_count && !isOwn) && <button data-panel-trigger={post.id} onClick={() => togglePanel("reposts")} aria-label="See who reposted this" className={`${count} -ml-0.5 pr-1 min-h-[40px]`}>{formatCount(flags.reposts)}</button>}
             </div>
           )}
 
           <button onClick={() => { haptics.tap(); setShareOpen(true); }} aria-label="Share" className={actionBtn}>
-            <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+            <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.7} d="M20.5 3.5Q22 3 21.3 4.5L13 20q-.7 1.4-1.3-.3l-2.3-5.8-5.8-2.3q-1.7-.6-.1-1.3L20.5 3.5zM9.4 13.9 15 8.5" /></svg>
           </button>
         </div>
 
         <button onClick={handleSave} aria-label={flags.saved ? "Remove from saved" : "Save"} className={actionBtn}>
           {flags.saved ? (
-            <svg className="w-[25px] h-[25px] text-gray-900 dark:text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M5 3a2 2 0 00-2 2v16l9-4 9 4V5a2 2 0 00-2-2H5z" /></svg>
+            <svg className="w-[25px] h-[25px] text-gray-900 dark:text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M5 3a2 2 0 0 0-2 2v14.5q0 2 1.8 1.1l6.3-3.1q.9-.5 1.8 0l6.3 3.1q1.8.9 1.8-1.1V5a2 2 0 0 0-2-2H5z" /></svg>
           ) : (
-            <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+            <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.7} d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14.5q0 1.7-1.5.9l-4.7-2.5q-.8-.4-1.6 0l-4.7 2.5Q5 21.2 5 19.5V5z" /></svg>
           )}
         </button>
       </div>
