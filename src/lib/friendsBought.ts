@@ -42,7 +42,7 @@ export function groupFriendsBought(ids: string[], rows: FriendsBoughtRow[]): Map
 }
 
 // Cards ask for their product in the same render pass; one batched RPC answers them all and caches for the session.
-// shortcut: following changes do not refresh the cache until reload, upgrade when cards need live social updates.
+// Opening a menu refreshes its product, so follows and purchases made during the session show up without a reload.
 const cache = new Map<string, FriendsBought | null>();
 const listeners = new Map<string, Set<() => void>>();
 let queue = new Set<string>();
@@ -55,9 +55,11 @@ async function flush() {
   let rows: FriendsBoughtRow[] = [];
   try {
     const { data, error } = await createClient().rpc("product_friends_bought", { p_ids: ids });
-    if (!error && Array.isArray(data)) rows = data as FriendsBoughtRow[];
+    if (error || !Array.isArray(data)) return; // Failed lookups are retried, never cached as "no buyers".
+    rows = data as FriendsBoughtRow[];
   } catch {
-    // A failed lookup hides the community row; the product card still works.
+    // A failed lookup hides the community row for now; the next mount or open retries it.
+    return;
   }
   const grouped = groupFriendsBought(ids, rows);
   for (const id of ids) {
@@ -73,23 +75,25 @@ function schedule(id: string) {
   queueMicrotask(() => { void flush(); });
 }
 
-export function useFriendsBought(productId: string): FriendsBought | null {
+export function useFriendsBought(productId: string, refresh = false): FriendsBought | null {
   const [state, setState] = useState<FriendsBought | null>(() => cache.get(productId) ?? null);
   useEffect(() => {
     const read = () => setState(cache.get(productId) ?? null);
     read();
-    if (cache.has(productId)) return;
     let set = listeners.get(productId);
     if (!set) {
       set = new Set();
       listeners.set(productId, set);
     }
     set.add(read);
-    schedule(productId);
+    if (!cache.has(productId)) schedule(productId);
     return () => {
       set.delete(read);
       if (set.size === 0) listeners.delete(productId);
     };
   }, [productId]);
+  useEffect(() => {
+    if (refresh) schedule(productId);
+  }, [refresh, productId]);
   return state;
 }

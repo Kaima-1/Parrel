@@ -897,3 +897,13 @@ States: the cleared display close button and pause/speed/mute pill sit on the en
 Data / failure: no data or write changes; existing playback, mute and clear-display behaviour stays the same.
 Not doing: no change to dock height, button order, other menu icons, viewer gestures or side-hold 2x speed.
 Files: src/components/media/MediaViewer.tsx, src/components/media/PlaybackSheet.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 89. Brief: refresh Community row when the product menu opens
+
+Goal: the Community row appears in product menus whenever a friend or eligible friend-of-friend has purchased the product, including after follows or purchases made in the same session and after a failed lookup.
+Primary action: open the product card or product page menu (3-dot or long press) and see the Community row, then open the Community purchases tray.
+Entry / exit: existing product menu on cards and the product page; opening or closing the menu stays unchanged, and the tray still opens from the Community row.
+States: cached results show immediately; while the menu is open, a refreshed lookup may add the Community row in place or leave the menu unchanged when there are no buyers or the lookup fails.
+Data / failure: the product_friends_bought RPC runs again when the menu opens and is treated as a read-only call; failed lookups are not cached and retry on the next mount or open.
+Not doing: no changes to who qualifies as a friend or buyer, the Community tray, other menu rows or the database function.
+Files: src/features/shop/ProductMenu.tsx, src/lib/friendsBought.ts, src/lib/sessionCache.ts, docs/UIUX.md, WORKLOG.md.

@@ -55,7 +55,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
   const [communityOpen, setCommunityOpen] = useState(false);
   const [overlayAlign, setOverlayAlign] = useState<"left" | "center" | "right">(isRightColumn ? "right" : "left");
   const [toast, setToast] = useState("");
-  const community = useFriendsBought(product.id);
+  const community = useFriendsBought(product.id, open || overlayOpen);
 
   const hasVariants = product.product_variants?.length > 0;
   const soldOut = product.stock !== undefined && product.stock <= 0 && !hasVariants;

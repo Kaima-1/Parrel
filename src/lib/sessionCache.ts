@@ -26,7 +26,7 @@ const LIVE = /\/rest\/v1\/(messages|message_reactions|conversations|hidden_messa
 // Writes to these never change anything that is saved, so they do not clear the saved reads
 const QUIET_WRITES = /\/rest\/v1\/(messages|message_reactions|conversations|hidden_messages|hidden_attachments|notifications|push_queue|push_subscriptions|client_errors|chat_settings)(\?|\/|$)/i;
 // Function calls that only read or only log
-const READ_ONLY_RPC = /\/rest\/v1\/rpc\/(is_|get_|my_|can_|seller_|trending|suggested|track_|record_post_view|log_|claim_|release_|validate_|admin_(overview|usage|weekly|top|queue|security|get))/i;
+const READ_ONLY_RPC = /\/rest\/v1\/rpc\/(is_|get_|my_|can_|seller_|trending|suggested|track_|record_post_view|log_|claim_|release_|validate_|product_friends_bought|admin_(overview|usage|weekly|top|queue|security|get))/i;
 // Function calls whose answers are fine to save
 const SAVABLE_RPC = /\/rest\/v1\/rpc\/(trending_hashtags|suggested_accounts|get_top_products|get_site_notice)(\?|$)/i;
 

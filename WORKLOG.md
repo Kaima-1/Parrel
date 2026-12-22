@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Product menu refreshes the Community row when opened (so new follows/purchases and earlier failed lookups show up without reload), and product_friends_bought no longer clears saved reads. Brief #89 in docs/UIUX.md.
 - Cleared display dock buttons now align with the engagement dock row's vertical centre; Playback sheet rows/speed/clear icons and the 3-dot Playback icon are rounder. Brief #88 in docs/UIUX.md.
 - Product menu Visit store uses the profile page storefront icon; post video preview long-press opens Playback, the 3-dot and preview menus have no title, and cleared display pill shows pause/speed/mute. Brief #87 in docs/UIUX.md.
 - Community purchases review text now keeps a right margin matching the follow button (description stays one truncated line), so nothing runs under the button. Brief #86 in docs/UIUX.md.
