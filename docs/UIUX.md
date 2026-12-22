@@ -917,3 +917,13 @@ States: cached buyers show immediately while every mounted card refreshes in the
 Data / failure: the existing batched, read-only product_friends_bought RPC refreshes on mount and on menu open; popup avatars and count use friends only, and the tray keeps its Friends and Others sections.
 Not doing: no change to who qualifies as a friend or buyer, the database function, the tray sections, or other menu rows.
 Files: src/features/shop/ProductMenu.tsx, src/lib/friendsBought.ts, src/lib/social.ts, src/lib/friendsBought.test.ts, docs/UIUX.md, WORKLOG.md.
+
+## 91. Brief: fashion-adjacent shop categories
+
+Goal: let shoppers and sellers browse and tag clothing- and fashion-related categories shown on the reference store (curve, lingerie and sleep, bags, sports, toys/cosplay, office).
+Primary action: pick a category tab on the home or explore shop pages, or select one in the product form.
+Entry / exit: existing category pills, dropdowns and store filters render the new categories; navigation is unchanged.
+States: new categories show as normal pills and options, and their empty feeds use the existing empty states.
+Data / failure: category entries live in `src/lib/categories.ts`; no data migration or new failure path.
+Not doing: no non-fashion categories (home, electronics, pets, appliances), no layout or skeleton changes, no change to existing category keys.
+Files: src/lib/categories.ts, docs/UIUX.md, WORKLOG.md.
