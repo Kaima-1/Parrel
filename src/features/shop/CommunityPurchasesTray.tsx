@@ -127,15 +127,18 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
                 {sectionBuyers.map((buyer) => {
                   const review = reviews.get(buyer.id);
                   const name = buyer.display_name || buyer.username;
+                  const showFollow = followReady && meId !== buyer.id;
+                  const followingBuyer = following.includes(buyer.id);
+                  const rightInset = showFollow ? (followingBuyer ? "pr-11" : "pr-[5.5rem]") : "";
                   return (
                     <article key={buyer.id} className="py-3">
                       <div className="flex items-center gap-3">
                         <Avatar url={buyer.avatar_url} name={name} size={40} userId={buyer.id} username={buyer.username} />
                         <Link href={`/user/${buyer.username}`} onClick={onClose} className="min-w-0 flex-1 self-start font-bold text-base leading-5 truncate">{buyer.username}</Link>
-                        {followReady && meId !== buyer.id && <FollowPill size="sm" busy={busyFollows.has(buyer.id)} on={following.includes(buyer.id)} onClick={() => void toggleFollow(buyer)} />}
+                        {showFollow && <FollowPill size="sm" busy={busyFollows.has(buyer.id)} on={followingBuyer} onClick={() => void toggleFollow(buyer)} />}
                       </div>
                         {review ? (
-                          <Link href={`/product/${productId}?review=${encodeURIComponent(review.id)}#reviews`} onClick={onClose} className="-mt-4 block min-w-0 rounded-lg text-sm">
+                          <Link href={`/product/${productId}?review=${encodeURIComponent(review.id)}#reviews`} onClick={onClose} className={`-mt-4 block min-w-0 rounded-lg text-sm ${rightInset}`}>
                             <span className="flex min-w-0 items-center gap-2 pl-[calc(3.25rem-6px)]">
                               <span style={{ background: "color-mix(in srgb, var(--app-bg) 42%, transparent)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }} className="glass inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-white/25 px-[5px] py-0.5 dark:border-white/15">
                                 <svg className="h-3 w-3 text-amber-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={STAR_D} /></svg>
@@ -148,7 +151,7 @@ export default function CommunityPurchasesTray({ productId, buyers, onClose }: P
                             {review.body && <span className="mt-1 block truncate pl-[3.25rem] text-gray-600 dark:text-gray-300">{review.body.replace(/\s+/g, " ")}</span>}
                           </Link>
                         ) : (
-                          <p className="-mt-2 pl-[3.25rem] text-xs text-gray-500">Purchased this product{loading ? " · loading review" : ""}</p>
+                          <p className={`-mt-2 pl-[3.25rem] text-xs text-gray-500 ${rightInset}`}>Purchased this product{loading ? " · loading review" : ""}</p>
                         )}
                     </article>
                   );

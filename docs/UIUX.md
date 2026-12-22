@@ -867,3 +867,13 @@ States: the username, rating/title row and description shift up 10px as one bloc
 Data / failure: no data or behavior changes; existing loading, no-review and retry states remain.
 Not doing: no changes to follow behavior, review writing, tray chrome or other trays.
 Files: src/features/shop/CommunityPurchasesTray.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 86. Brief: keep community review text clear of the follow button
+
+Goal: keep Community purchases review text (username, rating/title, description) clear of the follow button.
+Primary action: read a friend's review and optionally open the username or review, or toggle follow.
+Entry / exit: existing Community purchases tray; opening a username or review still navigates and closes the tray.
+States: the review content block reserves the follow button's column as its right margin (88px while showing Follow, 44px while showing the tick), and the description stays a single truncated line ending in "…".
+Data / failure: no data or behavior changes; existing loading, no-review, error and retry states remain.
+Not doing: no changes to follow behavior, row layout, typography, tray chrome or other trays.
+Files: src/features/shop/CommunityPurchasesTray.tsx, docs/UIUX.md, WORKLOG.md.
