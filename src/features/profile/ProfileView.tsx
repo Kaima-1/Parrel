@@ -440,6 +440,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
               <p className="text-gray-800 dark:text-gray-200 max-w-lg whitespace-pre-wrap break-words">{profile.bio || "No bio yet."}</p>
             </div>
 
+            {isOwn && <div className="flex flex-wrap gap-2 mb-4"><Link href="/profile/outfits" className="ui-btn-ghost">Create outfits</Link><Link href="/profile/measurements" className="ui-btn-ghost">Measurement profile</Link></div>}
             {/* Followers, Following, Posts (each only if switched on), then Outfits, all on one row */}
             <div className="flex items-center gap-x-4 mb-4 text-sm">
               {showFollowers && <button onClick={() => openList("followers")} className="flex gap-1 py-2 hover:opacity-70 whitespace-nowrap shrink-0"><span className="font-bold">{fmt(counts.followers)}</span><span className="text-gray-500 dark:text-gray-400">Followers</span></button>}

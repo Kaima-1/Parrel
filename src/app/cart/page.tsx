@@ -1,4 +1,5 @@
 "use client";
+import OutfitCart from "@/features/shop/OutfitCart";
 import { confirmAsk } from "@/lib/confirm";
 
 import { useEffect, useMemo, useState } from "react";
@@ -19,6 +20,7 @@ export default function CartPage() {
   const [items, setItems] = useState<CartLine[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cartTab, setCartTab] = useState<"items" | "outfits">("items");
 
   useEffect(() => {
     (async () => {
@@ -96,12 +98,13 @@ export default function CartPage() {
             <div><h1 className="text-2xl md:text-3xl font-black whitespace-nowrap">Shopping cart</h1><p className="text-sm text-gray-500">{items.length} item{items.length === 1 ? "" : "s"}{selected.length > 0 && selected.length !== items.length ? `, ${selected.length} selected` : ""}</p></div>
             {items.length > 0 && (
               <div className="flex gap-2 text-sm font-semibold">
-                <button onClick={() => setSelected(selected.length === items.length ? [] : items.map((i) => i.cartItemId))} className="h-10 px-4 rounded-full whitespace-nowrap border border-blue-500/40 text-blue-600 dark:text-blue-400 active:bg-blue-500/10">{selected.length === items.length ? "Deselect all" : "Select all"}</button>
+                <button onClick={() => setSelected(selected.length === items.filter(i => !i.unavailable).length ? [] : items.filter(i => !i.unavailable).map((i) => i.cartItemId))} className="h-10 px-4 rounded-full whitespace-nowrap border border-blue-500/40 text-blue-600 dark:text-blue-400 active:bg-blue-500/10">{selected.length === items.length ? "Deselect all" : "Select all"}</button>
                 <button onClick={async () => { if (await confirmAsk({ title: "Clear your cart?", body: "Everything will be removed.", confirmLabel: "Clear cart", danger: true })) { persist([]); setSelected([]); } }} className="h-10 px-4 rounded-full whitespace-nowrap border border-red-500/40 text-red-500 active:bg-red-50 dark:active:bg-red-900/20">Clear cart</button>
               </div>
             )}
           </div>
 
+          {items.length > 0 && <div role="tablist" className="flex gap-2 mb-4">{(["items","outfits"] as const).map(t => <button key={t} role="tab" aria-selected={cartTab === t} onClick={() => { setCartTab(t); setSelected([]); }} className={"ui-chip capitalize " + (cartTab === t ? "ring-2 ring-[var(--accent)]" : "")}>{t}</button>)}</div>}
           {items.length === 0 ? (
             <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-12 text-center">
               <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center"><svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg></div>
@@ -112,8 +115,8 @@ export default function CartPage() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
               <div className="space-y-4">
-                {groups.map((g) => {
-                  const ids = g.items.map((i) => i.cartItemId);
+                {cartTab === "outfits" ? <OutfitCart items={items} selected={selected} onToggle={toggle} onGroup={toggleStore}/> : groups.map((g) => {
+                  const ids = g.items.filter(i => !i.unavailable).map((i) => i.cartItemId);
                   return (
                     <section key={g.storeId} className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl overflow-hidden">
                       <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 dark:border-gray-800">
@@ -127,6 +130,7 @@ export default function CartPage() {
                             <Link href={`/product/${item.id}`} className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 block"><ProductImage url={item.image} /></Link>
                             <div className="flex-1 min-w-0 flex flex-col">
                               <Link href={`/product/${item.id}`} className="font-semibold line-clamp-2 break-words">{item.title}</Link>
+                              {item.unavailable && <p className="text-xs font-bold text-red-500">Sold out · Excluded from checkout</p>}
                               {item.variantName && <p className="text-sm text-gray-500 truncate">{item.variantName}</p>}
                               <p className="font-black mt-1">{formatPrice(item.price)}</p>
                               <div className="flex items-center justify-between mt-auto pt-2">

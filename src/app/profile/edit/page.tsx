@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useState } from "react";
@@ -163,6 +164,8 @@ export default function EditProfilePage() {
             </div>
             {error && <p className="text-sm text-red-500 px-1">{error}</p>}
           </section>
+
+          <section className="ui-card p-4 md:p-5"><h2 className="font-bold text-lg">Measurement profile</h2><p className="text-sm text-gray-500 mt-1">Manage the measurements used for product size estimates.</p><Link href="/profile/measurements" className="ui-btn-ghost inline-flex mt-3">Edit measurements</Link></section>
 
           {/* What shows on your profile row. Outfits is always there as the last button. */}
           {([
