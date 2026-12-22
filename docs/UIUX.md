@@ -986,3 +986,13 @@ Entry / exit: same chat and Details > Files paths; close with back, Escape or De
 States: PDF and Office files load in the embedded viewer on phones, tablets and iPads; desktop keeps the native PDF and Office Online embeds; text, images and other files are unchanged.
 Data / failure: phones and iPads use Google Docs Viewer for the public file URL because iOS cannot scroll PDF iframes or run Office Online embeds; desktop keeps the existing embeds; the Open action still opens the file directly if the preview fails; no data or write changes.
 Not doing: no upload, file bubble, photo/video viewer, Files tab or delete changes.
+
+## 98. Brief: Parrel Fit — measurements, outfit studio and fit tray
+
+Goal: let shoppers pick variants and check fit in a product tray, keep a measurement profile, build outfits from saved and auto-saved purchased items, and checkout outfits and items without sold-out products.
+Primary action: open Add to cart/Buy now on a product to choose a variant, then add to cart, buy now, add to an outfit or create an outfit; edit measurements in profile edit; build and add/buy outfits from /profile/outfits; checkout selected items or outfits from the cart.
+Entry / exit: product page buy buttons open the fit tray (closable, expandable to fullscreen for Fit check); profile edit embeds the measurement profile; own profile links to the outfit studio; cart has Items and Outfits tabs; checkout keeps its existing flow.
+States: loading, empty, signed-out, error, saving, success, disabled/out-of-stock and offline-safe storage behaviour in all new UI; sold-out and purchased tags stay visible while selecting checkout lines.
+Data / failure: fit_profiles and saved_outfits are owner-only RLS tables; fit_purchased_wardrobe() marks purchased refs; saved and purchased products merge in the studio; cart and checkout enrich lines and exclude unavailable/sold-out items with a visible notice; optional AI fit check is authenticated, rate-limited, timed out and generic on failure.
+Not doing: no new payment provider, no 3D engine or garment assets, no change to existing post-outfits tab semantics, no new dependencies.
+Files: docs/UIUX.md, WORKLOG.md, supabase/migrations/142_fit_profiles_outfits.sql, src/lib/fit.ts, src/lib/fit.test.ts, src/lib/cart.ts, src/lib/server/fitCheck.ts, src/app/api/fit/check/route.ts, src/features/shop/FitMannequin.tsx, src/features/shop/ProductFitTray.tsx, src/features/profile/MeasurementProfile.tsx, src/features/profile/OutfitStudio.tsx, src/app/profile/outfits/page.tsx, src/app/profile/edit/page.tsx, src/features/profile/ProfileView.tsx, src/app/product/[id]/page.tsx, src/app/cart/page.tsx, src/app/checkout/page.tsx.

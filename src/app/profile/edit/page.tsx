@@ -8,6 +8,7 @@ import Navbar from "@/components/layout/Navbar";
 import { Icon, PageHeader } from "@/components/ui/Surface";
 import { uploadMedia } from "@/lib/social";
 import { checkUsername } from "@/lib/validators";
+import MeasurementProfile from "@/features/profile/MeasurementProfile";
 
 export default function EditProfilePage() {
   const supabase = createClient();
@@ -180,6 +181,8 @@ export default function EditProfilePage() {
               <p className="mt-1.5 text-[13.5px] text-gray-500 dark:text-gray-400 max-w-[90%]">{r.text}</p>
             </section>
           ))}
+
+          <MeasurementProfile />
 
           <button type="submit" disabled={saving || !!uploading} className="ui-btn w-full h-12 text-[15px]">
             {saving ? "Saving..." : "Save changes"}

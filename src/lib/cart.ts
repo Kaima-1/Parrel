@@ -49,7 +49,7 @@ export async function enrichCart(supabase: any, items: CartLine[]): Promise<Cart
   const ids = Array.from(new Set(items.map((i) => i.id)));
   if (ids.length === 0) return items;
   // Select everything, like the product pages do, so one missing column can never break the store lookup
-  const { data, error } = await supabase.from("products").select("*, stores ( name, handle )").in("id", ids);
+  const { data, error } = await supabase.from("products").select("*, stores ( name, handle, vacation_mode )").in("id", ids);
   if (error) console.error("enrichCart failed:", error.message);
   const byId = new Map<string, any>((data || []).map((p: any) => [p.id, p]));
 
@@ -69,6 +69,19 @@ export async function enrichCart(supabase: any, items: CartLine[]): Promise<Cart
     const vid = variantIdOf(i);
     const variant = vid ? variants.get(vid) : null;
     if (vid && !variant) return { ...i, storeId: p.store_id, storeName: store?.name, storeHandle: store?.handle, unavailable: true, notice: "This option is no longer available.", maxStock: 0 };
+    if (store?.vacation_mode) {
+      return {
+        ...i,
+        price: (variant?.price || p.price) ?? i.price,
+        image: i.image || p.image_urls?.[0] || p.image_url || null,
+        storeId: p.store_id,
+        storeName: store?.name,
+        storeHandle: store?.handle,
+        maxStock: 0,
+        unavailable: true,
+        notice: "This store is on a break, so the item is excluded for now.",
+      };
+    }
 
     const freshPrice: number = (variant?.price || p.price) ?? i.price;
     const stock: number | null = variant ? variant.stock : p.stock;

@@ -449,7 +449,10 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
 
             <div className={`flex items-center gap-1.5 mb-3 ${isOwn ? "flex-wrap" : ""}`}>
               {isOwn ? (
-                store && <Link href="/dashboard" className={`ui-btn ${SOFT_ACCENT} h-10 px-4 text-sm press`}>Manage store</Link>
+                <>
+                  <Link href="/profile/outfits" className={`ui-btn ${SOFT_ACCENT} h-10 px-4 text-sm press`}>Create outfit</Link>
+                  {store && <Link href="/dashboard" className={`ui-btn ${SOFT_ACCENT} h-10 px-4 text-sm press`}>Manage store</Link>}
+                </>
               ) : (
                 <>
                   <FollowPill on={isFollowing} busy={busy} onClick={toggleFollow} />

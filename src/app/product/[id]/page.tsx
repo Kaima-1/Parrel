@@ -4,7 +4,7 @@ import { ProductPageSkeleton } from "@/components/ui/PageSkeletons";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
 import Navbar from "@/components/layout/Navbar";
@@ -21,9 +21,8 @@ import NotifyMe from "@/features/shop/NotifyMe";
 import SaveProduct from "@/features/shop/SaveProduct";
 import ProductQuestions from "@/features/shop/ProductQuestions";
 import RecentlyViewed from "@/features/shop/RecentlyViewed";
-import { addToLocalCart, readCart } from "@/lib/cart";
+import ProductFitTray from "@/features/shop/ProductFitTray";
 import { formatPrice, productImages } from "@/lib/format";
-import { writeJson } from "@/lib/storage";
 import { categoryLabel } from "@/lib/categories";
 
 import CachedImage from "@/components/ui/CachedImage";
@@ -48,7 +47,6 @@ function sizeGuideRows(guide: string) {
 
 export default function ProductPage() {
   const id = useParams().id as string;
-  const router = useRouter();
   const supabase = createClient();
 
   const [product, setProduct] = useState<any>(null);
@@ -59,7 +57,7 @@ export default function ProductPage() {
   const [imageIndex, setImageIndex] = useState(0);
   const [variant, setVariant] = useState<any>(null);
   const [qty, setQty] = useState(1);
-  const [added, setAdded] = useState(false);
+  const [trayMode, setTrayMode] = useState<"cart" | "buy" | null>(null);
   const [tab, setTab] = useState<Tab>("description");
   const [rating, setRating] = useState({ avg: 0, n: 0 });
   const scroller = useRef<HTMLDivElement>(null);
@@ -168,13 +166,8 @@ export default function ProductPage() {
     if (v.image_url) { const i = gallery.indexOf(v.image_url); const target = i >= 0 ? i : images.length; setTimeout(() => scrollTo(target), 30); }
   };
 
-  const addToCart = () => { addToLocalCart({ product, variant, quantity: qty }); setAdded(true); setTimeout(() => setAdded(false), 2000); };
-  const buyNow = () => {
-    const cartItemId = addToLocalCart({ product, variant, quantity: qty, silent: true });
-    const line = readCart().find((c) => c.cartItemId === cartItemId);
-    if (line) writeJson("local", "checkout_items", [line]);
-    router.push("/checkout");
-  };
+  const addToCart = () => setTrayMode("cart");
+  const buyNow = () => setTrayMode("buy");
 
   const glassBar = (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
@@ -182,7 +175,7 @@ export default function ProductPage() {
         <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Price</p>
         <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(price)}</p>
       </div>
-      <button onClick={addToCart} disabled={!canBuy} className={`h-12 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 transition-transform active:scale-[0.97] disabled:opacity-40 ${added ? "bg-green-600 text-white" : "ui-btn-ghost"}`}>{added ? "Added to cart" : "Add to cart"}</button>
+      <button onClick={addToCart} disabled={!canBuy} className="ui-btn-ghost h-12 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 transition-transform active:scale-[0.97] disabled:opacity-40">Add to cart</button>
       <button onClick={buyNow} disabled={!canBuy} className="ui-btn h-12 px-5 text-sm whitespace-nowrap shrink-0">Buy now</button>
     </div>
   );
@@ -289,7 +282,7 @@ export default function ProductPage() {
                 <div ref={barRef} className={`portrait-action-bar portrait-action-bleed ${barStuck ? "is-stuck" : ""}`}>{glassBar}</div>
               </div>
               <div className="portrait-action-inline grid grid-cols-2 gap-3 mt-6">
-                <button onClick={addToCart} disabled={!canBuy} className={`h-13 py-3.5 rounded-full font-bold border-2 transition-colors disabled:opacity-40 ${added ? "bg-green-600 border-green-600 text-white" : "border-black dark:border-white hover:bg-gray-100 dark:hover:bg-gray-900"}`}>{added ? "Added to cart" : "Add to cart"}</button>
+                <button onClick={addToCart} disabled={!canBuy} className="h-13 py-3.5 rounded-full font-bold border-2 border-black dark:border-white hover:bg-gray-100 dark:hover:bg-gray-900 transition-colors disabled:opacity-40">Add to cart</button>
                 <button onClick={buyNow} disabled={!canBuy} className="py-3.5 rounded-full font-bold bg-black dark:bg-white text-white dark:text-black hover:opacity-85 disabled:opacity-40">Buy now</button>
               </div>
 
@@ -386,6 +379,16 @@ export default function ProductPage() {
             </section>
           )}
         </div>
+        {trayMode && (
+          <ProductFitTray
+            product={product}
+            variants={variants}
+            initialVariant={variant}
+            initialQty={qty}
+            mode={trayMode}
+            onClose={() => setTrayMode(null)}
+          />
+        )}
       </main>
 
     </div>
