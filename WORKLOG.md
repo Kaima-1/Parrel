@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Task (ship): chat document viewer uses the standard media viewer chrome and previews PDF, Office (Word/Excel/PowerPoint), text and image files in place. Brief #96 in docs/UIUX.md.
 - Task (ship): product page now places "Posts featuring this product" after the reviews section. Brief #95 in docs/UIUX.md.
 - Task (ship): reordered shop categories clothing-first, removed Curve, made Lingerie a standalone category and added Holidays. Brief #94 in docs/UIUX.md.
 - Every product card menu shows Community (friends' avatars and count) only when a mutual friend bought the product, hides it for friends-of-friends-only or failed lookups, refreshes all mounted card lookups on mount/open and after follow changes, and product_friends_bought no longer clears saved reads. Brief #90 in docs/UIUX.md.

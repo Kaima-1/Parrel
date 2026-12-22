@@ -967,3 +967,13 @@ States: both sections keep their loading, empty and error behaviour; a section w
 Data / failure: no data change and no new failure path.
 Not doing: no restyle, no change to the review sheet or to where recently viewed and questions sit.
 Files: src/app/product/[id]/page.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 96. Brief: standard media viewer for chat documents
+
+Goal: documents sent in chat open in the same full-screen media viewer chrome as photos and videos, with an in-app preview for PDFs, Office documents, text and images.
+Primary action: tap a file bubble or a row in Details > Files to open its preview; use the bottom bar to open, save, share or delete it and the 3-dot menu to jump to the message.
+Entry / exit: existing file tap paths in chat and shared history; back button, Escape or Delete closes the viewer as before.
+States: PDF, Word, Excel and PowerPoint render in an embedded preview; text files load as text with a skeleton; images render inline; unsupported or failed files keep the file card with an explanation.
+Data / failure: Office previews load from Microsoft's Office Online embed using the public file URL; a failed text fetch keeps the existing fallback message; no data or write changes.
+Not doing: no change to upload, file bubbles, the photo/video viewer, the Files tab listing or delete/forward behaviour.
+Files: src/features/chat/media/FileViewer.tsx, src/features/chat/media/preview.ts, src/features/chat/media/preview.test.ts, docs/UIUX.md, WORKLOG.md.
