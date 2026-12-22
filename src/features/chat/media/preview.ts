@@ -18,3 +18,19 @@ export function previewKind(name = "", mime = ""): PreviewKind {
 export function officeViewerUrl(url: string): string {
   return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
 }
+
+/** Google Docs viewer embed URL for a public document URL. */
+export function googleViewerUrl(url: string): string {
+  return `https://docs.google.com/viewer?embedded=true&url=${encodeURIComponent(url)}`;
+}
+
+/** True on phones, tablets and iPads: iOS cannot scroll PDF iframes and Office Online does not load there. */
+export function isMobileViewer(ua = "", platform = "", touchPoints = 0): boolean {
+  return /iPad|iPhone|iPod|Android/i.test(ua) || (platform === "MacIntel" && touchPoints > 1);
+}
+
+/** Embedded preview URL: PDF and Office documents use Google's viewer on mobile and iPad, native embeds on desktop. */
+export function embedViewerUrl(kind: "pdf" | "office", url: string, mobile = false): string {
+  if (mobile) return googleViewerUrl(url);
+  return kind === "pdf" ? url : officeViewerUrl(url);
+}

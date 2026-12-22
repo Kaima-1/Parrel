@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Attachment, formatBytes } from "@/features/chat/media/types";
-import { officeViewerUrl, previewKind } from "@/features/chat/media/preview";
+import { embedViewerUrl, isMobileViewer, previewKind } from "@/features/chat/media/preview";
 import { downloadFile } from "@/lib/download";
 import { formatSentAt } from "@/lib/dayLabel";
 import { ARROW_LEFT_D, MESSAGE_D, MORE_D, SAVE_D, SHARE_D, TRASH_D } from "@/components/ui/icons";
@@ -43,6 +43,11 @@ const Ico = ({ d, cls = "w-6 h-6" }: { d: string; cls?: string }) => (
 export default function FileViewer({ file, onClose, onShare, onGoToMessage, onDelete }: Props) {
   const d = describe(file.name, file.mime);
   const meta = file.meta;
+  const mobile = isMobileViewer(
+    typeof navigator === "undefined" ? "" : navigator.userAgent,
+    typeof navigator === "undefined" ? "" : navigator.platform,
+    typeof navigator === "undefined" ? 0 : navigator.maxTouchPoints,
+  );
   const [text, setText] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [note, setNote] = useState("");
@@ -102,10 +107,8 @@ export default function FileViewer({ file, onClose, onShare, onGoToMessage, onDe
       </header>
 
       <div className="flex-1 min-h-0 relative overflow-hidden">
-        {d.kind === "pdf" ? (
-          <iframe src={file.url} title={file.name || "PDF"} className="w-full h-full bg-white" />
-        ) : d.kind === "office" ? (
-          <iframe src={officeViewerUrl(file.url)} title={file.name || "Document"} allowFullScreen className="w-full h-full bg-white" />
+        {d.kind === "pdf" || d.kind === "office" ? (
+          <iframe src={embedViewerUrl(d.kind, file.url, mobile)} title={file.name || "Document"} allowFullScreen className="absolute inset-0 w-full h-full bg-white" />
         ) : d.kind === "image" ? (
           <div className="w-full h-full flex items-center justify-center">
             <img src={file.url} alt={file.name || "Image"} draggable={false} className="max-w-full max-h-full object-contain" />

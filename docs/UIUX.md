@@ -977,3 +977,12 @@ States: PDF, Word, Excel and PowerPoint render in an embedded preview; text file
 Data / failure: Office previews load from Microsoft's Office Online embed using the public file URL; a failed text fetch keeps the existing fallback message; no data or write changes.
 Not doing: no change to upload, file bubbles, the photo/video viewer, the Files tab listing or delete/forward behaviour.
 Files: src/features/chat/media/FileViewer.tsx, src/features/chat/media/preview.ts, src/features/chat/media/preview.test.ts, docs/UIUX.md, WORKLOG.md.
+
+## 97. Brief: document previews work on mobile and iPad
+
+Goal: PDFs and Office documents sent in chat preview in place on phones and iPads instead of a blank or stuck iframe.
+Primary action: tap a file bubble or a Files row to open the viewer; the document loads inside the viewer.
+Entry / exit: same chat and Details > Files paths; close with back, Escape or Delete as before.
+States: PDF and Office files load in the embedded viewer on phones, tablets and iPads; desktop keeps the native PDF and Office Online embeds; text, images and other files are unchanged.
+Data / failure: phones and iPads use Google Docs Viewer for the public file URL because iOS cannot scroll PDF iframes or run Office Online embeds; desktop keeps the existing embeds; the Open action still opens the file directly if the preview fails; no data or write changes.
+Not doing: no upload, file bubble, photo/video viewer, Files tab or delete changes.
