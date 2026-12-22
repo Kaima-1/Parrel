@@ -1,7 +1,5 @@
 # Parrel worklog
 
-- Rounded and boldened post engagement icons and button focus shapes in the feed and media viewer; existing actions and counts stay unchanged. Brief #99 in docs/UIUX.md.
-
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
