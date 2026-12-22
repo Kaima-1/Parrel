@@ -927,3 +927,13 @@ States: new categories show as normal pills and options, and their empty feeds u
 Data / failure: category entries live in `src/lib/categories.ts`; no data migration or new failure path.
 Not doing: no non-fashion categories (home, electronics, pets, appliances), no layout or skeleton changes, no change to existing category keys.
 Files: src/lib/categories.ts, docs/UIUX.md, WORKLOG.md.
+
+## 92. Brief: three product cards per row on wide phones and centered grids
+
+Goal: show three product cards per row from 640px up instead of two oversized ones, and center desktop product grids when the row can't hold another card.
+Primary action: none added; tapping a product card still opens /product/[id].
+Entry / exit: every product grid (home, explore, store, related, suggestions) keeps its current entry and navigation.
+States: loading skeletons follow the same column counts; empty, error and sold-out states are unchanged.
+Data / failure: no data change and no new failure path.
+Not doing: no card redesign, no page gutter change, no change to the 200px desktop card size or pages that set their own md columns.
+Files: src/features/shop/ProductGrid.tsx, docs/UIUX.md, WORKLOG.md.

@@ -91,6 +91,8 @@ Read at session start and after context compaction. Update after meaningful deci
 - Verified: `npx tsc --noEmit` ✓.
 - Task (ship): "Add product" buttons stay on one line in every view (whitespace-nowrap on both dashboard pills); brief #29 in `docs/UIUX.md`.
 - Changed: `src/app/dashboard/page.tsx`, `src/app/dashboard/products/page.tsx`, `docs/UIUX.md`.
+- Task (ship): product grids show 3 cards per row from 640px (2 below) and center their md auto-fit columns when another card won't fit; brief #92 in `docs/UIUX.md`.
+- Changed: `src/features/shop/ProductGrid.tsx`, `docs/UIUX.md`, `WORKLOG.md`.
 
 ## Architecture contract (every change)
 - Server-only code and secrets live in `src/lib/server`; never import them from client code.
