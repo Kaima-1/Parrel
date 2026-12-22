@@ -326,21 +326,13 @@ export default function MeasurementProfile({ onSaved, onDeleted }: { onSaved?: (
     <div id="measurement-profile" className="mx-auto max-w-5xl pb-24 md:pb-8" aria-label="Measurement profile">
       <div className="grid items-start gap-4 md:grid-cols-[248px_minmax(0,1fr)] lg:grid-cols-[286px_minmax(0,1fr)]">
         <aside className="ui-card overflow-hidden md:sticky md:top-20">
-          <div className="relative h-48 bg-[radial-gradient(circle_at_50%_38%,#3a3b42_0%,#17171a_58%,#0b0b0d_100%)] sm:h-56 md:h-64">
-            <FitMannequin tone={DEFAULT_MANNEQUIN_TONE} compact className="h-full w-full p-2" />
-            <span className="absolute left-3 top-3 rounded-full bg-black/40 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-white/75">
-              Parrel Fit
-            </span>
-            <span className="absolute right-3 top-3 rounded-full bg-black/40 px-2.5 py-1 text-[10px] font-extrabold tabular-nums text-white/80">
-              {savedCount}/{MEASUREMENT_FIELDS.length} saved
-            </span>
-          </div>
           <div className="space-y-2.5 p-4">
             <div>
               <h2 className="text-[17px] font-extrabold leading-tight">Measurement profile</h2>
               <p className="mt-1 text-[12.5px] leading-snug text-gray-500 dark:text-gray-400">
                 Used for product size recommendations and your outfit mannequin.
               </p>
+              <p className="mt-2 text-[12px] font-extrabold tabular-nums">{savedCount}/{MEASUREMENT_FIELDS.length} saved</p>
             </div>
             <div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
