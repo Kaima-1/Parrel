@@ -32,10 +32,10 @@ import { MAX_CAPTION } from "@/lib/posts";
 const I = {
   back: "M15 19l-7-7 7-7",
   heart: "M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z",
-  comment: "M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z",
-  repost: "M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15",
-  save: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z",
-  share: "M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v13",
+  comment: "M8 11.5h.01M12 11.5h.01M16 11.5h.01M12 3.5c-5 0-9 3.6-9 8 0 1.9.7 3.6 1.9 5-.2 1.5-.8 2.6-1.6 3.3 1.8.1 3.5-.4 4.7-1.4 1.2.4 2.6.7 4 .7 5 0 9-3.6 9-8s-4-8-9-8z",
+  repost: "M4.5 9.5A4.5 4.5 0 0 1 9 5h9.5m0 0-3-3m3 3-3 3M19.5 14.5A4.5 4.5 0 0 1 15 19H5.5m0 0 3 3m-3-3 3-3",
+  save: "M6.5 3h11A3.5 3.5 0 0 1 21 6.5V19c0 1.3-1.4 2.1-2.5 1.4L12 16.9l-6.5 3.5C4.4 21.1 3 20.3 3 19V6.5A3.5 3.5 0 0 1 6.5 3z",
+  share: "M4.5 11v7A3 3 0 0 0 7.5 21h9a3 3 0 0 0 3-3v-7M8 7.5l4-4 4 4M12 3.5V15",
   more: "M5 12h.01M12 12h.01M19 12h.01",
   pin: "M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z",
   right: "M9 5l7 7-7 7",
@@ -46,8 +46,8 @@ const I = {
   trash: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16",
   play: "M8 5v14l11-7z",
 };
-const Svg = ({ d, on = false, cls = "w-[22px] h-[22px]" }: { d: string; on?: boolean; cls?: string }) => (
-  <svg className={cls} viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+const Svg = ({ d, on = false, cls = "w-[22px] h-[22px]", sw = 1.8 }: { d: string; on?: boolean; cls?: string; sw?: number }) => (
+  <svg className={cls} viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
 
 type Pick = { id: string; title: string; price: number; image: string | null };
@@ -454,28 +454,28 @@ export default function PostDetail({ id, editing = false }: { id: string; editin
                   <div className="flex items-center gap-3.5">
                     {!(post.hide_like_count && !isOwn) && (
                       <button onClick={() => { if (!liked) haptics.like(); toggle("likes", likes, liked); }} aria-label={liked ? "Unlike" : "Like"} aria-pressed={liked} className="flex items-center gap-1 press min-h-[40px] min-w-[36px]">
-                        <Svg d={I.heart} on={liked} cls="w-[25px] h-[25px] text-gray-900 dark:text-gray-100" />
+                        <Svg d={I.heart} on={liked} sw={2.7} cls="w-[25px] h-[25px] text-gray-900 dark:text-gray-100" />
                         <span className="text-[14px] font-bold text-left tabular-nums whitespace-nowrap leading-none">{formatCount(likes.length)}</span>
                       </button>
                     )}
                     {!viewOnly && (
                       <span className="flex items-center gap-1 min-h-[40px] min-w-[36px]">
-                        <Svg d={I.comment} cls="w-[25px] h-[25px] text-gray-900 dark:text-gray-100" />
+                        <Svg d={I.comment} sw={2.7} cls="w-[25px] h-[25px] text-gray-900 dark:text-gray-100" />
                         {top.length > 0 && <span className="text-[14px] font-bold text-left tabular-nums whitespace-nowrap leading-none">{formatCount(top.length)}</span>}
                       </span>
                     )}
                     {!post.reposts_off && (
                       <button onClick={() => toggle("reposts", post.reposts || [], reposted)} aria-label={reposted ? "Undo repost" : "Repost"} aria-pressed={reposted} className={`flex items-center gap-1 press min-h-[40px] min-w-[36px] ${reposted ? "text-emerald-500" : "text-gray-900 dark:text-gray-100"}`}>
-                        <Svg d={I.repost} on={reposted} cls="w-[25px] h-[25px]" />
+                        <Svg d={I.repost} on={reposted} sw={2.7} cls="w-[25px] h-[25px]" />
                         <span className="text-[14px] font-bold text-left tabular-nums whitespace-nowrap leading-none">{formatCount((post.reposts || []).length)}</span>
                       </button>
                     )}
                     <button onClick={() => setSheet("share")} aria-label="Share" className="flex items-center gap-1 press min-h-[40px] min-w-[36px]">
-                      <Svg d={I.share} cls="w-[25px] h-[25px] text-gray-900 dark:text-gray-100" />
+                      <Svg d={I.share} sw={2.7} cls="w-[25px] h-[25px] text-gray-900 dark:text-gray-100" />
                     </button>
                   </div>
                   <button onClick={() => toggle("saves", post.saves || [], saved)} aria-label={saved ? "Remove from saved" : "Save"} aria-pressed={saved} className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center press">
-                    <Svg d={I.save} on={saved} cls="w-[25px] h-[25px]" />
+                    <Svg d={I.save} on={saved} sw={2.7} cls="w-[25px] h-[25px]" />
                   </button>
                 </div>
                 <p className="text-[12px] font-medium text-gray-500 -mt-0.5 pl-0.5" aria-label={`${post.views_count || 0} views`}>{formatCount(post.views_count || 0)} {post.views_count === 1 ? "view" : "views"}</p>

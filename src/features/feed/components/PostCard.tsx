@@ -801,36 +801,36 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
             <button onClick={handleLike} aria-label={flags.liked ? "Unlike" : "Like"} aria-pressed={flags.liked} className="press min-h-[40px] min-w-[34px] flex items-center">
               <span key={likePop} className={`relative inline-flex ${flags.liked && likePop > 0 ? "anim-heart" : ""}`}>
                 {flags.liked && likePop > 0 && <span className="heart-ring absolute inset-0 rounded-full bg-red-500/35" />}
-                {flags.liked ? <HeartFilled cls="w-[25px] h-[25px] text-red-500" /> : <HeartOutline cls={icon} sw={2.1} />}
+                {flags.liked ? <HeartFilled cls="w-[25px] h-[25px] text-red-500" /> : <HeartOutline cls={icon} sw={2.7} />}
               </span>
             </button>
             {flags.likes > 0 && !(post.hide_like_count && !isOwn) && <button data-panel-trigger={post.id} onClick={() => togglePanel("likes")} aria-label="See who liked this" className={`${count} -ml-0.5 pr-1 min-h-[40px]`}><span key={flags.likes} className="inline-block anim-count">{formatCount(flags.likes)}</span></button>}
           </div>
 
           <button data-panel-trigger={post.id} onClick={() => togglePanel("comments")} aria-label="Comments" className={actionBtn}>
-            <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+            <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.7} d="M8 11.5h.01M12 11.5h.01M16 11.5h.01M12 3.5c-5 0-9 3.6-9 8 0 1.9.7 3.6 1.9 5-.2 1.5-.8 2.6-1.6 3.3 1.8.1 3.5-.4 4.7-1.4 1.2.4 2.6.7 4 .7 5 0 9-3.6 9-8s-4-8-9-8z" /></svg>
             {commentsCount > 0 && <span className={count}>{formatCount(commentsCount)}</span>}
           </button>
 
           {!post.reposts_off && (
             <div className="relative flex items-center">
               <button onClick={toggleRepost} aria-label={flags.reposted ? "Undo repost" : "Repost"} className="press min-h-[40px] min-w-[34px] flex items-center">
-                <svg className={`w-[25px] h-[25px] ${flags.reposted ? "text-green-500" : "text-gray-900 dark:text-gray-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                <svg className={`w-[25px] h-[25px] ${flags.reposted ? "text-green-500" : "text-gray-900 dark:text-gray-100"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.7} d="M4.5 9.5A4.5 4.5 0 0 1 9 5h9.5m0 0-3-3m3 3-3 3M19.5 14.5A4.5 4.5 0 0 1 15 19H5.5m0 0 3 3m-3-3 3-3" /></svg>
               </button>
               {flags.reposts > 0 && !(post.hide_share_count && !isOwn) && <button data-panel-trigger={post.id} onClick={() => togglePanel("reposts")} aria-label="See who reposted this" className={`${count} -ml-0.5 pr-1 min-h-[40px]`}>{formatCount(flags.reposts)}</button>}
             </div>
           )}
 
           <button onClick={() => { haptics.tap(); setShareOpen(true); }} aria-label="Share" className={actionBtn}>
-            <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+            <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.7} d="M20.6 3.4c.8-.3 1.6.5 1.3 1.3l-5.7 15.6c-.2.6-1 .7-1.4.2l-4.3-5.9-6.2-3.3c-.6-.3-.5-1.1.1-1.4zM10.5 14.6l10.4-10.2" /></svg>
           </button>
         </div>
 
         <button onClick={handleSave} aria-label={flags.saved ? "Remove from saved" : "Save"} className={actionBtn}>
           {flags.saved ? (
-            <svg className="w-[25px] h-[25px] text-gray-900 dark:text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M5 3a2 2 0 00-2 2v16l9-4 9 4V5a2 2 0 00-2-2H5z" /></svg>
+            <svg className="w-[25px] h-[25px] text-gray-900 dark:text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M6.5 3h11A3.5 3.5 0 0 1 21 6.5V19c0 1.3-1.4 2.1-2.5 1.4L12 16.9l-6.5 3.5C4.4 21.1 3 20.3 3 19V6.5A3.5 3.5 0 0 1 6.5 3z" /></svg>
           ) : (
-            <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+            <svg className={icon} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.7} d="M6.5 3h11A3.5 3.5 0 0 1 21 6.5V19c0 1.3-1.4 2.1-2.5 1.4L12 16.9l-6.5 3.5C4.4 21.1 3 20.3 3 19V6.5A3.5 3.5 0 0 1 6.5 3z" /></svg>
           )}
         </button>
       </div>
