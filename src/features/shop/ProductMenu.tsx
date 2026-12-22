@@ -208,7 +208,7 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
   const menuActions: MenuAction[] = [
     { label: "Share", onClick: () => { closeAll(); setSharing(true); } },
     ...(!soldOut && (context === "card" || context === "page") ? [{ label: "Add to cart", onClick: addToCart }] : []),
-    ...(product.stores?.handle ? [{ label: "Visit store", onClick: () => { closeAll(); router.push(`/store/${product.stores.handle}`); } }] : []),
+    ...(product.stores?.handle ? [{ label: "Visit store", icon: "M3 9l1.6-5h14.8L21 9M3 9v11h18V9M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M9.5 20v-5h5v5", onClick: () => { closeAll(); router.push(`/store/${product.stores.handle}`); } }] : []),
     { label: "Copy link", onClick: copyLink },
     ...communityAction,
     ...(isOwn ? [{ label: "Edit product", hint: "Change photos, price and details", onClick: () => { closeAll(); router.push(`/dashboard/products/${product.id}/edit`); } }] : []),

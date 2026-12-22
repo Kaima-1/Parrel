@@ -55,7 +55,7 @@ const Ico = {
   user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
   open: "M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14",
   flag: "M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9",
-  playback: "M13 19l9-7-9-7v14zM2 19l9-7-9-7v14z",
+  playback: "M8 5.5v13a1.5 1.5 0 002.24 1.3l9.34-6.5a1.5 1.5 0 000-2.6l-9.34-6.5A1.5 1.5 0 008 5.5z",
   check: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
   cross: "M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z",
   next: "M13 5l7 7-7 7M5 5l7 7-7 7",
@@ -104,7 +104,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const [flagsById, setFlagsById] = useState<Record<string, Flags>>({});
   const [capOpen, setCapOpen] = useState(false);
   const [seeking, setSeeking] = useState(false);
-  const [panel, setPanel] = useState<null | "comments" | "menu" | "share" | "quick" | "playback">(null);
+  const [panel, setPanel] = useState<null | "comments" | "menu" | "share" | "playback">(null);
   const [toast, setToast] = useState("");
   const [popKey, setPopKey] = useState(0);
 
@@ -307,7 +307,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const goPostRef = useRef<((d: 1 | -1) => void) | null>(null);
   goPostRef.current = goPost;
 
-  // Holding a finger on a video pauses it and opens quick options (like Instagram reels). Letting go without a menu resumes.
+  // Holding a finger on a video pauses it and opens the playback popup (like Instagram reels). Letting go without a menu resumes.
   const holdTimer = useRef<any>(null);
   const held = useRef(false);
   const resumeAfter = useRef(false);
@@ -335,7 +335,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
         if (side) { sideHold.current = true; setBoost("hold"); return; }
         resumeAfter.current = !!vEl && !vEl.paused;
         vEl?.pause();
-        setPanel("quick");
+        setPanel("playback");
       }, side ? 320 : 420);
     }
   };
@@ -524,7 +524,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
     setToast("Got it, you will see more like this");
   };
 
-  // Press and hold on a video: Playback (this popup only), Interested, Not interested, Report. Your own post offers Share, Copy link and Delete instead.
+  // Press and hold on a video opens the Playback popup. Your own post offers Share, Copy link and Delete instead.
   // The same list as the post card's menu, so both always match. Playback is only here, in the preview.
   const editPost = () => { router.push(`/post/${postId}/edit`); };
   const saveAction: MenuAction = { label: flags.saved ? "Unsave post" : "Save post", icon: Ico.save, onClick: save };
@@ -538,10 +538,9 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
         { label: "Not interested", icon: Ico.cross, onClick: notInterested },
         { label: "Report", icon: Ico.flag, danger: true, onClick: report },
       ];
-  const quickActions: MenuAction[] = [{ label: "Playback", icon: Ico.playback, onClick: () => setPanel("playback") }, ...baseActions];
   // The three dot menu has Playback too, but only in the video preview
   const menuActions: MenuAction[] = video ? [{ label: "Playback", icon: Ico.playback, onClick: () => setPanel("playback") }, ...baseActions] : baseActions;
-  const closeQuick = () => { setPanel(null); if (resumeAfter.current) { resumeAfter.current = false; vEl?.play().catch(() => {}); } };
+  const closePlayback = () => { setPanel(null); if (resumeAfter.current) { resumeAfter.current = false; vEl?.play().catch(() => {}); } };
 
   if (!post || !current) return null;
   const dock = dark || video ? "rgba(0,0,23,.97)" : "rgba(251,248,241,.97)";
@@ -687,7 +686,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
         </div>
       </div>
 
-      {/* Clear display: only the picture, a thin progress line, a close button and the play and speed pill */}
+      {/* Clear display: only the picture, a thin progress line, a close button and the play, speed and mute pill */}
       {cleanView && video && (
         <div data-no-tap className="absolute inset-x-0 bottom-0 z-[4] anim-fade flex flex-col" style={{ height: panelH, background: dock }}>
           {video && <SeekBar line showTimes={false} video={vEl} light={false} onDrag={setSeeking} />}
@@ -704,6 +703,10 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
                 </button>
                 <span className="w-px h-5 bg-white/25" />
                 <button onClick={() => { haptics.select(); setBoost(null); setRate((r) => SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length]); }} aria-label="Playback speed" className="h-full min-w-[56px] px-3 flex items-center justify-center text-[15px] font-bold tabular-nums press">{effRate}×</button>
+                <span className="w-px h-5 bg-white/25" />
+                <button onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"} aria-pressed={muted} className="h-full w-14 flex items-center justify-center press">
+                  <SpeakerIcon muted={muted} className="w-5 h-5" />
+                </button>
               </div>
             )}
           </div>
@@ -728,9 +731,8 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       )}
 
       {panel === "comments" && <CommentsSheet disabled={!!post.raw?.comments_off} postId={post.id} ownerId={post.userId} me={me} onClose={() => setPanel(null)} onCount={(n) => patch(post.id, { comments: n })} onNeedLogin={needLogin} />}
-      {panel === "quick" && <ActionSheet plain title="Options" actions={quickActions} onClose={closeQuick} />}
-      {panel === "playback" && <PlaybackSheet rate={rate} onRate={setRate} autoScroll={autoScroll} onAutoScroll={setAutoScroll} muted={muted} onMuted={(on) => applyMute(vEl, on)} onClearDisplay={enterClear} onClose={() => { setPanel(null); vEl?.play().catch(() => {}); }} />}
-      {panel === "menu" && <ActionSheet plain title={`@${post.author.username || "user"}'s post`} actions={menuActions} onClose={() => setPanel(null)} />}
+      {panel === "playback" && <PlaybackSheet rate={rate} onRate={setRate} autoScroll={autoScroll} onAutoScroll={setAutoScroll} muted={muted} onMuted={(on) => applyMute(vEl, on)} onClearDisplay={enterClear} onClose={closePlayback} />}
+      {panel === "menu" && <ActionSheet plain actions={menuActions} onClose={() => setPanel(null)} />}
       {panel === "share" && <ShareModal z={450} path={`/post/${post.id}`} title="Share post" preview={{ image: urls[0], subtitle: `@${post.author.username || "user"}`, title: post.content || undefined }} onClose={() => setPanel(null)} />}
     </div>,
     document.body

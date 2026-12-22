@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Product menu Visit store now uses the profile page storefront icon; post video preview long-press opens Playback, the 3-dot and preview menus have no title, and cleared display pill shows pause/speed/mute. Brief #87 in docs/UIUX.md.
 - Community purchases review text now keeps a right margin matching the follow button (description stays one truncated line), so nothing runs under the button. Brief #86 in docs/UIUX.md.
 - Community purchases review rows now top-align the username with the avatar, shift the rating/title and description up with it, and drop mouse-hover underlines on usernames and reviews. Brief #85 in docs/UIUX.md.
 - Explore active tabs now use the theme accent colour (`--accent` for light and dark) with white labels instead of the inverted black/white pill. Brief #84 in docs/UIUX.md.

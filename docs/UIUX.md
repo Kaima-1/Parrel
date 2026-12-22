@@ -877,3 +877,13 @@ States: the review content block reserves the follow button's column as its righ
 Data / failure: no data or behavior changes; existing loading, no-review, error and retry states remain.
 Not doing: no changes to follow behavior, row layout, typography, tray chrome or other trays.
 Files: src/features/shop/CommunityPurchasesTray.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 87. Brief: product visit store icon and video preview menus
+
+Goal: the product menu's Visit store row matches the profile page's storefront icon, and the post video preview's menus open playback directly with no title lines and a mute control in the cleared display pill.
+Primary action: open the product menu, press the 3-dot button or long-press a video to open Playback, and toggle mute from the cleared display pill.
+Entry / exit: product card/page menu, and the full-screen post media viewer; tapping outside or Escape closes the popup, and the pill stays while the display is cleared.
+States: Visit store shows the storefront icon; the 3-dot sheet has no title; long-pressing a video opens Playback instead of the old Options sheet; the cleared display pill shows pause/play, speed and mute icons in that order; muted and unmuted speaker states are shown.
+Data / failure: no data or write changes; existing mute preference and playback controls stay the same.
+Not doing: no change to other menu rows, product/store behavior, viewer gestures, side-hold 2x speed, or the Playback sheet's own options.
+Files: src/features/shop/ProductMenu.tsx, src/components/media/MediaViewer.tsx, docs/UIUX.md, WORKLOG.md.
