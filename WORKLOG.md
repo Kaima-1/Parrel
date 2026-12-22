@@ -3,7 +3,6 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
-- Parrel Fit adds measurement profiles, opt-in AI estimates, saved outfits and a purchased wardrobe. Cart and checkout exclude unavailable items. Brief #98 in docs/UIUX.md.
 - Task (ship): chat document previews now load on mobile, iPad and Android through Google Docs Viewer (iOS cannot scroll PDF iframes or run Office Online embeds); desktop keeps native PDF and Office Online embeds. Brief #97 in docs/UIUX.md.
 - Task (ship): chat document viewer uses the standard media viewer chrome and previews PDF, Office (Word/Excel/PowerPoint), text and image files in place. Brief #96 in docs/UIUX.md.
 - Task (ship): product page now places "Posts featuring this product" after the reviews section. Brief #95 in docs/UIUX.md.

@@ -986,13 +986,3 @@ Entry / exit: same chat and Details > Files paths; close with back, Escape or De
 States: PDF and Office files load in the embedded viewer on phones, tablets and iPads; desktop keeps the native PDF and Office Online embeds; text, images and other files are unchanged.
 Data / failure: phones and iPads use Google Docs Viewer for the public file URL because iOS cannot scroll PDF iframes or run Office Online embeds; desktop keeps the existing embeds; the Open action still opens the file directly if the preview fails; no data or write changes.
 Not doing: no upload, file bubble, photo/video viewer, Files tab or delete changes.
-
-## 98. Brief: Parrel Fit and outfit shopping
-
-Goal: help shoppers choose sizes and assemble outfits from saved and purchased products.
-Primary action: add a selected item or outfit to the cart, with Buy now available in the product tray.
-Entry / exit: product purchase controls open the fit tray; profile links open measurements and outfit studio; close or back returns to the previous view.
-States: show loading, empty, unavailable, saved, error and offline feedback; keep sold-out items visible and excluded from checkout.
-Data / failure: save measurements and outfits to the account, derive purchased items from paid orders, and offer an opt-in AI fit check with chart-based fallback.
-Not doing: no photorealistic simulation or guaranteed fit predictions.
-Files: docs/UIUX.md, WORKLOG.md, supabase/migrations/142_fit_profiles_outfits.sql, src/lib/fit.ts, src/lib/fit.test.ts, src/lib/cart.ts, src/features/shop/FitMannequin.tsx, src/features/shop/ProductFitTray.tsx, src/features/shop/OutfitCart.tsx, src/features/profile/MeasurementProfile.tsx, src/features/profile/OutfitStudio.tsx, src/features/profile/FitPageSkeleton.tsx, src/app/profile/measurements/page.tsx, src/app/profile/measurements/loading.tsx, src/app/profile/outfits/page.tsx, src/app/profile/outfits/loading.tsx, src/app/profile/edit/page.tsx, src/features/profile/ProfileView.tsx, src/app/product/[id]/page.tsx, src/app/cart/page.tsx, src/app/checkout/page.tsx, src/app/api/fit/check/route.ts, src/lib/server/fitCheck.ts.

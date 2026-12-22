@@ -25,7 +25,6 @@ export default function CheckoutPage() {
   const [items, setItems] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
   const [placing, setPlacing] = useState(false);
-  const [stockNotice, setStockNotice] = useState(false);
   const [error, setError] = useState("");
 
   // Name and phone come from the profile and cannot be edited here
@@ -57,10 +56,7 @@ export default function CheckoutPage() {
       const stored = readJson<CartLine[] | null>("local", "checkout_items", null);
       const lines = stored && stored.length > 0 ? stored : readCart();
       if (lines.length === 0) return router.push("/cart");
-      const refreshed = await enrichCart(supabase, lines);
-      const full = refreshed.filter(i => !i.unavailable);
-      setStockNotice(full.length !== refreshed.length);
-      if (!full.length) return router.push("/cart");
+      const full = await enrichCart(supabase, lines);
       setItems(full);
 
       const storeIds = Array.from(new Set(full.map((i) => i.storeId).filter(Boolean))) as string[];
@@ -240,7 +236,6 @@ export default function CheckoutPage() {
       <Navbar />
       <main className="flex-1 min-w-0 p-4 md:p-8 pb-24 md:pb-8">
         <form onSubmit={placeOrder} className="w-full max-w-5xl mx-auto">
-          {stockNotice && <p role="status" className="ui-card p-4 mb-4 text-sm">Sold-out items were excluded from checkout. <Link href="/cart" className="underline">Review cart</Link></p>}
           <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
             <Link href="/cart" className="hover:text-gray-900 dark:hover:text-white">Cart</Link><span>/</span><span className="text-gray-900 dark:text-white">Checkout</span>
           </div>

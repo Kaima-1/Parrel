@@ -1,5 +1,4 @@
 "use client";
-import ProductFitTray from "@/features/shop/ProductFitTray";
 import LoadingGate from "@/components/ui/LoadingGate";
 import { ProductPageSkeleton } from "@/components/ui/PageSkeletons";
 
@@ -61,7 +60,6 @@ export default function ProductPage() {
   const [variant, setVariant] = useState<any>(null);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
-  const [tray, setTray] = useState<"cart" | "buy" | null>(null);
   const [tab, setTab] = useState<Tab>("description");
   const [rating, setRating] = useState({ avg: 0, n: 0 });
   const scroller = useRef<HTMLDivElement>(null);
@@ -184,8 +182,8 @@ export default function ProductPage() {
         <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Price</p>
         <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(price)}</p>
       </div>
-      <button onClick={() => setTray("cart")} disabled={!canBuy} className={`h-12 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 transition-transform active:scale-[0.97] disabled:opacity-40 ${added ? "bg-green-600 text-white" : "ui-btn-ghost"}`}>{added ? "Added to cart" : "Add to cart"}</button>
-      <button onClick={() => setTray("buy")} disabled={!canBuy} className="ui-btn h-12 px-5 text-sm whitespace-nowrap shrink-0">Buy now</button>
+      <button onClick={addToCart} disabled={!canBuy} className={`h-12 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 transition-transform active:scale-[0.97] disabled:opacity-40 ${added ? "bg-green-600 text-white" : "ui-btn-ghost"}`}>{added ? "Added to cart" : "Add to cart"}</button>
+      <button onClick={buyNow} disabled={!canBuy} className="ui-btn h-12 px-5 text-sm whitespace-nowrap shrink-0">Buy now</button>
     </div>
   );
 
@@ -199,7 +197,6 @@ export default function ProductPage() {
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
-      {tray && <ProductFitTray product={product} variant={variant} quantity={qty} maxQty={maxQty} intent={tray} onVariant={chooseVariant} onQuantity={setQty} onClose={() => setTray(null)} onCart={() => { addToCart(); setTray(null); }} onBuy={() => { setTray(null); buyNow(); }}/>}
       <Navbar />
       <main className="flex-1 min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 overflow-x-clip">
         <div className="max-w-6xl mx-auto md:p-8">
@@ -292,8 +289,8 @@ export default function ProductPage() {
                 <div ref={barRef} className={`portrait-action-bar portrait-action-bleed ${barStuck ? "is-stuck" : ""}`}>{glassBar}</div>
               </div>
               <div className="portrait-action-inline grid grid-cols-2 gap-3 mt-6">
-                <button onClick={() => setTray("cart")} disabled={!canBuy} className={`h-13 py-3.5 rounded-full font-bold border-2 transition-colors disabled:opacity-40 ${added ? "bg-green-600 border-green-600 text-white" : "border-black dark:border-white hover:bg-gray-100 dark:hover:bg-gray-900"}`}>{added ? "Added to cart" : "Add to cart"}</button>
-                <button onClick={() => setTray("buy")} disabled={!canBuy} className="py-3.5 rounded-full font-bold bg-black dark:bg-white text-white dark:text-black hover:opacity-85 disabled:opacity-40">Buy now</button>
+                <button onClick={addToCart} disabled={!canBuy} className={`h-13 py-3.5 rounded-full font-bold border-2 transition-colors disabled:opacity-40 ${added ? "bg-green-600 border-green-600 text-white" : "border-black dark:border-white hover:bg-gray-100 dark:hover:bg-gray-900"}`}>{added ? "Added to cart" : "Add to cart"}</button>
+                <button onClick={buyNow} disabled={!canBuy} className="py-3.5 rounded-full font-bold bg-black dark:bg-white text-white dark:text-black hover:opacity-85 disabled:opacity-40">Buy now</button>
               </div>
 
               {isMine && <Link href={`/dashboard/products/${product.id}/edit`} className="hidden md:flex mt-3 h-12 items-center justify-center rounded-full border border-gray-300 dark:border-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-gray-900">Edit product</Link>}
