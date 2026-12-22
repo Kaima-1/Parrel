@@ -986,13 +986,3 @@ Entry / exit: same chat and Details > Files paths; close with back, Escape or De
 States: PDF and Office files load in the embedded viewer on phones, tablets and iPads; desktop keeps the native PDF and Office Online embeds; text, images and other files are unchanged.
 Data / failure: phones and iPads use Google Docs Viewer for the public file URL because iOS cannot scroll PDF iframes or run Office Online embeds; desktop keeps the existing embeds; the Open action still opens the file directly if the preview fails; no data or write changes.
 Not doing: no upload, file bubble, photo/video viewer, Files tab or delete changes.
-
-## 98. Brief: rounder and bolder post engagement buttons
-
-Goal: the like, comment, repost, share and save buttons under every post read as rounder, curvier and bolder icons.
-Primary action: tap like, comment, repost, share or save on a post card, post page or full-screen media viewer.
-Entry / exit: all three post surfaces; taps, counts, panels and navigation are unchanged.
-States: outline and active/filled states both use the heavier stroke and softer paths; dark and light themes keep their existing colours.
-Data / failure: no data reads or writes change; icon geometry and stroke weight only.
-Not doing: no layout, tap-target, size, colour, label or behaviour changes, and no changes to other menu or comment icons.
-Files: src/features/feed/components/PostCard.tsx, src/features/feed/components/PostDetail.tsx, src/components/media/MediaViewer.tsx, docs/UIUX.md, WORKLOG.md.

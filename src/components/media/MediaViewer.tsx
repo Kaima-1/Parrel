@@ -46,10 +46,10 @@ const initialFlags = (p: FeedPost, me: string | null): Flags => ({
 
 const Ico = {
   heart: "M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z",
-  comment: "M8 11.5h.01M12 11.5h.01M16 11.5h.01M12 3.5c-5 0-9 3.6-9 8 0 1.9.7 3.6 1.9 5-.2 1.5-.8 2.6-1.6 3.3 1.8.1 3.5-.4 4.7-1.4 1.2.4 2.6.7 4 .7 5 0 9-3.6 9-8s-4-8-9-8z",
-  repost: "M4.5 9.5A4.5 4.5 0 0 1 9 5h9.5m0 0-3-3m3 3-3 3M19.5 14.5A4.5 4.5 0 0 1 15 19H5.5m0 0 3 3m-3-3 3-3",
-  share: "M20.6 3.4c.8-.3 1.6.5 1.3 1.3l-5.7 15.6c-.2.6-1 .7-1.4.2l-4.3-5.9-6.2-3.3c-.6-.3-.5-1.1.1-1.4zM10.5 14.6l10.4-10.2",
-  save: "M6.5 3h11A3.5 3.5 0 0 1 21 6.5V19c0 1.3-1.4 2.1-2.5 1.4L12 16.9l-6.5 3.5C4.4 21.1 3 20.3 3 19V6.5A3.5 3.5 0 0 1 6.5 3z",
+  comment: "M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z",
+  repost: "M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15",
+  share: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8",
+  save: "M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z",
   more: "M5 12h.01M12 12h.01M19 12h.01",
   link: "M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1",
   user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
@@ -553,7 +553,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
   const count = "text-[14px] font-bold tabular-nums leading-none";
   const btn = "flex items-center gap-1.5 press h-11 min-w-[40px]";
   const canUp = video && pos > 0;
-  const iconStroke = (on?: boolean, color = "") => ({ className: `w-[26px] h-[26px] ${color}`, fill: on ? "currentColor" : "none", stroke: "currentColor", viewBox: "0 0 24 24", strokeWidth: 2.7 });
+  const iconStroke = (on?: boolean, color = "") => ({ className: `w-[26px] h-[26px] ${color}`, fill: on ? "currentColor" : "none", stroke: "currentColor", viewBox: "0 0 24 24", strokeWidth: 2 });
   const round = { background: T.soft, border: `1px solid ${T.line}` } as React.CSSProperties;
   const glide = start.current ? "none" : "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)";
   // The picture always fills the whole screen. The panel floats over it, and a tap hides the panel to show everything.
