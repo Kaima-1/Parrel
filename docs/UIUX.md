@@ -887,3 +887,13 @@ States: Visit store shows the storefront icon; the 3-dot sheet has no title; lon
 Data / failure: no data or write changes; existing mute preference and playback controls stay the same.
 Not doing: no change to other menu rows, product/store behavior, viewer gestures, side-hold 2x speed, or the Playback sheet's own options.
 Files: src/features/shop/ProductMenu.tsx, src/components/media/MediaViewer.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 88. Brief: clearer video scroll controls and rounder playback shapes
+
+Goal: align the cleared display dock controls with the engagement dock's button row, and make the Playback sheet buttons and playback icons rounder.
+Primary action: open a video in the post media viewer, press the 3-dot menu or long-press to open Playback, and use the cleared display dock controls.
+Entry / exit: full-screen post video viewer and its Playback sheet; clearing or exiting the display keeps the same dock height and gestures.
+States: the cleared display close button and pause/speed/mute pill sit on the engagement buttons' vertical centre; Playback sheet rows are pill-rounded, the Speed icon uses rounded triangles, Clear display corners are softer, and the 3-dot Playback row uses a rounder rounded-triangle icon.
+Data / failure: no data or write changes; existing playback, mute and clear-display behaviour stays the same.
+Not doing: no change to dock height, button order, other menu icons, viewer gestures or side-hold 2x speed.
+Files: src/components/media/MediaViewer.tsx, src/components/media/PlaybackSheet.tsx, docs/UIUX.md, WORKLOG.md.

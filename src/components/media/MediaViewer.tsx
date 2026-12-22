@@ -55,7 +55,7 @@ const Ico = {
   user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
   open: "M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14",
   flag: "M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9",
-  playback: "M8 5.5v13a1.5 1.5 0 002.24 1.3l9.34-6.5a1.5 1.5 0 000-2.6l-9.34-6.5A1.5 1.5 0 008 5.5z",
+  playback: "M5 7.97A2.8 2.8 0 0 1 9.02 5.45L17.32 9.48A2.8 2.8 0 0 1 17.32 14.52L9.02 18.55A2.8 2.8 0 0 1 5 16.03z",
   check: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
   cross: "M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z",
   next: "M13 5l7 7-7 7M5 5l7 7-7 7",
@@ -690,7 +690,7 @@ export default function MediaViewer({ startPostId, startIndex, onClose }: Props)
       {cleanView && video && (
         <div data-no-tap className="absolute inset-x-0 bottom-0 z-[4] anim-fade flex flex-col" style={{ height: panelH, background: dock }}>
           {video && <SeekBar line showTimes={false} video={vEl} light={false} onDrag={setSeeking} />}
-          <div className="px-5 flex-1 min-h-0 flex items-center justify-between">
+          <div className="px-5 pt-0.5 flex items-start justify-between">
             <button onClick={exitClear} aria-label="Show buttons" className="w-11 h-11 rounded-full flex items-center justify-center press backdrop-blur-xl" style={{ background: "rgba(255,255,255,.12)", border: "1px solid rgba(255,255,255,.14)", color: "#fff" }}>
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
