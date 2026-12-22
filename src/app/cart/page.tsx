@@ -9,7 +9,6 @@ import Navbar from "@/components/layout/Navbar";
 import ProductImage from "@/components/ui/ProductImage";
 import { CartLine, enrichCart, groupByStore, readCart, writeCart } from "@/lib/cart";
 import { readCartOutfits, writeCartOutfits, type CartOutfit } from "@/lib/fit";
-import Avatar3D from "@/features/shop/Avatar3D";
 import FitMannequin from "@/features/shop/FitMannequin";
 import { formatPrice } from "@/lib/format";
 import YouMightAlsoLike from "@/features/shop/YouMightAlsoLike";
@@ -249,7 +248,7 @@ export default function CartPage() {
                             <button type="button" onClick={() => removeOutfit(group.id)} className="ml-auto h-11 px-3 rounded-full text-xs font-bold text-red-500 active:bg-red-50 dark:active:bg-red-900/20">Remove outfit</button>
                           </div>
                           <div className="flex flex-col items-center gap-2 p-4">
-                            <div className="h-56 w-40 rounded-2xl bg-gray-100 dark:bg-black/30 md:h-72 md:w-52">{outfits.indexOf(group) < 6 ? <Avatar3D items={available.map((l) => ({ title: l.title }))} /> : <FitMannequin items={available.map((l) => ({ title: l.title }))} className="h-full w-full" />}</div>
+                            <div className="h-56 w-40 rounded-2xl bg-gray-100 dark:bg-black/30 md:h-72 md:w-52"><FitMannequin items={available.map((l) => ({ title: l.title, variantName: l.variantName }))} className="h-full w-full" /></div>
                             <p className="text-lg font-black">{formatPrice(available.reduce((n, l) => n + l.price, 0))}</p>
                           </div>
                           {groupSoldOut > 0 && (
