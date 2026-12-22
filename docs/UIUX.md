@@ -920,7 +920,7 @@ Files: src/features/shop/ProductMenu.tsx, src/lib/friendsBought.ts, src/lib/soci
 
 ## 91. Brief: fashion-adjacent shop categories
 
-Goal: let shoppers and sellers browse and tag clothing- and fashion-related categories shown on the reference store (curve, lingerie and sleep, bags, sports, toys/cosplay, office).
+Goal: let shoppers and sellers browse and tag clothing- and fashion-related categories shown on the reference store (curve, lingerie and sleep, bags, sports, toys, office).
 Primary action: pick a category tab on the home or explore shop pages, or select one in the product form.
 Entry / exit: existing category pills, dropdowns and store filters render the new categories; navigation is unchanged.
 States: new categories show as normal pills and options, and their empty feeds use the existing empty states.

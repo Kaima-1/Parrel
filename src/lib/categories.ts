@@ -12,8 +12,8 @@ export const CATEGORIES: Category[] = [
   { key: "shoes", label: "Shoes", short: "Shoes" },
   { key: "bags", label: "Bags", short: "Bags" },
   { key: "sports", label: "Sports & activewear", short: "Sports" },
-  { key: "toys", label: "Toys & cosplay", short: "Toys" },
-  { key: "office", label: "Office & workwear", short: "Office" },
+  { key: "toys", label: "Toys", short: "Toys" },
+  { key: "office", label: "Office", short: "Office" },
   { key: "beauty", label: "Beauty & care", short: "Beauty" },
   { key: "design", label: "Design & fabrics", short: "Design" },
 ];
