@@ -957,3 +957,13 @@ States: each category keeps its normal pill/option and empty-feed states; old Cu
 Data / failure: category entries live in `src/lib/categories.ts`; no data migration or new failure path.
 Not doing: no layout, skeleton or other screen changes, and no separate Sleep category.
 Files: src/lib/categories.ts, docs/UIUX.md, WORKLOG.md.
+
+## 95. Brief: posts featuring a product sit after its reviews
+
+Goal: read the product page in the order details, reviews, then posts featuring the product.
+Primary action: none added; review and post cards keep their existing links and actions.
+Entry / exit: unchanged; only the two sections swap places on the page.
+States: both sections keep their loading, empty and error behaviour; a section with no content still renders nothing.
+Data / failure: no data change and no new failure path.
+Not doing: no restyle, no change to the review sheet or to where recently viewed and questions sit.
+Files: src/app/product/[id]/page.tsx, docs/UIUX.md, WORKLOG.md.
