@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BottomSheet from "@/components/ui/BottomSheet";
 import { SettingsShell } from "@/components/ui/Surface";
-import FitMannequin from "@/features/shop/FitMannequin";
+import FitMannequin, { mannequinCategory } from "@/features/shop/FitMannequin";
+import Avatar3D from "@/features/shop/Avatar3D";
 import { addToLocalCart, readCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { writeJson } from "@/lib/storage";
@@ -23,7 +24,6 @@ import {
   isVariantSoldOut,
   loadOutfits,
   loadWardrobe,
-  MANNEQUIN_TONES,
   refKey,
   resolveVariant,
   saveOutfit,
@@ -42,10 +42,9 @@ interface ReviewLine {
   purchased: boolean;
 }
 
-const categoryLabel = (value: string | null) => {
-  if (!value) return "Other";
-  return value.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-};
+const TYPES = [["all", "All"], ["top", "Tops"], ["jacket", "Jackets"], ["dress", "Dresses"], ["bottom", "Bottoms"], ["shoes", "Shoes"], ["bag", "Bags"], ["accessory", "Accessories"]] as const;
+const clothingType = (item: WardrobeItem) =>
+  /\b(jacket|coat|blazer|cardigan|hoodie)s?\b/i.test(item.title) ? "jacket" : mannequinCategory(item.category, item.title);
 
 const priceForRef = (item: WardrobeItem, ref: FitRef) => resolveVariant(item, ref.variantId)?.price ?? item.price;
 
@@ -63,7 +62,6 @@ export default function OutfitStudio() {
   const [future, setFuture] = useState<FitRef[][]>([]);
   const [outfitId, setOutfitId] = useState<string | null>(null);
   const [outfitName, setOutfitName] = useState("My outfit");
-  const [tone] = useState(MANNEQUIN_TONES[1]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [review, setReview] = useState<{ mode: "cart" | "buy"; lines: ReviewLine[]; checked: Record<string, boolean> } | null>(null);
@@ -96,13 +94,8 @@ export default function OutfitStudio() {
   }, [supabase]);
 
   const byId = useMemo(() => new Map(wardrobe.map((item) => [item.productId, item])), [wardrobe]);
-  const categories = useMemo(() => {
-    const seen = new Set<string>();
-    for (const item of wardrobe) if (item.category) seen.add(item.category);
-    return ["all", ...Array.from(seen).sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b)))];
-  }, [wardrobe]);
   const filteredWardrobe = useMemo(
-    () => (category === "all" ? wardrobe : wardrobe.filter((item) => (item.category || "other") === category)),
+    () => (category === "all" ? wardrobe : wardrobe.filter((item) => clothingType(item) === category)),
     [wardrobe, category],
   );
 
@@ -335,9 +328,9 @@ export default function OutfitStudio() {
 
   return (
     <SettingsShell title="Outfits" sub="Build looks with your saved and purchased pieces" back="/profile" wide>
-      <div className="mx-auto max-w-5xl space-y-4 pb-24 md:pb-8">
+      <div className="mx-auto max-w-6xl space-y-4 pb-24 md:pb-8 lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:items-start lg:gap-x-5 lg:space-y-0 lg:[&>*]:col-start-2 lg:[&>*]:mb-4 lg:[&>section:first-child]:sticky lg:[&>section:first-child]:top-6 lg:[&>section:first-child]:col-start-1 lg:[&>section:first-child]:row-span-6 lg:[&>section:first-child]:row-start-1">
         <section className="overflow-hidden rounded-3xl bg-[#151518] text-white shadow-lg">
-          <div className="relative h-[330px] bg-[radial-gradient(circle_at_50%_42%,#3a3b42_0%,#17171a_55%,#0b0b0d_100%)] md:h-[400px]">
+          <div className="relative h-[46dvh] min-h-[340px] bg-[radial-gradient(circle_at_50%_42%,#3a3b42_0%,#17171a_55%,#0b0b0d_100%)] md:h-[520px]">
             <Link href="/profile" aria-label="Back to profile" className="absolute left-4 top-4 z-10 grid h-11 w-11 place-items-center rounded-full bg-black/45 text-xl press">
               ×
             </Link>
@@ -350,7 +343,7 @@ export default function OutfitStudio() {
               {saving ? "Saving…" : "Save"}
             </button>
             <div className="absolute inset-x-8 bottom-12 top-10 flex items-center justify-center">
-              <FitMannequin items={mannequinItems} tone={tone} className="h-full w-full" />
+              <Avatar3D items={mannequinItems} />
             </div>
             <div className="absolute bottom-4 left-4 z-10 flex gap-2">
               <button type="button" onClick={undo} disabled={!history.length} aria-label="Undo" className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-lg press disabled:opacity-35">
@@ -485,10 +478,10 @@ export default function OutfitStudio() {
             </div>
           ) : (
             <>
-              <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter wardrobe by category">
-                {categories.map((cat) => {
+              <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Wardrobe by clothing type">
+                {TYPES.map(([cat, label]) => {
                   const active = category === cat;
-                  const count = cat === "all" ? wardrobe.length : wardrobe.filter((i) => (i.category || "other") === cat).length;
+                  const count = cat === "all" ? wardrobe.length : wardrobe.filter((i) => clothingType(i) === cat).length;
                   return (
                     <button
                       key={cat}
@@ -499,14 +492,14 @@ export default function OutfitStudio() {
                         active ? "border-[var(--app-text)] bg-[var(--app-text)] text-[var(--app-bg)]" : "border-black/10 bg-[var(--app-bg)] dark:border-white/15"
                       }`}
                     >
-                      {cat === "all" ? "All" : categoryLabel(cat)} <span className="opacity-60">{count}</span>
+                      {label} <span className="opacity-60">{count}</span>
                     </button>
                   );
                 })}
               </div>
 
               {filteredWardrobe.length === 0 ? (
-                <div className="ui-card p-5 text-sm text-gray-500 dark:text-gray-400">No saved items in this category yet.</div>
+                <div className="ui-card p-5 text-sm text-gray-500 dark:text-gray-400">Nothing of this type in your wardrobe yet.</div>
               ) : (
                 <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 md:gap-3">
                   {filteredWardrobe.map((item) => {

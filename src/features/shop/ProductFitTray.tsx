@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import BottomSheet from "@/components/ui/BottomSheet";
-import FitMannequin from "@/features/shop/FitMannequin";
+import Avatar3D from "@/features/shop/Avatar3D";
 import { addToLocalCart, readCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { writeJson } from "@/lib/storage";
@@ -396,7 +396,7 @@ export default function ProductFitTray({
             <div className="space-y-4">
               <section className="overflow-hidden rounded-3xl border border-[var(--card-edge)] bg-[var(--inset-bg)]">
                 <div className="flex h-[250px] items-center justify-center md:h-[290px]">
-                  <FitMannequin items={mannequinItems} tone={DEFAULT_MANNEQUIN_TONE} className="h-full w-full max-w-[300px] p-2" />
+                  <Avatar3D items={mannequinItems} />
                 </div>
               </section>
 
