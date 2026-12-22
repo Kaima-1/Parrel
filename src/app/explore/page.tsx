@@ -296,7 +296,7 @@ export default function ExplorePage() {
                   aria-selected={active}
                   aria-label={active && pages[m.key].length > 1 ? `${m.label}, page ${idx + 1} of ${pages[m.key].length}: ${page.label}` : m.label}
                   onClick={() => switchMain(m.key)}
-                  className={`relative h-12 min-w-[84px] px-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${active ? "bg-[var(--accent)] text-white dark:text-black" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}
+                  className={`relative h-12 min-w-[84px] px-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${active ? "bg-[var(--accent)] text-white" : "bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300"}`}
                 >
                   <span className={`text-sm font-semibold leading-none whitespace-nowrap transition-transform duration-300 ease-out ${active && pages[m.key].length > 1 ? "-translate-y-[5px]" : ""}`}>{m.label}</span>
                   
@@ -322,7 +322,7 @@ export default function ExplorePage() {
                     role="tab"
                     aria-selected={i === idx}
                     onClick={() => go(i)}
-                    className={`h-9 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-all border ${i === idx ? "bg-[var(--accent)] text-white dark:text-black border-transparent shadow-md shadow-[color:var(--accent)]/25" : "bg-white dark:bg-[#0A084B] border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600"}`}
+                    className={`h-9 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-all border ${i === idx ? "bg-[var(--accent)] text-white border-transparent shadow-md shadow-[color:var(--accent)]/25" : "bg-white dark:bg-[#0A084B] border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600"}`}
                   >{pg.label}</button>
                 ))}
               </div>

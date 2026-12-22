@@ -853,7 +853,7 @@ Files: src/features/shop/ProductCard.tsx, src/features/shop/CommunityPurchasesTr
 Goal: active Explore tabs use the current theme's accent colour instead of the inverted black/white pill.
 Primary action: tap a main pill (Shop, Posts, Stores, People) or a desktop section tab to switch.
 Entry / exit: `/explore`; no navigation change.
-States: active main pills and desktop section tabs use `--accent` (burgundy in light, pink in dark) with a contrasting label; inactive tabs and pager dots keep their behaviour.
+States: active main pills and desktop section tabs use `--accent` (burgundy in light, pink in dark) with a white label; inactive tabs and pager dots keep their behaviour.
 Data / failure: no reads or writes; colour tokens only.
 Not doing: no change to tab layout, labels, content, search or other pages.
 Files: src/app/explore/page.tsx, docs/UIUX.md, WORKLOG.md.
