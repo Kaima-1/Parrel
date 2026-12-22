@@ -947,3 +947,13 @@ States: loading, empty and error states of both sections are unchanged.
 Data / failure: no data change and no new failure path.
 Not doing: no restyle, no change to what recently viewed lists or where reviews/questions sit.
 Files: src/app/product/[id]/page.tsx, docs/UIUX.md, WORKLOG.md.
+
+## 94. Brief: clothing-first category order, no Curve, Lingerie alone and Holidays
+
+Goal: list clothing categories first, drop Curve, make Lingerie its own category and add Holidays.
+Primary action: pick a category pill, product-form option or dashboard category filter as before.
+Entry / exit: existing category pills, dropdowns and store filters render the updated list; navigation is unchanged.
+States: each category keeps its normal pill/option and empty-feed states; old Curve products stay readable via their key.
+Data / failure: category entries live in `src/lib/categories.ts`; no data migration or new failure path.
+Not doing: no layout, skeleton or other screen changes, and no separate Sleep category.
+Files: src/lib/categories.ts, docs/UIUX.md, WORKLOG.md.
