@@ -907,3 +907,13 @@ States: cached results show immediately; while the menu is open, a refreshed loo
 Data / failure: the product_friends_bought RPC runs again when the menu opens and is treated as a read-only call; failed lookups are not cached and retry on the next mount or open.
 Not doing: no changes to who qualifies as a friend or buyer, the Community tray, other menu rows or the database function.
 Files: src/features/shop/ProductMenu.tsx, src/lib/friendsBought.ts, src/lib/sessionCache.ts, docs/UIUX.md, WORKLOG.md.
+
+## 90. Brief: friend-only Community row on every product card popup
+
+Goal: every product card popup shows a Community row with friends' avatars only when at least one friend has bought the product, and hides it when no friend has bought it.
+Primary action: open a product card menu (3-dot on desktop, long press on touch) or the product page menu and tap Community.
+Entry / exit: existing product card grids and product page; the menu and tray open and close as before.
+States: cached buyers show immediately while every mounted card refreshes in the background; the Community row appears only when a mutual friend (`buyer_group = "friend"`) purchased, stays hidden when only friends-of-friends or no one purchased, and retries after a failed lookup; follow changes refresh mounted cards.
+Data / failure: the existing batched, read-only product_friends_bought RPC refreshes on mount and on menu open; popup avatars and count use friends only, and the tray keeps its Friends and Others sections.
+Not doing: no change to who qualifies as a friend or buyer, the database function, the tray sections, or other menu rows.
+Files: src/features/shop/ProductMenu.tsx, src/lib/friendsBought.ts, src/lib/social.ts, src/lib/friendsBought.test.ts, docs/UIUX.md, WORKLOG.md.

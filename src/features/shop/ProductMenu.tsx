@@ -13,7 +13,7 @@ import PopRow from "@/components/ui/PopRow";
 import Avatar from "@/components/ui/Avatar";
 import ActionOverlay from "@/components/ui/ActionOverlay";
 import CommunityPurchasesTray from "@/features/shop/CommunityPurchasesTray";
-import { useFriendsBought } from "@/lib/friendsBought";
+import { friendBuyers, useFriendsBought } from "@/lib/friendsBought";
 import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
 import type { MenuAction } from "@/types/ui";
 
@@ -192,14 +192,15 @@ export default function ProductMenu({ product, context = "card", variant, onAddT
     setCommunityOpen(true);
   };
 
-  const communityAction: MenuAction[] = community?.buyers.length ? [{
+  const friends = friendBuyers(community?.buyers);
+  const communityAction: MenuAction[] = friends.length ? [{
     label: "Community",
     iconNode: (
       <span aria-hidden="true" className="flex items-center -space-x-2 shrink-0">
-        {community.buyers.slice(0, 3).map((buyer) => (
+        {friends.slice(0, 3).map((buyer) => (
           <Avatar key={buyer.id} url={buyer.avatar_url} name={buyer.display_name || buyer.username} size={22} className="!w-[22px] !h-[22px]" />
         ))}
-        {community.buyers.length > 3 && <span className="ml-1 text-[11px] font-semibold ui-num">+{community.buyers.length - 3}</span>}
+        {friends.length > 3 && <span className="ml-1 text-[11px] font-semibold ui-num">+{friends.length - 3}</span>}
       </span>
     ),
     onClick: openCommunity,

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { onFollowChange } from "@/lib/social";
 
 export interface FriendBuyer {
   id: string;
@@ -14,6 +15,11 @@ export interface FriendBuyer {
 
 export interface FriendsBought {
   buyers: FriendBuyer[];
+}
+
+/** The menu's Community row and avatar stack only count mutual friends, never friends-of-friends. */
+export function friendBuyers(buyers?: FriendBuyer[] | null): FriendBuyer[] {
+  return (buyers ?? []).filter((buyer) => buyer.group === "friend");
 }
 
 export interface FriendsBoughtRow {
@@ -42,7 +48,7 @@ export function groupFriendsBought(ids: string[], rows: FriendsBoughtRow[]): Map
 }
 
 // Cards ask for their product in the same render pass; one batched RPC answers them all and caches for the session.
-// Opening a menu refreshes its product, so follows and purchases made during the session show up without a reload.
+// Every mounted card refreshes in the background (and again when its menu opens), so cached cards stay current.
 const cache = new Map<string, FriendsBought | null>();
 const listeners = new Map<string, Set<() => void>>();
 let queue = new Set<string>();
@@ -75,6 +81,13 @@ function schedule(id: string) {
   queueMicrotask(() => { void flush(); });
 }
 
+/** Refreshes every loaded or waiting product card after the viewer's follows change. */
+export function refreshFriendsBought() {
+  for (const id of new Set([...cache.keys(), ...listeners.keys()])) schedule(id);
+}
+
+onFollowChange(refreshFriendsBought);
+
 export function useFriendsBought(productId: string, refresh = false): FriendsBought | null {
   const [state, setState] = useState<FriendsBought | null>(() => cache.get(productId) ?? null);
   useEffect(() => {
@@ -86,7 +99,7 @@ export function useFriendsBought(productId: string, refresh = false): FriendsBou
       listeners.set(productId, set);
     }
     set.add(read);
-    if (!cache.has(productId)) schedule(productId);
+    schedule(productId);
     return () => {
       set.delete(read);
       if (set.size === 0) listeners.delete(productId);
