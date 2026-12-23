@@ -28,7 +28,7 @@ const PANES: Record<string, ComponentType> = {
   "/dashboard/plan": dynamic(() => import("./plan/page")),
   "/dashboard/settings": dynamic(() => import("./settings/page")),
 };
-const STALE_MS = 5 * 60 * 1000; // a tab that has been away this long loads fresh data when you come back
+const STALE_MS = Infinity; // A tab that has been opened stays as it is for the whole session
 
 const TABS = [
   { name: "Overview", href: "/dashboard", icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },

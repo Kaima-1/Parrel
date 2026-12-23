@@ -44,7 +44,7 @@ export const PEOPLE_D = "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656
 export const REFUND_D = "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6";
 
 // Shop Review icons (src/features/shop/Reviews.tsx)
-export const STAR_D = "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
+export const STAR_D = "M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.107a.563.563 0 0 0 .475.345l5.518.443c.499.04.701.663.32.988l-4.199 3.586a.563.563 0 0 0-.182.557l1.285 5.376a.562.562 0 0 1-.84.61l-4.725-2.957a.563.563 0 0 0-.598 0l-4.725 2.957a.562.562 0 0 1-.84-.61l1.285-5.376a.563.563 0 0 0-.182-.557L2.097 10.382a.562.562 0 0 1 .32-.988l5.518-.443a.563.563 0 0 0 .475-.345l2.125-5.107Z";
 
 // PhotoStrip icon (src/components/ui/PhotoStrip.tsx)
 export const PLAY_D = "M8 5v14l11-7z";
@@ -52,13 +52,13 @@ export const PLAY_D = "M8 5v14l11-7z";
 // Dashboard Reviews icon (src/app/dashboard/reviews/page.tsx)
 export const PLAY_ALT_D = "M8 5v14l11-7z";
 
-// AttachmentViewer icons (src/features/chat/media/AttachmentViewer.tsx)
-export const BACK_D = "M19 12l-7 7m0 0l-7-7m7 7V5";
-export const MORE_D = "M12 5v14m7-7H5";
-export const SAVE_D = "M5 19V5h14a2 2 0 012 2v12a2 2 0 01-2 2H5z";
-export const SHARE_D = "M16 6h2a2 2 0 012 2v6.379a2 2 0 01-.503 1.443l-3.5 4.375a2.007 2.007 0 01-2.92.457l-2.857 1.5a2 2 0 01-1.966 0l-2.857-1.5a2.007 2.007 0 01-.763-1.753V8a2 2 0 012-2h12a2 2 0 012 2v11.5a2 2 0 01-2 2H4a2 2 0 01-2-2v-11.5z";
-export const REPLY_D = "M2 10.5a2 2 0 012-2h12l-4-4v14l4-4h12a2 2 0 012 2v11.5a2 2 0 01-2 2H4a2 2 0 01-2-2v-11.5z";
-export const MESSAGE_D = "M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z";
-export const GRID_D = "M4 6h5V4c0-1.1.9-2 2-2h5v5H4V6zm10 0h5v5h-5V6zm-6 10h5v5H8v-5zm5 0h5v5h-5v-5z";
-export const ARROW_LEFT_D = "M12 15l-6-6h10l-6 6z";
-export const ARROW_RIGHT_D = "M12 15l6-6H6l6 6z";
+// AttachmentViewer icons (src/features/chat/media/AttachmentViewer.tsx), same shapes as the app popups
+export const BACK_D = "M15 19l-7-7 7-7";
+export const MORE_D = "M5 12h.01M12 12h.01M19 12h.01";
+export const SAVE_D = "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4";
+export const SHARE_D = "M12 19l9 2-9-18-9 18 9-2zm0 0v-8";
+export const REPLY_D = "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6";
+export const MESSAGE_D = "M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4-.83L3 20l1.3-3.9A7.6 7.6 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z";
+export const GRID_D = "M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z";
+export const ARROW_LEFT_D = "M15 19l-7-7 7-7";
+export const ARROW_RIGHT_D = "M14 5l7 7m0 0l-7 7m7-7H3";

@@ -10,7 +10,7 @@ import { useTheme } from "@/components/providers/ThemeProvider";
 import { useStories } from "@/components/providers/StoriesProvider";
 import { useHistoryLayer } from "@/hooks/useHistoryLayer";
 import NotificationsPanel from "@/features/notifications/NotificationsPanel";
-import { uploadMedia } from "@/lib/social";
+import { useStoryUpload } from "@/features/stories/useStoryUpload";
 import { loginUrl, getAuthUser } from "@/lib/auth";
 import CreatePostModal, { CreateMode } from "@/features/feed/components/CreatePostModal";
 import AccountSheet, { AccountSync } from "@/components/layout/AccountSheet";
@@ -19,6 +19,7 @@ import { useIsDark } from "@/hooks/useIsDark";
 import PopRow from "@/components/ui/PopRow";
 import { Icon, NAV } from "@/components/layout/navIcons";
 import { textFieldFocused } from "@/hooks/useVisualViewport";
+import { useOutsideDismiss } from "@/hooks/useOutsideDismiss";
 
 // Remembered between pages, because each page draws its own navigation bar. This stops the badge and sign-in state
 // from resetting and refetching every time you move to another page.
@@ -52,8 +53,19 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   const [unreadCount, setUnreadCount] = useState(navCache.unread);
   const [chatUnread, setChatUnread] = useState(false);
   const [hasStore, setHasStore] = useState<boolean | null>(navCache.hasStore);
-  const [uploadingStory, setUploadingStory] = useState(false);
   const [meId, setMeId] = useState<string | null>(navCache.meId);
+  const { uploading: uploadingStory, pick: addStory, editor: storyEditor } = useStoryUpload({
+    userId: meId,
+    onPosted: async () => {
+      await refreshStories();
+      setShowCreate(false);
+      if (meId) openStory(meId);
+    },
+    onError: (err) => {
+      console.error(err);
+      showToast("Could not post your story. Please try again.");
+    },
+  });
   const [guest, setGuest] = useState(navCache.guest);
   const [isAdmin, setIsAdmin] = useState(adminCache.value === true);
   const [barHidden, setBarHidden] = useState(false);
@@ -227,18 +239,16 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
     } catch { /* not supported */ }
   }, [unreadCount, chatUnread]);
 
-  // Click outside collapses every popup
-  useEffect(() => {
-    const handler = (e: MouseEvent | TouchEvent) => {
-      const t = e.target as Element;
-      if (!t.closest?.("[data-more-menu]")) setShowMore(false);
-      if (!t.closest?.("[data-create-menu]")) setShowCreate(false);
-      if (!t.closest?.("[data-notif-panel]") && !t.closest?.("[data-notif-trigger]")) setShowNotifs(false);
-    };
-    document.addEventListener("mousedown", handler);
-    document.addEventListener("touchstart", handler);
-    return () => { document.removeEventListener("mousedown", handler); document.removeEventListener("touchstart", handler); };
-  }, []);
+  // Click outside collapses every popup in one tap without activating underlying buttons
+  useOutsideDismiss(
+    showMore || showCreate || showNotifs,
+    (t) => !!t.closest?.("[data-more-menu], [data-create-menu], [data-notif-panel], [data-notif-trigger]"),
+    () => {
+      setShowMore(false);
+      setShowCreate(false);
+      setShowNotifs(false);
+    },
+  );
 
   const toggleNotifs = () => { if (guest) return router.push(loginUrl()); setShowNotifs((v) => !v); setShowCreate(false); setShowMore(false); };
   const toggleCreate = async () => {
@@ -254,26 +264,6 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
 
   // Logging out always asks first, and the sheet also offers switching to another account
   const handleLogout = () => setAccountSheet("logout");
-
-  const addStory = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !meId) return;
-    setUploadingStory(true);
-    try {
-      const url = await uploadMedia(supabase, meId, file, "story");
-      const { error } = await supabase.from("stories").insert({ user_id: meId, media_url: url });
-      if (error) throw error;
-      await refreshStories();
-      setShowCreate(false);
-      openStory(meId);
-    } catch (err) {
-      console.error(err);
-      showToast("Could not post your story. Please try again.");
-    } finally {
-      setUploadingStory(false);
-    }
-  };
 
   const Badge = ({ className = "" }: { className?: string }) =>
     unreadCount > 0 && !showNotifs ? (
@@ -295,7 +285,7 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   const isActive = (href: string) => (pendingTab ? pendingTab === href : href === "/" ? pathname === "/" || SHOPPING.some((x) => pathname === x || pathname.startsWith(x + "/")) : pathname === href || pathname.startsWith(href + "/"));
 
   const CreateMenu = ({ className }: { className: string }) => (
-    <div className={`absolute w-64 bg-white dark:bg-[#191947] border border-gray-200 dark:border-gray-800 rounded-2xl shadow-xl py-2 z-[80] anim-pop ${className}`}>
+    <div className={`absolute w-64 glass-pop rounded-2xl shadow-xl py-2 z-[80] anim-pop ${className}`}>
       {createItems.map((item) => (
         <button key={item.label} onClick={item.onClick} disabled={uploadingStory} className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-gray-100 dark:hover:bg-[#2A2A5E] transition-colors disabled:opacity-60">
           <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} /></svg>
@@ -341,12 +331,12 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   return (
     <>
       <input ref={storyInput} type="file" accept="image/*,video/*" className="hidden" onChange={addStory} />
+      {storyEditor}
 
       {!guest && <AccountSync />}
       {accountSheet && <AccountSheet mode={accountSheet} onClose={() => setAccountSheet(null)} />}
 
-      {/* Phone status bar and notch area: always covered, so scrolling content and sticky headers never show through it */}
-      {!onProfile && <div aria-hidden className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-[var(--app-bg)] z-[55] pointer-events-none" />}
+      {/* Phone status bar: the glass top bar already spans it, so no solid cover — no demarcation band */}
 
       {!hideTopBar && !onProfile && (
       <>

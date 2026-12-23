@@ -34,6 +34,7 @@ import CachedImage from "@/components/ui/CachedImage";
 import MediaViewer from "@/components/media/MediaViewer";
 import { formatCount, recordView, registerPost, toFeedPost } from "@/lib/mediaFeed";
 import { confirmAsk, confirmUnfollow } from "@/lib/confirm";
+import { forgetPost } from "@/lib/cache";
 import { haptics } from "@/lib/haptics";
 import Toast from "@/components/ui/Toast";
 
@@ -571,6 +572,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     const { error } = await supabase.from("hidden_posts").insert({ user_id: me, post_id: post.id });
     if (error && error.code !== "23505") { console.error(error); setToast("Could not hide post."); setPanel(null); return; }
     setPanel(null);
+    forgetPost(post.id);
     setHidden(true);
     setUndoHide(true);
   };
@@ -589,6 +591,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
     if (!(await confirmAsk({ title: "Delete this post?", body: "This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
     const { error } = await supabase.from("posts").delete().eq("id", post.id).eq("user_id", me);
     if (error) { console.error(error); setToast("Could not delete post."); setPanel(null); return; }
+    forgetPost(post.id);
     setHidden(true);
     onUpdate?.();
   };
@@ -1214,7 +1217,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
         <ActionOverlay
           align="left"
           onClose={() => setRepostMenu(null)}
-          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#16146A] p-3"><p className="font-bold text-sm">{repostMenu.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{repostMenu.caption || "Reposted this"}</p></div>}
+          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-[var(--app-bg)] p-3"><p className="font-bold text-sm">{repostMenu.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{repostMenu.caption || "Reposted this"}</p></div>}
           actions={repostActions(repostMenu).map((a) => ({ ...a, onClick: () => { setRepostMenu(null); a.onClick(); } }))}
         />
       )}
@@ -1228,7 +1231,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
         <ActionOverlay
           align="left"
           onClose={() => setReplyMenu(null)}
-          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#16146A] p-3"><p className="font-bold text-sm">{replyMenu.reply.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{replyMenu.reply.content}</p></div>}
+          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-[var(--app-bg)] p-3"><p className="font-bold text-sm">{replyMenu.reply.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{replyMenu.reply.content}</p></div>}
           actions={replyActions(replyMenu.reply, replyMenu.repost).map((a) => ({ ...a, onClick: () => { setReplyMenu(null); a.onClick(); } }))}
         />
       )}
@@ -1236,7 +1239,7 @@ export default function PostCard({ post, currentUser, onUpdate, followingIds = E
         <ActionOverlay
           align="left"
           onClose={() => setCommentMenu(null)}
-          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-white dark:bg-[#16146A] p-3"><p className="font-bold text-sm">{commentMenu.comment.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{commentMenu.comment.content}</p></div>}
+          preview={<div className="touch-nosel max-w-[88vw] rounded-2xl bg-[var(--app-bg)] p-3"><p className="font-bold text-sm">{commentMenu.comment.profiles?.username}</p><p className="text-sm break-words line-clamp-4">{commentMenu.comment.content}</p></div>}
           actions={commentActions(commentMenu.comment).map((a) => ({ ...a, onClick: () => { setCommentMenu(null); a.onClick(); } }))}
         />
       )}

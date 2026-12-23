@@ -33,7 +33,7 @@ Rules for adding one: the number is the next one in the list with no gaps, the f
 | 097_hidden_posts_and_view_fix.sql |  |
 | 098_recount_views.sql |  |
 | 099_post_options.sql |  |
-| 100_feedback_and_product_moderation.sql | In app help and feedback (guide 5.16, 5.22) and admin product moderation (guide 4.24) |
+| 100_feedback_and_product_moderation_and_subscriptions_entitlements.sql | In app help and feedback (guide 5.16, 5.22), admin product moderation (guide 4.24), subscriptions and plan limits (development guide 4.15 to 4.22) |
 | 101_weekly_metrics.sql | Weekly beta numbers for the admin console (development guide 5.23): sign ups, stores opened, products listed, orders, repeat buyers, posts, messages and the day |
 | 102_platform_usage.sql | Free plan usage for the admin console (development guide 5.15): database size, stored files and the biggest tables, so the team sees a limit coming before it is |
 | 103_review_posts_and_notices.sql | Review posts from completed orders (development guide 3.23), notices for support replies and hidden products, and a few indexes for the pages that read the most |

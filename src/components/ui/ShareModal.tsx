@@ -1,7 +1,5 @@
-"use client";
 import BottomSheet from "@/components/ui/BottomSheet";
 import { getAuthUser } from "@/lib/auth";
-
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
@@ -9,23 +7,30 @@ import { getFollowingIds, getOrCreateConversation, isVideoUrl } from "@/lib/soci
 import { haptics } from "@/lib/haptics";
 import { canShareNative, shareNative } from "@/lib/share";
 import type { ProfileSummary } from "@/types/entities";
+import type { Attachment, ViewMode } from "@/features/chat/media/types";
 
 export interface ShareModalProps {
-  /** Path such as /product/123. The full link is built from the current origin. */
   path?: string;
-  /** Raw text to send instead of a link, used when forwarding a chat message. */
   text?: string;
   title?: string;
   onClose: () => void;
   z?: number;
   /** A small card at the top showing what is being shared */
   preview?: { image?: string | null; title?: string; subtitle?: string };
+  /** Bubble shape parameters for forwarded media */
+  bubbleWidth?: number;
+  bubbleHeight?: number;
+  /** Attachments to forward (images/videos) with original dimensions */
+  attachments?: Attachment[];
+  /** View mode for secret messages */
+  viewMode?: ViewMode;
+  /** Timer seconds for expiring messages */
+  timerSeconds?: number | null;
 }
 
 const NOTE_MAX = 280;
 
-// Shares a link (product, store, post) to a chat, WhatsApp or the clipboard. A short note can ride along with it.
-export default function ShareModal({ path = "", text, title = "Share", onClose, z = 300, preview }: ShareModalProps) {
+export default function ShareModal({ path = "", text, title = "Share", onClose, z = 300, preview, bubbleWidth, bubbleHeight, attachments, viewMode = "keep", timerSeconds = null }: ShareModalProps) {
   const supabase = useMemo(() => createClient(), []);
   const [me, setMe] = useState<string | null>(null);
   const [people, setPeople] = useState<ProfileSummary[]>([]);
@@ -37,10 +42,16 @@ export default function ShareModal({ path = "", text, title = "Share", onClose, 
   const [toast, setToast] = useState("");
   const [full, setFull] = useState(false);
   const url = text ?? (typeof window !== "undefined" ? `${window.location.origin}${path}` : path);
+
   // A note only goes with a link, never with forwarded chat text
   const allowNote = text === undefined;
-  // The post goes first and the note comes after it
-  const body = allowNote && note.trim() ? `${url}\n${note.trim()}` : url;
+  // For forwarded messages: original content + optional note; for links: url + optional note
+  const forwardBody = attachments
+    ? (text || "") + (note.trim() ? `\n${note.trim()}` : "")
+    : allowNote && note.trim()
+    ? `${url}\n${note.trim()}`
+    : url;
+  const body = forwardBody;
 
   useEffect(() => {
     (async () => {
@@ -69,7 +80,13 @@ export default function ShareModal({ path = "", text, title = "Share", onClose, 
     haptics.select();
     try {
       const convId = await getOrCreateConversation(supabase, me, person.id);
-      const { error } = await supabase.from("messages").insert({ conversation_id: convId, sender_id: me, content: body });
+      const insertData: any = { conversation_id: convId, sender_id: me, content: body };
+      if (attachments?.length) {
+        insertData.attachments = attachments;
+        insertData.view_mode = viewMode;
+        insertData.timer_seconds = timerSeconds;
+      }
+      const { error } = await supabase.from("messages").insert(insertData);
       if (error) throw error;
       await supabase.from("chat_settings").update({ is_deleted: false }).eq("user_id", person.id).eq("other_user_id", me);
       setSent((s) => [...s, person.id]);
@@ -85,8 +102,9 @@ export default function ShareModal({ path = "", text, title = "Share", onClose, 
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); setToast("Link copied"); haptics.success(); } catch { setToast("Could not copy link."); }
   };
+
   const native = async () => {
-    await shareNative({ url, text: allowNote ? note.trim() || undefined : undefined });
+    await shareNative({ url: body, text: allowNote ? note.trim() || undefined : undefined });
   };
 
   const q = query.trim().toLowerCase();
@@ -98,8 +116,10 @@ export default function ShareModal({ path = "", text, title = "Share", onClose, 
   const target = "flex flex-col items-center gap-1.5 w-[72px] shrink-0 press";
   const bubble = "w-[52px] h-[52px] rounded-full flex items-center justify-center";
 
+  const expandProps = { expanded: full, onExpand: () => { haptics.tap(); setFull(true); }, onCollapse: () => { haptics.tap(); setFull(false); } };
+
   return (
-    <BottomSheet onClose={onClose} z={z} expand={{ expanded: full, onExpand: () => { haptics.tap(); setFull(true); }, onCollapse: () => { haptics.tap(); setFull(false); } }} className={`glass-strong text-[var(--app-text)] ${full ? "h-[88dvh]" : "h-[46dvh] min-h-[330px]"} max-h-[88dvh] md:h-[520px] md:max-h-[80dvh] border border-[var(--glass-line)] transition-[height] duration-300 ease-out`} desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[448px]">
+    <BottomSheet onClose={onClose} z={z} expand={expandProps} className={`glass-strong text-[var(--app-text)] ${full ? "h-[88dvh]" : "h-[46dvh] min-h-[330px]"} max-h-[88dvh] md:h-[520px] md:max-h-[80dvh] border border-[var(--glass-line)] transition-[height] duration-300 ease-out`} desktopClass="md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[448px]">
       <div className="px-4 pt-1 pb-3 flex items-center justify-between shrink-0">
         <h2 className="font-extrabold text-[17px]">{title}</h2>
         <button onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-gray-500 press"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M6 18L18 6M6 6l12 12" /></svg></button>
@@ -125,17 +145,10 @@ export default function ShareModal({ path = "", text, title = "Share", onClose, 
         </div>
       )}
 
-      <div className="flex gap-1 px-3 pb-3 overflow-x-auto no-scrollbar shrink-0">
+      <div className="flex gap-1 px-3 pb-3 snap-x no-scrollbar [touch-action:pan-y] shrink-0">
         <button onClick={copy} className={target}><span className={`${bubble} bg-black/5 dark:bg-white/10`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg></span><span className="text-[11px] font-semibold">Copy link</span></button>
         <button onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(body)}`, "_blank", "noopener,noreferrer")} className={target}><span className={`${bubble} bg-[#25D366] text-white`}><svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z" /></svg></span><span className="text-[11px] font-semibold">WhatsApp</span></button>
-        {canNative && <button onClick={native} className={target}><span className={`${bubble} bg-black/5 dark:bg-white/10`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13" /></svg></span><span className="text-[11px] font-semibold">More</span></button>}
-      </div>
-
-      <div className="px-4 pb-2 shrink-0">
-        <div className="relative">
-          <svg className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search people" className="w-full h-10 pl-10 pr-4 rounded-full bg-black/5 dark:bg-white/10 text-[16px] outline-none" />
-        </div>
+        <button onClick={native} className={target}><span className={`${bubble} bg-black/5 dark:bg-white/10`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13" /></svg></span><span className="text-[11px] font-semibold">More</span></button>
       </div>
 
       <div data-sheet-scroll className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

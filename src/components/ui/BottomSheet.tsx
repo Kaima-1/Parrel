@@ -13,6 +13,8 @@ interface Props {
   z?: number;
   /** Dim the page behind it. Off for the desktop card of a tray that should not hide the chat. */
   dim?: boolean;
+  /** Blur the dimmed page on touch devices while this sheet is open. */
+  blurBackdrop?: boolean;
   /** Lets the sheet slide up to full height and back (see SheetExpand) */
   expand?: SheetExpand;
 }
@@ -103,7 +105,7 @@ export function useSheetDrag(sheet: React.RefObject<HTMLElement | null>, backdro
 // A sheet that rises from the bottom on phones and is a card on desktop.
 // The grab handle at the top works: drag it down to close. Dragging down from a list that is already scrolled
 // to the top closes it too. Pulling a sheet down never refreshes the page.
-export default function BottomSheet({ onClose, children, className = "", desktopClass = "md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[400px]", z = 150, dim = true, expand }: Props) {
+export default function BottomSheet({ onClose, children, className = "", desktopClass = "md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[400px]", z = 150, dim = true, blurBackdrop = false, expand }: Props) {
   const sheet = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   useSheetDrag(sheet, backdrop, onClose, true, expand);
@@ -117,7 +119,7 @@ export default function BottomSheet({ onClose, children, className = "", desktop
 
   return (
     <div data-overlay className="fixed inset-0 touch-nosel overscroll-contain" style={{ zIndex: z }} onClick={closeSoft}>
-      <div ref={backdrop} className={`absolute inset-0 ${closing ? "anim-scrim-out" : "anim-fade"} ${dim ? "bg-black/50" : "bg-black/50 md:bg-transparent"}`} />
+      <div ref={backdrop} className={`absolute inset-0 ${closing ? "anim-scrim-out" : "anim-fade"} ${dim ? "bg-black/50" : "bg-black/50 md:bg-transparent"} ${blurBackdrop ? "community-tray-backdrop" : ""}`} />
       <div
         ref={sheet}
         onClick={(e) => e.stopPropagation()}

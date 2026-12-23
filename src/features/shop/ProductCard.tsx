@@ -4,34 +4,53 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import ProductMenu from "@/features/shop/ProductMenu";
 import ProductImage from "@/components/ui/ProductImage";
-import Stars from "@/components/ui/Stars";
-import { formatPrice } from "@/lib/format";
+import { STAR_D } from "@/components/ui/icons";
+import { formatPrice, productCardSlides } from "@/lib/format";
+import LongPressArea from "@/components/ui/LongPressArea";
 
 interface ProductCardProps {
   product: any;
   showStore?: boolean;
+  isRightColumn?: boolean;
 }
 
-// One product tile. The photo is always 6:7; the text block takes the height it needs, so a masonry grid keeps the columns tight.
-// Products whose options have their own photo swipe between those photos, and the price follows the one in view.
-export default function ProductCard({ product, showStore = true }: ProductCardProps) {
-  const photos = (product.product_variants || []).filter((v: any) => v.image_url);
+const PILL_GLASS_STYLE = {
+  background: "color-mix(in srgb, var(--app-bg) 42%, transparent)",
+  backdropFilter: "blur(6px)",
+  WebkitBackdropFilter: "blur(6px)",
+} as const;
+
+// One product tile. The photo uses a tall portrait ratio on phone and an even taller, non-shrinking ratio on desktop; the text block takes the height it needs.
+// The cover photo leads; swiping moves through the ordered variations, and the price follows the one in view.
+export default function ProductCard({ product, showStore = true, isRightColumn = false }: ProductCardProps) {
+  const slides = productCardSlides(product);
   const [active, setActive] = useState(0);
-  const index = Math.min(active, Math.max(0, photos.length - 1));
-  const variant = photos[index];
+  const index = Math.min(active, Math.max(0, slides.length - 1));
+  const slide = slides[index];
+  const variant = slide?.variant;
   const start = useRef<{ x: number; y: number } | null>(null);
   const swipedAt = useRef(0);
   const price = variant?.price ?? product.price;
   const onSale = product.compare_at_price && product.compare_at_price > price;
   const discount = onSale ? Math.round((1 - price / product.compare_at_price) * 100) : 0;
+  const ordered = [...(product.product_variants || [])].sort((a: { sort_order?: number | null }, b: { sort_order?: number | null }) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  const hasVariants = ordered.length > 0;
   const soldOut = variant
     ? (variant.stock ?? 1) <= 0
-    : product.stock !== undefined && product.stock <= 0 && !(product.product_variants?.length > 0);
+    : hasVariants
+      ? !ordered.some((v) => (v.stock ?? 0) > 0)
+      : product.stock !== undefined && product.stock <= 0;
+  // Like the product page, a product with options shows the first option in stock until a photo swipe picks one.
+  const shownVariant = ordered.find((v) => (v.stock ?? 0) > 0) ?? ordered[0];
+  const stock: number | undefined = variant ? variant.stock : hasVariants ? shownVariant?.stock ?? 0 : product.stock;
+  const lowAt = product.low_stock_threshold ?? 5;
+  const lowStock = !soldOut && typeof stock === "number" && stock > 0 && stock <= lowAt;
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Swiping is handled here instead of a native horizontal scroller: the page's SwipePane sets touch-action: pan-y on
   // everything inside it, which stops a nested scroller from panning sideways.
   const onTouchStart = (e: React.TouchEvent) => {
-    if (photos.length < 2 || e.touches.length !== 1) return;
+    if (slides.length < 2 || e.touches.length !== 1) return;
     start.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
   const onTouchEnd = (e: React.TouchEvent) => {
@@ -42,63 +61,108 @@ export default function ProductCard({ product, showStore = true }: ProductCardPr
     const dy = e.changedTouches[0].clientY - from.y;
     if (Math.abs(dx) < 36 || Math.abs(dx) <= Math.abs(dy)) return;
     swipedAt.current = Date.now();
-    const next = Math.max(0, Math.min(photos.length - 1, index + (dx < 0 ? 1 : -1)));
+    const next = Math.max(0, Math.min(slides.length - 1, index + (dx < 0 ? 1 : -1)));
     if (next !== index) setActive(next);
   };
 
+  const handleLinkClick = (e: React.MouseEvent) => {
+    if (Date.now() - swipedAt.current < 400) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    setMenuOpen(false);
+  };
+
+  const cardPreview = menuOpen ? (
+    <div className="touch-nosel w-[82vw] max-w-[340px] rounded-[24px] overflow-hidden bg-[var(--product-card-bg)] flex items-center gap-3 p-2.5 text-left text-[var(--app-text)] shadow-2xl">
+      <div className="relative w-[84px] h-[84px] rounded-[16px] overflow-hidden shrink-0">
+        <ProductImage product={product} url={slide?.url} />
+        {soldOut && (
+          <span className="absolute inset-x-2 bottom-2 h-5 rounded-full bg-black/70 text-white text-[10px] font-semibold flex items-center justify-center">
+            Sold out
+          </span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+        <p className="font-bold text-[16px] leading-snug line-clamp-2">{product.title}</p>
+        {product.stores?.name && (
+          <span className="text-[12px] text-gray-400 truncate">{product.stores.name}</span>
+        )}
+        <p className="pt-0.5 flex items-baseline gap-x-1 flex-nowrap">
+          <span className="font-bold text-[18px] leading-[1.08] tabular-nums whitespace-nowrap">{formatPrice(price)}</span>
+          {onSale && <span className="inline-flex h-[1.08em] items-center px-[0.25em] rounded-full bg-red-500 text-white text-[18px] font-bold leading-[1.08] whitespace-nowrap">-{discount}%</span>}
+        </p>
+      </div>
+    </div>
+  ) : null;
+
   return (
-    <div className="group relative flex flex-col h-auto md:h-full bg-[var(--product-card-bg)] rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden md:hover:shadow-lg transition-shadow">
+    <LongPressArea
+      onLongPress={() => setMenuOpen(true)}
+      className="@container/card group relative flex flex-col h-auto md:h-full min-w-0 border border-gray-200/70 dark:border-white/[0.06] bg-[var(--product-card-bg)] rounded-2xl overflow-hidden md:hover:shadow-lg"
+    >
       <Link
         href={`/product/${product.id}`}
-        onClick={(e) => { if (Date.now() - swipedAt.current < 400) { e.preventDefault(); e.stopPropagation(); } }}
-        className="flex flex-col flex-1 min-w-0"
+        draggable={false}
+        onClick={handleLinkClick}
+        className="flex flex-col flex-1 min-w-0 group"
       >
         <div
-          data-no-swipe={photos.length > 1 ? "" : undefined}
+          data-no-swipe={slides.length > 1 ? "" : undefined}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           onTouchCancel={() => { start.current = null; }}
-          className="relative aspect-[6/7] bg-gray-100 dark:bg-gray-800 overflow-hidden"
+          className="relative aspect-[0.85] md:aspect-[0.75] md:shrink-0 bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-2xl"
         >
-          {photos.length > 1 ? (
+          {slides.length > 1 ? (
             <>
               <div className="h-full w-full overflow-hidden">
                 <div className="flex h-full w-full transition-transform duration-300 ease-out" style={{ transform: `translate3d(-${index * 100}%,0,0)` }}>
-                  {photos.map((v: any, i: number) => (
-                    <div key={v.id || i} className="w-full h-full shrink-0">
-                      <ProductImage product={product} url={v.image_url} />
+                  {slides.map((s, i) => (
+                    <div key={s.key || i} className="w-full h-full shrink-0">
+                      <ProductImage product={product} url={s.url} />
                     </div>
                   ))}
                 </div>
               </div>
-              <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center gap-1">
-                {photos.map((v: any, i: number) => (
-                  <span key={v.id || i} className={`h-1.5 rounded-full bg-white shadow-sm transition-all ${i === index ? "w-3" : "w-1.5 opacity-60"}`} />
-                ))}
-              </div>
             </>
           ) : (
-            <ProductImage product={product} className="md:group-hover:scale-105 transition-transform duration-500" />
+            <ProductImage product={product} url={slide?.url} className="md:group-hover:scale-105 transition-transform duration-500" />
           )}
-          {onSale && <span className="absolute top-2.5 left-2.5 h-6 px-2.5 rounded-full bg-red-500 text-white text-[11px] font-bold flex items-center">-{discount}%</span>}
-          {soldOut && <span className="absolute inset-x-2.5 bottom-2.5 h-7 rounded-full bg-black/70 text-white text-xs font-semibold flex items-center justify-center">Sold out</span>}
+          {soldOut && <span className="absolute inset-x-3 bottom-3 h-7 rounded-full bg-black/70 text-white text-[12px] font-semibold flex items-center justify-center">Sold out</span>}
         </div>
-        <div className="px-2.5 pt-2 pb-2.5 flex flex-col gap-0.5 flex-1 min-w-0">
-          <h3 className="font-semibold text-sm leading-snug line-clamp-2">{product.title}</h3>
-          {(product.rating_count > 0 || (showStore && product.stores?.name)) && (
-            <div className="flex items-center gap-1 min-w-0">
-              {product.rating_count > 0
-                ? <><Stars value={Number(product.rating_avg)} size={12} /><span className="text-[11px] text-gray-500">({product.rating_count})</span></>
-                : <span className="text-xs text-gray-500 truncate">{product.stores.name}</span>}
+        <div className="px-[7px] pt-2.5 pb-1.5 md:px-3 md:pt-1.5 md:pb-2.5 flex flex-col gap-1 flex-1 min-w-0">
+          <h3 className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] truncate">{product.title}</h3>
+          {/* Store name removed per brief #43 */}
+          {(lowStock || product.rating_count > 0) && (
+            <div className="-mt-0.5 -ml-[5px] flex flex-nowrap items-center gap-x-1 min-w-0 md:hidden">
+              {lowStock && (
+                <span style={PILL_GLASS_STYLE} className="glass inline-flex h-auto min-w-0 max-w-full px-[5px] py-0.5 rounded-xl border border-white/25 dark:border-white/15 text-[clamp(10px,5.7cqi,12px)] leading-tight font-semibold items-center text-red-500 dark:text-red-400 whitespace-nowrap shrink">Only {stock} left</span>
+              )}
+              {product.rating_count > 0 && (
+                <span style={PILL_GLASS_STYLE} className="glass inline-flex h-auto min-w-0 max-w-full gap-0.5 px-[5px] py-0.5 rounded-xl border border-white/25 dark:border-white/15 items-center whitespace-nowrap shrink">
+                  <svg className="w-3 h-3 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d={STAR_D} /></svg>
+                  <span className="text-[clamp(10px,5.7cqi,12px)] leading-tight font-bold">{Number(product.rating_avg).toFixed(1)}</span>
+                  <span className="text-[clamp(9px,5.2cqi,11px)] leading-tight text-gray-500">({product.rating_count})</span>
+                </span>
+              )}
             </div>
           )}
-          <p className="pt-0.5 flex items-baseline gap-2 flex-wrap">
-            <span className="font-bold text-[15px]">{formatPrice(price)}</span>
-            {onSale && <span className="text-xs text-gray-400 line-through">{formatPrice(product.compare_at_price)}</span>}
+          <p className="-mt-0.5 flex flex-nowrap items-baseline gap-x-1 min-w-0 whitespace-nowrap">
+            <span className="font-bold text-[clamp(18px,8cqi,60px)] leading-[1.08] tracking-[-0.02em] tabular-nums whitespace-nowrap shrink-0">{formatPrice(price)}</span>
+            {onSale && <span className="inline-flex h-[1.08em] items-center px-[0.25em] rounded-full bg-red-500 text-white font-bold text-[clamp(12px,5.2cqi,40px)] leading-[1.08] whitespace-nowrap shrink-0">-{discount}%</span>}
           </p>
         </div>
       </Link>
-      <ProductMenu product={product} variant={photos.length > 1 ? variant : undefined} className="absolute top-2 right-2" />
-    </div>
+      <ProductMenu
+        product={product}
+        variant={slide?.variant}
+        className="max-md:hidden hover-only absolute top-2 right-2 z-10"
+        preview={cardPreview}
+        overlayOpen={menuOpen}
+        onOverlayClose={() => setMenuOpen(false)}
+        isRightColumn={isRightColumn}
+      />
+    </LongPressArea>
   );
 }

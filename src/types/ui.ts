@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /** Screen rectangle of the control that opened a floating menu. */
 export interface AnchorRect {
   top: number;
@@ -19,6 +21,8 @@ export interface MenuAction {
   hint?: string;
   /** SVG path data for a 24px outline icon */
   icon?: string;
+  /** Optional custom leading content, such as a stack of friend avatars. */
+  iconNode?: ReactNode;
   danger?: boolean;
   onClick: () => void;
 }

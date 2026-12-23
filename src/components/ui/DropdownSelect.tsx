@@ -90,7 +90,7 @@ export default function DropdownSelect({ value, options, onChange, placeholder =
         <ul
           id={listId}
           role="listbox"
-          className={`absolute z-40 left-0 right-0 max-h-72 overflow-y-auto overscroll-contain rounded-3xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#16146A] shadow-2xl p-2 anim-pop ${up ? "bottom-full mb-2" : "top-full mt-2"}`}
+          className={`absolute z-40 left-0 right-0 max-h-72 overflow-y-auto overscroll-contain rounded-3xl glass-pop shadow-2xl p-2 anim-pop ${up ? "bottom-full mb-2" : "top-full mt-2"}`}
         >
           {options.map((o, i) => {
             const isSel = o.value === value;

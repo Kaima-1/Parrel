@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import MediaTray from "@/features/chat/MediaTray";
 import LoadingGate from "@/components/ui/LoadingGate";
-import { getCache, setCache } from "@/lib/cache";
+import { getCache, getCacheAsync, cacheChatList, cacheChatMessages, forgetChatMessages, forgetPerson } from "@/lib/cache";
 import { useIsoLayoutEffect } from "@/hooks/useIsoLayoutEffect";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
@@ -22,12 +22,14 @@ import SharedHistory, { Tab as DetailsTab } from "@/features/chat/SharedHistory"
 import ShareModal from "@/components/ui/ShareModal";
 import { classifyMessage, previewMessage } from "@/features/chat/SharedPreview";
 import AttachmentViewer from "@/features/chat/media/AttachmentViewer";
+import MediaViewer from "@/components/media/MediaViewer";
 import FileViewer from "@/features/chat/media/FileViewer";
 import ChoiceSheet from "@/components/ui/ChoiceSheet";
 import Toast from "@/components/ui/Toast";
 import UndoBar from "@/components/ui/UndoBar";
 import AnchoredMenu from "@/components/ui/AnchoredMenu";
 import { loadHiddenLocal, saveHiddenLocal, removeHiddenLocal } from "@/lib/hiddenMessages";
+import { attKey, canDeleteSingleAttachment, filterHiddenAttachments, hiddenAttKey, pruneConfirmedHiddenAtts } from "@/lib/chatAttachments";
 import { readJson, writeJson } from "@/lib/storage";
 import CameraCapture from "@/features/chat/media/CameraCapture";
 import PostMediaEditor from "@/features/feed/components/PostMediaEditor";
@@ -47,7 +49,9 @@ import { ChatListSkeleton, ChatPageSkeleton, MessagesSkeleton } from "@/componen
 import { Skeleton } from "@/components/ui/Skeleton";
 import CachedImage from "@/components/ui/CachedImage";
 import { useStories } from "@/components/providers/StoriesProvider";
-import { getFollowingIds, getOrCreateConversation, groupStories, uploadMedia } from "@/lib/social";
+import { getFollowingIds, getOrCreateConversation, groupStories, hydratePosts, uploadMedia } from "@/lib/social";
+import { useStoryUpload } from "@/features/stories/useStoryUpload";
+import { registerPost, toFeedPost } from "@/lib/mediaFeed";
 import { shareNative } from "@/lib/share";
 import { isPhone } from "@/lib/deviceMedia";
 import { first } from "@/lib/first";
@@ -137,6 +141,7 @@ function ChatContent() {
   const cancelledOutbox = useRef<Set<string>>(new Set());
   const [showEmoji, setShowEmoji] = useState(false);
   const [viewer, setViewer] = useState<{ items: Attachment[]; start: number; mode: ViewMode; timerSeconds?: number | null } | null>(null);
+  const [postViewer, setPostViewer] = useState<{ id: string } | null>(null);
   const [pending, setPending] = useState<File[]>([]);
   const [pendingMode, setPendingMode] = useState<ViewMode>("keep");
   const [pendingSeconds, setPendingSeconds] = useState(5);
@@ -144,6 +149,7 @@ function ChatContent() {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [captured, setCaptured] = useState<{ blob: Blob; kind: "image" | "video" } | null>(null);
   const [recordingVoice, setRecordingVoice] = useState(false);
+  const storyUpload = useStoryUpload({ userId: user?.id, onPosted: refreshStories, onError: (err) => { console.error(err); setSendError("Could not post your story."); } });
   const openImage = (url: string) => setViewer({ items: [{ url, kind: "image" }], start: 0, mode: "keep" });
   const [pendingPreviews, setPendingPreviews] = useState<{ file: File; url: string; kind: string }[]>([]);
   useEffect(() => {
@@ -164,6 +170,14 @@ function ChatContent() {
   useIsoLayoutEffect(() => {
     const c = getCache<any[]>("chats");
     if (c) { setActiveChats(c); setChatsLoaded(true); }
+  }, []);
+  // The device database is checked behind the first paint, in case the fast store missed
+  useEffect(() => {
+    getCacheAsync<any[]>("chats").then((c) => {
+      if (!c) return;
+      setActiveChats((prev) => (prev.length ? prev : c));
+      setChatsLoaded(true);
+    });
   }, []);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [hasMore, setHasMore] = useState(false);
@@ -187,7 +201,11 @@ function ChatContent() {
   const [chatDeleteAsk, setChatDeleteAsk] = useState<any>(null);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [fileView, setFileView] = useState<Attachment | null>(null);
-  const pendingDeletes = useRef<Map<string, { timer: any; commit: () => void }>>(new Map());
+  const pendingDeletes = useRef<Map<string, { timer: any; commit: (keepalive?: boolean) => void | Promise<void> }>>(new Map());
+  const attCommitQueue = useRef<Map<string, Promise<void>>>(new Map());
+  const flushPendingDeletes = useCallback((keepalive = false) => {
+    pendingDeletes.current.forEach((p) => { clearTimeout(p.timer); void p.commit(keepalive); });
+  }, []);
   const onlineUsers = useOnlineUsers();
   const [otherTyping, setOtherTyping] = useState(false);
   const [otherVoice, setOtherVoice] = useState(false);
@@ -264,7 +282,18 @@ function ChatContent() {
       };
     }));
 
-    const list = rows.filter(Boolean) as any[];
+    const rawList = rows.filter(Boolean) as any[];
+    const attMsgIds = rawList.filter((r) => r.lastMessage?.attachments?.length).map((r) => r.lastMessage.id);
+    const hiddenAttSet = new Set<string>(readJson<string[]>("local", hiddenAttKey(uid), []));
+    if (attMsgIds.length) {
+      const { data: hiddenAttRows } = await supabase.from("hidden_attachments").select("message_id, url").eq("user_id", uid).in("message_id", attMsgIds);
+      (hiddenAttRows || []).forEach((r: any) => hiddenAttSet.add(attKey(r.message_id, r.url)));
+    }
+    const list = rawList.map((r) => {
+      if (!r.lastMessage?.attachments?.length || !hiddenAttSet.size) return r;
+      const left = filterHiddenAttachments(r.lastMessage.id, r.lastMessage.attachments, hiddenAttSet);
+      return left.length === r.lastMessage.attachments.length ? r : { ...r, lastMessage: { ...r.lastMessage, attachments: left } };
+    });
     list.sort((a, b) => {
       if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
       const ta = a.lastMessage ? new Date(a.lastMessage.created_at).getTime() : 0;
@@ -272,7 +301,7 @@ function ChatContent() {
       return tb - ta;
     });
     setActiveChats(list);
-    setCache("chats", list);
+    cacheChatList(list);
     setChatsLoaded(true);
   }, [supabase]);
 
@@ -310,7 +339,17 @@ function ChatContent() {
     setReplyTo(null);
     // The last messages seen in this chat are drawn at once while the fresh ones load
     const kept = cached ? getCache<any[]>(`msgs:${cached}`) : undefined;
-    setMessages(kept && kept.length ? kept : []);
+    let hint: any[] | undefined = kept && kept.length ? kept : undefined;
+    setMessages(hint ?? []);
+    let fresh = false;
+    // The device database copy is read alongside the fresh rows and only fills the screen if they are still on their way
+    const hintP = cached && !hint ? getCacheAsync<any[]>(`msgs:${cached}`) : null;
+    if (hintP) void hintP.then((rows) => {
+      hint = rows;
+      if (fresh || !rows || rows.length === 0 || openingId.current !== other.id || messagesRef.current.length > 0) return;
+      setMessages(rows);
+      setMessagesLoading(false);
+    });
     setReactions([]);
     setHasMore(false);
     setShowJump(false);
@@ -325,17 +364,46 @@ function ChatContent() {
       const { data: rows } = await supabase.from("messages").select("*").eq("conversation_id", convId).order("created_at", { ascending: false }).limit(PAGE);
       if (openingId.current !== other.id) return;
       const msgs = (rows || []).slice().reverse();
-      messagesRef.current = msgs;
+      // Fresh rows win by id; the saved copy only adds messages older than the fresh page, so nothing deleted comes back
+      const saved = (hintP ? await hintP : null) ?? hint ?? [];
+      fresh = true;
+      const oldest = msgs[0]?.created_at;
+      const spare = saved.filter((m: any) => !msgs.some((x: any) => x.id === m.id) && (!oldest || String(m.created_at) < String(oldest)));
+      const all = spare.length ? [...spare, ...msgs] : msgs;
+      messagesRef.current = all;
       setHasMore((rows || []).length === PAGE);
-      setMessages(msgs);
+      setMessages(all);
       setMessagesLoading(false);
+      cacheChatMessages(convId, all);
+      // A row deleted for everyone while this device was away has no tombstone; check the saved older rows and drop the
+      // ones the server no longer has, so a deleted message cannot be brought back out of the cache
+      if (spare.length) void supabase.from("messages").select("id").in("id", spare.map((m: any) => m.id)).then(({ data }) => {
+        if (!data || openingId.current !== other.id) return;
+        const live = new Set(data.map((r: any) => r.id));
+        const gone = spare.filter((m: any) => !live.has(m.id)).map((m: any) => m.id);
+        if (!gone.length) return;
+        const dead = new Set(gone);
+        setMessages((prev) => prev.filter((m) => !dead.has(m.id)));
+        forgetChatMessages(convId, gone);
+      });
       // Messages this person deleted for themselves on another device (works once the hidden_messages table exists)
-      if (msgs.length) supabase.from("hidden_attachments").select("message_id, url").eq("user_id", me.id).in("message_id", msgs.map((x: any) => x.id)).then(({ data }) => {
-        if (data?.length) setHiddenAtt((prev) => new Set([...prev, ...data.map((r: any) => `${r.message_id}|${r.url}`)]));
+      if (all.length) supabase.from("hidden_attachments").select("message_id, url").eq("user_id", me.id).in("message_id", all.map((x: any) => x.id)).then(({ data }) => {
+        const serverKeys = new Set((data || []).map((r: any) => attKey(r.message_id, r.url)));
+        const localKeys = readJson<string[]>("local", hiddenAttKey(me.id), []);
+        const pruned = pruneConfirmedHiddenAtts(localKeys, all, serverKeys);
+        if (pruned.length !== localKeys.length) writeJson("local", hiddenAttKey(me.id), pruned);
+        setHiddenAtt(new Set([...pruned, ...serverKeys]));
       });
-      if (msgs.length) supabase.from("hidden_messages").select("message_id").eq("user_id", me.id).in("message_id", msgs.map((x: any) => x.id)).then(({ data }) => {
-        if (data?.length) setHidden((prev) => new Set([...prev, ...data.map((r: any) => r.message_id)]));
+      if (all.length) supabase.from("hidden_messages").select("message_id").eq("user_id", me.id).in("message_id", all.map((x: any) => x.id)).then(({ data }) => {
+        if (data?.length) {
+          const ids = data.map((r: any) => r.message_id);
+          setHidden((prev) => new Set([...prev, ...ids]));
+          forgetChatMessages(convId, ids);
+        }
       });
+      // Deleted on this device but not yet synced: those rows must not come back out of the saved copy either
+      const localHidden = loadHiddenLocal(me.id).filter((id) => all.some((x: any) => x.id === id));
+      if (localHidden.length) forgetChatMessages(convId, localHidden);
       loadReactions();
       // Nothing below needs to hold up showing the messages
       supabase.from("chat_settings").upsert({ user_id: me.id, other_user_id: other.id, is_unread: false, is_deleted: false }, { onConflict: "user_id,other_user_id" }).then(() => {});
@@ -371,12 +439,18 @@ function ChatContent() {
         supabase.from("message_reactions").select("id, message_id, user_id, emoji").in("message_id", ids).then(({ data: r }) => {
           if (r) setReactions((prev) => [...prev.filter((x) => !ids.includes(x.message_id)), ...r]);
         });
+        // Load hidden attachments for older messages so individual media deletion works
+        if (user?.id) {
+          supabase.from("hidden_attachments").select("message_id, url").eq("user_id", user.id).in("message_id", ids).then(({ data }) => {
+            if (data?.length) setHiddenAtt((prev) => new Set([...prev, ...data.map((r: any) => attKey(r.message_id, r.url))]));
+          });
+        }
       }
     } finally {
       loadingOlder.current = false;
       setLoadingOlderUi(false);
     }
-  }, [supabase]);
+  }, [supabase, user]);
 
   useEffect(() => {
     setMounted(true);
@@ -412,6 +486,7 @@ function ChatContent() {
     if (user) startConversation(other, user);
   };
   const closeChat = () => {
+    flushPendingDeletes(false);
     setShowDetails(false);
     openingId.current = null;
     const finish = () => {
@@ -447,8 +522,9 @@ function ChatContent() {
   // The address bar decides which conversation is open
   useEffect(() => {
     if (!user) return;
-    if (!withId) { openingId.current = null; setSelectedUser(null); setConversationId(null); setShowDetails(false); return; }
+    if (!withId) { flushPendingDeletes(false); openingId.current = null; setSelectedUser(null); setConversationId(null); setShowDetails(false); return; }
     if (selectedUser?.id === withId) return;
+    flushPendingDeletes(false);
     (async () => {
       let target = activeChatsRef.current.find((c: any) => c.user.id === withId)?.user || allUsers.find((p: any) => p.id === withId);
       if (!target) {
@@ -479,6 +555,7 @@ function ChatContent() {
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, (payload: any) => {
         setMessages((prev) => prev.filter((x) => x.id !== payload.old.id));
+        if (convRef.current) forgetChatMessages(convRef.current, [payload.old.id]);
         refreshChats(user.id);
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () => { loadReactions(); })
@@ -535,7 +612,8 @@ function ChatContent() {
         const id = payload?.id;
         if (!id || messagesRef.current.some((x) => x.id === id)) return;
         const early = payload?.row;
-        if (early && early.id === id && early.conversation_id === convRef.current && early.sender_id === selectedUser.id) {
+        // Accept messages from either party in the conversation
+        if (early && early.id === id && early.conversation_id === convRef.current && [selectedUser.id, user.id].includes(early.sender_id)) {
           setMessages((prev) => (prev.some((x) => x.id === id) ? prev : [...prev, early]));
           markRead(early.conversation_id, user.id);
         }
@@ -549,15 +627,21 @@ function ChatContent() {
         if (row.sender_id !== user.id) markRead(row.conversation_id, user.id);
       })
       .on("broadcast", { event: "del" }, ({ payload }: any) => {
-        // The other person deleted for everyone: it disappears here at once. Undo brings it back, final removes it for good.
+        // Someone deleted for everyone: it disappears here at once. Undo brings it back, final removes it for good.
         const ids: string[] = payload?.ids || [];
-        if (payload?.from !== selectedUser.id || ids.length === 0) return;
+        if (![selectedUser.id, user.id].includes(payload?.from) || ids.length === 0) return;
         if (payload.undo) { setPeerHidden((prev) => { const n = new Set(prev); ids.forEach((i) => n.delete(i)); return n; }); return; }
         setPeerHidden((prev) => new Set([...prev, ...ids]));
         if (payload.final) {
-          setMessages((prev) => prev.filter((x) => !(ids.includes(x.id) && x.sender_id === selectedUser.id)));
+          setMessages((prev) => prev.filter((x) => !ids.includes(x.id)));
+          if (convRef.current) forgetChatMessages(convRef.current, ids);
           window.dispatchEvent(new Event("parrel:chat-refresh"));
         }
+      })
+      .on("broadcast", { event: "att" }, ({ payload }: any) => {
+        if (![selectedUser.id, user.id].includes(payload?.from) || !payload?.id) return;
+        setMessages((prev) => prev.map((x) => (x.id === payload.id ? { ...x, attachments: Array.isArray(payload.attachments) ? payload.attachments : [] } : x)));
+        refreshChats(user.id);
       })
       .on("presence", { event: "sync" }, () => setOtherOnline(Object.keys(channel.presenceState()).includes(selectedUser.id)))
       .subscribe(async (status: string) => {
@@ -852,9 +936,9 @@ function ChatContent() {
   // Keeps the latest messages of the open chat on this device
   useEffect(() => {
     if (!conversationId || messages.length === 0) return;
-    const t = setTimeout(() => setCache(`msgs:${conversationId}`, messages.filter((m) => !String(m.id).startsWith("temp")).slice(-60)), 800);
+    const t = setTimeout(() => cacheChatMessages(conversationId, messages.filter((m) => !hidden.has(m.id) && !peerHidden.has(m.id)).filter((m) => !String(m.id).startsWith("temp"))), 800);
     return () => clearTimeout(t);
-  }, [conversationId, messages]);
+  }, [conversationId, messages, hidden, peerHidden]);
 
   // ---------- Selecting several messages ----------
   const startMessageSelect = (id: string) => { haptic(10); setSelectingMsgs(true); setSelectedMsgs(new Set([id])); };
@@ -879,6 +963,8 @@ function ChatContent() {
     const ids = list.map((m) => m.id);
     const key = `${scope}:${ids.join(",")}`;
     setHidden((prev) => new Set([...prev, ...ids]));
+    const conv = convRef.current ?? conversationId;
+    if (conv) forgetChatMessages(conv, ids);
     haptic(10);
     if (scope === "me") saveHiddenLocal(user.id, ids);
     const tell = (extra: object) => { if (scope === "everyone") roomChannel.current?.send({ type: "broadcast", event: "del", payload: { ids, from: user.id, ...extra } }); };
@@ -917,31 +1003,82 @@ function ChatContent() {
     });
   };
   // Deleting one photo or video leaves the rest of the message alone
-  const attKey = (id: string, url: string) => `${id}|${url}`;
-  const hiddenAttKey = (uid: string) => `parrel:hidden-atts:${uid}`;
   const removeAttachment = (m: any, url: string, scope: "me" | "everyone") => {
     if (!user) return;
     const k = attKey(m.id, url);
     const key = `att:${scope}:${k}`;
+    const existing = pendingDeletes.current.get(key);
+    if (existing) clearTimeout(existing.timer);
     haptic(10);
     setHiddenAtt((prev) => new Set([...prev, k]));
-    if (scope === "me") {
+    const addLocalKey = () => {
       const all = readJson<string[]>("local", hiddenAttKey(user.id), []);
       writeJson("local", hiddenAttKey(user.id), Array.from(new Set([...all, k])).slice(-2000));
-    }
-    const unhide = () => setHiddenAtt((prev) => { const n = new Set(prev); n.delete(k); return n; });
-    const commit = async () => {
-      pendingDeletes.current.delete(key);
-      if (scope === "me") { supabase.from("hidden_attachments").upsert({ user_id: user.id, message_id: m.id, url }).then(() => {}); return; }
-      const fresh = messagesRef.current.find((x) => x.id === m.id) || m;
-      const left = (fresh.attachments || []).filter((a: any) => a.url !== url);
-      const { error } = await supabase.from("messages").update({ attachments: left }).eq("id", m.id).eq("sender_id", user.id);
-      if (error) { console.error(error); unhide(); setSendError("Could not delete. Please try again."); return; }
-      setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, attachments: left } : x)));
-      unhide();
-      refreshChats(user.id);
     };
-    const timer = setTimeout(commit, 5000);
+    const dropLocalKey = () => {
+      writeJson("local", hiddenAttKey(user.id), readJson<string[]>("local", hiddenAttKey(user.id), []).filter((x) => x !== k));
+    };
+    // Keep pending keys in localStorage for both scopes so a fast reload never flashes deleted media back.
+    addLocalKey();
+    const prevChats = activeChatsRef.current;
+    setActiveChats((chats) => {
+      const next = chats.map((c) => {
+        if (c.lastMessage?.id !== m.id || !Array.isArray(c.lastMessage?.attachments)) return c;
+        const left = c.lastMessage.attachments.filter((a: any) => a?.url !== url);
+        return { ...c, lastMessage: { ...c.lastMessage, attachments: left } };
+      });
+      cacheChatList(next);
+      return next;
+    });
+    const unhide = () => {
+      setHiddenAtt((prev) => { const n = new Set(prev); n.delete(k); return n; });
+      dropLocalKey();
+    };
+    const runCommit = async (keepalive = false) => {
+      pendingDeletes.current.delete(key);
+      try {
+        const res = await fetch("/api/chat/attachment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messageId: m.id, url, scope }),
+          keepalive,
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok) throw new Error(data?.error || "Could not delete item.");
+        if (scope === "me") {
+          refreshChats(user.id);
+          return;
+        }
+        if (data.deletedMessage) {
+          setMessages((prev) => prev.filter((x) => x.id !== m.id));
+          const conv = convRef.current ?? conversationId;
+          if (conv) forgetChatMessages(conv, [m.id]);
+          roomChannel.current?.send({ type: "broadcast", event: "del", payload: { ids: [m.id], from: user.id, final: true } });
+        } else {
+          const nextAtts = Array.isArray(data.attachments) ? data.attachments : [];
+          setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, attachments: nextAtts } : x)));
+          roomChannel.current?.send({ type: "broadcast", event: "att", payload: { id: m.id, attachments: nextAtts, from: user.id } });
+        }
+        unhide();
+        refreshChats(user.id);
+      } catch (err) {
+        console.error(err);
+        if (!keepalive) {
+          unhide();
+          setActiveChats(prevChats);
+          cacheChatList(prevChats);
+          setSendError("Could not delete. Please try again.");
+        }
+      }
+    };
+    const commit = (keepalive = false) => {
+      if (keepalive) return runCommit(true);
+      const prev = attCommitQueue.current.get(m.id) || Promise.resolve();
+      const next = prev.then(() => runCommit(false), () => runCommit(false));
+      attCommitQueue.current.set(m.id, next);
+      return next;
+    };
+    const timer = setTimeout(() => void commit(false), 5000);
     pendingDeletes.current.set(key, { timer, commit });
     setToast({
       text: "Deleted",
@@ -949,7 +1086,8 @@ function ChatContent() {
         clearTimeout(timer);
         pendingDeletes.current.delete(key);
         unhide();
-        if (scope === "me") { writeJson("local", hiddenAttKey(user.id), readJson<string[]>("local", hiddenAttKey(user.id), []).filter((x) => x !== k)); }
+        setActiveChats(prevChats);
+        cacheChatList(prevChats);
         setToast(null);
       },
     });
@@ -963,15 +1101,15 @@ function ChatContent() {
   const askDeleteItem = (id: string, item?: { url: string }) => {
     const m = messageById(id);
     if (!m) return;
-    const live = (m.attachments || []).filter((a: any) => !hiddenAtt.has(attKey(m.id, a.url)));
-    if (item && live.length > 1) setDeleteAtt({ m, url: item.url }); else setDeleteAsk([m]);
+    if (item && canDeleteSingleAttachment(m.attachments, m.content, m.id, hiddenAtt)) setDeleteAtt({ m, url: item.url });
+    else setDeleteAsk([m]);
   };
   // Leaving the page finishes any delete that is still waiting
   useEffect(() => {
-    const flush = () => pendingDeletes.current.forEach((p) => { clearTimeout(p.timer); p.commit(); });
+    const flush = () => flushPendingDeletes(true);
     window.addEventListener("pagehide", flush);
     return () => window.removeEventListener("pagehide", flush);
-  }, []);
+  }, [flushPendingDeletes]);
 
   // Jumps to a message in the chat and flashes it, loading older messages first when it is far back
   const goToMessage = async (id: string) => {
@@ -1045,8 +1183,8 @@ function ChatContent() {
     if (action === "delete") next = before.filter((c) => c.user.id !== chat.user.id);
     else next = sortChats(before.map((c) => (c.user.id === chat.user.id ? { ...c, ...local } : c)));
     setActiveChats(next);
-    setCache("chats", next);
-    if (action === "delete") { updates.is_deleted = true; if (selectedUser?.id === chat.user.id) closeChat(); }
+    cacheChatList(next);
+    if (action === "delete") { updates.is_deleted = true; forgetChatMessages(chat.conversationId); if (selectedUser?.id === chat.user.id) closeChat(); }
     (async () => {
       try {
         if (action === "read") await supabase.from("messages").update({ is_read: true }).eq("conversation_id", chat.conversationId).neq("sender_id", user.id).eq("is_read", false);
@@ -1054,7 +1192,7 @@ function ChatContent() {
       } catch (err) {
         console.error(err);
         setActiveChats(before);
-        setCache("chats", before);
+        cacheChatList(before);
         setSendError("Could not update that chat. Please try again.");
       }
     })();
@@ -1078,23 +1216,9 @@ function ChatContent() {
     const { error } = await supabase.rpc("block_user", { p_target: selectedUser.id });
     if (error) { setToast({ text: error.message }); return; }
     haptic(12);
+    forgetPerson(selectedUser.id);
     closeChat();
     setToast({ text: `Blocked @${name}` });
-  };
-
-  const addStory = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !user) return;
-    try {
-      const url = await uploadMedia(supabase, user.id, file, "story");
-      const { error } = await supabase.from("stories").insert({ user_id: user.id, media_url: url });
-      if (error) throw error;
-      await refreshStories();
-    } catch (err) {
-      console.error(err);
-      setSendError("Could not post your story.");
-    }
   };
 
   // ---------- Derived ----------
@@ -1121,10 +1245,18 @@ function ChatContent() {
     for (const m of visible) {
       if (m.attachments?.length) {
         if (m.view_mode && m.view_mode !== "keep") continue;
-        m.attachments.forEach((a: any) => { if (a.kind === "image" || a.kind === "video") out.push({ ...a, meta: metaFor(m) }); });
+        m.attachments.forEach((a: any) => {
+          if (a.kind === "image" || a.kind === "video") {
+            if (hiddenAtt.has(`${m.id}|${a.url}`)) { /* skip deleted attachment */ }
+            else out.push({ ...a, meta: metaFor(m) });
+          }
+        });
       } else {
         const { kind } = classifyMessage(m.content || "");
-        if (kind === "image" || kind === "video") out.push({ url: m.content, kind, meta: metaFor(m) });
+        if (kind === "image" || kind === "video") {
+          const url = m.content || "";
+          if (!hiddenAtt.has(`${m.id}|${url}`)) out.push({ url, kind, meta: metaFor(m) });
+        }
       }
     }
     return out;
@@ -1136,11 +1268,18 @@ function ChatContent() {
     if (idx >= 0) setViewer({ items: list, start: idx, mode: "keep" });
     else setViewer({ items, start: i, mode: "keep" });
   };
+  const openPostViewer = useCallback(async (postId: string) => {
+    const { data: row } = await supabase.from("posts").select("*, profiles ( display_name, username, avatar_url )").eq("id", postId).maybeSingle();
+    if (!row) return;
+    const [hydrated] = await hydratePosts(supabase, [row]);
+    registerPost(toFeedPost(hydrated));
+    setPostViewer({ id: postId });
+  }, [supabase]);
   const messageById = (id?: string) => messages.find((x) => x.id === id);
 
   // Always-current handlers behind one stable reference, so message bubbles can skip redrawing
   const H = useRef<any>({});
-  H.current = { react, setReplyTo, setForwardMsg, setDeleteAsk, openBubbleMedia, setFileView, metaFor, openSecret, startMessageSelect, toggleMessageSelect };
+  H.current = { react, setReplyTo, setForwardMsg, setDeleteAsk, openBubbleMedia, openPostViewer, setFileView, metaFor, openSecret, startMessageSelect, toggleMessageSelect };
 
   // The message list is rebuilt only when messages or reactions change, so typing in the box never redraws the history
   const messageList = useMemo(() => {
@@ -1172,6 +1311,7 @@ function ChatContent() {
             onForward={() => H.current.setForwardMsg(m)}
             onDelete={() => H.current.setDeleteAsk([m])}
             onOpenMedia={(items, i) => H.current.openBubbleMedia(m, items, i)}
+            onOpenPost={(postId) => H.current.openPostViewer(postId)}
             onOpenFile={(f) => H.current.setFileView({ ...f, meta: H.current.metaFor(m) })}
             onOpenSecret={() => H.current.openSecret(m)}
             selectionMode={selectingMsgs}
@@ -1212,7 +1352,7 @@ function ChatContent() {
 
       <div className={`flex-1 min-h-0 min-w-0 flex ${selectedUser ? "overflow-hidden" : "md:overflow-hidden chat-list-pad"}`}>
         {/* ===== Conversation list ===== */}
-        <div className={`w-full md:w-[380px] shrink-0 min-h-0 bg-[var(--app-bg)] border-r border-gray-200 dark:border-gray-800 flex-col max-md:overflow-y-auto max-md:overscroll-contain max-md:no-scrollbar ${selectedUser ? "hidden md:flex" : "flex"}`}>
+        <div className={`w-full md:w-[300px] md:max-w-[300px] lg:w-[340px] lg:max-w-[340px] xl:w-[380px] xl:max-w-[380px] shrink-0 min-h-0 bg-[var(--app-bg)] border-r border-gray-200 dark:border-gray-800 flex-col max-md:overflow-y-auto max-md:overscroll-contain max-md:no-scrollbar ${selectedUser ? "hidden md:flex" : "flex"}`}>
           <div className="p-4 flex items-center justify-between max-md:hidden">
             <h2 className="text-xl font-bold truncate">Messages</h2>
             <button onClick={() => { setShowNewMessageModal(true); loadAllUsers(); }} aria-label="New message" className="p-2 rounded-full text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-90 transition-all">
@@ -1228,7 +1368,7 @@ function ChatContent() {
                   <Avatar url={myProfile?.avatar_url} name={myProfile?.username} size={56} ring={!!mineGroup} />
                 </button>
                 <label htmlFor="chat-story-upload" className="absolute -bottom-0.5 -right-0.5 w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-bold border-2 border-white dark:border-black cursor-pointer">+</label>
-                <input id="chat-story-upload" type="file" accept="image/*,video/*" className="hidden" onChange={addStory} />
+                <input id="chat-story-upload" type="file" accept="image/*,video/*" className="hidden" onChange={storyUpload.pick} />
               </div>
               <span className="text-xs mt-1 truncate w-16 text-center">Your story</span>
             </div>
@@ -1535,6 +1675,7 @@ function ChatContent() {
                     onGoToMessage={goToMessage}
                     onForward={(m) => setForwardMsg(m)}
                     onDelete={(list) => setDeleteAsk(list)}
+                    onDeleteItem={(m, url) => askDeleteItem(m.id, { url })}
                     onToast={(text) => setToast({ text })}
                     tabRequest={detailsTab}
                   />
@@ -1547,7 +1688,7 @@ function ChatContent() {
 
       </div>
 
-      {forwardMsg && <ShareModal text={forwardMsg.content || forwardMsg.attachments?.[0]?.url || ""} title="Forward message" onClose={() => setForwardMsg(null)} />}
+      {forwardMsg && <ShareModal text={forwardMsg.content || ""} title="Forward message" onClose={() => setForwardMsg(null)} attachments={forwardMsg.attachments} viewMode={forwardMsg.view_mode} timerSeconds={forwardMsg.timer_seconds} />}
 
       {viewer && (
         <AttachmentViewer
@@ -1563,13 +1704,14 @@ function ChatContent() {
           onDelete={(id, item) => askDeleteItem(id, item)}
         />
       )}
+      {postViewer && <MediaViewer startPostId={postViewer.id} startIndex={0} onClose={() => setPostViewer(null)} />}
       {fileView && (
         <FileViewer
           file={fileView}
           onClose={() => setFileView(null)}
           onGoToMessage={goToMessage}
           onShare={(f) => { const m = messageById(f.meta?.messageId); if (m) setForwardMsg(m); }}
-          onDelete={(id) => { const m = messageById(id); if (m) setDeleteAsk([m]); }}
+          onDelete={(id) => askDeleteItem(id, fileView)}
         />
       )}
       {deleteAtt && (() => {
@@ -1579,8 +1721,8 @@ function ChatContent() {
             title="Delete this item?"
             message="The rest of the message stays."
             choices={[
-              ...(mine ? [{ label: "Delete for everyone", hint: "Removed from both chats", danger: true, onClick: () => { setViewer(null); removeAttachment(deleteAtt.m, deleteAtt.url, "everyone"); } }] : []),
-              { label: "Delete for me", hint: "Only removed from your view", danger: !mine, onClick: () => { setViewer(null); removeAttachment(deleteAtt.m, deleteAtt.url, "me"); } },
+              ...(mine ? [{ label: "Delete for everyone", hint: "Removed from both chats", danger: true, onClick: () => { setViewer(null); setFileView(null); removeAttachment(deleteAtt.m, deleteAtt.url, "everyone"); } }] : []),
+              { label: "Delete for me", hint: "Only removed from your view", danger: !mine, onClick: () => { setViewer(null); setFileView(null); removeAttachment(deleteAtt.m, deleteAtt.url, "me"); } },
             ]}
             onClose={() => setDeleteAtt(null)}
           />
@@ -1594,8 +1736,8 @@ function ChatContent() {
             title={n > 1 ? `Delete ${n} messages?` : "Delete this message?"}
             message={mine ? "You can remove it for both of you, or only for you." : "This removes it for you only. The other person still has it."}
             choices={[
-              ...(mine ? [{ label: "Delete for everyone", hint: "Removed from both chats", danger: true, onClick: () => removeMessages(deleteAsk, "everyone") }] : []),
-              { label: "Delete for me", hint: "Only removed from your view", danger: !mine, onClick: () => removeMessages(deleteAsk, "me") },
+              ...(mine ? [{ label: "Delete for everyone", hint: "Removed from both chats", danger: true, onClick: () => { setViewer(null); setFileView(null); removeMessages(deleteAsk, "everyone"); } }] : []),
+              { label: "Delete for me", hint: "Only removed from your view", danger: !mine, onClick: () => { setViewer(null); setFileView(null); removeMessages(deleteAsk, "me"); } },
             ]}
             onClose={() => setDeleteAsk(null)}
           />
@@ -1650,6 +1792,7 @@ function ChatContent() {
           onClose={() => setDetailsMenu(null)}
         />
       )}
+      {storyUpload.editor}
       {cameraOpen && <CameraCapture onClose={() => setCameraOpen(false)} onCaptured={(r) => { setCameraOpen(false); setCaptured(r); }} />}
       {editIndex !== null && pending[editIndex] && (
         // The same editor as the post page: filters, edit sliders, ratio and draw

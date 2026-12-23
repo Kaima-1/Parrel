@@ -18,11 +18,11 @@ interface Props {
 }
 
 const ICON = {
-  speed: "M13 19l9-7-9-7v14zM2 19l9-7-9-7v14z",
+  speed: "M1.5 7.27A1.8 1.8 0 0 1 4.43 5.87L10.28 10.6A1.8 1.8 0 0 1 10.28 13.4L4.43 18.13A1.8 1.8 0 0 1 1.5 16.73zM13 7.27A1.8 1.8 0 0 1 15.93 5.87L21.78 10.6A1.8 1.8 0 0 1 21.78 13.4L15.93 18.13A1.8 1.8 0 0 1 13 16.73z",
   next: "M19 14l-7 7m0 0l-7-7m7 7V3",
   soundOn: "M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07",
   soundOff: "M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6",
-  clear: "M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2",
+  clear: "M4 8V7a3 3 0 013-3h1M4 16v1a3 3 0 003 3h1m8-16h1a3 3 0 013 3v1m-4 12h1a3 3 0 003-3v-1",
 };
 
 /**
@@ -39,7 +39,7 @@ export default function PlaybackSheet({ rate, onRate, autoScroll, onAutoScroll, 
   const icon = (d: string) => (
     <svg className="w-[22px] h-[22px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.9} d={d} /></svg>
   );
-  const row = "w-full flex items-center gap-3.5 px-3.5 min-h-[52px] rounded-2xl text-left active:bg-black/5 dark:active:bg-white/5";
+  const row = "w-full flex items-center gap-3.5 px-3.5 min-h-[52px] rounded-full text-left active:bg-black/5 dark:active:bg-white/5";
   const name = "flex-1 min-w-0 text-[16px] font-semibold truncate";
 
   return createPortal(

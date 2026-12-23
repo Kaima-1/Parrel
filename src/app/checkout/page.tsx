@@ -11,6 +11,7 @@ import { CheckoutPageSkeleton } from "@/components/ui/PageSkeletons";
 import ProductImage from "@/components/ui/ProductImage";
 import DropdownSelect from "@/components/ui/DropdownSelect";
 import { CartLine, enrichCart, groupByStore, readCart, writeCart } from "@/lib/cart";
+import { readCartOutfits, writeCartOutfits } from "@/lib/fit";
 import { formatPrice } from "@/lib/format";
 import { addressLabel, cardLabel, detectBrand, formatCardNumber, formatExpiry, isValidCardNumber, onlyDigits, parseExpiry } from "@/lib/payment";
 import { readJson } from "@/lib/storage";
@@ -23,6 +24,7 @@ export default function CheckoutPage() {
   const supabase = createClient();
 
   const [items, setItems] = useState<CartLine[]>([]);
+  const [excludedCount, setExcludedCount] = useState(0);
   const [ready, setReady] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState("");
@@ -57,9 +59,21 @@ export default function CheckoutPage() {
       const lines = stored && stored.length > 0 ? stored : readCart();
       if (lines.length === 0) return router.push("/cart");
       const full = await enrichCart(supabase, lines);
-      setItems(full);
+      const available = full.filter((line) => !line.unavailable);
+      const blocked = full.filter((line) => line.unavailable);
+      if (available.length === 0) {
+        localStorage.removeItem("checkout_items");
+        showToast(blocked.length ? "Sold-out items were removed. Nothing is left to check out." : "Nothing is left to check out.");
+        router.replace("/cart");
+        return;
+      }
+      if (blocked.length > 0) {
+        setExcludedCount(blocked.length);
+        showToast(`${blocked.length} sold-out item${blocked.length === 1 ? "" : "s"} excluded from checkout.`);
+      }
+      setItems(available);
 
-      const storeIds = Array.from(new Set(full.map((i) => i.storeId).filter(Boolean))) as string[];
+      const storeIds = Array.from(new Set(available.map((i) => i.storeId).filter(Boolean))) as string[];
       const { data: zoneRows } = storeIds.length ? await supabase.from("delivery_zones").select("*").in("store_id", storeIds) : { data: [] as any[] };
       const byStore: Record<string, any[]> = {};
       (zoneRows || []).forEach((z: any) => { (byStore[z.store_id] = byStore[z.store_id] || []).push(z); });
@@ -205,8 +219,11 @@ export default function CheckoutPage() {
       g.items.forEach((i) => placed.push(i.cartItemId));
     }
 
-    // Remove only what was actually ordered
-    writeCart(readCart().filter((c) => !placed.includes(c.cartItemId)));
+    // Remove only what was actually ordered and prune outfits that pointed at those cart lines
+    const remainingCart = readCart().filter((c) => !placed.includes(c.cartItemId));
+    writeCart(remainingCart);
+    const remainingOutfits = readCartOutfits(remainingCart.map((line) => line.cartItemId));
+    writeCartOutfits(remainingOutfits);
     localStorage.removeItem("checkout_items");
 
     if (orderIds.length === 0) { setError(failures.join(" | ")); setPlacing(false); return; }
@@ -234,12 +251,17 @@ export default function CheckoutPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 p-4 md:p-8 pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+      <main className="flex-1 min-w-0 p-4 md:p-8 pb-24 md:pb-8">
         <form onSubmit={placeOrder} className="w-full max-w-5xl mx-auto">
           <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
             <Link href="/cart" className="hover:text-gray-900 dark:hover:text-white">Cart</Link><span>/</span><span className="text-gray-900 dark:text-white">Checkout</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-black mb-6">Checkout</h1>
+          <h1 className="text-2xl md:text-3xl font-black mb-4">Checkout</h1>
+          {excludedCount > 0 && (
+            <div role="status" className="mb-5 rounded-2xl border border-orange-300/60 bg-orange-50 dark:border-orange-500/30 dark:bg-orange-950/30 px-4 py-3 text-sm font-semibold text-orange-700 dark:text-orange-300">
+              {excludedCount} sold-out item{excludedCount === 1 ? " was" : "s were"} excluded from this checkout and will not be charged. They remain in your cart.
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
             <div className="space-y-5 min-w-0">
@@ -366,11 +388,15 @@ export default function CheckoutPage() {
               </div>
             </aside>
           </div>
-
-          {/* Phones: sticky place order bar */}
-          <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0A084B]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3">
-            <div className="flex-1 min-w-0"><p className="text-xs text-gray-500">Total</p><p className="text-lg font-black truncate">{formatPrice(grand.total)}</p></div>
-            <button type="submit" disabled={placing} className="h-12 px-8 rounded-full bg-blue-600 text-white font-bold disabled:opacity-50 shrink-0">{placing ? "Placing..." : "Place order"}</button>
+          {/* Phones and tablets: place order below the order summary, sticking under the top bar */}
+          <div className="portrait-action-bar portrait-action-bleed lg:hidden mt-6">
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Total</p>
+                <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(grand.total)}</p>
+              </div>
+              <button type="submit" disabled={placing} className="ui-btn h-12 px-6 text-sm whitespace-nowrap shrink-0">{placing ? "Placing..." : "Place order"}</button>
+            </div>
           </div>
         </form>
       </main>

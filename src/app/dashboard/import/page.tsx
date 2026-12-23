@@ -5,13 +5,18 @@ import { useState, useRef, useMemo, Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import Papa from "papaparse";
-import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, toCsv, validateImportRow } from "@/lib/importRules";
+import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, optionsFromVariants, toCsv, validateImportRow } from "@/lib/importRules";
+import ChoiceSheet from "@/components/ui/ChoiceSheet";
+import { formatPrice } from "@/lib/format";
 
-const GENERIC_FIELDS = [["title", "Title"], ["sku", "SKU"], ["price", "Price"], ["stock", "Stock"], ["description", "Description"], ["image_url", "Image link"]] as const;
-const GUESS: Record<string, string[]> = { title: ["title", "name", "product name", "product"], sku: ["sku", "variant sku", "code"], price: ["price", "regular price", "variant price", "amount"], stock: ["stock", "quantity", "qty", "inventory"], description: ["description", "body (html)", "details"], image_url: ["image_url", "image", "image src", "images", "image link", "photo"] };
+type HistoryProduct = { id: string; title: string; price: number; stock: number; published: boolean; created_at: string; product_variants?: { id: string }[] };
+type ImportHistoryJob = { id: string; file_name: string | null; status: string | null; total_rows: number | null; processed_rows: number | null; created_at: string; source_platform: string | null; products: HistoryProduct[]; legacy: boolean };
+
+const GENERIC_FIELDS = [["title", "Title"], ["sku", "SKU"], ["price", "Price"], ["stock", "Stock"], ["category", "Category"], ["description", "Description"], ["image_url", "Image link"]] as const;
+const GUESS: Record<string, string[]> = { title: ["title", "name", "product name", "product"], sku: ["sku", "variant sku", "code"], price: ["price", "regular price", "variant price", "amount"], stock: ["stock", "quantity", "qty", "inventory"], category: ["category", "type", "collection"], description: ["description", "body (html)", "details"], image_url: ["image_url", "image", "image src", "images", "image link", "photo"] };
 
 function ImportContent() {
-  const [activeTab, setActiveTab] = useState<"csv" | "api">("csv");
+  const [activeTab, setActiveTab] = useState<"csv" | "api" | "history">("csv");
   
   // CSV State
   const [file, setFile] = useState<File | null>(null);
@@ -20,7 +25,7 @@ function ImportContent() {
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
-  const [result, setResult] = useState<null | { added: number; updated: number; skipped: number; failed: number; failures: { row: number; title: string; reason: string }[] }>(null);
+  const [result, setResult] = useState<null | { added: number; updated: number; skipped: number; failed: number; missingCategory: number; missingImage: number; failures: { row: number; title: string; reason: string }[] }>(null);
   const [parsed, setParsed] = useState<null | { rows: any[]; headers: string[] }>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [rights, setRights] = useState(false);
@@ -29,6 +34,15 @@ function ImportContent() {
   // API State
   const [apiConnecting, setApiConnecting] = useState<string | null>(null);
   const [apiSuccess, setApiSuccess] = useState<string | null>(null);
+
+  // Import history state
+  const [historyJobs, setHistoryJobs] = useState<ImportHistoryJob[] | null>(null);
+  const [historyOpen, setHistoryOpen] = useState<string | null>(null);
+  const [historySelected, setHistorySelected] = useState<string[]>([]);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyNote, setHistoryNote] = useState("");
+  const [historyError, setHistoryError] = useState("");
+  const [confirmHistoryDelete, setConfirmHistoryDelete] = useState(false);
   
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -41,9 +55,10 @@ function ImportContent() {
   const copied = useRef(new Map<string, string>());
   const copyPictures = async (urls: string[]): Promise<string[]> => {
     const list = urls.filter(Boolean);
-    if (copyOff.current || list.length === 0) return list;
-    const need = list.filter((u) => !copied.current.has(u)).slice(0, 8);
-    if (need.length) {
+    for (let i = 0; i < list.length; i += 8) {
+      if (copyOff.current) break;
+      const need = [...new Set(list.slice(i, i + 8))].filter((u) => !copied.current.has(u));
+      if (!need.length) continue;
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const res = await fetch("/api/import/images", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` }, body: JSON.stringify({ urls: need }) });
@@ -54,7 +69,8 @@ function ImportContent() {
         }
       } catch { /* the original links stay */ }
     }
-    return list.map((u) => copied.current.get(u) || u);
+    // Keep empty slots in place so variant image indices still line up with their variants.
+    return urls.map((u) => (u ? copied.current.get(u) || u : u));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -79,6 +95,9 @@ function ImportContent() {
   // Extracts product data AND SKU depending on platform
   const extractProductData = (row: any) => {
     let title: any = "", price: any = "", stock: any = "", description: any = "", images: string[] = [], sku: any = "";
+    let compareAtPrice: any = "", category: any = "", brand: any = "", tags: any = "", sizeGuide: any = "", weightGrams: any = "";
+    let material: any = "", fit: any = "", stretch: any = "", care: any = "", modelSize: any = "", fabricWeightGsm: any = "";
+    let variants: { name: any; price: any; stock: any; sku: any; image: any }[] = [];
 
     if (platform === "shopify") {
       title = row['Title'];
@@ -109,8 +128,35 @@ function ImportContent() {
       stock = g("stock");
       description = g("description");
       if (g("image_url")) images = String(g("image_url")).split(/[,|\n]/).map((x: string) => x.trim()).filter(Boolean);
+      // Optional catalogue columns, read by header name without adding more mapping boxes
+      const pick = (...names: string[]) => {
+        for (const name of names) {
+          const key = Object.keys(row).find((k) => k.trim().toLowerCase() === name);
+          if (key && String(row[key] ?? "").trim() !== "") return row[key];
+        }
+        return "";
+      };
+      compareAtPrice = pick("compare_at_price", "compare at price", "compare price");
+      category = g("category") || pick("category");
+      brand = pick("brand");
+      tags = pick("tags");
+      sizeGuide = pick("size_guide", "size guide");
+      weightGrams = pick("weight_grams", "weight");
+      material = pick("material");
+      fit = pick("fit");
+      stretch = pick("stretch");
+      care = pick("care");
+      modelSize = pick("model_size", "model size");
+      fabricWeightGsm = pick("fabric_weight_gsm", "fabric weight");
+      const list = (v: any) => String(v ?? "").split(";").map((s) => s.trim());
+      const names = list(pick("variant_names", "variant name"));
+      const prices = list(pick("variant_prices", "variant price"));
+      const stocks = list(pick("variant_stocks", "variant stock"));
+      const skus = list(pick("variant_skus", "variant sku"));
+      const variantImgs = list(pick("variant_images", "variant image"));
+      variants = names.map((name, i) => ({ name, price: prices[i] || "", stock: stocks[i] || "", sku: skus[i] || "", image: variantImgs[i] || "" }));
     }
-    return { title, sku, price, stock, description, images };
+    return { title, sku, price, stock, description, images, compareAtPrice, category, brand, tags, sizeGuide, weightGrams, material, fit, stretch, care, modelSize, fabricWeightGsm, variants };
   };
 
   // Step 1: read the file and show what will happen, before anything is saved
@@ -193,6 +239,8 @@ function ImportContent() {
         let successCount = 0;
         let skippedCount = 0;
         let updatedCount = 0;
+        let missingCategory = 0;
+        let missingImage = 0;
         const failures: { row: number; title: string; reason: string }[] = [];
         const processedInThisFile = new Set();
 
@@ -222,16 +270,41 @@ function ImportContent() {
             existingId = existingTitleMap.get(data.title.toLowerCase());
           }
 
-          const storedImages = await copyPictures(data.images);
+          const allStored = await copyPictures([...data.images, ...data.variants.map((v) => v.image || "")]);
+          const storedImages = allStored.slice(0, data.images.length);
           const productPayload = {
             store_id: storeData.id,
             title: data.title,
             sku: data.sku || null,
             price: data.priceKobo,
-            stock: data.stock,
+            compare_at_price: data.compareAtPriceKobo,
+            stock: data.variants.length > 0 ? 0 : data.stock,
             description: data.description,
             image_urls: storedImages,
+            category: data.category || null,
+            brand: data.brand || null,
+            tags: data.tags,
+            size_guide: data.sizeGuide || null,
+            weight_grams: data.weightGrams,
+            options: optionsFromVariants(data.variants.map((v) => v.name)),
             published: false
+          };
+          const linkImportRow = async (productId: string) => {
+            if (!jobData?.id) return;
+            const { error } = await supabase.from("import_rows").insert({
+              job_id: jobData.id, row_data: { product_id: productId, sku: data.sku, title: data.title }, status: "imported",
+            });
+            if (error) console.error("Could not link imported product to its job", error);
+          };
+          const saveVariants = async (productId: string) => {
+            await supabase.from("product_variants").delete().eq("product_id", productId);
+            if (data.variants.length === 0) return null;
+            const rows = data.variants.map((v, idx) => ({
+              product_id: productId, name: v.name, price: v.priceKobo, stock: v.stock, sku: v.sku || null,
+              image_url: allStored[data.images.length + idx] || null, sort_order: idx,
+            }));
+            const { error } = await supabase.from("product_variants").insert(rows);
+            return error;
           };
 
           if (existingId) {
@@ -240,20 +313,30 @@ function ImportContent() {
               skippedCount++;
               continue; // Skip entirely
             } else if (duplicateStrategy === "update") {
-              // Update stock, price, and description of the existing product
               const { error: upErr } = await supabase.from("products").update({
-                price: productPayload.price,
-                stock: productPayload.stock,
-                description: productPayload.description
+                price: productPayload.price, compare_at_price: productPayload.compare_at_price, stock: productPayload.stock,
+                description: productPayload.description, category: productPayload.category, brand: productPayload.brand,
+                tags: productPayload.tags, size_guide: productPayload.size_guide, weight_grams: productPayload.weight_grams,
+                image_urls: productPayload.image_urls, options: productPayload.options
               }).eq("id", existingId);
               if (upErr) failures.push({ row: line, title: data.title, reason: upErr.message });
-              else updatedCount++;
+              else {
+                const vErr = data.variants.length > 0 ? await saveVariants(existingId) : null;
+                if (vErr) failures.push({ row: line, title: data.title, reason: vErr.message });
+                else { await linkImportRow(existingId); updatedCount++; if (!data.category) missingCategory++; if (data.images.length === 0) missingImage++; }
+              }
             }
           } else {
-            // Insert New Product
-            const { error: insErr } = await supabase.from("products").insert(productPayload);
+            // Insert New Product, then its variations
+            const { data: inserted, error: insErr } = await supabase.from("products").insert(productPayload).select("id").single();
             if (insErr) failures.push({ row: line, title: data.title, reason: insErr.message });
-            else successCount++;
+            else {
+              const vErr = data.variants.length > 0 ? await saveVariants(inserted.id) : null;
+              if (vErr) {
+                await supabase.from("products").delete().eq("id", inserted.id);
+                failures.push({ row: line, title: data.title, reason: vErr.message });
+              } else { await linkImportRow(inserted.id); successCount++; if (!data.category) missingCategory++; if (data.images.length === 0) missingImage++; }
+            }
           }
 
           setProgress(`Processed ${i + 1} of ${rows.length}...`);
@@ -264,7 +347,7 @@ function ImportContent() {
           processed_rows: successCount + updatedCount
         }).eq("id", jobData?.id);
 
-        setResult({ added: successCount, updated: updatedCount, skipped: skippedCount, failed: failures.length, failures });
+        setResult({ added: successCount, updated: updatedCount, skipped: skippedCount, failed: failures.length, missingCategory, missingImage, failures });
         setProgress("");
         setIsUploading(false);
         setFile(null);
@@ -272,6 +355,78 @@ function ImportContent() {
         setRights(false);
       }
     }
+  };
+
+  const loadHistory = async (openJobId?: string) => {
+    setHistoryBusy(true);
+    setHistoryError("");
+    const { data: { user } } = await getAuthUser(supabase);
+    if (!user) { setHistoryBusy(false); return router.push("/login"); }
+    const { data: storeData } = await supabase.from("stores").select("id").eq("owner_id", user.id).single();
+    if (!storeData) { setHistoryError("You must create a store first."); setHistoryBusy(false); return; }
+    const [jobsRes, productsRes] = await Promise.all([
+      supabase.from("import_jobs").select("id, file_name, status, total_rows, processed_rows, created_at, source_platform").eq("store_id", storeData.id).order("created_at", { ascending: true }),
+      supabase.from("products").select("id, title, price, stock, published, created_at, product_variants ( id )").eq("store_id", storeData.id).order("created_at", { ascending: false }),
+    ]);
+    if (jobsRes.error || productsRes.error) {
+      console.error(jobsRes.error || productsRes.error);
+      setHistoryError("Could not load import history. Please try again.");
+      setHistoryBusy(false);
+      return;
+    }
+    const jobs = (jobsRes.data || []) as any[];
+    const jobIds = jobs.map((j) => j.id);
+    let rows: any[] = [];
+    if (jobIds.length > 0) {
+      const { data: rowData } = await supabase.from("import_rows").select("job_id, row_data").in("job_id", jobIds);
+      rows = rowData || [];
+    }
+    const products = (productsRes.data || []) as HistoryProduct[];
+    const byId = new Map(products.map((p) => [p.id, p]));
+    const built: ImportHistoryJob[] = jobs.map((job, idx) => {
+      const linked = rows.filter((r) => r.job_id === job.id).map((r) => r.row_data?.product_id).filter(Boolean).map((id) => byId.get(id)).filter(Boolean) as HistoryProduct[];
+      let list = linked;
+      if (list.length === 0) {
+        // Older imports did not save row links, so match the products made during that import window instead.
+        const start = new Date(job.created_at).getTime();
+        const next = jobs[idx + 1];
+        const end = next ? new Date(next.created_at).getTime() : start + 10 * 60 * 1000;
+        list = products.filter((p) => { const t = new Date(p.created_at).getTime(); return t >= start && t < end; });
+      }
+      return { ...job, products: list, legacy: linked.length === 0 && list.length > 0 };
+    }).reverse();
+    setHistoryJobs(built);
+    const target = openJobId !== undefined ? openJobId : built.some((j) => j.id === historyOpen) ? historyOpen : built[0]?.id ?? null;
+    setHistoryOpen(target);
+    setHistorySelected([]);
+    setHistoryBusy(false);
+  };
+
+  const selectedHistoryJob = historyJobs?.find((j) => j.id === historyOpen) || null;
+
+  const historySetPublished = async (published: boolean) => {
+    const ids = historySelected;
+    if (ids.length === 0) return;
+    const changed = (selectedHistoryJob?.products || []).filter((p) => ids.includes(p.id) && !!p.published !== published);
+    if (changed.length === 0) { setHistoryNote(published ? "Already published" : "Already in drafts"); return; }
+    setHistoryBusy(true); setHistoryError(""); setHistoryNote("");
+    const { error } = await supabase.from("products").update({ published }).in("id", changed.map((p) => p.id));
+    if (error) { console.error(error); setHistoryError("Could not update those products. Please try again."); setHistoryBusy(false); return; }
+    setHistoryNote(published ? `Published ${changed.length} product${changed.length === 1 ? "" : "s"}.` : `Moved ${changed.length} product${changed.length === 1 ? "" : "s"} to drafts.`);
+    await loadHistory(historyOpen || undefined);
+  };
+
+  const historyDelete = async () => {
+    setConfirmHistoryDelete(false);
+    const ids = [...historySelected];
+    const jobId = historyOpen;
+    if (ids.length === 0) return;
+    setHistoryBusy(true); setHistoryError(""); setHistoryNote("");
+    const { error } = await supabase.from("products").delete().in("id", ids);
+    if (error) { console.error(error); setHistoryError("Could not delete those products. Please try again."); setHistoryBusy(false); return; }
+    if (jobId) await Promise.all(ids.map((productId) => supabase.from("import_rows").delete().eq("job_id", jobId).contains("row_data", { product_id: productId })));
+    setHistoryNote(`Deleted ${ids.length} product${ids.length === 1 ? "" : "s"}. The updated catalogue can be imported now.`);
+    await loadHistory(jobId || undefined);
   };
 
   const downloadFile = (name: string, text: string) => {
@@ -310,12 +465,15 @@ function ImportContent() {
         </div>
       </div>
 
-      <div className="ui-seg mb-8 max-w-sm">
-        <button onClick={() => setActiveTab("csv")} className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${activeTab === "csv" ? "bg-white dark:bg-black shadow-sm text-black dark:text-white" : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"}`}>
+      <div className="ui-seg mb-8 max-w-lg">
+        <button onClick={() => setActiveTab("csv")} className={`flex-1 py-2 px-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap ${activeTab === "csv" ? "bg-white dark:bg-black shadow-sm text-black dark:text-white" : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"}`}>
           CSV Upload
         </button>
-        <button onClick={() => setActiveTab("api")} className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${activeTab === "api" ? "bg-white dark:bg-black shadow-sm text-black dark:text-white" : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"}`}>
+        <button onClick={() => setActiveTab("api")} className={`flex-1 py-2 px-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap ${activeTab === "api" ? "bg-white dark:bg-black shadow-sm text-black dark:text-white" : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"}`}>
           Direct Connect (API)
+        </button>
+        <button onClick={() => { setActiveTab("history"); setHistoryNote(""); if (historyJobs === null) loadHistory(); }} className={`flex-1 py-2 px-2 text-sm font-bold rounded-lg transition-colors whitespace-nowrap ${activeTab === "history" ? "bg-white dark:bg-black shadow-sm text-black dark:text-white" : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"}`}>
+          Import history
         </button>
       </div>
 
@@ -357,7 +515,12 @@ function ImportContent() {
                     <div key={l as string} className="py-2 ui-inset"><p className="text-xl font-black">{n as number}</p><p className="text-[11px] uppercase tracking-wider text-gray-500">{l}</p></div>
                   ))}
                 </div>
-                <p className="text-xs text-gray-500">Added products are drafts. Add a category and an image to each one, then publish them from the Products page.</p>
+                <p className="text-xs text-gray-500">
+                  {result.added > 0 ? "Added products are drafts. " : ""}
+                  {result.missingCategory > 0 || result.missingImage > 0
+                    ? `Some products still need ${[result.missingCategory > 0 ? "a category" : "", result.missingImage > 0 ? "an image" : ""].filter(Boolean).join(" and ")}. Add what is missing, then publish from the Products page.`
+                    : `Categories, details and pictures from your file were saved${result.added > 0 ? "; publish them from the Products page." : "."}`}
+                </p>
                 {result.failed > 0 && (
                   <div className="space-y-2">
                     <ul className="text-xs text-gray-600 dark:text-gray-300 space-y-1 max-h-32 overflow-y-auto">{result.failures.slice(0, 8).map((f, i) => <li key={i}>Line {f.row}{f.title ? ` (${f.title})` : ""}: {f.reason}</li>)}{result.failed > 8 && <li>and {result.failed - 8} more in the error file.</li>}</ul>
@@ -474,6 +637,95 @@ function ImportContent() {
             </div>
           </div>
         </div>
+      )}
+
+      {activeTab === "history" && (
+        <div className="space-y-4 animate-in fade-in duration-300">
+          <div className="p-6 md:p-8 ui-card">
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+              <div>
+                <h2 className="text-lg font-bold">Import history</h2>
+                <p className="text-sm text-gray-500 mt-1">Open an import to manage the products it brought in.</p>
+              </div>
+              <button onClick={() => loadHistory(historyOpen || undefined)} disabled={historyBusy} className="h-9 px-4 rounded-full border border-gray-300 dark:border-gray-700 text-sm font-semibold disabled:opacity-40">Refresh</button>
+            </div>
+            {historyError && <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-4 rounded-2xl text-sm mb-4">{historyError}</div>}
+            {historyNote && <div className="bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 p-4 rounded-2xl text-sm mb-4">{historyNote}</div>}
+            {historyBusy && historyJobs === null ? (
+              <div className="text-center py-10 text-sm text-gray-500">Loading import history...</div>
+            ) : !historyJobs || historyJobs.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 p-8 text-center">
+                <p className="font-semibold">No imports yet</p>
+                <p className="text-sm text-gray-500 mt-1">Use CSV Upload to bring your first catalogue in.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {historyJobs.map((job) => {
+                  const open = historyOpen === job.id;
+                  const count = job.products.length;
+                  const allSelected = count > 0 && job.products.every((p) => historySelected.includes(p.id));
+                  return (
+                    <div key={job.id} className="rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+                      <button onClick={() => { setHistoryOpen(open ? null : job.id); setHistorySelected([]); setHistoryNote(""); }} className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
+                        <div className="min-w-0">
+                          <p className="font-bold truncate">{job.file_name || "Imported products"}</p>
+                          <p className="text-xs text-gray-500 mt-1">{new Date(job.created_at).toLocaleString()} · {job.source_platform || "file"} · {job.status || "done"}</p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-sm font-bold">{count} product{count === 1 ? "" : "s"}</p>
+                          <p className="text-xs text-gray-500">{job.processed_rows ?? 0}{job.total_rows ? ` of ${job.total_rows}` : ""} saved</p>
+                        </div>
+                      </button>
+                      {open && (
+                        <div className="p-4 border-t border-gray-200 dark:border-gray-800">
+                          {job.legacy && <p className="text-xs text-amber-600 dark:text-amber-400 mb-3">Older import: products are matched by the import time window.</p>}
+                          {count === 0 ? (
+                            <p className="text-sm text-gray-500">No products from this import are in your store now.</p>
+                          ) : (
+                            <>
+                              <div className="flex flex-wrap items-center gap-3 mb-3">
+                                <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer">
+                                  <input type="checkbox" checked={allSelected} onChange={() => setHistorySelected(allSelected ? [] : job.products.map((p) => p.id))} className="w-4 h-4 rounded" />
+                                  Select all
+                                </label>
+                                <span className="text-sm text-gray-500 ml-auto">{historySelected.length} selected</span>
+                              </div>
+                              <div className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden">
+                                {job.products.map((p) => (
+                                  <label key={p.id} className="flex items-center gap-3 px-3 py-2.5 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/40">
+                                    <input type="checkbox" checked={historySelected.includes(p.id)} onChange={() => setHistorySelected((s) => s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id])} className="w-4 h-4 rounded shrink-0" />
+                                    <span className="min-w-0 flex-1">
+                                      <span className="font-semibold block truncate">{p.title}</span>
+                                      <span className="text-xs text-gray-500">{formatPrice(p.price)} · {p.published ? "Published" : "Draft"} · {(p.product_variants?.length || 0)} variation{(p.product_variants?.length || 0) === 1 ? "" : "s"}</span>
+                                    </span>
+                                  </label>
+                                ))}
+                              </div>
+                              <div className="flex flex-wrap gap-2 mt-4">
+                                <button onClick={() => historySetPublished(true)} disabled={historyBusy || historySelected.length === 0} className="h-9 px-3 rounded-full text-sm font-semibold border border-gray-300 dark:border-gray-700 disabled:opacity-40">Publish</button>
+                                <button onClick={() => historySetPublished(false)} disabled={historyBusy || historySelected.length === 0} className="h-9 px-3 rounded-full text-sm font-semibold border border-gray-300 dark:border-gray-700 disabled:opacity-40">Drafts</button>
+                                <button onClick={() => setConfirmHistoryDelete(true)} disabled={historyBusy || historySelected.length === 0} className="h-9 px-3 rounded-full text-sm font-semibold text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 disabled:opacity-40">Delete</button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {confirmHistoryDelete && (
+        <ChoiceSheet
+          title={`Delete ${historySelected.length} product${historySelected.length === 1 ? "" : "s"}?`}
+          message="This removes the selected products and their variations from your store. You can import the updated catalogue after."
+          choices={[{ label: "Delete", danger: true, onClick: historyDelete }]}
+          onClose={() => setConfirmHistoryDelete(false)}
+        />
       )}
     </div>
   );

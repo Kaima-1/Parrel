@@ -100,21 +100,21 @@ export default function AdminPage() {
           </div>
           <SwipePane index={TABS.indexOf(tab)} count={TABS.length} onIndex={(i) => setTab(TABS[i])} className="p-4 md:p-7 lg:p-8 max-w-5xl mx-auto lg:mx-0 min-h-[50dvh]">
             <h2 className="hidden lg:block text-[26px] font-extrabold tracking-tight leading-tight mb-5">{tab}</h2>
-            {seen.has("Overview") && <div key={seen.get("Overview")!.epoch} hidden={tab !== "Overview"}><Overview supabase={supabase} /></div>}
-            {seen.has("Disputes") && <div key={seen.get("Disputes")!.epoch} hidden={tab !== "Disputes"}><Disputes supabase={supabase} say={say} /></div>}
-            {seen.has("Refunds") && <div key={seen.get("Refunds")!.epoch} hidden={tab !== "Refunds"}><Refunds supabase={supabase} say={say} /></div>}
-            {seen.has("Stores") && <div key={seen.get("Stores")!.epoch} hidden={tab !== "Stores"}><Stores supabase={supabase} say={say} /></div>}
-            {seen.has("Products") && <div key={seen.get("Products")!.epoch} hidden={tab !== "Products"}><Products supabase={supabase} say={say} /></div>}
-            {seen.has("Reports") && <div key={seen.get("Reports")!.epoch} hidden={tab !== "Reports"}><Reports supabase={supabase} say={say} /></div>}
-            {seen.has("Feedback") && <div key={seen.get("Feedback")!.epoch} hidden={tab !== "Feedback"}><Feedback supabase={supabase} say={say} /></div>}
-            {seen.has("Errors") && <div key={seen.get("Errors")!.epoch} hidden={tab !== "Errors"}><Errors supabase={supabase} say={say} /></div>}
-            {seen.has("Announce") && <div key={seen.get("Announce")!.epoch} hidden={tab !== "Announce"}><Announce supabase={supabase} say={say} /></div>}
-            {seen.has("Users") && <div key={seen.get("Users")!.epoch} hidden={tab !== "Users"}><Users supabase={supabase} say={say} /></div>}
-            {seen.has("Orders") && <div key={seen.get("Orders")!.epoch} hidden={tab !== "Orders"}><Orders supabase={supabase} /></div>}
-            {seen.has("Payouts") && <div key={seen.get("Payouts")!.epoch} hidden={tab !== "Payouts"}><Payouts supabase={supabase} /></div>}
-            {seen.has("Adverts") && <div key={seen.get("Adverts")!.epoch} hidden={tab !== "Adverts"}><Adverts supabase={supabase} say={say} /></div>}
-            {seen.has("Settings") && <div key={seen.get("Settings")!.epoch} hidden={tab !== "Settings"}><Settings supabase={supabase} say={say} /></div>}
-            {seen.has("Audit") && <div key={seen.get("Audit")!.epoch} hidden={tab !== "Audit"}><Audit supabase={supabase} /></div>}
+            {seen.has("Overview") && <div key={`Overview:${seen.get("Overview")!.epoch}`} hidden={tab !== "Overview"}><Overview supabase={supabase} /></div>}
+            {seen.has("Disputes") && <div key={`Disputes:${seen.get("Disputes")!.epoch}`} hidden={tab !== "Disputes"}><Disputes supabase={supabase} say={say} /></div>}
+            {seen.has("Refunds") && <div key={`Refunds:${seen.get("Refunds")!.epoch}`} hidden={tab !== "Refunds"}><Refunds supabase={supabase} say={say} /></div>}
+            {seen.has("Stores") && <div key={`Stores:${seen.get("Stores")!.epoch}`} hidden={tab !== "Stores"}><Stores supabase={supabase} say={say} /></div>}
+            {seen.has("Products") && <div key={`Products:${seen.get("Products")!.epoch}`} hidden={tab !== "Products"}><Products supabase={supabase} say={say} /></div>}
+            {seen.has("Reports") && <div key={`Reports:${seen.get("Reports")!.epoch}`} hidden={tab !== "Reports"}><Reports supabase={supabase} say={say} /></div>}
+            {seen.has("Feedback") && <div key={`Feedback:${seen.get("Feedback")!.epoch}`} hidden={tab !== "Feedback"}><Feedback supabase={supabase} say={say} /></div>}
+            {seen.has("Errors") && <div key={`Errors:${seen.get("Errors")!.epoch}`} hidden={tab !== "Errors"}><Errors supabase={supabase} say={say} /></div>}
+            {seen.has("Announce") && <div key={`Announce:${seen.get("Announce")!.epoch}`} hidden={tab !== "Announce"}><Announce supabase={supabase} say={say} /></div>}
+            {seen.has("Users") && <div key={`Users:${seen.get("Users")!.epoch}`} hidden={tab !== "Users"}><Users supabase={supabase} say={say} /></div>}
+            {seen.has("Orders") && <div key={`Orders:${seen.get("Orders")!.epoch}`} hidden={tab !== "Orders"}><Orders supabase={supabase} /></div>}
+            {seen.has("Payouts") && <div key={`Payouts:${seen.get("Payouts")!.epoch}`} hidden={tab !== "Payouts"}><Payouts supabase={supabase} /></div>}
+            {seen.has("Adverts") && <div key={`Adverts:${seen.get("Adverts")!.epoch}`} hidden={tab !== "Adverts"}><Adverts supabase={supabase} say={say} /></div>}
+            {seen.has("Settings") && <div key={`Settings:${seen.get("Settings")!.epoch}`} hidden={tab !== "Settings"}><Settings supabase={supabase} say={say} /></div>}
+            {seen.has("Audit") && <div key={`Audit:${seen.get("Audit")!.epoch}`} hidden={tab !== "Audit"}><Audit supabase={supabase} /></div>}
           </SwipePane>
         </main>
       </div>

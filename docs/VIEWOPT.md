@@ -11,7 +11,7 @@ Full rules for safe-area and device handling. Read this before making a UI/view 
 
 ## Safe areas
 - Top: `env(safe-area-inset-top)`. Existing helpers: `--topbar-h` (set by Navbar), `.stick-top`, `.pt-safe`, `.ui-header-safe`, `.ui-notchbar`, notch cover div in Navbar.tsx and NavChrome.tsx. Content must never sit under the notch or the top bar.
-- Bottom: `env(safe-area-inset-bottom)`. Helpers: `.pb-safe`, `.app-bottom-nav`, `.composer-pad`, `.chat-list-pad`. Every fixed bottom bar (cart, checkout, buy-now, composer) sits above the bottom nav plus the inset. Prefer `max(8px, env(...))` so Android gets padding too.
+- Bottom: `env(safe-area-inset-bottom)`. Helpers: `.pb-safe`, `.app-bottom-nav`, `.composer-pad`, `.chat-list-pad`. Every fixed bottom bar (composer and similar) sits above the bottom nav plus the inset. Prefer `max(8px, env(...))` so Android gets padding too. Buy, checkout and place-order bars stick under the top bar for the whole page only on coarse-pointer portrait viewports up to 1024px (briefs 32, 34); all three keep their natural in-flow spots (product below stock count, cart below items, checkout below the order summary), the product bar switches to fixed under `--topbar-h` once it reaches the top bar, and desktop/landscape keep normal flow with desktop product using its original two-button row and cart/checkout using their summary-card actions.
 - Sides: landscape needs `env(safe-area-inset-left/right)`; body and `.app-bottom-nav` already have it, fixed bars and the sidebar need it too.
 - Keyboard/full-height layers: `.vv-fixed` and `.vv-overlay` follow the visual viewport. Use `100dvh`, not `100vh`.
 
@@ -26,3 +26,4 @@ Full rules for safe-area and device handling. Read this before making a UI/view 
 ## Skeletons
 - loading.tsx and the page's own loading state must render the same component from src/components/ui/PageSkeletons.tsx.
 - Never draw a second inline animate-pulse skeleton in a page, and never show counts or numbers while loading.
+- Product, cart and checkout skeletons keep their action bars in flow with the real responsive classes (`.portrait-action-mobile`, `.portrait-action-inline`, `.portrait-action-bar`, `lg:hidden`), matching portrait touch, desktop and resized views.

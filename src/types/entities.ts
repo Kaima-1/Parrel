@@ -18,6 +18,7 @@ export interface Profile extends ProfileSummary {
 
 export interface SuggestedProfile extends ProfileSummary {
   reason?: string | null;
+  sharedCount?: number;
 }
 
 /** The store fields a profile or link card needs. */

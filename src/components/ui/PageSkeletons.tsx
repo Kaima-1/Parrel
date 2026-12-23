@@ -89,7 +89,7 @@ export function ChatPageSkeleton() {
   return (
     <AppShellSkeleton>
       <div className="flex h-full min-h-0 bg-[var(--app-bg)]">
-        <div className="w-full md:w-[380px] shrink-0 flex flex-col min-h-0 border-r border-gray-200 dark:border-gray-800">
+        <div className="w-full md:w-[300px] md:max-w-[300px] lg:w-[340px] lg:max-w-[340px] xl:w-[380px] xl:max-w-[380px] shrink-0 flex flex-col min-h-0 border-r border-gray-200 dark:border-gray-800">
           <div className="p-4 flex items-center justify-between max-md:hidden"><Skeleton className="h-6 w-28" /><SkeletonCircle size={32} /></div>
           {/* Friend stories above the list: 56px ring, w-16 label */}
           <div className="px-4 pb-3 max-md:pt-3 flex gap-4 overflow-hidden shrink-0">
@@ -298,16 +298,20 @@ export function PageSkeleton() {
 
 // ---- Patch 24: skeletons that match the redesigned pages ----
 
-export function ProductGridSkeleton({ count = 6, className = "md:grid-cols-3 lg:grid-cols-5 md:gap-4" }: { count?: number; className?: string }) {
+export function ProductGridSkeleton({ count = 6, className = "" }: { count?: number; className?: string }) {
   return (
     <ProductGrid className={className}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="md:h-full rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 bg-[var(--product-card-bg)]">
-          <Skeleton className="aspect-[6/7] w-full rounded-none" />
-          <div className="p-2.5 space-y-1.5">
-            <Skeleton className={`h-3.5 ${i % 3 === 0 ? "w-[62%]" : "w-[85%]"}`} />
-            {i % 2 === 0 && <Skeleton className="h-3 w-[42%]" />}
-            <Skeleton className="h-4 w-[34%]" />
+        <div key={i} className="@container/card md:h-full rounded-[24px] overflow-hidden border border-gray-200/70 dark:border-white/[0.06] bg-[var(--product-card-bg)]">
+          <div className="relative aspect-square">
+            <Skeleton className="absolute inset-0 rounded-none" />
+            <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5"><Skeleton className="h-1.5 w-5 rounded-full" /><Skeleton className="h-1.5 w-1.5 rounded-full" /><Skeleton className="h-1.5 w-1.5 rounded-full" /></div>
+          </div>
+          <div className="px-2.5 pt-2.5 pb-3 md:px-6 md:pt-5 md:pb-6 space-y-2 md:space-y-4">
+            <Skeleton className={`h-8 md:h-14 ${i % 3 === 0 ? "w-[62%]" : "w-[85%]"}`} />
+            <div className="flex gap-2"><Skeleton className="h-7 md:h-10 w-24 md:w-36 rounded-full" /><Skeleton className="h-7 md:h-10 w-16 md:w-24 rounded-full" /></div>
+            <div className="flex items-center gap-1.5"><Skeleton className="h-7 md:h-12 w-[45%]" /><Skeleton className="h-7 md:h-12 w-10 md:w-20 rounded-full" /></div>
+            <div className="flex items-center gap-1.5 pt-1"><Skeleton className="h-7 w-7 md:h-[clamp(2rem,6cqi,3.5rem)] md:w-[clamp(2rem,6cqi,3.5rem)] rounded-full" /><Skeleton className="h-7 w-7 md:h-[clamp(2rem,6cqi,3.5rem)] md:w-[clamp(2rem,6cqi,3.5rem)] rounded-full" /><Skeleton className="h-7 w-7 md:h-[clamp(2rem,6cqi,3.5rem)] md:w-[clamp(2rem,6cqi,3.5rem)] rounded-full" /><Skeleton className="h-5 w-12 rounded-md" /></div>
           </div>
         </div>
       ))}
@@ -363,7 +367,7 @@ export function ProductPageSkeleton() {
     <AppShellSkeleton>
       <SkeletonRoot label="Loading product">
         <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
-          <main className="flex-1 min-w-0 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-10 overflow-x-clip">
+          <main className="flex-1 min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 overflow-x-clip">
             <div className="max-w-6xl mx-auto md:p-8">
               {/* Breadcrumb row - hidden on phones */}
               <nav className="hidden md:flex text-sm text-gray-500 mb-4 items-center gap-2 flex-wrap">
@@ -423,8 +427,22 @@ export function ProductPageSkeleton() {
                     <Skeleton className="h-8 w-24 rounded-full" />
                   </div>
 
-                  {/* Add to cart and Buy now buttons */}
-                  <div className="hidden md:grid grid-cols-2 gap-3 mt-6">
+                  {/* Phones and tablets, portrait touch views: sticky price with Add to cart and Buy now */}
+                  <div className="portrait-action-mobile mb-4">
+                    <div className="portrait-action-bar portrait-action-bleed">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+                        <div className="min-w-[6rem] flex-1 space-y-1">
+                          <Skeleton className="h-3 w-10" />
+                          <Skeleton className="h-6 w-24" />
+                        </div>
+                        <Skeleton className="h-12 w-28 rounded-full shrink-0" />
+                        <Skeleton className="h-12 w-24 rounded-full shrink-0" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Desktop: Add to cart and Buy now buttons */}
+                  <div className="portrait-action-inline grid grid-cols-2 gap-3 mt-6">
                     <Skeleton className="h-13 w-full rounded-full font-bold border-2" />
                     <Skeleton className="h-13 w-full rounded-full" />
                   </div>
@@ -466,12 +484,6 @@ export function ProductPageSkeleton() {
               </div>
             </div>
           </main>
-          {/* Phones: fixed buy bar above the bottom nav */}
-          <div className="md:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0A084B]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-2.5">
-            <div className="min-w-0 shrink-0 max-w-[28%] space-y-1"><Skeleton className="h-5 w-16" /><Skeleton className="h-3 w-12" /></div>
-            <Skeleton className="flex-1 h-12 rounded-full" />
-            <Skeleton className="flex-1 h-12 rounded-full" />
-          </div>
         </div>
       </SkeletonRoot>
     </AppShellSkeleton>
@@ -547,7 +559,7 @@ export function StorePageSkeleton() {
             </section>
             <section>
               <Skeleton className="h-5 w-40 mb-3" />
-              <ProductGridSkeleton count={4} className="-mx-2.5 md:mx-0 md:grid-cols-[repeat(auto-fill,200px)] md:gap-4" />
+              <ProductGridSkeleton count={4} className="-mx-2.5 md:mx-0" />
             </section>
           </div>
         </div>
@@ -757,7 +769,7 @@ export function CartPageSkeleton() {
   return (
     <AppShellSkeleton>
       <SkeletonRoot label="Loading cart">
-        <div className="h-full overflow-hidden max-w-5xl mx-auto p-4 md:p-8 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+        <div className="h-full overflow-hidden max-w-5xl mx-auto p-4 md:p-8 pb-24 md:pb-8">
         {/* Header: title, Deselect all / Clear cart. No item count while loading */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-6">
           <Skeleton className="h-8 md:h-9 w-48" />
@@ -804,6 +816,17 @@ export function CartPageSkeleton() {
           </div>
         </div>
 
+        {/* Phones and tablets: subtotal + Checkout below the items */}
+        <div className="portrait-action-bar portrait-action-bleed lg:hidden mt-4">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-6 w-24" />
+            </div>
+            <Skeleton className="h-12 w-28 rounded-full shrink-0" />
+          </div>
+        </div>
+
         {/* You might also like section */}
         <section className="mt-8" aria-label="You might also like">
           <Skeleton className="h-5 md:h-6 w-40 md:w-48 mb-3" />
@@ -817,11 +840,6 @@ export function CartPageSkeleton() {
           </div>
         </section>
       </div>
-      {/* Phones: sticky cart summary bar above the bottom navigation */}
-      <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0A084B]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3 pb-[calc(0.75rem)]">
-        <Skeleton className="flex-1 h-5 w-24" />
-        <Skeleton className="h-12 w-24 rounded-full" />
-      </div>
     </SkeletonRoot>
   </AppShellSkeleton>
   );
@@ -833,7 +851,7 @@ export function CheckoutPageSkeleton() {
   return (
     <AppShellSkeleton>
       <SkeletonRoot label="Loading checkout">
-        <div className="flex-1 min-w-0 p-4 md:p-8 pb-[calc(10rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+        <div className="flex-1 min-w-0 p-4 md:p-8 pb-24 md:pb-8">
           <div className="w-full max-w-5xl mx-auto">
             <Skeleton className="h-3 w-24 mb-3" />
             <Skeleton className="h-8 w-32 mb-6" />
@@ -869,15 +887,20 @@ export function CheckoutPageSkeleton() {
                   <Skeleton className="h-5 w-32 mb-4" />
                   <div className="space-y-2"><Skeleton className="h-3.5 w-full" /><Skeleton className="h-3.5 w-full" /></div>
                   <div className="flex justify-between items-end mt-4 pt-4 border-t border-gray-100 dark:border-gray-800"><Skeleton className="h-5 w-16" /><Skeleton className="h-8 w-24" /></div>
-                  <Skeleton className="h-12 w-full rounded-full mt-5" />
+                  <Skeleton className="hidden lg:block h-12 w-full rounded-full mt-5" />
                 </div>
               </aside>
             </div>
-          </div>
-          {/* Phones: sticky place order bar */}
-          <div className="lg:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0A084B]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-3">
-            <Skeleton className="flex-1 h-5 w-24" />
-            <Skeleton className="h-12 w-24 rounded-full" />
+            {/* Phones and tablets: total + Place order below the order summary */}
+            <div className="portrait-action-bar portrait-action-bleed lg:hidden mt-6">
+              <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <Skeleton className="h-3 w-12" />
+                  <Skeleton className="h-6 w-24" />
+                </div>
+                <Skeleton className="h-12 w-28 rounded-full shrink-0" />
+              </div>
+            </div>
           </div>
         </div>
       </SkeletonRoot>
@@ -910,21 +933,21 @@ export function AdminPageSkeleton() {
   return (
     <AppShellSkeleton>
       <SkeletonRoot label="Loading admin">
-        <div className="h-full overflow-hidden flex flex-col lg:flex-row">
+        <div className="h-full flex flex-col lg:flex-row">
           {/* Desktop: the same glass sidebar the page shows, with room for every section */}
-          <aside className="hidden lg:flex flex-col w-64 shrink-0 p-4">
+          <aside className="hidden lg:flex flex-col w-64 shrink-0 p-4 sticky top-0 h-screen">
             <div className="ui-card flex flex-col h-full p-3">
               <div className="flex items-center gap-3 mb-4 px-2 pt-1">
-                <SkeletonCircle size={44} />
+                <Skeleton className="h-11 w-11 rounded-[14px] shrink-0" />
                 <div className="min-w-0"><Skeleton className="h-4 w-28" /><Skeleton className="h-3 w-20 mt-1" /></div>
               </div>
-              <div className="flex flex-col gap-0.5">{Array.from({ length: 15 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-2xl" />)}</div>
+              <div className="flex flex-col gap-0.5 flex-1 overflow-y-auto no-scrollbar">{Array.from({ length: 15 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-2xl shrink-0" />)}</div>
             </div>
           </aside>
-          <div className="flex-1 min-w-0 overflow-hidden">
+          <div className="flex-1 min-w-0">
             <div className="lg:hidden sticky top-[var(--topbar-h,53px)] md:top-0 z-40 ui-header !px-0 !pb-2.5">
               <div className="flex items-center gap-3 px-4 md:px-7 mb-2.5">
-                <SkeletonCircle size={44} />
+                <Skeleton className="h-11 w-11 rounded-[14px] shrink-0" />
                 <div className="min-w-0"><Skeleton className="h-5 w-36" /><Skeleton className="h-3 w-24 mt-1" /></div>
               </div>
               <div className="ui-seg mx-4 md:mx-7">
@@ -934,59 +957,53 @@ export function AdminPageSkeleton() {
             <div className="p-4 md:p-7 lg:p-8 max-w-5xl mx-auto lg:mx-0">
               <Skeleton className="hidden lg:block h-8 w-32 mb-5" />
               <div className="space-y-4">
-              {/* Needs attention tiles */}
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
-                <Skeleton className="h-5 w-24 mb-3" />
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {Array.from({ length: 4 }).map((_, i) => <div key={i} className="bg-black/[0.04] dark:bg-[#0A084B] rounded-2xl p-4 space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}
+                {/* Needs attention tiles */}
+                <div className="ui-panel">
+                  <Skeleton className="h-5 w-24 mb-3.5" />
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {Array.from({ length: 4 }).map((_, i) => <div key={i} className="ui-tilecard space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}
+                  </div>
                 </div>
-              </div>
-              {/* Platform tiles */}
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
-                <Skeleton className="h-5 w-24 mb-3" />
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {Array.from({ length: 4 }).map((_, i) => <div key={i} className="bg-black/[0.04] dark:bg-[#0A084B] rounded-2xl p-4 space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}
+                {/* Platform tiles */}
+                <div className="ui-panel">
+                  <Skeleton className="h-5 w-24 mb-3.5" />
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {Array.from({ length: 4 }).map((_, i) => <div key={i} className="ui-tilecard space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}
+                  </div>
                 </div>
-              </div>
-              {/* Money tiles */}
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
-                <div className="flex justify-between mb-3"><Skeleton className="h-5 w-24" /><Skeleton className="h-3 w-20" /></div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {Array.from({ length: 4 }).map((_, i) => <div key={i} className="bg-black/[0.04] dark:bg-[#0A084B] rounded-2xl p-4 space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}
+                {/* Money tiles */}
+                <div className="ui-panel">
+                  <div className="flex justify-between mb-3.5"><Skeleton className="h-5 w-24" /><Skeleton className="h-3 w-20" /></div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {Array.from({ length: 4 }).map((_, i) => <div key={i} className="ui-tilecard space-y-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-7 w-24" /></div>)}
+                  </div>
                 </div>
-              </div>
-              {/* Money check */}
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
-                <Skeleton className="h-5 w-24 mb-2" />
-                <Skeleton className="h-3 w-64 mb-3" />
-                <div className="grid sm:grid-cols-3 gap-3 text-sm">
-                  {Array.from({ length: 3 }).map((_, i) => <div key={i}><Skeleton className="h-3 w-20" /><Skeleton className="h-5 w-16 mt-1" /></div>)}
+                {/* Money check */}
+                <div className="ui-card p-4">
+                  <Skeleton className="h-5 w-24 mb-2" />
+                  <Skeleton className="h-3 w-64 mb-3" />
+                  <div className="grid sm:grid-cols-3 gap-3">
+                    {Array.from({ length: 3 }).map((_, i) => <div key={i}><Skeleton className="h-3 w-20" /><Skeleton className="h-5 w-16 mt-1" /></div>)}
+                  </div>
                 </div>
-              </div>
-              {/* Free plan usage - progress bars */}
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
-                <Skeleton className="h-5 w-24 mb-1" />
-                <Skeleton className="h-3 w-64 mb-3" />
-                <div className="space-y-3">
-                  {Array.from({ length: 2 }).map((_, i) => <div key={i}><div className="flex justify-between text-sm mb-1"><Skeleton className="h-3.5 w-16" /><Skeleton className="h-3.5 w-24" /></div><Skeleton className="h-2 w-full rounded-full" /></div>)}
+                {/* Free plan usage - two gauges */}
+                <div className="ui-card p-4">
+                  <Skeleton className="h-5 w-24 mb-1" />
+                  <Skeleton className="h-3 w-64 mb-3" />
+                  <div className="space-y-3">
+                    {Array.from({ length: 2 }).map((_, i) => <div key={i}><div className="flex justify-between mb-1"><Skeleton className="h-3.5 w-16" /><Skeleton className="h-3.5 w-24" /></div><Skeleton className="h-2 w-full rounded-full" /></div>)}
+                  </div>
                 </div>
-                <div className="mt-4 overflow-x-auto">
-                  <Skeleton className="h-3 w-24 mb-2" />
-                  <div className="h-30 bg-gray-100 dark:bg-gray-800 rounded-xl" />
-                </div>
-              </div>
-              {/* Weekly numbers table */}
-              <div className="bg-white dark:bg-[#0A084B] border border-gray-200 dark:border-gray-800 rounded-3xl p-4">
-                <Skeleton className="h-5 w-24 mb-1" />
-                <Skeleton className="h-3 w-64 mb-3" />
-                <div className="overflow-x-auto">
-                  <div className="h-40 bg-gray-100 dark:bg-gray-800 rounded-xl" />
+                {/* Weekly numbers table */}
+                <div className="ui-card p-4">
+                  <Skeleton className="h-5 w-24 mb-1" />
+                  <Skeleton className="h-3 w-64 mb-3" />
+                  <Skeleton className="h-40 w-full rounded-2xl" />
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
       </SkeletonRoot>
     </AppShellSkeleton>
   );
@@ -1029,7 +1046,7 @@ export function ExploreContentSkeleton({ kind = "shop" }: { kind?: ExploreKind }
   }
   return (
     <SkeletonRoot label="Loading products">
-      <ProductGridSkeleton count={6} className="-mx-2.5 md:mx-0 md:grid-cols-3 lg:grid-cols-4 md:gap-5" />
+      <ProductGridSkeleton count={6} className="-mx-2.5 md:mx-0" />
     </SkeletonRoot>
   );
 }
@@ -1081,7 +1098,7 @@ export function HomeSkeleton() {
                 </div>
               </section>
               <div className="flex items-center gap-5 h-9">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-4 w-14" />)}</div>
-              <ProductGridSkeleton count={10} className="-mx-1.5 md:mx-0 md:grid-cols-3 lg:grid-cols-5 md:gap-4" />
+              <ProductGridSkeleton count={10} />
             </div>
           </div>
         </div>

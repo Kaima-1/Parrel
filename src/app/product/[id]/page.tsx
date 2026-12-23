@@ -4,7 +4,7 @@ import { ProductPageSkeleton } from "@/components/ui/PageSkeletons";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getAuthUser } from "@/lib/auth";
 import Navbar from "@/components/layout/Navbar";
@@ -21,17 +21,32 @@ import NotifyMe from "@/features/shop/NotifyMe";
 import SaveProduct from "@/features/shop/SaveProduct";
 import ProductQuestions from "@/features/shop/ProductQuestions";
 import RecentlyViewed from "@/features/shop/RecentlyViewed";
-import { addToLocalCart, readCart } from "@/lib/cart";
+import ProductFitTray from "@/features/shop/ProductFitTray";
 import { formatPrice, productImages } from "@/lib/format";
-import { writeJson } from "@/lib/storage";
 import { categoryLabel } from "@/lib/categories";
-
+
 import CachedImage from "@/components/ui/CachedImage";
 type Tab = "description" | "delivery";
 
+const FIT_FIELDS: [string, string][] = [["material", "Material"], ["fit", "Fit"], ["stretch", "Stretch"], ["care", "Care"], ["model", "Model"], ["fabric-weight", "Fabric weight"]];
+
+function fitDetails(tags: unknown) {
+  const list = Array.isArray(tags) ? tags.map(String) : [];
+  return FIT_FIELDS.map(([key, label]) => {
+    const value = list.find((t) => t.startsWith(`${key}:`))?.slice(key.length + 1).trim();
+    return value ? { label, value } : null;
+  }).filter(Boolean) as { label: string; value: string }[];
+}
+
+function sizeGuideRows(guide: string) {
+  return guide.split("|").map((part) => part.trim()).filter(Boolean).map((part) => {
+    const at = part.indexOf(":");
+    return at > 0 ? { size: part.slice(0, at).trim(), detail: part.slice(at + 1).trim() } : { size: "", detail: part };
+  });
+}
+
 export default function ProductPage() {
   const id = useParams().id as string;
-  const router = useRouter();
   const supabase = createClient();
 
   const [product, setProduct] = useState<any>(null);
@@ -42,10 +57,62 @@ export default function ProductPage() {
   const [imageIndex, setImageIndex] = useState(0);
   const [variant, setVariant] = useState<any>(null);
   const [qty, setQty] = useState(1);
-  const [added, setAdded] = useState(false);
+  const [trayMode, setTrayMode] = useState<"cart" | "buy" | "fit" | null>(null);
   const [tab, setTab] = useState<Tab>("description");
   const [rating, setRating] = useState({ avg: 0, n: 0 });
   const scroller = useRef<HTMLDivElement>(null);
+  const barWrapRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const barStuckRef = useRef(false);
+  const barSpaceRef = useRef(0);
+  const [barStuck, setBarStuck] = useState(false);
+  const [barSpace, setBarSpace] = useState(0);
+
+  // Keeps the buy bar pinned for the whole page once it reaches the top bar (sticky alone stops at the buy box end)
+  useEffect(() => {
+    const mq = window.matchMedia("(orientation: portrait) and (pointer: coarse) and (max-width: 1024px)");
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;top:var(--topbar-h,53px)";
+    document.body.appendChild(probe);
+    let raf = 0;
+    const setStuck = (next: boolean, h: number) => {
+      if (barStuckRef.current === next && barSpaceRef.current === h) return;
+      barStuckRef.current = next;
+      barSpaceRef.current = h;
+      setBarStuck(next);
+      setBarSpace(h);
+    };
+    const update = () => {
+      raf = 0;
+      const wrap = barWrapRef.current, bar = barRef.current;
+      if (!wrap || !bar || !mq.matches) { setStuck(false, 0); return; }
+      if (wrap.getBoundingClientRect().top <= probe.getBoundingClientRect().top) {
+        if (!barStuckRef.current) setStuck(true, bar.offsetHeight);
+      } else if (barStuckRef.current) setStuck(false, 0);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    // Keeps the placeholder height in sync if the bar rewraps while pinned (font zoom, text change)
+    const ro = new ResizeObserver(() => {
+      const bar = barRef.current;
+      if (barStuckRef.current && bar) {
+        const h = bar.offsetHeight;
+        if (h !== barSpaceRef.current) { barSpaceRef.current = h; setBarSpace(h); }
+      }
+    });
+    if (barRef.current) ro.observe(barRef.current);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    mq.addEventListener("change", onScroll);
+    update();
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      mq.removeEventListener("change", onScroll);
+      probe.remove();
+    };
+  }, [loading]);
 
   useEffect(() => {
     (async () => {
@@ -54,12 +121,13 @@ export default function ProductPage() {
       const { data } = await supabase.from("products").select("*, stores ( id, name, handle, owner_id, logo_url, description, vacation_mode, return_policy, size_guide ), product_variants (*)").eq("id", id).maybeSingle();
       if (!data) return setLoading(false);
       const store = Array.isArray(data.stores) ? data.stores[0] : data.stores;
-      setProduct({ ...data, stores: store });
+      const ordered = [...(data.product_variants || [])].sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+      setProduct({ ...data, stores: store, product_variants: ordered });
       trackView(supabase, "product", data.id);
-      if (data.product_variants?.length > 0) setVariant(data.product_variants.find((v: any) => v.stock > 0) || data.product_variants[0]);
+      if (ordered.length > 0) setVariant(ordered.find((v: any) => v.stock > 0) || ordered[0]);
       const [zoneRes, relatedRes, ratingRes] = await Promise.all([
         supabase.from("delivery_zones").select("*").eq("store_id", data.store_id).order("fee"),
-        supabase.from("products").select("*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url )").eq("store_id", data.store_id).eq("published", true).neq("id", id).order("created_at", { ascending: false }).limit(4),
+        supabase.from("products").select("*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url, sort_order )").eq("store_id", data.store_id).eq("published", true).neq("id", id).order("created_at", { ascending: false }).limit(4),
         supabase.from("product_reviews").select("rating").eq("product_id", id),
       ]);
       setZones(zoneRes.data || []);
@@ -86,6 +154,8 @@ export default function ProductPage() {
   const away = !!product.stores?.vacation_mode;
   const canBuy = stock > 0 && !away;
   const lowAt = product.low_stock_threshold ?? 5;
+  const fit = fitDetails(product.tags);
+  const sizes = product.size_guide ? sizeGuideRows(product.size_guide) : [];
 
   const scrollTo = (i: number) => { const el = scroller.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" }); setImageIndex(i); };
 
@@ -96,13 +166,19 @@ export default function ProductPage() {
     if (v.image_url) { const i = gallery.indexOf(v.image_url); const target = i >= 0 ? i : images.length; setTimeout(() => scrollTo(target), 30); }
   };
 
-  const addToCart = () => { addToLocalCart({ product, variant, quantity: qty }); setAdded(true); setTimeout(() => setAdded(false), 2000); };
-  const buyNow = () => {
-    const cartItemId = addToLocalCart({ product, variant, quantity: qty, silent: true });
-    const line = readCart().find((c) => c.cartItemId === cartItemId);
-    if (line) writeJson("local", "checkout_items", [line]);
-    router.push("/checkout");
-  };
+  const addToCart = () => setTrayMode("cart");
+  const buyNow = () => setTrayMode("buy");
+
+  const glassBar = (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+      <div className="min-w-[6rem] flex-1">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Price</p>
+        <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(price)}</p>
+      </div>
+      <button onClick={addToCart} disabled={!canBuy} className="ui-btn-ghost h-12 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 transition-transform active:scale-[0.97] disabled:opacity-40">Add to cart</button>
+      <button onClick={buyNow} disabled={!canBuy} className="ui-btn h-12 px-5 text-sm whitespace-nowrap shrink-0">Buy now</button>
+    </div>
+  );
 
   const qtyBox = (
     <div className="flex items-center h-12 rounded-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-[#0A084B] shrink-0">
@@ -115,7 +191,7 @@ export default function ProductPage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 pb-[calc(11rem+env(safe-area-inset-bottom,0px))] md:pb-10 overflow-x-clip">
+      <main className="flex-1 min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-10 overflow-x-clip">
         <div className="max-w-6xl mx-auto md:p-8">
           <nav className="hidden md:flex text-sm text-gray-500 mb-4 items-center gap-2 flex-wrap">
             <Link href="/explore" className="hover:text-gray-900 dark:hover:text-white">Shop</Link><span>/</span>
@@ -146,6 +222,7 @@ export default function ProductPage() {
                   {gallery.map((src, i) => <button key={src} onClick={() => scrollTo(i)} className={`w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 transition-colors ${i === imageIndex ? "border-black dark:border-white" : "border-transparent opacity-70 hover:opacity-100"}`}><CachedImage src={src} alt="" className="w-full h-full object-cover" /></button>)}
                 </div>
               )}
+              <button type="button" onClick={() => setTrayMode("fit")} className="ui-btn-ghost h-12 rounded-full text-sm font-extrabold press mx-4 mt-3 block w-[calc(100%-2rem)] md:mx-0 md:w-full lg:hidden">Fit check</button>
             </div>
 
             {/* Buy box */}
@@ -172,6 +249,8 @@ export default function ProductPage() {
                 <span className="text-3xl md:text-4xl font-black">{formatPrice(price)}</span>
                 {onSale && <><span className="text-lg text-gray-400 line-through">{formatPrice(product.compare_at_price)}</span><span className="h-6 px-2.5 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-xs font-bold flex items-center">Save {discountPct}%</span></>}
               </div>
+
+              <button type="button" onClick={() => setTrayMode("fit")} className="ui-btn-ghost h-12 rounded-full text-sm font-extrabold press mt-4 hidden w-full lg:block">Fit check</button>
 
               {away && <p className="mt-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 text-sm px-4 py-3">This store is on a break and is not taking orders right now.</p>}
 
@@ -202,10 +281,14 @@ export default function ProductPage() {
 
               {stock <= 0 && !away && !isMine && <NotifyMe productId={id} me={me} />}
 
-              <div className="hidden md:grid grid-cols-2 gap-3 mt-6">
-                <button onClick={addToCart} disabled={!canBuy} className={`h-13 py-3.5 rounded-full font-bold border-2 transition-colors disabled:opacity-40 ${added ? "bg-green-600 border-green-600 text-white" : "border-black dark:border-white hover:bg-gray-100 dark:hover:bg-gray-900"}`}>{added ? "Added to cart" : "Add to cart"}</button>
+              <div ref={barWrapRef} className="portrait-action-mobile mb-4" style={barSpace ? { height: barSpace } : undefined}>
+                <div ref={barRef} className={`portrait-action-bar portrait-action-bleed ${barStuck ? "is-stuck" : ""}`}>{glassBar}</div>
+              </div>
+              <div className="portrait-action-inline grid grid-cols-2 gap-3 mt-6">
+                <button onClick={addToCart} disabled={!canBuy} className="h-13 py-3.5 rounded-full font-bold border-2 border-black dark:border-white hover:bg-gray-100 dark:hover:bg-gray-900 transition-colors disabled:opacity-40">Add to cart</button>
                 <button onClick={buyNow} disabled={!canBuy} className="py-3.5 rounded-full font-bold bg-black dark:bg-white text-white dark:text-black hover:opacity-85 disabled:opacity-40">Buy now</button>
               </div>
+
               {isMine && <Link href={`/dashboard/products/${product.id}/edit`} className="hidden md:flex mt-3 h-12 items-center justify-center rounded-full border border-gray-300 dark:border-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-gray-900">Edit product</Link>}
 
               <div className="mt-6 grid sm:grid-cols-2 gap-3">
@@ -234,7 +317,27 @@ export default function ProductPage() {
               {tab === "description" && (
                 <div className="max-w-3xl">
                   <p className="whitespace-pre-wrap break-words text-gray-700 dark:text-gray-300 leading-relaxed">{product.description || "The seller has not added a description yet."}</p>
-                  {product.size_guide && <div className="mt-5 rounded-2xl bg-gray-50 dark:bg-[#0A084B] p-4"><p className="text-sm font-bold mb-1">Size guide</p><p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">{product.size_guide}</p></div>}
+                  {fit.length > 0 && (
+                    <div className="mt-5 rounded-2xl bg-gray-50 dark:bg-[#0A084B] p-4">
+                      <p className="text-sm font-bold mb-3">Material &amp; fit</p>
+                      <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                        {fit.map((f) => <div key={f.label} className="flex justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-2"><dt className="text-gray-500 shrink-0">{f.label}</dt><dd className="font-semibold text-right break-words">{f.value}</dd></div>)}
+                      </dl>
+                    </div>
+                  )}
+                  {sizes.length > 0 && (
+                    <div className="mt-5 rounded-2xl bg-gray-50 dark:bg-[#0A084B] p-4">
+                      <p className="text-sm font-bold mb-3">Size chart</p>
+                      {sizes.some((s) => s.size) ? (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-sm text-left">
+                            <thead><tr className="text-xs uppercase tracking-wider text-gray-500"><th className="py-2 pr-4">Size</th><th className="py-2">Measurements</th></tr></thead>
+                            <tbody>{sizes.map((s, i) => <tr key={i} className="border-t border-gray-200 dark:border-gray-800"><td className="py-2 pr-4 font-bold whitespace-nowrap">{s.size}</td><td className="py-2 text-gray-600 dark:text-gray-400">{s.detail}</td></tr>)}</tbody>
+                          </table>
+                        </div>
+                      ) : <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">{product.size_guide}</p>}
+                    </div>
+                  )}
                   <dl className="mt-6 grid grid-cols-2 gap-y-3 text-sm max-w-md">
                     {product.category && <><dt className="text-gray-500">Category</dt><dd className="font-semibold">{categoryLabel(product.category)}</dd></>}
                     {product.brand && <><dt className="text-gray-500">Brand</dt><dd className="font-semibold">{product.brand}</dd></>}
@@ -264,11 +367,11 @@ export default function ProductPage() {
             </div>
           </section>
 
+          <div className="mt-8 px-4 md:px-0"><Reviews productId={id} me={me} isOwner={isMine} variantNames={variants.map((v) => v.name)} /></div>
+
           <ProductPosts productId={id} />
 
           <RecentlyViewed product={product} />
-
-          <div className="mt-8 px-4 md:px-0"><Reviews productId={id} me={me} isOwner={isMine} variantNames={variants.map((v) => v.name)} /></div>
 
           <ProductQuestions productId={id} me={me} isOwner={isMine} />
 
@@ -279,14 +382,18 @@ export default function ProductPage() {
             </section>
           )}
         </div>
+        {trayMode && (
+          <ProductFitTray
+            product={product}
+            variants={variants}
+            initialVariant={variant}
+            initialQty={qty}
+            mode={trayMode}
+            onClose={() => setTrayMode(null)}
+          />
+        )}
       </main>
 
-      {/* Phones: sticky buy bar */}
-      <div className="md:hidden fixed bottom-[calc(56px+env(safe-area-inset-bottom,0px))] inset-x-0 z-40 bg-white/95 dark:bg-[#0A084B]/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 p-3 flex items-center gap-2.5">
-        <div className="min-w-0 shrink-0 max-w-[28%]"><p className="text-lg font-black truncate">{formatPrice(price)}</p>{onSale && <p className="text-xs text-gray-400 line-through truncate">{formatPrice(product.compare_at_price)}</p>}</div>
-        <button onClick={addToCart} disabled={!canBuy} className={`flex-1 h-12 rounded-full font-bold border-2 text-sm ${added ? "bg-green-600 border-green-600 text-white" : "border-black dark:border-white"} disabled:opacity-40`}>{added ? "Added" : "Add to cart"}</button>
-        <button onClick={buyNow} disabled={!canBuy} className="flex-1 h-12 rounded-full font-bold text-sm bg-black dark:bg-white text-white dark:text-black disabled:opacity-40">Buy now</button>
-      </div>
     </div>
   );
 }

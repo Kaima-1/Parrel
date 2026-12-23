@@ -110,11 +110,13 @@ interface Props {
   isMe?: boolean;
   /** Fill the width of the parent (used in the shared history grid) */
   fluid?: boolean;
-  onOpenMedia?: (url: string) => void;
+  onOpenMedia?: (url: string, kind?: "image" | "video") => void;
+  /** Opens the full-screen post media preview with the engagement dock instead of the in-chat attachment viewer */
+  onOpenPost?: (postId: string) => void;
 }
 
 /** Renders a thumbnail for shared media, posts, products and stores. Returns null for plain text. */
-export default function SharedPreview({ content, fluid = false, onOpenMedia }: Props) {
+export default function SharedPreview({ content, fluid = false, onOpenMedia, onOpenPost }: Props) {
   const info = classifyMessage(content);
   const { data, missing } = useLookup(info.kind, info.id);
 
@@ -139,8 +141,55 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
     if (missing) return gone("post");
     const img = data?.image_urls?.[0] || data?.image_url;
     const author = Array.isArray(data?.profiles) ? data.profiles[0] : data?.profiles;
-    return (
-      <Link href={info.url!} className={`${frame} ${width}`}>
+    const username = author?.username || "Post";
+    if (fluid) {
+      const thumb = img ? (isVideoUrl(img) ? <video src={img} muted playsInline className="absolute inset-0 w-full h-full object-cover" /> : <CachedImage src={img} alt="" loading="lazy" className="w-full h-full object-cover" />) : null;
+      const placeholder = !img && (
+        <div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800">
+          <svg className="w-6 h-6 text-gray-300 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16v4a2 2 0 002 2h12a2 2 0 002-2v-4M16 14V10a4 4 0 00-8 0v4" /></svg>
+        </div>
+      );
+
+      if (onOpenPost) {
+        return (
+          <button onClick={() => onOpenPost(info.id!)} className={`${frame} ${width} flex items-center gap-3 p-2.5 text-left`}>
+            <div className="relative w-16 h-16 rounded-2xl overflow-hidden shrink-0">
+              {thumb || placeholder}
+            </div>
+            <div className="min-w-0 flex-1">
+              {username && <p className="text-xs font-bold truncate">@{username}</p>}
+              <p className="text-sm truncate text-gray-500 dark:text-gray-400">{data?.content || ""}</p>
+            </div>
+          </button>
+        );
+      }
+      if (img) {
+        return (
+          <button onClick={() => onOpenMedia?.(img, isVideoUrl(img) ? "video" : "image")} className={`${frame} ${width} flex items-center gap-3 p-2.5 text-left`}>
+            <div className="relative w-16 h-16 rounded-2xl overflow-hidden shrink-0">
+              {thumb || placeholder}
+            </div>
+            <div className="min-w-0 flex-1">
+              {username && <p className="text-xs font-bold truncate">@{username}</p>}
+              <p className="text-sm truncate text-gray-500 dark:text-gray-400">{data?.content || ""}</p>
+            </div>
+          </button>
+        );
+      }
+      return (
+        <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5 text-left`}>
+          <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0">
+            {placeholder}
+          </div>
+          <div className="min-w-0 flex-1">
+            {username && <p className="text-xs font-bold truncate">@{username}</p>}
+            <p className="text-sm truncate text-gray-500 dark:text-gray-400">{data?.content || ""}</p>
+          </div>
+        </Link>
+      );
+    }
+    const card = (
+      <>
         <div className="flex items-center gap-2 px-3 py-2.5">
           <Avatar url={author?.avatar_url} name={author?.username} size={24} />
           <span className="text-sm font-bold truncate">{author?.username ? `@${author.username}` : "Post"}</span>
@@ -153,14 +202,19 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
         <div className={img && data?.content ? "px-3 py-2.5" : "hidden"}>
           {img && data?.content && <p className="text-xs line-clamp-2 break-words">{data.content}</p>}
         </div>
-      </Link>
+      </>
     );
+    if (img) {
+      if (onOpenPost) return <button onClick={() => onOpenPost(info.id!)} className={`${frame} ${width} text-left`}>{card}</button>;
+      return <button onClick={() => onOpenMedia?.(img, isVideoUrl(img) ? "video" : "image")} className={`${frame} ${width} text-left`}>{card}</button>;
+    }
+    return <Link href={info.url!} className={`${frame} ${width}`}>{card}</Link>;
   }
 
   if (info.kind === "product") {
     if (missing) return gone("product");
     return (
-      <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
+      <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5 text-left`}>
         <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800"><ProductImage product={data} /></div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold truncate">{data?.title || "Product"}</p>
@@ -175,7 +229,7 @@ export default function SharedPreview({ content, fluid = false, onOpenMedia }: P
   if (info.kind === "store") {
     if (missing) return gone("store");
     return (
-      <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5`}>
+      <Link href={info.url!} className={`${frame} ${width} flex items-center gap-3 p-2.5 text-left`}>
         <div className="w-14 h-14 rounded-2xl overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 flex items-center justify-center font-bold text-gray-400">{data?.logo_url ? <CachedImage src={data.logo_url} alt="" className="w-full h-full object-cover" /> : data?.name?.charAt(0)}</div>
         <div className="min-w-0 flex-1"><p className="text-sm font-bold truncate">{data?.name || "Store"}</p><p className="text-[11px] font-semibold text-blue-500">Visit store</p></div>
       </Link>

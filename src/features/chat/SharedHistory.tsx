@@ -29,6 +29,7 @@ interface Props {
   onGoToMessage: (messageId: string) => void;
   onForward: (message: any) => void;
   onDelete: (messages: any[]) => void;
+  onDeleteItem?: (message: any, url: string) => void;
   onToast: (text: string) => void;
   /** Switches to a tab from outside, for example "All media" in the photo viewer. A new n re-applies the same tab. */
   tabRequest?: { tab: Tab; n: number } | null;
@@ -62,7 +63,7 @@ const MediaTile = memo(function MediaTile({ url, kind }: { url: string; kind: st
 
 // Everything that was shared in a conversation: photos and videos, posts, products, links and files.
 // Tap to open. Press and hold (or use the ... button on desktop) for quick actions. Select to act on many at once.
-export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onOpenFile, onGoToMessage, onForward, onDelete, onToast, tabRequest }: Props) {
+export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onOpenFile, onGoToMessage, onForward, onDelete, onDeleteItem, onToast, tabRequest }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("media");
   const [selecting, setSelecting] = useState(false);
@@ -231,7 +232,8 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
     const goto: MenuAction = { label: "Go to message", icon: P.msg, onClick: () => onGoToMessage(e.message.id) };
     const select: MenuAction = { label: "Select", icon: P.check, onClick: () => startSelect(e.key) };
     const share: MenuAction = { label: "Share", icon: P.share, onClick: () => onForward(e.message) };
-    const del: MenuAction = { label: "Delete", icon: P.trash, danger: true, onClick: () => onDelete([e.message]) };
+    const singleAtt = (tab === "media" || tab === "files") && !!e.url && Array.isArray(e.message.attachments) && e.message.attachments.length > 0;
+    const del: MenuAction = { label: "Delete", icon: P.trash, danger: true, onClick: () => (singleAtt && onDeleteItem ? onDeleteItem(e.message, e.url) : onDelete([e.message])) };
     const info = classifyMessage(e.message.content || "");
     if (tab === "media") return [
       { label: "View", icon: P.view, onClick: () => onOpenMedia(mediaItems, g.media.indexOf(e)) },
@@ -409,7 +411,7 @@ export default function SharedHistory({ messages, myId, nameOf, onOpenMedia, onO
           <div className="max-w-md mx-auto flex items-center gap-2">
             {canSave && <button onClick={() => { saveEntries(picked); stopSelect(); }} disabled={!selected.size} className="flex-1 h-12 rounded-full bg-black/[0.06] dark:bg-white/10 font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.save} />Save</button>}
             <button onClick={() => { onForward(pickedMessages[0]); stopSelect(); }} disabled={pickedMessages.length !== 1} className="flex-1 h-12 rounded-full bg-black/[0.06] dark:bg-white/10 font-semibold text-sm disabled:opacity-40 flex items-center justify-center gap-2"><Icon d={P.share} />Share</button>
-            <button onClick={() => { onDelete(pickedMessages); stopSelect(); }} disabled={!selected.size} className="flex-1 h-12 rounded-full bg-red-500 text-white dark:bg-red-500/20 dark:text-red-400 font-semibold text-sm whitespace-nowrap disabled:opacity-40 flex items-center justify-center gap-2 shadow-[0_8px_18px_-10px_rgba(239,68,68,0.9)] dark:shadow-none"><Icon d={P.trash} />Delete</button>
+            <button onClick={() => { if (picked.length === 1 && (tab === "media" || tab === "files") && picked[0].url && Array.isArray(picked[0].message.attachments) && onDeleteItem) onDeleteItem(picked[0].message, picked[0].url); else onDelete(pickedMessages); stopSelect(); }} disabled={!selected.size} className="flex-1 h-12 rounded-full bg-red-500 text-white dark:bg-red-500/20 dark:text-red-400 font-semibold text-sm whitespace-nowrap disabled:opacity-40 flex items-center justify-center gap-2 shadow-[0_8px_18px_-10px_rgba(239,68,68,0.9)] dark:shadow-none"><Icon d={P.trash} />Delete</button>
           </div>
         </div>
       )}

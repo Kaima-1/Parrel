@@ -59,6 +59,9 @@ export function useLongPress({ onLongPress, ms = 450 }: Options) {
   const bind = {
     ref,
     onPointerDown: (e: React.PointerEvent) => {
+      // React events from a portaled menu bubble through this component too.
+      if (!e.currentTarget.contains(e.target as Node)) return;
+      fired.current = false;
       if (e.pointerType === "mouse") return;
       lastTouchAt = Date.now();
       start.current = { x: e.clientX, y: e.clientY };
@@ -83,6 +86,7 @@ export function useLongPress({ onLongPress, ms = 450 }: Options) {
     // A long press must not also open the link or media underneath it. The tap still reaches the hidden
     // switch, so the system can play its tick, but nothing else on the page hears the click.
     onClickCapture: (e: React.MouseEvent) => {
+      if (!e.currentTarget.contains(e.target as Node)) return;
       if (fired.current) {
         fired.current = false;
         if (!fromIosTick(e.target)) e.preventDefault();

@@ -121,6 +121,12 @@ export async function notify(supabase: any, recipientId: string, actorId: string
   }
 }
 
+const followListeners = new Set<() => void>();
+export function onFollowChange(listener: () => void) {
+  followListeners.add(listener);
+  return () => { followListeners.delete(listener); };
+}
+
 export async function setFollow(supabase: any, meId: string, targetId: string, follow: boolean) {
   if (!meId || meId === targetId) return;
   if (follow) {
@@ -135,6 +141,7 @@ export async function setFollow(supabase: any, meId: string, targetId: string, f
   if (followingCache && followingCache.me === meId) {
     followingCache = { me: meId, ids: follow ? Array.from(new Set([...followingCache.ids, targetId])) : followingCache.ids.filter((id) => id !== targetId) };
   }
+  followListeners.forEach((listener) => listener());
 }
 
 // Who the signed in person follows, kept in memory. Screens that open on top of another (the video preview) read it

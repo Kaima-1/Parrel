@@ -30,7 +30,6 @@ export function StaticTopBar() {
   const pathname = usePathname() || "/";
   return (
     <>
-      <div aria-hidden className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-[var(--app-bg)] z-[55] pointer-events-none" />
       <div className="md:hidden h-[calc(53px+env(safe-area-inset-top,0px))] shrink-0" />
       <div className="md:hidden fixed top-0 inset-x-0 h-[calc(53px+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] app-topbar flex items-center justify-between glass px-4 border-b z-50">
         {pathname === "/chat"

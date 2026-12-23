@@ -70,7 +70,7 @@ export default function EmojiLibrary({ onPick, onClose, closeOnPick = true, z = 
       </div>
 
       {!q && ready && (
-        <div className="px-3 pb-1 flex gap-1 overflow-x-auto no-scrollbar shrink-0">
+        <div className="px-3 pb-1 flex gap-1 snap-x no-scrollbar [touch-action:pan-y] shrink-0">
           {supported.filter((g) => g.items.length).map((g) => (
             <button key={g.id} onClick={() => jump(g.id)} aria-label={g.label} className="w-10 h-9 shrink-0 rounded-full text-xl flex items-center justify-center active:bg-white/15" style={{ fontFamily: '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif' }}>{g.icon}</button>
           ))}

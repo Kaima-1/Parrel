@@ -13,7 +13,9 @@ import { productImages } from "@/lib/format";
 import { PLAY_ALT_D, STAR_D } from "@/components/ui/icons";
 
 const Stars = ({ n }: { n: number }) => (
-  <span className="text-amber-500 tracking-tight" aria-label={`${n} out of 5`}>{"★".repeat(n)}<span className="text-gray-300 dark:text-gray-700">{"★".repeat(5 - n)}</span></span>
+  <span className="inline-flex items-center gap-0.5" role="img" aria-label={`${n} out of 5 stars`}>
+    {Array.from({ length: 5 }, (_, i) => <svg key={i} className={`w-3.5 h-3.5 ${i < n ? "text-amber-500" : "text-gray-300 dark:text-gray-700"}`} fill="currentColor" viewBox="0 0 24 24"><path d={STAR_D} /></svg>)}
+  </span>
 );
 
 export default function DashboardReviews() {

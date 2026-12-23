@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanImageUrls, cleanText, MAX_IMPORT_IMAGES, parseMoney, parseStock, toCsv, validateImportRow } from "./importRules";
+import { cleanImageUrls, cleanText, MAX_IMPORT_IMAGES, optionsFromVariants, parseMoney, parseStock, toCsv, validateImportRow } from "./importRules";
 
 describe("cleanText", () => {
   it("neutralises spreadsheet formulas", () => {
@@ -71,6 +71,44 @@ describe("validateImportRow", () => {
     const r = validateImportRow({ ...good, title: "=cmd|' /C calc'!A0" });
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.row.title.startsWith("'")).toBe(true);
+  });
+  it("reads deals, fit fields and variations", () => {
+    const r = validateImportRow({
+      ...good, compareAtPrice: "20,000", category: "women", brand: "Lagos Loom", tags: "linen;summer",
+      material: "100% linen", fit: "Relaxed", stretch: "None", care: "Hand wash", modelSize: "175cm / M", fabricWeightGsm: "180",
+      weightGrams: "450",
+      variants: [
+        { name: "S / Sand", price: "15000", stock: "3", sku: "AD-1-S", image: "https://cdn.shop.test/s.jpg" },
+        { name: "M / Sand", price: "", stock: "5", sku: "AD-1-M", image: "http://localhost/x.jpg" },
+      ],
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.row.compareAtPriceKobo).toBe(2000000);
+    expect(r.row.category).toBe("women");
+    expect(r.row.tags).toEqual(["linen", "summer", "material:100% linen", "fit:Relaxed", "stretch:None", "care:Hand wash", "model:175cm / M", "fabric-weight:180"]);
+    expect(r.row.variants).toEqual([
+      { name: "S / Sand", priceKobo: 1500000, stock: 3, sku: "AD-1-S", image: "https://cdn.shop.test/s.jpg" },
+      { name: "M / Sand", priceKobo: null, stock: 5, sku: "AD-1-M", image: null },
+    ]);
+    expect(r.row.warnings).toEqual(['Variation "M / Sand" image link was skipped.']);
+  });
+  it("rejects bad deal prices and bad variations", () => {
+    expect(validateImportRow({ ...good, compareAtPrice: "10,000" })).toEqual({ ok: false, reason: "The compare-at price must be more than the price." });
+    expect(validateImportRow({ ...good, compareAtPrice: "abc" }).ok).toBe(false);
+    expect(validateImportRow({ ...good, variants: [{ name: "" }] })).toEqual({ ok: false, reason: "Variation 1 has no name." });
+    expect(validateImportRow({ ...good, variants: [{ name: "S", stock: "-1" }] }).ok).toBe(false);
+  });
+});
+
+describe("optionsFromVariants", () => {
+  it("builds option groups from size and colour variation names", () => {
+    expect(optionsFromVariants(["S / Indigo", "M / Indigo", "S / Terracotta"])).toEqual([
+      { name: "Size", values: ["S", "M"] },
+      { name: "Colour", values: ["Indigo", "Terracotta"] },
+    ]);
+    expect(optionsFromVariants(["One Size"])).toEqual([{ name: "Option", values: ["One Size"] }]);
+    expect(optionsFromVariants([])).toBeNull();
   });
 });
 

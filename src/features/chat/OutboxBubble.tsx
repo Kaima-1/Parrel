@@ -46,7 +46,7 @@ export default function OutboxBubble({ item, onRetry, onRemove }: { item: Outbox
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
           )}
-          <span className="text-[15px] font-semibold">Voice note {m}:{sec}</span>
+          <span className="text-[17px] font-semibold">Voice note {m}:{sec}</span>
         </div>
         {failed ? (
           <div className="mt-1 flex items-center gap-3 text-[12px]"><span className="text-red-500 font-semibold">{item.error || "Not sent"}</span><button onClick={onRemove} className="text-gray-500 font-semibold press">Delete</button></div>
@@ -98,7 +98,7 @@ export default function OutboxBubble({ item, onRetry, onRemove }: { item: Outbox
           )}
         </div>
       </div>
-      {item.caption && <div className="mt-1 w-fit max-w-[250px] px-4 py-2.5 rounded-[22px] text-[15px] break-words [overflow-wrap:anywhere] bg-[var(--bubble-me)] text-white">{item.caption}</div>}
+      {item.caption && <div className="mt-1 w-fit max-w-[250px] px-4 py-2.5 rounded-[22px] text-[17px] break-words [overflow-wrap:anywhere] bg-[var(--bubble-me)] text-white">{item.caption}</div>}
       <Status item={item} total={total} failed={failed} onRemove={onRemove} size={first ? formatBytes(first.size) : ""} />
     </div>
   );
@@ -142,7 +142,7 @@ function FileUpload({ item, total, failed, onRetry, onRemove, audio = false }: {
         </div>
         <div className="mt-3 h-1.5 rounded-full bg-white/25 overflow-hidden"><div className="h-full rounded-full bg-white transition-[width] duration-200" style={{ width: `${Math.max(3, Math.round(total * 100))}%` }} /></div>
       </div>
-      {item.caption && <div className="mt-1 max-w-[260px] px-4 py-2.5 rounded-[22px] text-[15px] break-words bg-[var(--bubble-me)] text-white">{item.caption}</div>}
+      {item.caption && <div className="mt-1 max-w-[260px] px-4 py-2.5 rounded-[22px] text-[17px] break-words bg-[var(--bubble-me)] text-white">{item.caption}</div>}
       <Status item={item} total={total} failed={failed} onRemove={onRemove} />
     </div>
   );

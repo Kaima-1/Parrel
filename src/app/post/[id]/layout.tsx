@@ -17,6 +17,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   });
 }
 
-export default function PostLayout({ children }: { children: React.ReactNode }) {
+export default async function PostLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
+  // Reading the param on the server lets the client page use useParams without bailing out during prerender.
+  await params;
   return children;
 }

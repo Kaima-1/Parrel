@@ -3,6 +3,7 @@ import { getAuthUser } from "@/lib/auth";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import Navbar from "@/components/layout/Navbar";
 import { Icon, PageHeader } from "@/components/ui/Surface";
@@ -116,6 +117,20 @@ export default function EditProfilePage() {
         <PageHeader title="Edit profile" back="/profile" />
         <form onSubmit={handleSave} className="ui-wrap !max-w-[620px] pt-4 space-y-3 md:space-y-4">
           {/* Banner and picture, with glass buttons on top of the banner */}
+          <section className="ui-card p-4 md:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-[16px] font-bold">Avatar</h2>
+                <p className="mt-1 text-[13.5px] text-gray-500 dark:text-gray-400">
+                  Save body measurements and fit preferences for product size recommendations and your outfit mannequin.
+                </p>
+              </div>
+              <Link href="/profile/edit/measurements" className="ui-btn-ghost inline-flex h-11 shrink-0 items-center rounded-full px-4 text-[13px] font-bold press">
+                Open
+              </Link>
+            </div>
+          </section>
+
           <section className="ui-card">
             <div className="relative">
               <div className="h-32 md:h-44 bg-gradient-to-br from-[var(--hero-a)] to-[var(--hero-b)] overflow-hidden rounded-[28px]">

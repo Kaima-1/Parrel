@@ -13,10 +13,12 @@ import Navbar from "@/components/layout/Navbar";
 import Avatar from "@/components/ui/Avatar";
 import { useStories } from "@/components/providers/StoriesProvider";
 import ProfileTimeline from "@/features/profile/ProfileTimeline";
+import ProfileOutfits from "@/features/profile/ProfileOutfits";
 import ChoiceSheet from "@/components/ui/ChoiceSheet";
 import AnchoredMenu from "@/components/ui/AnchoredMenu";
 import { getFollowingIds, setFollow, uploadMedia } from "@/lib/social";
 import { confirmUnfollow } from "@/lib/confirm";
+import { forgetPerson } from "@/lib/cache";
 import { haptics } from "@/lib/haptics";
 import { cachedProfile, cacheProfile } from "@/lib/profileCache";
 import FollowPill from "@/components/ui/FollowPill";
@@ -134,7 +136,6 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<SuggestedProfile[] | null>(null);
   const [hiddenSuggestions, setHiddenSuggestions] = useState<string[]>([]);
-  const [mutuals, setMutuals] = useState<Record<string, number>>({});
   const online = useOnlineUsers();
 
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -222,7 +223,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
 
   // Reposts, Saved and Tagged load on demand. 
   const loadTab = useCallback(async (key: TabKey) => {
-    if (key === "posts" || !me) return;
+    if (key === "posts" || key === "outfits" || !me) return;
     loadedAt.current[key] = Date.now();
     try {
       const embed = "post:posts ( *, profiles ( display_name, username, avatar_url ) )";
@@ -237,15 +238,6 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
         const { data, error: qErr } = await supabase.from("post_tags").select(`created_at, ${embed}`).eq("tagged_user_id", profileId).order("created_at", { ascending: false });
         if (qErr) throw qErr;
         items = (data || []).filter(pick).map((r: any) => ({ kind: "post", post: pick(r), at: r.created_at }));
-      } else if (key === "outfits") {
-        // Outfits are your posts that have a product attached
-        const ids = posts.map((p: any) => p.id);
-        if (ids.length) {
-          const { data, error: qErr } = await supabase.from("post_products").select("post_id").in("post_id", ids);
-          if (qErr) throw qErr;
-          const tagged = new Set((data || []).map((r: any) => r.post_id));
-          items = posts.filter((p: any) => tagged.has(p.id)).map((p: any) => ({ kind: "post", post: p }));
-        }
       } else {
         const postSaves = await supabase.from("saves").select(`created_at, ${embed}`).eq("user_id", me.id).order("created_at", { ascending: false });
         if (postSaves.error) throw postSaves.error;
@@ -256,7 +248,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
       console.error(err);
       setTabPosts((prev) => ({ ...prev, [key]: [] }));
     }
-  }, [me, profileId, supabase, posts]);
+  }, [me, profileId, supabase]);
 
   // First visit loads the section; a later visit after a few minutes refreshes it in the background while the old list stays on screen
   useEffect(() => {
@@ -312,7 +304,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
     }
   };
 
-  // Suggested accounts: a random mix of friends of friends, accounts your friends follow, people in your location and popular accounts
+  // Suggestions include people followed by at least two mutual friends.
   const loadSuggestions = async () => {
     if (!me) return;
     try {
@@ -321,15 +313,8 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
       const list = (data || [])
         .filter((r: any) => r.s_id !== profileId && !myFollowing.includes(r.s_id))
         .slice(0, 12)
-        .map((r: any) => ({ id: r.s_id, username: r.s_username, display_name: r.s_display_name, avatar_url: r.s_avatar_url, reason: r.s_reason }));
+        .map((r: any) => ({ id: r.s_id, username: r.s_username, display_name: r.s_display_name, avatar_url: r.s_avatar_url, reason: r.s_reason, sharedCount: Number(r.s_shared) || 0 }));
       setSuggestions(list);
-      // Mutual count: people you follow who follow them
-      if (list.length && myFollowing.length) {
-        const { data: rows } = await supabase.from("follows").select("follower_id, following_id").in("following_id", list.map((u: any) => u.id)).in("follower_id", myFollowing.slice(0, 300));
-        const m: Record<string, number> = {};
-        (rows || []).forEach((r: any) => { m[r.following_id] = (m[r.following_id] || 0) + 1; });
-        setMutuals(m);
-      }
     } catch (err) {
       console.error(err);
       setSuggestions([]);
@@ -367,6 +352,10 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
   const showPosts = profile?.show_posts === true;
   const openOutfits = () => {
     haptics.select();
+    if (isOwn) {
+      router.push("/profile/outfits");
+      return;
+    }
     setTab((t) => (t === "outfits" ? "posts" : "outfits"));
     setTimeout(() => tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
@@ -375,7 +364,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
     reposts: "No reposts yet.",
     saved: "Nothing saved yet. Tap the bookmark on a post to keep it here.",
     tagged: "No tagged posts yet.",
-    outfits: "No outfits yet. Posts with a product attached show up here.",
+    outfits: "No saved outfits to show yet.",
   };
 
   if (!ready) return <AppShellSkeleton topBar={false}><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>;
@@ -428,7 +417,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
                     <h1 className="text-[22px] md:text-[26px] leading-tight font-bold truncate">{profile.display_name}</h1>
                     <p className="text-[14px] md:text-[15px] leading-tight text-white/80 truncate">@{profile.username}</p>
                   </div>
-                  <button onClick={openOutfits} aria-pressed={tab === "outfits"} className={`glass-pill ${SOFT_GLASS} !h-9 !px-4 shrink-0 !text-[var(--app-text)] ${tab === "outfits" ? "ring-1 ring-[var(--accent)]" : ""}`}>Outfits</button>
+                  <button onClick={openOutfits} aria-pressed={isOwn ? undefined : tab === "outfits"} className={`glass-pill ${SOFT_GLASS} !h-9 !px-4 shrink-0 !text-[var(--app-text)] ${!isOwn && tab === "outfits" ? "ring-1 ring-[var(--accent)]" : ""}`}>Outfits</button>
                 </div>
               </div>
             </div>
@@ -456,7 +445,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
 
             <div className={`flex items-center gap-1.5 mb-3 ${isOwn ? "flex-wrap" : ""}`}>
               {isOwn ? (
-                store && <Link href="/dashboard" className={`ui-btn ${SOFT_ACCENT} h-10 px-4 text-sm press`}>Manage store</Link>
+                store ? <Link href="/dashboard" className={`ui-btn ${SOFT_ACCENT} h-10 px-4 text-sm press`}>Manage store</Link> : null
               ) : (
                 <>
                   <FollowPill on={isFollowing} busy={busy} onClick={toggleFollow} />
@@ -487,7 +476,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
                           {online.has(u.id) && <span aria-label="Active now" className="absolute bottom-0.5 right-0.5 w-[18px] h-[18px] rounded-full bg-emerald-500 border-[3px] border-[var(--card-bg,var(--app-bg))]" />}
                         </div>
                         <p className="mt-1 w-full text-center text-[13.5px] leading-[18px] font-bold truncate">{u.display_name || u.username}</p>
-                        <p className="w-full text-center text-[12px] leading-4 text-gray-500 dark:text-gray-400 truncate mb-1.5">{(mutuals[u.id] || 0) > 0 ? `${mutuals[u.id]} mutual` : "Suggested"}{online.has(u.id) ? " · Active" : ""}</p>
+                        <p className="w-full text-center text-[12px] leading-4 text-gray-500 dark:text-gray-400 truncate mb-1.5">{u.sharedCount ? `${u.sharedCount} mutual` : "Suggested"}{online.has(u.id) ? " · Active" : ""}</p>
                         <div className="w-full flex justify-center mt-auto"><FollowPill block on={myFollowing.includes(u.id)} onClick={() => quickFollow(u.id)} /></div>
                       </div>
                     ))}
@@ -511,6 +500,13 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
 
         <SwipePane index={Math.max(0, tabs.findIndex((x) => x.key === tab))} count={tabs.length} onIndex={(i) => setTab(tabs[i].key as TabKey)} className="max-w-4xl mx-auto min-h-[50dvh]">
           {TAB_ORDER.filter((k) => opened.has(k)).map((k) => {
+            if (k === "outfits") {
+              return (
+                <div key={k} hidden={tab !== k}>
+                  <ProfileOutfits profileId={profileId} isOwn={isOwn} />
+                </div>
+              );
+            }
             const list: any[] | undefined = k === "posts" ? postItems : tabPosts[k];
             return (
               <div key={k} hidden={tab !== k}>
@@ -564,6 +560,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
             { label: "Block", danger: true, icon: "M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636", onClick: async () => {
               const { error } = await supabase.rpc("block_user", { p_target: profile.id });
               if (error) { showToast(error.message); return; }
+              forgetPerson(profile.id);
               router.push("/");
             } },
           ]}

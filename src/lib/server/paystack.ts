@@ -1,3 +1,5 @@
+import "server-only";
+
 const BASE = "https://api.paystack.co";
 
 export const paystackConfigured = () => !!process.env.PAYSTACK_SECRET_KEY;

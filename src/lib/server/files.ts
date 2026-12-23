@@ -1,3 +1,4 @@
+import "server-only";
 import { DeleteObjectsCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 import { serviceClient } from "@/lib/server/service";
 import { keyFromUrl, PERSONAL_FILE_PREFIXES } from "@/lib/fileKeys";
