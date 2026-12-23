@@ -999,6 +999,16 @@ Files: docs/UIUX.md, WORKLOG.md, supabase/migrations/142_fit_profiles_outfits.sq
 
 ## 99. Brief: Parrel Fit revision - friend outfits, measurement page, tray and wardrobe polish
 
+## 100. Brief: Outfit studio redesign to match reference images (2026-12-23)
+
+Goal: build a unified, immersive 3D outfit studio that matches the supplied reference images.
+Primary action: save the current combination of items as a new outfit or update an existing one.
+Entry / exit: /profile/outfits; "×" button returns to profile.
+States: loading skeletons, empty wardrobe/outfits placeholders, saving state on the button.
+Data / failure: loads wardrobe items and saved outfits from Supabase; failures show a standard error toast or inline message.
+Not doing: no changes to the 3D mannequin engine or physics; no multi-person outfits.
+Files: src/features/profile/OutfitStudio.tsx, docs/UIUX.md, WORKLOG.md.
+
 Goal: use the profile banner Outfits pill for the studio and friends' saved outfits, give Measurement profile its own page opened from Edit profile, simplify the fit tray into a shorter variant sheet and a taller Fit check/AI try-on tray with clear light/dark themes, and show the outfit wardrobe as squircle thumbnails.
 Primary action: tap Outfits on your banner to open Outfit Studio or on a friend's banner to view their saved outfits; open Measurement profile from Edit profile and adjust measurements with sliders plus minus/plus buttons; open Add to cart/Buy now to pick a variant, or switch to Fit check/AI try-on; tap wardrobe thumbnails to add them to the mannequin.
 Entry / exit: product page Add to cart/Buy now open the tray; Edit profile links to /profile/edit/measurements; own profile banner opens /profile/outfits; friend profile banner toggles their outfits section; cart and checkout keep existing flows.
