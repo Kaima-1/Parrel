@@ -1,0 +1,85 @@
+import type { BodyPointId, GarmentPointId } from "./definitions";
+
+/**
+ * Fit categories. Not the same as Parrel's shop categories (women / men / kids ...): those say who a product is for,
+ * these say what kind of garment it is and therefore which measurements matter.
+ */
+export const FIT_CATEGORIES = ["tops", "shirts_blouses", "trousers", "dresses", "skirts"] as const;
+export type FitCategory = (typeof FIT_CATEGORIES)[number];
+
+export interface Construction {
+  /** Leave undefined when unknown: sleeve points then stay optional instead of required. */
+  sleeves?: "none" | "short" | "long";
+  hasCollar?: boolean;
+}
+
+interface Spec {
+  body: { required: BodyPointId[]; optional: BodyPointId[]; sleeve: BodyPointId[]; longSleeve: BodyPointId[] };
+  garment: { required: GarmentPointId[]; optional: GarmentPointId[]; sleeve: GarmentPointId[]; longSleeve: GarmentPointId[] };
+}
+
+const NONE = { sleeve: [], longSleeve: [] };
+
+/**
+ * DRAFT mapping taken from the project handover, pending review by a tailor or fashion designer.
+ * sleeve: required when the garment has short or long sleeves; dropped when sleeveless.
+ * longSleeve: required only for long sleeves (optional for short ones).
+ */
+export const CATEGORY_SPECS: Record<FitCategory, Spec> = {
+  tops: {
+    body: { required: ["bust", "shoulder_width"], optional: ["waist"], sleeve: ["upper_arm"], longSleeve: ["arm_length"] },
+    garment: { required: ["bust", "shoulder_width"], optional: ["waist", "length"], sleeve: ["armhole"], longSleeve: ["sleeve_length"] },
+  },
+  shirts_blouses: {
+    body: { required: ["bust", "waist", "shoulder_width"], optional: [], sleeve: ["upper_arm"], longSleeve: ["arm_length"] },
+    garment: { required: ["bust", "waist", "shoulder_width"], optional: ["length"], sleeve: ["sleeve_width", "armhole"], longSleeve: ["sleeve_length"] },
+  },
+  trousers: {
+    body: { required: ["waist", "hip", "thigh", "inseam"], optional: [], ...NONE },
+    garment: { required: ["waist", "hip", "thigh", "inseam"], optional: ["front_rise", "back_rise", "outseam", "leg_opening"], ...NONE },
+  },
+  dresses: {
+    body: { required: ["bust", "waist", "hip", "shoulder_width"], optional: [], sleeve: ["upper_arm"], longSleeve: [] },
+    garment: { required: ["bust", "waist", "hip", "shoulder_width", "length"], optional: [], sleeve: ["sleeve_width", "armhole"], longSleeve: ["sleeve_length"] },
+  },
+  skirts: {
+    body: { required: ["waist", "hip"], optional: [], ...NONE },
+    garment: { required: ["waist", "hip", "length"], optional: ["hem"], ...NONE },
+  },
+};
+
+function resolve<P extends string>(
+  part: { required: P[]; optional: P[]; sleeve: P[]; longSleeve: P[] },
+  c: Construction,
+): { required: P[]; optional: P[] } {
+  const required = [...part.required];
+  const optional = [...part.optional];
+  if (c.sleeves === "short") { required.push(...part.sleeve); optional.push(...part.longSleeve); }
+  else if (c.sleeves === "long") { required.push(...part.sleeve, ...part.longSleeve); }
+  else if (c.sleeves === undefined) { optional.push(...part.sleeve, ...part.longSleeve); }
+  // sleeves === "none": sleeve points are dropped entirely.
+  return { required, optional };
+}
+
+export function bodyPointsFor(category: FitCategory, c: Construction = {}) {
+  return resolve(CATEGORY_SPECS[category].body, c);
+}
+
+export function garmentPointsFor(category: FitCategory, c: Construction = {}) {
+  const r = resolve(CATEGORY_SPECS[category].garment, c);
+  if (c.hasCollar && category === "shirts_blouses") r.required.push("collar");
+  else if (c.hasCollar === undefined && category === "shirts_blouses") r.optional.push("collar");
+  return r;
+}
+
+/** Body measurements still needed before this kind of garment can be assessed. Supports the progressive profile. */
+export function missingBodyPoints(category: FitCategory, provided: Iterable<string>, c: Construction = {}): BodyPointId[] {
+  const have = new Set(provided);
+  return bodyPointsFor(category, c).required.filter((p) => !have.has(p));
+}
+
+/** Garment measurements a seller still needs to supply for this kind of garment. */
+export function missingGarmentPoints(category: FitCategory, provided: Iterable<string>, c: Construction = {}): GarmentPointId[] {
+  const have = new Set(provided);
+  return garmentPointsFor(category, c).required.filter((p) => !have.has(p));
+}
