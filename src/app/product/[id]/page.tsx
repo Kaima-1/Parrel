@@ -21,7 +21,6 @@ import NotifyMe from "@/features/shop/NotifyMe";
 import SaveProduct from "@/features/shop/SaveProduct";
 import ProductQuestions from "@/features/shop/ProductQuestions";
 import RecentlyViewed from "@/features/shop/RecentlyViewed";
-import ProductFitTray from "@/features/shop/ProductFitTray";
 import { formatPrice, productImages } from "@/lib/format";
 import { categoryLabel } from "@/lib/categories";
 
@@ -57,7 +56,7 @@ export default function ProductPage() {
   const [imageIndex, setImageIndex] = useState(0);
   const [variant, setVariant] = useState<any>(null);
   const [qty, setQty] = useState(1);
-  const [trayMode, setTrayMode] = useState<"cart" | "buy" | "fit" | null>(null);
+  const [trayMode, setTrayMode] = useState<"cart" | "buy" | null>(null);
   const [tab, setTab] = useState<Tab>("description");
   const [rating, setRating] = useState({ avg: 0, n: 0 });
   const scroller = useRef<HTMLDivElement>(null);
@@ -166,17 +165,14 @@ export default function ProductPage() {
     if (v.image_url) { const i = gallery.indexOf(v.image_url); const target = i >= 0 ? i : images.length; setTimeout(() => scrollTo(target), 30); }
   };
 
-  const addToCart = () => setTrayMode("cart");
-  const buyNow = () => setTrayMode("buy");
-
   const glassBar = (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
       <div className="min-w-[6rem] flex-1">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Price</p>
         <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(price)}</p>
       </div>
-      <button onClick={addToCart} disabled={!canBuy} className="ui-btn-ghost h-12 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 transition-transform active:scale-[0.97] disabled:opacity-40">Add to cart</button>
-      <button onClick={buyNow} disabled={!canBuy} className="ui-btn h-12 px-5 text-sm whitespace-nowrap shrink-0">Buy now</button>
+      <button onClick={() => setTrayMode("cart")} disabled={!canBuy} className="ui-btn-ghost h-12 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 transition-transform active:scale-[0.97] disabled:opacity-40">Add to cart</button>
+      <button onClick={() => setTrayMode("buy")} disabled={!canBuy} className="ui-btn h-12 px-5 text-sm whitespace-nowrap shrink-0">Buy now</button>
     </div>
   );
 
@@ -222,7 +218,6 @@ export default function ProductPage() {
                   {gallery.map((src, i) => <button key={src} onClick={() => scrollTo(i)} className={`w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 transition-colors ${i === imageIndex ? "border-black dark:border-white" : "border-transparent opacity-70 hover:opacity-100"}`}><CachedImage src={src} alt="" className="w-full h-full object-cover" /></button>)}
                 </div>
               )}
-              <button type="button" onClick={() => setTrayMode("fit")} className="ui-btn-ghost h-12 rounded-full text-sm font-extrabold press mx-4 mt-3 block w-[calc(100%-2rem)] md:mx-0 md:w-full lg:hidden">Fit check</button>
             </div>
 
             {/* Buy box */}
@@ -235,7 +230,7 @@ export default function ProductPage() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                 <SaveProduct productId={id} me={me} />
-                <ProductMenu product={product} context="page" variant={variant} onAddToCart={addToCart} buttonClassName="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] flex items-center justify-center active:bg-gray-100 dark:active:bg-gray-800" />
+                <ProductMenu product={product} context="page" variant={variant} onAddToCart={() => setTrayMode("cart")} buttonClassName="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] flex items-center justify-center active:bg-gray-100 dark:active:bg-gray-800" />
                 </div>
               </div>
 
@@ -249,8 +244,6 @@ export default function ProductPage() {
                 <span className="text-3xl md:text-4xl font-black">{formatPrice(price)}</span>
                 {onSale && <><span className="text-lg text-gray-400 line-through">{formatPrice(product.compare_at_price)}</span><span className="h-6 px-2.5 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-xs font-bold flex items-center">Save {discountPct}%</span></>}
               </div>
-
-              <button type="button" onClick={() => setTrayMode("fit")} className="ui-btn-ghost h-12 rounded-full text-sm font-extrabold press mt-4 hidden w-full lg:block">Fit check</button>
 
               {away && <p className="mt-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 text-sm px-4 py-3">This store is on a break and is not taking orders right now.</p>}
 
@@ -285,8 +278,8 @@ export default function ProductPage() {
                 <div ref={barRef} className={`portrait-action-bar portrait-action-bleed ${barStuck ? "is-stuck" : ""}`}>{glassBar}</div>
               </div>
               <div className="portrait-action-inline grid grid-cols-2 gap-3 mt-6">
-                <button onClick={addToCart} disabled={!canBuy} className="h-13 py-3.5 rounded-full font-bold border-2 border-black dark:border-white hover:bg-gray-100 dark:hover:bg-gray-900 transition-colors disabled:opacity-40">Add to cart</button>
-                <button onClick={buyNow} disabled={!canBuy} className="py-3.5 rounded-full font-bold bg-black dark:bg-white text-white dark:text-black hover:opacity-85 disabled:opacity-40">Buy now</button>
+                <button onClick={() => setTrayMode("cart")} disabled={!canBuy} className="h-13 py-3.5 rounded-full font-bold border-2 border-black dark:border-white hover:bg-gray-100 dark:hover:bg-gray-900 transition-colors disabled:opacity-40">Add to cart</button>
+                <button onClick={() => setTrayMode("buy")} disabled={!canBuy} className="py-3.5 rounded-full font-bold bg-black dark:bg-white text-white dark:text-black hover:opacity-85 disabled:opacity-40">Buy now</button>
               </div>
 
               {isMine && <Link href={`/dashboard/products/${product.id}/edit`} className="hidden md:flex mt-3 h-12 items-center justify-center rounded-full border border-gray-300 dark:border-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-gray-900">Edit product</Link>}
@@ -382,16 +375,6 @@ export default function ProductPage() {
             </section>
           )}
         </div>
-        {trayMode && (
-          <ProductFitTray
-            product={product}
-            variants={variants}
-            initialVariant={variant}
-            initialQty={qty}
-            mode={trayMode}
-            onClose={() => setTrayMode(null)}
-          />
-        )}
       </main>
 
     </div>

@@ -125,9 +125,6 @@ export default function EditProfilePage() {
                   Save body measurements and fit preferences for product size recommendations and your outfit mannequin.
                 </p>
               </div>
-              <Link href="/profile/edit/measurements" className="ui-btn-ghost inline-flex h-11 shrink-0 items-center rounded-full px-4 text-[13px] font-bold press">
-                Open
-              </Link>
             </div>
           </section>
 

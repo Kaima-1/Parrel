@@ -1,5 +1,5 @@
-import OutfitStudio from "@/features/profile/OutfitStudio";
+"use client";
 
 export default function OutfitsPage() {
-  return <OutfitStudio />;
+  return null;
 }

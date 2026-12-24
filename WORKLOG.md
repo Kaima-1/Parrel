@@ -4,7 +4,7 @@ Read at session start and after context compaction. Update after meaningful deci
 
 ## Current state
 - Task (ship): upgraded 3D avatar with realistic anthropometric proportions (neck, underbust, tapered limbs) and a dynamic physics/draping engine that simulates breathing sways and fabric volume changes on tops and bottoms.
-- Task (ship): redesigned the outfit studio to match the Bitmoji-style immersive reference UI: full-screen 3D stage with dark vignette, top X/Save controls, Undo/Redo stage buttons, and a bottom content tray with Fashion/Wardrobe/Avatar tabs and category-specific grids. Brief #100 in docs/UIUX.md.
+- Task (/ship): removed fit check logic and buttons from product page, removed avatar button/page/measurements page, removed outfit page but kept outfit button on profile banner. Type check passed.
 - Task (ship): chat document previews now load on mobile, iPad and Android through Google Docs Viewer (iOS cannot scroll PDF iframes or run Office Online embeds); desktop keeps native PDF and Office Online embeds. Brief #97 in docs/UIUX.md.
 - Task (ship): chat document viewer uses the standard media viewer chrome and previews PDF, Office (Word/Excel/PowerPoint), text and image files in place. Brief #96 in docs/UIUX.md.
 - Task (ship): product page now places "Posts featuring this product" after the reviews section. Brief #95 in docs/UIUX.md.
