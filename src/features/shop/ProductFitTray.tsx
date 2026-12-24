@@ -613,41 +613,26 @@ export default function ProductFitTray({
           )}
         </div>
 
-        {/* Debug wrapper to test button functionality */}
-        <div className="shrink-0 space-y-2 border-t border-[var(--card-edge)] bg-[var(--app-bg)] px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3 relative">
-          <div className="absolute inset-0 pointer-events-none z-5 bg-red-500/10 border border-red-500" />
-          {mode !== "fit" && (
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={(e) => {e.stopPropagation(); console.log('Add to cart debug'); handleAdd();}}
-              disabled={!canBuy}
-              className={`h-12 rounded-full px-3 text-sm font-extrabold press disabled:opacity-40 ${mode === "cart" ? "ui-btn" : "ui-btn-ghost"} z-20`}
-            >
-              {canBuy ? "Add to cart (debug)" : away ? "Store on break" : "Sold out"}
-            </button>
-            <button
-              type="button"
-              onClick={handleBuy}
-          {mode !== "fit" && (
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={(e) => {e.stopPropagation(); console.log('Add to cart clicked'); handleAdd();}}
-              disabled={!canBuy}
-              className={`h-12 rounded-full px-3 text-sm font-extrabold press disabled:opacity-40 ${mode === "cart" ? "ui-btn" : "ui-btn-ghost"}`}
-            >
-              {canBuy ? "Add to cart" : away ? "Store on break" : "Sold out"}
-            </button>
-            <button
-              type="button"
-              onClick={handleBuy}
-              disabled={!canBuy}
-              className={`h-12 rounded-full px-3 text-sm font-extrabold press disabled:opacity-40 ${mode === "buy" ? "ui-btn" : "ui-btn-ghost"}`}
-            >
-              Buy now
-            </button>
-          </div>
+        <div className="relative shrink-0 border-t border-[var(--card-edge)] bg-[var(--app-bg)] px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3">
+          {tab !== "fit" && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={handleAdd}
+                disabled={!canBuy}
+                className={`h-12 rounded-full px-3 text-sm font-extrabold press disabled:opacity-40 ${mode === "cart" ? "ui-btn" : "ui-btn-ghost"}`}
+              >
+                {canBuy ? "Add to cart" : away ? "Store on break" : "Sold out"}
+              </button>
+              <button
+                type="button"
+                onClick={handleBuy}
+                disabled={!canBuy}
+                className={`h-12 rounded-full px-3 text-sm font-extrabold press disabled:opacity-40 ${mode === "buy" ? "ui-btn" : "ui-btn-ghost"}`}
+              >
+                Buy now
+              </button>
+            </div>
           )}
           {tab === "fit" && (
             <div className="grid grid-cols-2 gap-2">

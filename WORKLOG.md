@@ -135,3 +135,4 @@ Read at session start and after context compaction. Update after meaningful deci
 - Fit check moved from the cart tray to the product page (full-screen tray). Cart has Items/Outfits tabs on top; outfit units are not repeated under Items. Mannequin tone picker removed. Measurement profile renamed Avatar.
 - Avatar page has The Mirror (look) and The Tailor (measurements) with a three.js body built from measurements (migration 144). The fit tray uses it.
 - Outfits page: wardrobe tabs by clothing type (from product titles), 3D avatar stage, two columns on desktop. Cart outfit thumbnails use the 3D avatar.
+- Task (ship): optimized "Add to cart" tray design to match high-fidelity system design; responsive for mobile, desktop and iPad; fixed non-functional "Add to cart" button by cleaning up duplicated action bar code and removing debug overlays. Brief #100 in docs/UIUX.md.
