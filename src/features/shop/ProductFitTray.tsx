@@ -308,7 +308,7 @@ export default function ProductFitTray({
           </div>
         </div>
 
-        <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+        <div data-sheet-scroll className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
           {tab === "options" && (
             <div className="space-y-4">
               {hasVariants ? (
@@ -613,12 +613,27 @@ export default function ProductFitTray({
           )}
         </div>
 
-        <div className="shrink-0 space-y-2 border-t border-[var(--card-edge)] bg-[var(--app-bg)] px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3">
+        {/* Debug wrapper to test button functionality */}
+        <div className="shrink-0 space-y-2 border-t border-[var(--card-edge)] bg-[var(--app-bg)] px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3 relative">
+          <div className="absolute inset-0 pointer-events-none z-5 bg-red-500/10 border border-red-500" />
           {mode !== "fit" && (
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={handleAdd}
+              onClick={(e) => {e.stopPropagation(); console.log('Add to cart debug'); handleAdd();}}
+              disabled={!canBuy}
+              className={`h-12 rounded-full px-3 text-sm font-extrabold press disabled:opacity-40 ${mode === "cart" ? "ui-btn" : "ui-btn-ghost"} z-20`}
+            >
+              {canBuy ? "Add to cart (debug)" : away ? "Store on break" : "Sold out"}
+            </button>
+            <button
+              type="button"
+              onClick={handleBuy}
+          {mode !== "fit" && (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={(e) => {e.stopPropagation(); console.log('Add to cart clicked'); handleAdd();}}
               disabled={!canBuy}
               className={`h-12 rounded-full px-3 text-sm font-extrabold press disabled:opacity-40 ${mode === "cart" ? "ui-btn" : "ui-btn-ghost"}`}
             >
