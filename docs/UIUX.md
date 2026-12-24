@@ -90,6 +90,15 @@ Two primary actions means the feature is too big: split it or choose one.
 - [ ] Skeleton matches the final layout; no counts while loading.
 - [ ] `npx tsc --noEmit`, `npx vitest run` and `npm run build` pass; touched files lint-clean.
 
+## 100. Brief: Add to cart tray optimization (2026-12-24)
+
+Goal: match the "Add to cart" tray design to the provided high-fidelity reference.
+Primary action: select options and add to cart/buy.
+Entry / exit: opens from product page; closes via "×", backdrop tap, or after action.
+States: selected variant highlights, stock counts (e.g. "Only 4 left"), discount timer, and disabled out-of-stock states.
+Data / failure: reads product/variant data; shows inline errors for selection or stock issues.
+Not doing: no backend schema changes; timer and "HOT" badges are UI-only refinements for the reference match.
+
 ## 10. Brief: admin skeleton and tab panes (2026-12-13)
 
 Goal: the admin console shows one section at a time and a loading screen shaped like the real page.

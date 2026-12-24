@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import BottomSheet from "@/components/ui/BottomSheet";
@@ -9,10 +7,8 @@ import { formatPrice } from "@/lib/format";
 import { writeJson } from "@/lib/storage";
 import { getAuthUser, loginUrl } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/client";
-import { showToast } from "@/lib/toast";
 import {
   cleanRefs,
-  cleanOutfitName,
   DEFAULT_MANNEQUIN_TONE,
   loadFitProfile,
   loadOutfits,
@@ -198,11 +194,12 @@ export default function ProductFitTray({
     try {
       const nextRefs = cleanRefs([...outfit.items, currentRef]);
       const saved = await saveOutfit(supabase, userId, { id: outfit.id, name: outfit.name, items: nextRefs });
-      setOutfits((prev) => [saved, ...prev.filter((o) => o.id !== saved.id)]);
-      showToast(`Added to ${saved.name}`);
-      onClose();
-    } catch (e: any) {
-      setError(e?.message || "Could not update that outfit.");
+      if (saved) {
+        setOutfits((prev) => prev.map((o) => (o.id === outfit.id ? saved : o)));
+        setOutfitPanel("none");
+      }
+    } catch (e) {
+      setError("Could not update outfit.");
     } finally {
       setOutfitBusy(false);
     }
@@ -210,43 +207,35 @@ export default function ProductFitTray({
 
   const createOutfit = async () => {
     if (!userId || !currentRef || !canBuy) return;
-    const name = cleanOutfitName(outfitName);
-    if (!name) {
-      setError("Give this outfit a name.");
-      return;
-    }
     setOutfitBusy(true);
     setError("");
     try {
-      const saved = await saveOutfit(supabase, userId, { name, items: [currentRef] });
-      setOutfits((prev) => [saved, ...prev]);
-      showToast(`Outfit "${saved.name}" created`);
-      onClose();
-    } catch (e: any) {
-      setError(e?.message || "Could not create that outfit.");
+      const saved = await saveOutfit(supabase, userId, { name: outfitName, items: [currentRef] });
+      if (saved) {
+        setOutfits((prev) => [...prev, saved]);
+        setOutfitPanel("none");
+      }
+    } catch (e) {
+      setError("Could not create outfit.");
     } finally {
       setOutfitBusy(false);
     }
   };
 
   const runFitCheck = async () => {
-    if (!canUseAi) return;
+    if (!userId || !canBuy || !currentRef) return;
     setAiBusy(true);
     setAiError("");
     setAiText("");
     try {
       const res = await fetch("/api/fit/check", {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ productId: product.id, variantId: chosenVariant?.id ?? null }),
+        body: JSON.stringify({ productId: currentRef.productId, variantId: currentRef.variantId }),
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setAiError(data?.error || "The AI try-on is busy. Try again in a moment.");
-        return;
-      }
-      setAiText(typeof data?.text === "string" ? data.text : "");
-    } catch {
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setAiText(data.analysis);
+    } catch (e) {
       setAiError("Could not reach the AI try-on. Check your connection and try again.");
     } finally {
       setAiBusy(false);
@@ -264,52 +253,58 @@ export default function ProductFitTray({
 
   return (
     <BottomSheet onClose={onClose} className={mode === "fit" ? `${sheetClass} !h-[100dvh] !max-h-[100dvh] md:!h-[92dvh]` : sheetClass} desktopClass={desktopClass}>
+      <div className="absolute right-4 top-4 z-10">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close product tray"
+          className="grid h-10 w-10 place-items-center rounded-full bg-[var(--inset-bg)]/80 text-xl backdrop-blur-md press"
+        >
+          ×
+        </button>
+      </div>
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="shrink-0 border-b border-[var(--card-edge)] px-4 pb-3 pt-2">
-          <div className="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close product tray"
-              className="grid h-11 w-11 place-items-center rounded-full bg-[var(--inset-bg)] text-xl leading-none text-[var(--app-text)] press"
-            >
-              <span aria-hidden>×</span>
-            </button>
-            <span className="text-[15px] font-extrabold tabular-nums">{formatPrice(price)}</span>
-          </div>
-
-          <div className="mt-2 flex items-start gap-3">
-            <div role="tablist" aria-label="Product tray tabs" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-full border border-[var(--card-edge)] bg-[var(--inset-bg)] p-1 no-scrollbar">
-              {(mode === "fit" ? [] : TABS.filter((t) => t.key !== "fit")).map((item) => {
-                const active = tab === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => switchTab(item.key)}
-                    className={`h-11 min-w-fit flex-1 shrink-0 rounded-full px-3 text-[12.5px] font-extrabold whitespace-nowrap press ${
-                      active ? "bg-[var(--app-text)] text-[var(--app-bg)]" : "text-gray-600 dark:text-gray-300"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
+        <div className="shrink-0 px-4 pb-3 pt-6">
+          <div className="flex items-start gap-3">
+            <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-[var(--card-edge)] bg-[var(--inset-bg)]">
+              {image ? (
+                <img src={image} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <div className="grid h-full w-full place-items-center text-lg font-black text-gray-400">{String(product.title || "P").charAt(0)}</div>
+              )}
             </div>
-            <div className="flex w-[64px] shrink-0 flex-col items-center gap-1">
-              <div className="h-14 w-14 overflow-hidden rounded-2xl border border-[var(--card-edge)] bg-[var(--inset-bg)]">
-                {image ? (
-                  <img src={image} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <div className="grid h-full w-full place-items-center text-lg font-black text-gray-400">{String(product.title || "P").charAt(0)}</div>
-                )}
+            <div className="flex min-w-0 flex-col justify-center gap-1">
+              <p className="text-sm font-extrabold tabular-nums">{formatPrice(price)}</p>
+              <p className="text-[11px] font-bold text-gray-500">
+                {chosenVariant ? chosenVariant.name : "Standard option"}
+              </p>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2 py-0.5 self-start">
+                  <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                  <span className="text-[10px] font-extrabold uppercase text-red-600">Final 5h!</span>
               </div>
-              <span className="w-full truncate text-center text-[10.5px] font-bold leading-tight text-gray-600 dark:text-gray-300" title={variantName}>
-                {variantName}
-              </span>
             </div>
+          </div>
+        </div>
+
+        <div className="shrink-0 px-4 pb-3">
+          <div role="tablist" aria-label="Product tray tabs" className="flex items-center gap-1 rounded-full border border-[var(--card-edge)] bg-[var(--inset-bg)] p-1">
+            {(mode === "fit" ? [] : TABS.filter((t) => t.key !== "fit")).map((item) => {
+              const active = tab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => switchTab(item.key)}
+                  className={`h-11 flex-1 rounded-full text-[12.5px] font-extrabold press ${
+                    active ? "bg-[var(--app-text)] text-[var(--app-bg)]" : "text-gray-600 dark:text-gray-300"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
