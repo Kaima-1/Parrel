@@ -390,6 +390,7 @@ export const isVariantSoldOut = (item: WardrobeItem, variantId: string | null) =
     const variant = item.variants.find((v) => v.id === variantId);
     return !variant || variant.stock <= 0;
   }
+  // All variants are sold out OR no variants and no stock
   if (item.variants.length) return item.variants.every((v) => v.stock <= 0);
   return item.stock <= 0;
 };
@@ -409,8 +410,10 @@ export function resolveVariant(item: WardrobeItem | undefined, variantId: string
 
 export function defaultRefForItem(item: WardrobeItem): FitRef {
   if (!item.variants.length) return { productId: item.productId, variantId: null };
+  // Prefer in-stock variant; if none in stock, use the first variant so the UI shows something
+  // But callers should check isVariantSoldOut before using this variant
   const preferred = item.variants.find((v) => v.stock > 0) ?? item.variants[0];
-  return { productId: item.productId, variantId: preferred ? preferred.id : null };
+  return { productId: item.productId, variantId: preferred.id };
 }
 
 interface PurchasedRow {

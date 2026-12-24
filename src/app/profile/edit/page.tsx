@@ -116,18 +116,6 @@ export default function EditProfilePage() {
       <main className="flex-1 min-w-0 pb-28 md:pb-10">
         <PageHeader title="Edit profile" back="/profile" />
         <form onSubmit={handleSave} className="ui-wrap !max-w-[620px] pt-4 space-y-3 md:space-y-4">
-          {/* Banner and picture, with glass buttons on top of the banner */}
-          <section className="ui-card p-4 md:p-5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="text-[16px] font-bold">Avatar</h2>
-                <p className="mt-1 text-[13.5px] text-gray-500 dark:text-gray-400">
-                  Save body measurements and fit preferences for product size recommendations and your outfit mannequin.
-                </p>
-              </div>
-            </div>
-          </section>
-
           <section className="ui-card">
             <div className="relative">
               <div className="h-32 md:h-44 bg-gradient-to-br from-[var(--hero-a)] to-[var(--hero-b)] overflow-hidden rounded-[28px]">

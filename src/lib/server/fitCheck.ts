@@ -16,7 +16,7 @@ export async function runFitCheck(req: Request) {
   const body = await req.json().catch(() => ({}));
   const productId = body?.productId;
   const variantId = body?.variantId ?? null;
-  if (!isUuid(productId)) return NextResponse.json({ error: "Product not found." }, { status: 400 });
+  if (!productId || !isUuid(productId)) return NextResponse.json({ error: "Product not found." }, { status: 400 });
   if (variantId !== null && !isUuid(variantId)) return NextResponse.json({ error: "Choose a valid size option." }, { status: 400 });
 
   const { data: profile, error: profileError } = await supabase
@@ -44,6 +44,7 @@ export async function runFitCheck(req: Request) {
     return NextResponse.json({ error: "Could not load this product. Please try again." }, { status: 500 });
   }
   if (!product || product.published === false) return NextResponse.json({ error: "Product not found." }, { status: 404 });
+  if (!product.size_guide) return NextResponse.json({ error: "This product has no size guide." }, { status: 400 });
 
   const { data: allowed, error: quotaError } = await supabase.rpc("ai_use", { p_limit: DAILY_LIMIT });
   if (quotaError) return NextResponse.json({ error: "The AI fit check is not set up yet." }, { status: 501 });

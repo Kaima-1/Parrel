@@ -29,11 +29,11 @@ import { useOnlineUsers } from "@/lib/presence";
 import { shareNative } from "@/lib/share";
 import type { Profile, ProfileSummary, StoreSummary, SuggestedProfile } from "@/types/entities";
 
-type TabKey = "posts" | "reposts" | "saved" | "tagged" | "outfits";
+type TabKey = "posts" | "reposts" | "saved" | "tagged";
 
 // Every section is part of this one page: a section is built the first time it opens and then stays alive (hidden) while you use the others,
 // so coming back to it is instant, with no skeleton and no reload. A section that has been away longer than this refreshes quietly.
-const TAB_ORDER: TabKey[] = ["posts", "reposts", "saved", "tagged", "outfits"];
+const TAB_ORDER: TabKey[] = ["posts", "reposts", "saved", "tagged"];
 const TAB_STALE_MS = 3 * 60 * 1000;
 
 // Quieter glow than the global button shadows, for this page only
@@ -223,7 +223,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
 
   // Reposts, Saved and Tagged load on demand. 
   const loadTab = useCallback(async (key: TabKey) => {
-    if (key === "posts" || key === "outfits" || !me) return;
+    if (key === "posts" || !me) return;
     loadedAt.current[key] = Date.now();
     try {
       const embed = "post:posts ( *, profiles ( display_name, username, avatar_url ) )";
@@ -352,19 +352,13 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
   const showPosts = profile?.show_posts === true;
   const openOutfits = () => {
     haptics.select();
-    if (isOwn) {
-      router.push("/profile/outfits");
-      return;
-    }
-    setTab((t) => (t === "outfits" ? "posts" : "outfits"));
-    setTimeout(() => tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    // Button is now non-functional
   };
   const emptyText: Record<TabKey, string> = {
     posts: "No posts yet.",
     reposts: "No reposts yet.",
     saved: "Nothing saved yet. Tap the bookmark on a post to keep it here.",
     tagged: "No tagged posts yet.",
-    outfits: "No saved outfits to show yet.",
   };
 
   if (!ready) return <AppShellSkeleton topBar={false}><div className="h-full overflow-hidden"><ProfileSkeleton /></div></AppShellSkeleton>;
@@ -417,7 +411,7 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
                     <h1 className="text-[22px] md:text-[26px] leading-tight font-bold truncate">{profile.display_name}</h1>
                     <p className="text-[14px] md:text-[15px] leading-tight text-white/80 truncate">@{profile.username}</p>
                   </div>
-                  <button onClick={openOutfits} aria-pressed={isOwn ? undefined : tab === "outfits"} className={`glass-pill ${SOFT_GLASS} !h-9 !px-4 shrink-0 !text-[var(--app-text)] ${!isOwn && tab === "outfits" ? "ring-1 ring-[var(--accent)]" : ""}`}>Outfits</button>
+                  <button onClick={openOutfits} className={`glass-pill ${SOFT_GLASS} !h-9 !px-4 shrink-0 !text-[var(--app-text)]`}>Outfits</button>
                 </div>
               </div>
             </div>
@@ -500,13 +494,6 @@ export default function ProfileView({ profileId }: ProfileViewProps) {
 
         <SwipePane index={Math.max(0, tabs.findIndex((x) => x.key === tab))} count={tabs.length} onIndex={(i) => setTab(tabs[i].key as TabKey)} className="max-w-4xl mx-auto min-h-[50dvh]">
           {TAB_ORDER.filter((k) => opened.has(k)).map((k) => {
-            if (k === "outfits") {
-              return (
-                <div key={k} hidden={tab !== k}>
-                  <ProfileOutfits profileId={profileId} isOwn={isOwn} />
-                </div>
-              );
-            }
             const list: any[] | undefined = k === "posts" ? postItems : tabPosts[k];
             return (
               <div key={k} hidden={tab !== k}>

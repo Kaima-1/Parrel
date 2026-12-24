@@ -56,9 +56,9 @@ export async function flushPushQueue(limit = 50) {
         })
       );
       // Done when it reached a device, when there is nobody to send to, or when every failure was a dead device. Otherwise it is retried (up to 3 times).
-      if (ok > 0 || transient === 0) {
+      if (ok > 0) {
         await svc.from("push_queue").update({ sent_at: new Date().toISOString() }).eq("id", item.id);
-        if (ok > 0) sent++;
+        sent++;
       }
     })
   );
