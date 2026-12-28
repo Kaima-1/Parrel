@@ -7,6 +7,23 @@ import type { BodyPointId, GarmentPointId } from "./definitions";
 export const FIT_CATEGORIES = ["tops", "shirts_blouses", "trousers", "dresses", "skirts"] as const;
 export type FitCategory = (typeof FIT_CATEGORIES)[number];
 
+export const isFitCategory = (v: unknown): v is FitCategory =>
+  typeof v === "string" && (FIT_CATEGORIES as readonly string[]).includes(v);
+
+/**
+ * Best-effort garment type from a product title, used only when the seller has not picked a fit category.
+ * Deterministic keyword order. Returns null when the type is unclear so we do not guess.
+ */
+export function inferFitCategory(text: string): FitCategory | null {
+  const t = (text || "").toLowerCase();
+  if (/\b(dress|gown|frock)\b/.test(t)) return "dresses";
+  if (/\bskirts?\b/.test(t)) return "skirts";
+  if (/\b(trousers?|pants?|jeans|shorts?|joggers?|chinos?|leggings?|bottoms?)\b/.test(t)) return "trousers";
+  if (/\b(shirts?|blouses?|button[\s-]?down|polo)\b/.test(t)) return "shirts_blouses";
+  if (/\b(tops?|t[\s-]?shirts?|tees?|tanks?|crop\s?tops?|camis?|hoodies?|sweaters?|jumpers?|cardigans?|jackets?|blazers?|tunics?)\b/.test(t)) return "tops";
+  return null;
+}
+
 export interface Construction {
   /** Leave undefined when unknown: sleeve points then stay optional instead of required. */
   sleeves?: "none" | "short" | "long";

@@ -3,7 +3,12 @@ import { requireUser } from "@/lib/server/auth";
 import {
   MEASUREMENT_DEFINITIONS_VERSION,
   BODY_POINTS,
+  BODY_TYPE_IDS,
+  WEIGHT_KG_RANGE,
+  HEIGHT_CM_RANGE,
+  normalizeBodyInfo,
   normalizeBodyProfile,
+  type BodyInfoIssue,
   type Unit,
 } from "@/lib/fit/measurement";
 
@@ -14,13 +19,25 @@ const validPreference = (v: unknown): v is "slim" | "regular" | "relaxed" =>
 const validUnit = (v: unknown): v is Unit => v === "cm" || v === "in";
 const isRecord = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
 
+/** Reads the optional quick body info back from fit_profiles.details. */
+function readBodyInfo(details: unknown) {
+  const stored = isRecord(details) && isRecord(details.body_info) ? details.body_info : {};
+  const num = (v: unknown, lo: number, hi: number) =>
+    typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null;
+  return {
+    heightCm: num(stored.heightCm, HEIGHT_CM_RANGE[0], HEIGHT_CM_RANGE[1]),
+    weightKg: num(stored.weightKg, WEIGHT_KG_RANGE[0], WEIGHT_KG_RANGE[1]),
+    bodyType: typeof stored.bodyType === "string" && (BODY_TYPE_IDS as readonly string[]).includes(stored.bodyType) ? stored.bodyType : null,
+  };
+}
+
 export async function GET() {
   const { supabase, user, error } = await requireUser();
   if (error) return error;
 
   const { data, error: readError } = await supabase
     .from("fit_profiles")
-    .select("measurement_data, fit_preference, consent_at, profile_version, measurement_definitions_version, unit_preference, updated_at")
+    .select("measurement_data, fit_preference, consent_at, profile_version, measurement_definitions_version, unit_preference, details, updated_at")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -34,6 +51,7 @@ export async function GET() {
       version: data.profile_version || 1,
       definitionsVersion: data.measurement_definitions_version || MEASUREMENT_DEFINITIONS_VERSION,
       unitPreference: data.unit_preference || "cm",
+      bodyInfo: readBodyInfo(data.details),
       updatedAt: data.updated_at,
     } : null,
     definitionsVersion: MEASUREMENT_DEFINITIONS_VERSION,
@@ -69,13 +87,45 @@ export async function PUT(req: Request) {
   const normalized = normalizeBodyProfile(rawMeasurements, { defaultUnit: unit });
   const issues = normalized.issues;
   if (issues.length) return NextResponse.json({ error: "Check the highlighted measurements.", issues }, { status: 422 });
-  if (!Object.keys(normalized.measurements).length) {
+  // Measurements are optional on this endpoint: a customer may save only height/weight/body type from the fit check.
+  if (body.measurements && Object.keys(body.measurements).length && !Object.keys(normalized.measurements).length) {
     return NextResponse.json({ error: "Add at least one valid body measurement." }, { status: 400 });
+  }
+
+  const isBlankField = (v: unknown) => v === undefined || v === null || (typeof v === "string" && v.trim() === "");
+  let nextBodyInfo: Record<string, unknown> | undefined;
+  let clearedInfo: { heightCm: boolean; weightKg: boolean; bodyType: boolean } | null = null;
+  if (body.bodyInfo !== undefined) {
+    if (!isRecord(body.bodyInfo)) {
+      return NextResponse.json({ error: "Send valid body details." }, { status: 400 });
+    }
+    const checked = normalizeBodyInfo(
+      {
+        height: body.bodyInfo.height,
+        heightUnit: body.bodyInfo.heightUnit,
+        weightKg: body.bodyInfo.weightKg,
+        bodyType: body.bodyInfo.bodyType,
+      },
+      { defaultHeightUnit: unit },
+    );
+    if (checked.issues.length) {
+      const mapped: BodyInfoIssue[] = checked.issues;
+      return NextResponse.json({
+        error: "Check the highlighted body details.",
+        issues: mapped.map((item) => ({ code: "out_of_range", message: item.message, point: item.point })),
+      }, { status: 422 });
+    }
+    nextBodyInfo = checked.info as Record<string, unknown>;
+    clearedInfo = {
+      heightCm: isBlankField(body.bodyInfo.height),
+      weightKg: isBlankField(body.bodyInfo.weightKg),
+      bodyType: isBlankField(body.bodyInfo.bodyType),
+    };
   }
 
   const { data: existing, error: readError } = await supabase
     .from("fit_profiles")
-    .select("measurement_data, profile_version, consent_at")
+    .select("measurement_data, profile_version, consent_at, details")
     .eq("user_id", user.id)
     .maybeSingle();
   if (readError) return NextResponse.json({ error: "Could not update your measurement profile." }, { status: 500 });
@@ -95,6 +145,17 @@ export async function PUT(req: Request) {
   const removals = Array.isArray(body.removeMeasurements) ? body.removeMeasurements.filter((point: unknown) => typeof point === "string" && Object.prototype.hasOwnProperty.call(BODY_POINTS, point)) : [];
   for (const point of removals) delete measurements[point];
 
+  const existingDetails = isRecord(existing?.details) ? existing.details : {};
+  const previousInfo = isRecord(existingDetails.body_info) ? existingDetails.body_info : {};
+  let details = existingDetails;
+  if (nextBodyInfo !== undefined) {
+    const mergedInfo: Record<string, unknown> = { ...previousInfo, ...nextBodyInfo };
+    if (clearedInfo?.heightCm) delete mergedInfo.heightCm;
+    if (clearedInfo?.weightKg) delete mergedInfo.weightKg;
+    if (clearedInfo?.bodyType) delete mergedInfo.bodyType;
+    details = { ...existingDetails, body_info: mergedInfo };
+  }
+
   const { error: saveError } = await supabase.from("fit_profiles").upsert({
     user_id: user.id,
     measurement_data: measurements,
@@ -103,6 +164,7 @@ export async function PUT(req: Request) {
     profile_version: nextVersion,
     measurement_definitions_version: MEASUREMENT_DEFINITIONS_VERSION,
     consent_at: consentAt,
+    details,
     updated_at: now,
   }, { onConflict: "user_id" });
 
@@ -120,6 +182,7 @@ export async function PUT(req: Request) {
       consentAt,
       version: nextVersion,
       definitionsVersion: MEASUREMENT_DEFINITIONS_VERSION,
+      bodyInfo: readBodyInfo(details),
       updatedAt: now,
     },
   });

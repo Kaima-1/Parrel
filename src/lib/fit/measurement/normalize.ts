@@ -3,7 +3,7 @@ import {
   isBodyPoint, isGarmentPoint,
   type BodyPointId, type GarmentPointId,
 } from "./definitions";
-import { isUnit, parseMeasurement, roundCm, toCm } from "./units";
+import { fromCm, isUnit, parseMeasurement, roundCm, toCm } from "./units";
 import type { GarmentState, Issue, MeasurementBasis, MeasurementDefinition, Result, Unit } from "./types";
 
 /** What a form or API caller sends. value may be a number or the text a person typed. */
@@ -38,7 +38,25 @@ export interface NormalizedGarmentMeasurement {
 const fail = (issues: Issue[]): { ok: false; issues: Issue[] } => ({ ok: false, issues });
 const issue = (code: Issue["code"], message: string, point?: string): Issue => ({ code, message, point });
 const inRange = (cm: number, def: MeasurementDefinition) => cm >= def.plausibleCm[0] && cm <= def.plausibleCm[1];
-const fmtRange = (def: MeasurementDefinition) => `${def.plausibleCm[0]}\u2013${def.plausibleCm[1]} cm`;
+
+const fmtNum = (n: number) => String(Number.isInteger(n) ? n : roundCm(n));
+
+/** "50–200 cm" in the given display unit, for form hints and error messages. */
+export function rangeHint(def: MeasurementDefinition, unit: Unit): string {
+  const to = (cm: number) => Math.round(fromCm(cm, unit));
+  return `${to(def.plausibleCm[0])}\u2013${to(def.plausibleCm[1])} ${unit}`;
+}
+
+/** Avoids repeating the same number twice, e.g. "12 cm" instead of "12 cm (12 cm)". */
+const shownValue = (value: number, unit: Unit, cm: number) =>
+  unit === "cm" ? `${fmtNum(value)} cm` : `${fmtNum(value)} in (${fmtNum(cm)} cm)`;
+
+const rangeText = (def: MeasurementDefinition) => `${def.plausibleCm[0]}\u2013${def.plausibleCm[1]} cm`;
+
+const mixUpMessage = (def: MeasurementDefinition, value: number, unit: Unit, cm: number, other: Unit, swapped: number) => {
+  const direction = cm < def.plausibleCm[0] ? "small" : "large";
+  return `${shownValue(value, unit, cm)} looks too ${direction} for ${def.label.toLowerCase()}. Did you mean ${fmtNum(value)} ${other} (${fmtNum(swapped)} cm)?`;
+};
 
 interface ReadValue { value: number; unit: Unit }
 
@@ -81,11 +99,10 @@ export function normalizeBodyMeasurement(point: string, input: RawBodyInput, opt
     const other: Unit = unit === "cm" ? "in" : "cm";
     const swapped = roundCm(toCm(value, other));
     if (inRange(swapped, def)) {
-      return fail([issue("possible_unit_mix_up",
-        `${value} ${unit} looks unusual for ${def.label.toLowerCase()}. Did you mean ${value} ${other}?`, point)]);
+      return fail([issue("possible_unit_mix_up", mixUpMessage(def, value, unit, cm, other, swapped), point)]);
     }
     return fail([issue("out_of_range",
-      `${value} ${unit} (${cm} cm) is outside the expected range for ${def.label.toLowerCase()} (${fmtRange(def)}). Please check it.`, point)]);
+      `${def.label} must be between ${rangeText(def)}. You entered ${shownValue(value, unit, cm)}.`, point)]);
   }
 
   return {
@@ -123,20 +140,20 @@ export function normalizeGarmentMeasurement(point: string, input: RawGarmentInpu
 
   if (!inRange(cm, def)) {
     const other: Unit = unit === "cm" ? "in" : "cm";
-    if (inRange(roundCm(toCm(value, other) * factor), def)) {
-      return fail([issue("possible_unit_mix_up",
-        `${value} ${unit} looks unusual for ${def.label.toLowerCase()}. Did you mean ${value} ${other}?`, point)]);
+    const swapped = roundCm(toCm(value, other) * factor);
+    if (inRange(swapped, def)) {
+      return fail([issue("possible_unit_mix_up", mixUpMessage(def, value, unit, cm, other, swapped), point)]);
     }
     if (def.kind === "circumference") {
       const otherBasis = basis === "flat" ? "circumference" : "flat";
       const otherFactor = basis === "flat" ? 1 : 2;
       if (inRange(roundCm(toCm(value, unit) * otherFactor), def)) {
         return fail([issue("possible_basis_mix_up",
-          `${value} ${unit} looks unusual as a ${basis} measurement for ${def.label.toLowerCase()}. Was it measured ${otherBasis}?`, point)]);
+          `${shownValue(value, unit, cm)} looks too ${cm < def.plausibleCm[0] ? "small" : "large"} as a ${basis} measurement for ${def.label.toLowerCase()}. Was it measured ${otherBasis}?`, point)]);
       }
     }
     return fail([issue("out_of_range",
-      `${value} ${unit} (${cm} cm${basis === "flat" ? " after doubling the flat width" : ""}) is outside the expected range for ${def.label.toLowerCase()} (${fmtRange(def)}). Please check it.`, point)]);
+      `${def.label} must be between ${rangeText(def)}${basis === "flat" ? " (after doubling the flat width)" : ""}. You entered ${shownValue(value, unit, cm)}.`, point)]);
   }
 
   return {

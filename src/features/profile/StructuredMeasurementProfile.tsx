@@ -1,24 +1,34 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MeasurementProfileSkeleton } from "@/components/ui/PageSkeletons";
 import {
   BODY_POINTS,
   BODY_POINT_IDS,
+  BODY_TYPE_IDS,
+  BODY_TYPE_LABELS,
   fromCm,
+  heightRangeText,
+  normalizeBodyInfo,
+  normalizeBodyMeasurement,
   parseMeasurement,
+  rangeHint,
   toCm,
+  weightRangeText,
   type BodyPointId,
+  type BodyType,
   type Unit,
 } from "@/lib/fit/measurement";
 
 type StoredPoint = { cm: number; enteredValue: number; enteredUnit: Unit; source?: string; measuredAt?: string };
+type StoredBodyInfo = { heightCm: number | null; weightKg: number | null; bodyType: string | null };
 type ProfileResponse = {
   measurements: Partial<Record<BodyPointId, StoredPoint>>;
   fitPreference: "slim" | "regular" | "relaxed";
   unitPreference: Unit;
   consentAt: string | null;
   version: number;
+  bodyInfo?: StoredBodyInfo;
 };
 
 const LABELS: Record<BodyPointId, string> = {
@@ -33,12 +43,21 @@ const LABELS: Record<BodyPointId, string> = {
   neck: "Neck",
 };
 
+const FIT_OPTIONS: { value: "slim" | "regular" | "relaxed"; label: string; hint: string }[] = [
+  { value: "slim", label: "Fitted", hint: "Close to the body" },
+  { value: "regular", label: "Regular", hint: "Room to move" },
+  { value: "relaxed", label: "Relaxed", hint: "Loose and easy" },
+];
+
 const round = (n: number) => Math.round(n * 10) / 10;
 const inputClass = "ui-field !rounded-xl h-12 !py-0";
 
 export default function StructuredMeasurementProfile() {
   const [values, setValues] = useState<Partial<Record<BodyPointId, string>>>({});
   const [unit, setUnit] = useState<Unit>("cm");
+  const [height, setHeight] = useState("");
+  const [weight, setWeight] = useState("");
+  const [bodyType, setBodyType] = useState<BodyType | "">("");
   const [fitPreference, setFitPreference] = useState<"slim" | "regular" | "relaxed">("regular");
   const [consent, setConsent] = useState(false);
   const [version, setVersion] = useState(0);
@@ -48,8 +67,55 @@ export default function StructuredMeasurementProfile() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [touched, setTouched] = useState<Partial<Record<BodyPointId, boolean>>>({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [serverIssues, setServerIssues] = useState<Partial<Record<string, string>>>({});
+  const [serverInfoIssues, setServerInfoIssues] = useState<Partial<Record<string, string>>>({});
+  const fieldRefs = useRef<Partial<Record<BodyPointId, HTMLInputElement | null>>>({});
+  const heightRef = useRef<HTMLInputElement | null>(null);
+  const weightRef = useRef<HTMLInputElement | null>(null);
 
-  const filled = useMemo(() => BODY_POINT_IDS.filter((point) => !!values[point]?.trim()).length, [values]);
+  const filled = useMemo(
+    () => BODY_POINT_IDS.filter((point) => !!values[point]?.trim()).length,
+    [values],
+  );
+
+  // Live check for each body measurement as the text changes. Typed units (e.g. "36 in") win over the selector.
+  const pointIssues = useMemo(() => {
+    const out: Partial<Record<BodyPointId, string>> = {};
+    for (const point of BODY_POINT_IDS) {
+      const raw = values[point]?.trim();
+      if (!raw) continue;
+      const res = normalizeBodyMeasurement(point, { value: raw, unit }, { defaultUnit: unit });
+      if (!res.ok && res.issues[0]) out[point] = res.issues[0].message;
+      const fromServer = serverIssues[point];
+      if (fromServer && !out[point]) out[point] = fromServer;
+    }
+    return out;
+  }, [values, unit, serverIssues]);
+
+  const visiblePointIssues = useMemo(() => {
+    const out: Partial<Record<BodyPointId, string>> = {};
+    for (const point of BODY_POINT_IDS) {
+      const message = pointIssues[point];
+      if (!message) continue;
+      if (submitAttempted || touched[point]) out[point] = message;
+    }
+    return out;
+  }, [pointIssues, submitAttempted, touched]);
+
+  const bodyInfoCheck = useMemo(
+    () => normalizeBodyInfo({ height, heightUnit: unit, weightKg: weight, bodyType }, { defaultHeightUnit: unit }),
+    [height, weight, bodyType, unit],
+  );
+  const infoIssues: Partial<Record<"height" | "weight" | "bodyType", string>> = {};
+  for (const issue of bodyInfoCheck.issues) infoIssues[issue.point] = issue.message;
+  const heightError = infoIssues.height || (submitAttempted ? serverInfoIssues.height : undefined);
+  const weightError = infoIssues.weight || (submitAttempted ? serverInfoIssues.weight : undefined);
+  const bodyTypeError = infoIssues.bodyType || (submitAttempted ? serverInfoIssues.bodyType : undefined);
+
+  const invalidPoints = BODY_POINT_IDS.filter((point) => !!pointIssues[point]);
+  const hasAnyIssue = invalidPoints.length > 0 || bodyInfoCheck.issues.length > 0;
 
   useEffect(() => {
     let active = true;
@@ -75,6 +141,14 @@ export default function StructuredMeasurementProfile() {
         setFitPreference(profile.fitPreference || "regular");
         setConsent(!!profile.consentAt);
         setVersion(profile.version || 0);
+        const info = profile.bodyInfo;
+        if (info) {
+          if (typeof info.heightCm === "number") setHeight(String(round(fromCm(info.heightCm, preferredUnit))));
+          if (typeof info.weightKg === "number") setWeight(String(info.weightKg));
+          if (info.bodyType && (BODY_TYPE_IDS as readonly string[]).includes(info.bodyType)) {
+            setBodyType(info.bodyType as BodyType);
+          }
+        }
       })
       .catch((err) => {
         if (!active) return;
@@ -97,12 +171,45 @@ export default function StructuredMeasurementProfile() {
       next[point] = String(round(fromCm(toCm(parsed.value, currentUnit), nextUnit)));
     }
     setValues(next);
+    const parsedHeight = parseMeasurement(height);
+    if (parsedHeight) {
+      const currentUnit = parsedHeight.unit || unit;
+      setHeight(String(round(fromCm(toCm(parsedHeight.value, currentUnit), nextUnit))));
+    }
     setUnit(nextUnit);
+  };
+
+  const setPoint = (point: BodyPointId, raw: string) => {
+    setValues((prev) => ({ ...prev, [point]: raw }));
+    if (serverIssues[point]) setServerIssues((prev) => ({ ...prev, [point]: undefined }));
+    setNotice("");
+  };
+
+  const focusFirstInvalid = () => {
+    if (heightError) { heightRef.current?.focus(); heightRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+    if (weightError) { weightRef.current?.focus(); weightRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+    if (bodyTypeError) return;
+    const first = invalidPoints[0];
+    if (first) {
+      const el = fieldRefs.current[first];
+      el?.focus();
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
   };
 
   const save = async () => {
     setError(""); setNotice("");
-    if (!filled) { setError("Add at least one measurement. You can complete the rest later."); return; }
+    setSubmitAttempted(true);
+    const filledNow = BODY_POINT_IDS.filter((point) => !!values[point]?.trim()).length;
+    if (!filledNow && !height.trim() && !weight.trim() && !bodyType) {
+      setError("Add at least one measurement or body detail. You can complete the rest later.");
+      return;
+    }
+    if (hasAnyIssue || serverInfoIssues.height || serverInfoIssues.weight || serverInfoIssues.bodyType) {
+      setError("Some values need a check. See the highlighted fields below.");
+      focusFirstInvalid();
+      return;
+    }
     if (!consent) { setError("Please agree to the storage of your body measurements before saving."); return; }
     setSaving(true);
     try {
@@ -114,17 +221,46 @@ export default function StructuredMeasurementProfile() {
       const res = await fetch("/api/v1/fit/body-profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ measurements, removeMeasurements: BODY_POINT_IDS.filter((point) => !values[point]?.trim()), fitPreference, unitPreference: unit, consent: true }),
+        body: JSON.stringify({
+          measurements,
+          removeMeasurements: BODY_POINT_IDS.filter((point) => !values[point]?.trim()),
+          fitPreference,
+          unitPreference: unit,
+          consent: true,
+          bodyInfo: {
+            height: height.trim() || "",
+            heightUnit: unit,
+            weightKg: weight.trim(),
+            bodyType: bodyType || "",
+          },
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const issueText = Array.isArray(data.issues) ? data.issues.map((x: any) => x.message).join(" ") : "";
-        throw new Error(issueText || data.error || "Could not save your measurements.");
+        const nextPointIssues: Partial<Record<string, string>> = {};
+        const nextInfoIssues: Partial<Record<string, string>> = {};
+        if (Array.isArray(data.issues)) {
+          for (const item of data.issues) {
+            if (item.point === "height" || item.point === "weight" || item.point === "bodyType") {
+              nextInfoIssues[item.point] = item.message;
+            } else if (typeof item.point === "string") {
+              nextPointIssues[item.point] = item.message;
+            }
+          }
+        }
+        setServerIssues(nextPointIssues);
+        setServerInfoIssues(nextInfoIssues);
+        const hasFieldIssues = Object.keys(nextPointIssues).length + Object.keys(nextInfoIssues).length > 0;
+        throw new Error(hasFieldIssues ? "Some values need a check. See the highlighted fields below." : (data.error || "Could not save your measurements."));
       }
+      setServerIssues({});
+      setServerInfoIssues({});
+      setTouched({});
+      setSubmitAttempted(false);
       setVersion(data.profile?.version || version + 1);
       setNotice("Your measurements have been saved.");
     } catch (err: any) {
-      setError(err.message || "Could not save your measurements.");
+      setError(err?.message || "Could not save your measurements.");
     } finally {
       setSaving(false);
     }
@@ -139,7 +275,7 @@ export default function StructuredMeasurementProfile() {
           <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--accent)]/10 text-[var(--accent)] text-lg">⌁</div>
           <div className="min-w-0">
             <h2 className="text-[17px] font-extrabold">Your measurements, your fit</h2>
-            <p className="mt-1 text-[13px] leading-relaxed text-gray-500">Add the measurements you know. You don&apos;t need to complete everything now — Parrel can ask for the specific details needed when you check a garment.</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-gray-500">Add the measurements you know. You don&apos;t need to complete everything now — Parrel asks only for the details a garment needs when you tap Check fit.</p>
           </div>
         </div>
         <div className="flex items-center justify-between gap-3">
@@ -151,30 +287,135 @@ export default function StructuredMeasurementProfile() {
             <option value="cm">Centimetres</option><option value="in">Inches</option>
           </select>
         </div>
+        <p className="text-[11px] leading-relaxed text-gray-500">Type a number like 92, or add your own unit like 36 in. Each box shows the expected range while you type.</p>
+      </section>
+
+      <section className="ui-card p-4 md:p-6 space-y-4">
+        <div>
+          <h2 className="text-[15px] font-extrabold">Quick body info <span className="text-[11px] font-semibold text-gray-400">(optional)</span></h2>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-gray-500">Height, weight and body type give Parrel extra context. They do not replace your measurements: Parrel matches sizes from real body measurements and the seller&apos;s garment measurements.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border border-[var(--card-edge)] p-3">
+            <label htmlFor="fit-height" className="mb-1.5 block text-[13px] font-bold">Height <span className="text-[10px] font-medium text-gray-400">({unit})</span></label>
+            <input
+              id="fit-height"
+              ref={heightRef}
+              className={`${inputClass} ${heightError ? "!border-red-500" : ""}`}
+              inputMode="decimal"
+              autoComplete="off"
+              maxLength={12}
+              value={height}
+              onChange={(e) => { setHeight(e.target.value); if (serverInfoIssues.height) setServerInfoIssues((prev) => ({ ...prev, height: undefined })); }}
+              placeholder={unit === "cm" ? "e.g. 170" : "e.g. 67"}
+              aria-invalid={!!heightError}
+              aria-describedby="fit-height-help"
+            />
+            <p id="fit-height-help" className="mt-1.5 text-[11px] text-gray-500">
+              {heightError ? <span className="font-semibold text-red-600 dark:text-red-300">{heightError}</span> : `Expected ${heightRangeText(unit)}.`}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[var(--card-edge)] p-3">
+            <label htmlFor="fit-weight" className="mb-1.5 block text-[13px] font-bold">Weight <span className="text-[10px] font-medium text-gray-400">(kg)</span></label>
+            <input
+              id="fit-weight"
+              ref={weightRef}
+              className={`${inputClass} ${weightError ? "!border-red-500" : ""}`}
+              inputMode="decimal"
+              autoComplete="off"
+              maxLength={8}
+              value={weight}
+              onChange={(e) => { setWeight(e.target.value); if (serverInfoIssues.weight) setServerInfoIssues((prev) => ({ ...prev, weight: undefined })); }}
+              placeholder="e.g. 68"
+              aria-invalid={!!weightError}
+              aria-describedby="fit-weight-help"
+            />
+            <p id="fit-weight-help" className="mt-1.5 text-[11px] text-gray-500">
+              {weightError ? <span className="font-semibold text-red-600 dark:text-red-300">{weightError}</span> : `Expected ${weightRangeText()}.`}
+            </p>
+          </div>
+        </div>
+        <div className="rounded-2xl bg-[var(--inset-bg)] p-3">
+          <h3 className="text-[13px] font-bold">Body type</h3>
+          <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Body type">
+            {BODY_TYPE_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => { setBodyType(bodyType === id ? "" : id); if (serverInfoIssues.bodyType) setServerInfoIssues((prev) => ({ ...prev, bodyType: undefined })); }}
+                aria-pressed={bodyType === id}
+                className={`min-h-11 rounded-xl border px-2 text-xs font-bold press ${bodyType === id ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--card-edge)] text-[var(--app-text)]"}`}
+              >
+                {BODY_TYPE_LABELS[id]}
+              </button>
+            ))}
+          </div>
+          {bodyTypeError && <p role="alert" className="mt-2 text-[11px] font-semibold text-red-600 dark:text-red-300">{bodyTypeError}</p>}
+        </div>
+      </section>
+
+      <section className="ui-card p-4 md:p-6 space-y-3">
+        <div>
+          <h2 className="text-[15px] font-extrabold">Body measurements</h2>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-gray-500">Use a soft tape. Keep it level and do not pull it tight. All values are stored in centimetres.</p>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {BODY_POINT_IDS.map((point) => {
             const def = BODY_POINTS[point];
+            const raw = values[point] || "";
+            const message = visiblePointIssues[point];
+            const liveOk = !!raw.trim() && !pointIssues[point];
+            const hintId = `${point}-help`;
+            const errorId = `${point}-error`;
             return (
-              <div key={point} className="rounded-2xl border border-[var(--card-edge)] p-3">
-                <label className="mb-1.5 block text-[13px] font-bold">{LABELS[point]} <span className="text-[10px] font-medium text-gray-400">({unit})</span></label>
+              <div key={point} className={`rounded-2xl border p-3 ${message ? "border-red-400" : "border-[var(--card-edge)]"}`}>
+                <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                  <label htmlFor={`fit-${point}`} className="block text-[13px] font-bold">{LABELS[point]}</label>
+                  <span className="text-[10px] font-semibold text-gray-400">Expected {rangeHint(def, unit)}</span>
+                </div>
                 <input
-                  className={inputClass}
+                  id={`fit-${point}`}
+                  ref={(el) => { fieldRefs.current[point] = el; }}
+                  className={`${inputClass} ${message ? "!border-red-500" : ""}`}
                   inputMode="decimal"
-                  value={values[point] || ""}
-                  onChange={(e) => setValues((prev) => ({ ...prev, [point]: e.target.value }))}
-                  placeholder={unit === "cm" ? "Enter measurement" : "e.g. 32 1/2"}
-                  aria-describedby={`${point}-help`}
+                  autoComplete="off"
+                  maxLength={12}
+                  value={raw}
+                  onChange={(e) => setPoint(point, e.target.value)}
+                  onBlur={() => setTouched((prev) => ({ ...prev, [point]: true }))}
+                  placeholder={unit === "cm" ? "e.g. 92" : "e.g. 36 or 36 1/2"}
+                  aria-invalid={!!message}
+                  aria-describedby={message ? `${hintId} ${errorId}` : hintId}
                 />
-                <p id={`${point}-help`} className="mt-1.5 text-[11px] leading-relaxed text-gray-500">{def.protocol}</p>
+                <p id={hintId} className="mt-1.5 text-[11px] leading-relaxed text-gray-500">{def.protocol}</p>
+                {message && (
+                  <p id={errorId} className="mt-1 text-[11.5px] font-semibold leading-relaxed text-red-600 dark:text-red-300">{message}</p>
+                )}
+                {!message && liveOk && (
+                  <p className="mt-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">✓ Looks good</p>
+                )}
               </div>
             );
           })}
         </div>
+        <p className="text-[10px] leading-relaxed text-gray-500">Ranges catch typing mistakes and unit mix-ups. They are not fit thresholds. Measurement instructions are drafts pending review by a tailor.</p>
+      </section>
+
+      <section className="ui-card p-4 md:p-6 space-y-4">
         <div className="rounded-2xl bg-[var(--inset-bg)] p-3">
           <h3 className="text-[13px] font-bold">How do you prefer your clothes to fit?</h3>
           <div className="mt-2 grid grid-cols-3 gap-2">
-            {(["slim", "regular", "relaxed"] as const).map((value) => (
-              <button key={value} type="button" onClick={() => setFitPreference(value)} aria-pressed={fitPreference === value} className={`min-h-11 rounded-xl border px-2 text-xs font-bold capitalize press ${fitPreference === value ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--card-edge)] text-[var(--app-text)]"}`}>{value === "slim" ? "Fitted" : value === "regular" ? "Regular" : "Relaxed"}</button>
+            {FIT_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setFitPreference(option.value)}
+                aria-pressed={fitPreference === option.value}
+                className={`min-h-11 rounded-xl border px-2 py-1.5 text-xs font-bold press ${fitPreference === option.value ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--card-edge)] text-[var(--app-text)]"}`}
+              >
+                <span className="block">{option.label}</span>
+                <span className={`block text-[10px] font-medium ${fitPreference === option.value ? "text-white/80" : "text-gray-500"}`}>{option.hint}</span>
+              </button>
             ))}
           </div>
         </div>
@@ -182,10 +423,35 @@ export default function StructuredMeasurementProfile() {
           <input type="checkbox" className="mt-0.5 accent-[var(--accent)]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>I agree to Parrel securely storing my body measurements to provide personalized clothing-fit recommendations. These measurements are private to my account and are not shown to sellers.</span>
         </label>
+
+        {(submitAttempted && hasAnyIssue) && (
+          <div role="alert" className="rounded-xl bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-300">
+            <p className="font-bold">Fix these before saving:</p>
+            <ul className="mt-1.5 space-y-1">
+              {heightError && <li><button type="button" className="text-left underline" onClick={() => heightRef.current?.focus()}>Height</button></li>}
+              {weightError && <li><button type="button" className="text-left underline" onClick={() => weightRef.current?.focus()}>Weight</button></li>}
+              {invalidPoints.map((point) => (
+                <li key={point}>
+                  <button type="button" className="text-left underline" onClick={() => { fieldRefs.current[point]?.focus(); fieldRefs.current[point]?.scrollIntoView({ block: "center", behavior: "smooth" }); }}>
+                    {LABELS[point]}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {error && <div role="alert" className="rounded-xl bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-300"><p>{error}</p>{loadFailed && <button type="button" onClick={() => setReloadKey((v) => v + 1)} className="mt-2 min-h-11 font-bold underline">Try again</button>}</div>}
         {notice && <p role="status" className="rounded-xl bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">{notice} <span className="text-gray-500">Profile version {version}.</span></p>}
-        <button type="button" onClick={save} disabled={saving || loadFailed} className="ui-btn w-full h-12 rounded-full font-bold disabled:opacity-50">{saving ? "Saving measurements…" : "Save measurements"}</button>
-        <p className="text-[10px] leading-relaxed text-gray-500">Measurements are stored in centimetres internally. Please use a flexible tape and avoid pulling it tight. The measurement instructions are drafts pending review by a tailor.</p>
+        <button
+          type="button"
+          onClick={save}
+          disabled={saving || loadFailed}
+          aria-describedby={hasAnyIssue ? "fit-save-hint" : undefined}
+          className="ui-btn w-full h-12 rounded-full font-bold disabled:opacity-50"
+        >
+          {saving ? "Saving measurements…" : "Save measurements"}
+        </button>
+        {hasAnyIssue && <p id="fit-save-hint" className="text-center text-[11px] text-gray-500">Some fields still need a check. You can save once they are fixed.</p>}
       </section>
     </div>
   );

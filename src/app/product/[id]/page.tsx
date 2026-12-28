@@ -15,6 +15,7 @@ import PagerDots from "@/components/ui/PagerDots";
 import { trackView } from "@/lib/track";
 import ProductImage from "@/components/ui/ProductImage";
 import ProductMenu from "@/features/shop/ProductMenu";
+import ProductFitCheck from "@/features/shop/ProductFitCheck";
 import ProductCard from "@/features/shop/ProductCard";
 import ProductGrid from "@/features/shop/ProductGrid";
 import Reviews from "@/features/shop/Reviews";
@@ -296,6 +297,8 @@ export default function ProductPage() {
                   </div>
                 </div>
               )}
+
+              <ProductFitCheck product={product} me={me} />
 
               <div className="mt-6 flex items-center gap-3 flex-wrap">
                 {qtyBox}
