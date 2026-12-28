@@ -553,8 +553,8 @@ export function assessGarmentSizes(args: AssessGarmentSizesArgs): FitAssessment 
         : "The seller still needs to add garment measurements for every required point before Parrel can assess the available sizes.";
   } else if (status === "needs_calibration") {
     explanation = usableRules
-      ? "Some required fit points do not have a calibrated rule yet, so Parrel has compared the recorded measurements but has not recommended a size."
-      : "Parrel can compare the recorded dimensions, but acceptable ease and length ranges for this garment type, intended fit and your fit preference still need tailor review and physical validation. No size recommendation has been made.";
+      ? "Some required measurements do not have validated fit limits yet, so Parrel has compared what it can but has not recommended a size."
+      : "Parrel has compared your measurements with each size below. Fit limits for this garment type and your fit preference still need tailor review and try-on testing before a size can be recommended.";
   } else {
     explanation = "None of the supplied sizes passed every calibrated required-area constraint. Consider another size or a different garment.";
   }

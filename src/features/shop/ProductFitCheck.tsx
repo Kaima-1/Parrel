@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import BottomSheet from "@/components/ui/BottomSheet";
 import { loginUrl } from "@/lib/auth";
@@ -20,7 +21,7 @@ import {
   type GarmentPointId,
   type Unit,
 } from "@/lib/fit/measurement";
-import type { FitAssessment } from "@/lib/fit/measurement/assessment";
+import type { FitAssessment, FitSizeResult } from "@/lib/fit/measurement/assessment";
 
 type AssessStatus =
   | "needs_measurements"
@@ -74,6 +75,12 @@ const SIZE_STATUS: Record<string, { label: string; className: string }> = {
   not_assessable: { label: "Could not assess", className: "bg-[var(--inset-bg)] text-gray-600 dark:text-gray-300" },
 };
 
+/** Shown instead of "Could not assess" when every required measurement exists but no calibrated fit limits have been set yet. */
+const COMPARISON_ONLY_SIZE: { label: string; className: string } = {
+  label: "Comparison only",
+  className: "bg-[var(--inset-bg)] text-gray-600 dark:text-gray-300",
+};
+
 const FIT_LABELS: Record<string, string> = {
   fitted: "Fitted",
   slim: "Fitted",
@@ -95,6 +102,31 @@ const FIT_ELIGIBLE_CATEGORIES = new Set(["women", "men"]);
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
 const pointLabel = (point: string) => BODY_POINTS[point as BodyPointId]?.label || GARMENT_POINTS[point as GarmentPointId]?.label || point;
 const inputClass = "ui-field !rounded-xl h-12 !py-0";
+
+/** Non-blocking check for likely swapped or unit-mixed saved measurements. Never changes or blocks the assessment. */
+function profileMeasurementWarnings(assessment: FitAssessment): string[] {
+  const body: Partial<Record<BodyPointId, number>> = {};
+  for (const size of assessment.sizes) {
+    for (const area of size.areas) {
+      if (area.bodyPoint && area.bodyCm !== null) body[area.bodyPoint] = area.bodyCm;
+    }
+  }
+  const warnings: string[] = [];
+  if (body.waist !== undefined && body.hip !== undefined && body.waist > body.hip) {
+    warnings.push(
+      `Your saved waist (${fmt(body.waist)} cm) is larger than your saved hip (${fmt(body.hip)} cm). If that does not match your body, check that the values were not swapped or entered in the wrong unit.`,
+    );
+  }
+  return warnings;
+}
+
+function sizeBadge(size: FitSizeResult, noCalibratedRules: boolean): { label: string; className: string } {
+  if (size.status === "not_assessable") {
+    const hasAllRequired = size.missingBodyPoints.length === 0 && size.missingGarmentPoints.length === 0;
+    if (hasAllRequired && size.uncalibratedPoints.length > 0 && noCalibratedRules) return COMPARISON_ONLY_SIZE;
+  }
+  return SIZE_STATUS[size.status] || SIZE_STATUS.not_assessable;
+}
 
 export default function ProductFitCheck({ product, me }: { product: any; me: any }) {
   const explicitFit = !!product && isFitCategory(product.fit_category);
@@ -451,6 +483,8 @@ function FitResult({
   const preference = data.preference || (data.fitPreference === "slim" ? "fitted" : data.fitPreference);
   const confidence = assessment.confidence;
   const showConfidence = !!assessment.recommendedSize && confidence.level !== "none";
+  const noCalibratedRules = !assessment.rulesVersion;
+  const profileWarnings = profileMeasurementWarnings(assessment);
 
   return (
     <>
@@ -458,6 +492,8 @@ function FitResult({
         <p className="text-[11px] font-extrabold uppercase tracking-wide text-gray-500">Fit check · {GARMENT_NOUN[data.fitCategory]}</p>
         {assessment.recommendedSize ? (
           <p className="mt-1 text-2xl font-black leading-tight">Suggested size: {assessment.recommendedSize.label}</p>
+        ) : assessment.status === "needs_calibration" ? (
+          <p className="mt-1 text-[15px] font-extrabold leading-snug">Size comparison only</p>
         ) : (
           <p className="mt-1 text-[15px] font-extrabold leading-snug">No size recommendation yet</p>
         )}
@@ -475,9 +511,25 @@ function FitResult({
         <p className="mt-0.5 text-[10.5px] text-gray-500">
           {assessment.rulesVersion
             ? `Calibrated rules ${assessment.rulesVersion} (${assessment.calibration.replace("_", " ")}) · engine ${assessment.algorithmVersion}.`
-            : `No calibrated rules applied · engine ${assessment.algorithmVersion}.`}
+            : `Fit limits not calibrated yet · engine ${assessment.algorithmVersion}.`}
         </p>
       </div>
+
+      {profileWarnings.length > 0 && (
+        <div className="rounded-2xl bg-amber-500/10 p-3">
+          <p className="text-[12.5px] font-extrabold text-amber-800 dark:text-amber-300">Check your saved measurements</p>
+          {profileWarnings.map((warning, index) => (
+            <p key={index} className="mt-1 text-[12px] leading-relaxed text-amber-800 dark:text-amber-300">{warning}</p>
+          ))}
+          <Link
+            href="/profile/measurements"
+            onClick={onEditProfile}
+            className="mt-2 inline-flex min-h-11 items-center rounded-full bg-[var(--app-bg)] px-3.5 text-[12px] font-extrabold text-[var(--app-text)] press"
+          >
+            Review measurements
+          </Link>
+        </div>
+      )}
 
       {showConfidence && (
         <div className="rounded-2xl border border-[var(--card-edge)] p-3">
@@ -523,8 +575,14 @@ function FitResult({
         <p className="text-[13px] text-gray-600 dark:text-gray-300">This product has no size options with measurements to compare.</p>
       )}
 
+      {noCalibratedRules && assessment.sizes.length > 0 && (
+        <p className="rounded-xl bg-[var(--inset-bg)] p-3 text-[11.5px] leading-relaxed text-gray-500">
+          The numbers below show how your measurements compare with each size. Fit limits are not set yet, so sizes are shown for comparison only and are not marked as fitting or not fitting.
+        </p>
+      )}
+
       {assessment.sizes.map((size) => {
-        const badge = SIZE_STATUS[size.status] || SIZE_STATUS.not_assessable;
+        const badge = sizeBadge(size, noCalibratedRules);
         return (
           <section key={size.sizeId} className="rounded-2xl border border-[var(--card-edge)] p-3">
             <div className="flex items-center justify-between gap-2">
@@ -552,7 +610,9 @@ function FitResult({
                           {diff !== null ? ` · ${diff >= 0 ? "+" : "−"}${fmt(Math.abs(diff))} cm${area.mode === "absolute" ? " from target" : ""}` : ""}
                         </p>
                       </div>
-                      <span className={`shrink-0 text-[11px] font-bold ${areaStatus.className}`}>{areaStatus.label}</span>
+                      {!(noCalibratedRules && area.status === "not_calibrated") && (
+                        <span className={`shrink-0 text-[11px] font-bold ${areaStatus.className}`}>{areaStatus.label}</span>
+                      )}
                     </li>
                   );
                 })}

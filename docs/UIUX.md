@@ -1089,3 +1089,12 @@ Entry / exit: inline card at the top of the cart's Items tab; disappears when th
 States: hidden while checking, incomplete profile card, complete profile (hidden), signed-out (hidden), dismissed/snoozed (hidden for 14 days).
 Data / failure: reads `/api/v1/fit/body-profile`; a failed or 401 request silently hides the card; snooze is stored per device in localStorage.
 Not doing: no blocking modal, no prompt on checkout, no prompt for kids, lingerie, sports or other non-clothing categories, no prompt when the profile is complete.
+
+## Brief #108: graceful uncalibrated fit check and profile sanity warning
+
+Goal: when no calibrated fit rules exist yet, show the measurement comparison honestly without alarming "Could not assess" and repeated "Not calibrated" labels, and flag saved body measurements that look swapped or unit-mixed.
+Primary action: review the size-by-size comparison, or Review measurements to open `/profile/measurements`.
+Entry / exit: inside the existing Check fit sheet; Review measurements closes the sheet and opens the measurement profile.
+States: uncalibrated rules with complete garment data (comparison-only note and neutral "Comparison only" size badges, no per-area status pills), calibrated rules (existing status pills unchanged), missing garment/body data (existing "Could not assess" labels unchanged), implausible profile measurements (non-blocking amber warning).
+Data / failure: read-only rendering of `/api/v1/fit/assess`; the warning is computed from the assessed body points (waist vs hip); no new API call or storage write.
+Not doing: no fit recommendations or thresholds, no blocking of measurements or assessment, no claim that unusual proportions are wrong, no redesign outside the fit sheet.
