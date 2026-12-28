@@ -3,8 +3,8 @@ import { assessGarmentSizes, type FitRuleSet } from "./assessment";
 
 const body = { measurements: { waist: { cm: 76 }, hip: { cm: 100 } } };
 const sizes = [
-  { id: "s", label: "S", measurements: { waist: { cm: 72 }, hip: { cm: 96 } } },
-  { id: "m", label: "M", measurements: { waist: { cm: 84 }, hip: { cm: 108 } } },
+  { id: "s", label: "S", measurements: { waist: { cm: 82 }, hip: { cm: 106 }, length: { cm: 70 } } },
+  { id: "m", label: "M", measurements: { waist: { cm: 92 }, hip: { cm: 122 }, length: { cm: 72 } } },
 ];
 
 const rules: FitRuleSet = {

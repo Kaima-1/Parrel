@@ -65,6 +65,7 @@ Read at session start and after context compaction. Update after meaningful deci
 - Changed: `src/features/shop/ProductCard.tsx`, `docs/UIUX.md` (brief #56).
 
 ## Current state
+- Task (build): introduced the first structured Fit measurement foundation: versioned customer body profile API/UI, seller per-variant garment measurements, product fit metadata and draft category protocols. Briefs #101–102 in docs/UIUX.md; migration 145.
 - Real-time chat message and delete sync working instantaneously on both ends without page refresh
 - PeerHidden + Visible memoization ensures immediate visual removal
 - 5-second undo timer preserved for user control
@@ -74,6 +75,7 @@ Read at session start and after context compaction. Update after meaningful deci
 - **Fix**: Added `POST /api/chat/attachment` (`requireUser` + `serviceClient`), pure helpers + unit tests (`src/lib/chatAttachments.ts`, `src/lib/chatAttachments.test.ts`), local pending persistence + `keepalive`/navigation flush + `"att"` realtime broadcast + `loadOlder` `user` dep + `fetchActiveChats` filtering in `src/app/chat/page.tsx`, and individual item deletion in `src/features/chat/SharedHistory.tsx`. Brief #30 in `docs/UIUX.md`.
 
 ## Current state
+- Task (build): introduced the first structured Fit measurement foundation: versioned customer body profile API/UI, seller per-variant garment measurements, product fit metadata and draft category protocols. Briefs #101–102 in docs/UIUX.md; migration 145.
 - **Updated**: Purchase and checkout rows use sticky glass styling only on touch portrait viewports through 1024px; desktop and landscape keep normal flow
 - Product action bar uses square outer edges with pill buttons to match the supplied mobile reference
 

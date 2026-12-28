@@ -1025,3 +1025,22 @@ States: loading, empty, signed-out, error, saving, sold-out, already-purchased a
 Data / failure: migration 143 lets signed-in users read a mutual friend's saved_outfits (own rows plus mutual follows, excluding blocks); measurement profile stays owner-only and consent-gated; profile saved outfits read existing refs and product details with empty fallback when unavailable; AI try-on keeps authentication, quota, timeout and generic errors.
 Not doing: no new dependencies, no change to checkout money flow, no 3D engine, no change to saved outfit schema; skin tone picker stays on the outfit studio mannequin but is removed from the product tray.
 Files: docs/UIUX.md, WORKLOG.md, supabase/migrations/143_saved_outfits_friends.sql, src/lib/fit.ts, src/lib/fit.test.ts, src/features/profile/ProfileView.tsx, src/features/profile/ProfileOutfits.tsx, src/app/profile/edit/page.tsx, src/app/profile/edit/measurements/page.tsx, src/features/profile/MeasurementProfile.tsx, src/features/shop/ProductFitTray.tsx, src/features/profile/OutfitStudio.tsx.
+
+
+## Brief #101: progressive customer measurement profile
+
+Goal: let a shopper save private body measurements gradually for future garment-fit recommendations.
+Primary action: save measurements.
+Entry / exit: open Measurements & fit from the owner profile or Edit profile; back returns to the previous profile screen.
+States: loading skeleton, empty profile, validation error, saved profile, consent-required disabled save and retry after load failure.
+Data / failure: read/write the signed-in user's versioned fit profile through `/api/v1/fit/body-profile`; retain input and show a retryable error on failure.
+Not doing: no mannequin, avatar body, fit prediction, size recommendation or public sharing of body measurements.
+
+## Brief #102: seller garment measurement entry
+
+Goal: let a seller record actual garment measurements for every size variant.
+Primary action: save the product.
+Entry / exit: the panel is part of Add/Edit product; Cancel returns to the product list.
+States: no garment type selected, no variants, partial measurements, validation error, saved structured data and legacy size-chart fallback.
+Data / failure: write product metadata and per-variant measurements through `/api/v1/fit/products/{productId}`; preserve drafts and show an actionable error if the fit data write fails.
+Not doing: no fit scoring, stretch-based size expansion, verification badge or change to the existing size-chart display.

@@ -28,11 +28,11 @@ const NONE = { sleeve: [], longSleeve: [] };
 export const CATEGORY_SPECS: Record<FitCategory, Spec> = {
   tops: {
     body: { required: ["bust", "shoulder_width"], optional: ["waist"], sleeve: ["upper_arm"], longSleeve: ["arm_length"] },
-    garment: { required: ["bust", "shoulder_width"], optional: ["waist", "length"], sleeve: ["armhole"], longSleeve: ["sleeve_length"] },
+    garment: { required: ["bust", "shoulder_width"], optional: ["waist", "length"], sleeve: ["sleeve_width"], longSleeve: ["sleeve_length"] },
   },
   shirts_blouses: {
     body: { required: ["bust", "waist", "shoulder_width"], optional: [], sleeve: ["upper_arm"], longSleeve: ["arm_length"] },
-    garment: { required: ["bust", "waist", "shoulder_width"], optional: ["length"], sleeve: ["sleeve_width", "armhole"], longSleeve: ["sleeve_length"] },
+    garment: { required: ["bust", "waist", "shoulder_width"], optional: ["length", "armhole"], sleeve: ["sleeve_width"], longSleeve: ["sleeve_length"] },
   },
   trousers: {
     body: { required: ["waist", "hip", "thigh", "inseam"], optional: [], ...NONE },
@@ -40,7 +40,7 @@ export const CATEGORY_SPECS: Record<FitCategory, Spec> = {
   },
   dresses: {
     body: { required: ["bust", "waist", "hip", "shoulder_width"], optional: [], sleeve: ["upper_arm"], longSleeve: [] },
-    garment: { required: ["bust", "waist", "hip", "shoulder_width", "length"], optional: [], sleeve: ["sleeve_width", "armhole"], longSleeve: ["sleeve_length"] },
+    garment: { required: ["bust", "waist", "hip", "shoulder_width", "length"], optional: ["armhole"], sleeve: ["sleeve_width"], longSleeve: ["sleeve_length"] },
   },
   skirts: {
     body: { required: ["waist", "hip"], optional: [], ...NONE },
@@ -62,7 +62,10 @@ function resolve<P extends string>(
 }
 
 export function bodyPointsFor(category: FitCategory, c: Construction = {}) {
-  return resolve(CATEGORY_SPECS[category].body, c);
+  const r = resolve(CATEGORY_SPECS[category].body, c);
+  if (c.hasCollar && category === "shirts_blouses") r.required.push("neck");
+  else if (c.hasCollar === undefined && category === "shirts_blouses") r.optional.push("neck");
+  return r;
 }
 
 export function garmentPointsFor(category: FitCategory, c: Construction = {}) {

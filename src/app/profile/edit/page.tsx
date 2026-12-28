@@ -164,6 +164,20 @@ export default function EditProfilePage() {
             {error && <p className="text-sm text-red-500 px-1">{error}</p>}
           </section>
 
+          <section className="ui-card p-4 md:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-[16px] font-bold">Measurements &amp; fit</h2>
+                <p className="mt-1 text-[13.5px] text-gray-500 dark:text-gray-400">
+                  Add private body measurements gradually to get more useful clothing-fit recommendations.
+                </p>
+              </div>
+              <Link href="/profile/measurements" className="ui-btn-ghost inline-flex h-11 shrink-0 items-center rounded-full px-4 text-[13px] font-bold press">
+                Manage
+              </Link>
+            </div>
+          </section>
+
           {/* What shows on your profile row. Outfits is always there as the last button. */}
           {([
             { title: "Show follower count", on: showFollowers, set: setShowFollowers, text: `You currently have ${stats.followers.toLocaleString()} followers. Make your follower count public.` },

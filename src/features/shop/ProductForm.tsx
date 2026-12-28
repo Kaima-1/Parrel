@@ -10,6 +10,8 @@ import { createClient } from "@/lib/supabase/client";
 import { uploadMedia } from "@/lib/social";
 import { productImages } from "@/lib/format";
 import { CATEGORIES, OPTION_PRESETS, SIZE_SETS } from "@/lib/categories";
+import SellerFitDataPanel, { type VariantMeasurementDraft } from "@/features/shop/SellerFitDataPanel";
+import type { Construction, FitCategory, Unit } from "@/lib/fit/measurement";
 
 interface OptionGroup { id: string; name: string; values: string[] }
 interface VariantRow { id?: string; name: string; price: string; touched: boolean; stock: string; sku: string; image: string; file?: File }
@@ -51,6 +53,13 @@ export default function ProductForm({ productId }: { productId?: string }) {
   const [options, setOptions] = useState<OptionGroup[]>([]);
   const [valueDraft, setValueDraft] = useState<Record<number, string>>({});
   const [variants, setVariants] = useState<VariantRow[]>([]);
+  const [fitCategory, setFitCategory] = useState<FitCategory | "">("");
+  const [fitConstruction, setFitConstruction] = useState<Construction>({});
+  const [fitIntendedFit, setFitIntendedFit] = useState<"fitted" | "regular" | "relaxed" | "oversized">("regular");
+  const [fitUnit, setFitUnit] = useState<Unit>("cm");
+  const [fitMaterial, setFitMaterial] = useState({ composition: "", stretch: "unknown", stretchDirection: "unknown", recovery: "unknown", lining: "unknown" });
+  const [variantFitMeasurements, setVariantFitMeasurements] = useState<VariantMeasurementDraft>({});
+  const [fitDataLoaded, setFitDataLoaded] = useState(false);
   const [pickFor, setPickFor] = useState<number | null>(null);
   const [images, setImages] = useState<string[]>([]);
   const [newFiles, setNewFiles] = useState<File[]>([]);
@@ -80,6 +89,30 @@ export default function ProductForm({ productId }: { productId?: string }) {
         setOptions((Array.isArray(p.options) ? p.options : []).map((o: { name: string; values: string[] }) => ({ id: crypto.randomUUID(), name: o.name, values: o.values })));
         setImages(productImages(p));
         setVariants([...(p.product_variants || [])].sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map((v: any) => ({ id: v.id, name: v.name, price: v.price ? String(v.price / 100) : "", touched: !!v.price && v.price !== p.price, stock: String(v.stock ?? 0), sku: v.sku || "", image: v.image_url || "" })));
+        try {
+          const fitRes = await fetch(`/api/v1/fit/products/${productId}`, { cache: "no-store" });
+          const fitData = fitRes.ok ? await fitRes.json() : null;
+          if (fitData?.product) {
+            setFitCategory(fitData.product.fit_category || "");
+            setFitConstruction(fitData.product.fit_construction || {});
+            setFitIntendedFit(fitData.product.fit_intended_fit || "regular");
+            setFitMaterial({ composition: "", stretch: "unknown", stretchDirection: "unknown", recovery: "unknown", lining: "unknown", ...(fitData.product.fit_material || {}) });
+            const next: VariantMeasurementDraft = {};
+            for (const v of fitData.variants || []) {
+              const points: Record<string, any> = {};
+              for (const [point, value] of Object.entries(v.fit_measurements || {}) as [string, any][]) {
+                if (value?.enteredValue != null) points[point] = { value: String(value.enteredValue), unit: value.enteredUnit || "cm", basis: value.enteredBasis || "linear" };
+              }
+              next[v.name] = points;
+            }
+            setVariantFitMeasurements(next);
+            const first = Object.values(next).flatMap((x) => Object.values(x))[0] as any;
+            if (first?.unit === "in") setFitUnit("in");
+            setFitDataLoaded(true);
+          }
+        } catch {
+          // Existing product editing remains available if the fit API is not yet deployed.
+        }
         setLoading(false);
       }
     })();
@@ -172,14 +205,33 @@ export default function ProductForm({ productId }: { productId?: string }) {
         id = data.id;
       }
 
+      let savedVariantRows: { id: string; name: string }[] = [];
       if (variants.length > 0 && id) {
         const rows = [];
         for (const v of variants.filter((x) => x.name.trim())) {
           const img = v.file ? await uploadMedia(supabase, userId, v.file, "variant") : v.image || null;
           rows.push({ product_id: id, name: v.name.trim(), price: v.touched && v.price ? Math.round(parseFloat(v.price) * 100) : null, stock: parseInt(v.stock) || 0, sku: v.sku.trim() || null, image_url: img, sort_order: rows.length });
         }
-        const { error: vErr } = await supabase.from("product_variants").insert(rows);
+        const { data: inserted, error: vErr } = await supabase.from("product_variants").insert(rows).select("id,name");
         if (vErr) throw vErr;
+        savedVariantRows = inserted || [];
+      }
+
+      if (id && (fitCategory || fitDataLoaded)) {
+        const fitRes = await fetch(`/api/v1/fit/products/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fitCategory: fitCategory || null,
+            construction: fitConstruction,
+            intendedFit: fitIntendedFit,
+            material: fitMaterial,
+            unit: fitUnit,
+            variants: savedVariantRows.map((v) => ({ variantId: v.id, name: v.name, measurements: variantFitMeasurements[v.name] || {} })),
+          }),
+        });
+        const fitResult = await fitRes.json().catch(() => ({}));
+        if (!fitRes.ok) throw new Error(`Product details were saved, but garment measurements were not: ${fitResult.error || "Please edit the product and try again."}`);
       }
       router.push("/dashboard/products");
     } catch (err: any) {
@@ -357,6 +409,22 @@ export default function ProductForm({ productId }: { productId?: string }) {
           </div>
         )}
       </div>
+
+      <SellerFitDataPanel
+        category={fitCategory}
+        onCategoryChange={setFitCategory}
+        construction={fitConstruction}
+        onConstructionChange={setFitConstruction}
+        intendedFit={fitIntendedFit}
+        onIntendedFitChange={setFitIntendedFit}
+        material={fitMaterial}
+        onMaterialChange={setFitMaterial}
+        variants={variants.filter((v) => v.name.trim()).map((v) => ({ name: v.name.trim() }))}
+        unit={fitUnit}
+        onUnitChange={setFitUnit}
+        measurements={variantFitMeasurements}
+        onMeasurementsChange={setVariantFitMeasurements}
+      />
 
       {/* Inventory and shipping */}
       <div className={card}>

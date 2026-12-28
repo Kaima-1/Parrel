@@ -1325,3 +1325,21 @@ export function DashboardHomeSkeleton() {
     </SkeletonRoot>
   );
 }
+
+
+/** Compact in-page loading state for the private measurement profile card. */
+export function MeasurementProfileSkeleton() {
+  return (
+    <div className="ui-card p-4 md:p-6 space-y-4" role="status" aria-label="Loading measurement profile">
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-11 w-11 rounded-2xl" />
+        <div className="flex-1 space-y-2"><Skeleton className="h-4 w-36" /><Skeleton className="h-3 w-56 max-w-full" /></div>
+      </div>
+      <Skeleton className="h-3 w-full rounded-full" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        {Array.from({ length: 6 }).map((_, i) => <div key={i} className="rounded-2xl border border-[var(--card-edge)] p-3 space-y-2"><Skeleton className="h-3 w-24" /><Skeleton className="h-12 w-full rounded-xl" /><Skeleton className="h-3 w-full" /></div>)}
+      </div>
+      <Skeleton className="h-12 w-full rounded-full" />
+    </div>
+  );
+}

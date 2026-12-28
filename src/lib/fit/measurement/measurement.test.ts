@@ -145,6 +145,20 @@ describe("normalizeGarmentMeasurement", () => {
   });
 });
 
+describe("category measurement mapping", () => {
+  it("compares a sleeve to the upper-arm point rather than the armhole seam", () => {
+    const body = bodyPointsFor("shirts_blouses", { sleeves: "short" });
+    const garment = garmentPointsFor("shirts_blouses", { sleeves: "short" });
+    expect(body.required).toContain("upper_arm");
+    expect(garment.required).toContain("sleeve_width");
+    expect(garment.required).not.toContain("armhole");
+  });
+  it("requires a body neck and garment collar only for a collared shirt", () => {
+    expect(bodyPointsFor("shirts_blouses", { hasCollar: true }).required).toContain("neck");
+    expect(garmentPointsFor("shirts_blouses", { hasCollar: true }).required).toContain("collar");
+  });
+});
+
 describe("whole-set normalization", () => {
   it("keeps valid points and reports the bad ones", () => {
     const { measurements, issues } = normalizeBodyProfile({
@@ -188,8 +202,10 @@ describe("category requirements", () => {
   });
   it("keeps sleeve points optional when sleeves are unknown", () => {
     const g = garmentPointsFor("tops");
+    expect(g.required).not.toContain("sleeve_width");
+    expect(g.optional).toContain("sleeve_width");
     expect(g.required).not.toContain("armhole");
-    expect(g.optional).toContain("armhole");
+    expect(g.optional).not.toContain("armhole");
   });
   it("requires a collar only when the shirt has one", () => {
     expect(garmentPointsFor("shirts_blouses", { hasCollar: true }).required).toContain("collar");

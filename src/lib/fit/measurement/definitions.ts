@@ -5,10 +5,10 @@ import type { MeasurementDefinition } from "./types";
  * Assessments should store it so an old recommendation can be explained later.
  * "-draft" means the tailor/fashion-designer review has not happened yet.
  */
-export const MEASUREMENT_DEFINITIONS_VERSION = "0.1.0-draft";
+export const MEASUREMENT_DEFINITIONS_VERSION = "0.2.0-draft";
 
 export const BODY_POINT_IDS = [
-  "bust", "waist", "hip", "shoulder_width", "upper_arm", "arm_length", "thigh", "inseam",
+  "bust", "waist", "hip", "shoulder_width", "upper_arm", "arm_length", "thigh", "inseam", "neck",
 ] as const;
 export type BodyPointId = (typeof BODY_POINT_IDS)[number];
 
@@ -34,6 +34,7 @@ export const BODY_POINTS: Record<BodyPointId, Def<BodyPointId>> = {
   arm_length: d("arm_length", "Arm length", "linear", [40, 100], "From the shoulder point to the wrist bone, arm slightly bent."),
   thigh: d("thigh", "Thigh", "circumference", [25, 120], "Around the fullest part of the upper thigh."),
   inseam: d("inseam", "Inseam", "linear", [40, 110], "From the crotch to the ankle bone along the inside of the leg."),
+  neck: d("neck", "Neck", "circumference", [25, 65], "Around the base of the neck, tape comfortably without pulling tight."),
 };
 
 /**
