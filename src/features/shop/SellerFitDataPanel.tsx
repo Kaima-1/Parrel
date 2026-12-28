@@ -2,6 +2,7 @@
 
 import {
   FIT_CATEGORIES,
+  FIT_STYLE_OPTIONS,
   GARMENT_POINTS,
   garmentPointsFor,
   type Construction,
@@ -74,7 +75,15 @@ const field = "ui-field !rounded-xl h-11 !py-0";
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className={label}>Garment type</label>
-          <select className={field} value={category} onChange={(e) => onCategoryChange(e.target.value as FitCategory | "")}>
+          <select
+            className={field}
+            value={category}
+            onChange={(e) => {
+              const next = e.target.value as FitCategory | "";
+              if (next !== category) onConstructionChange({ ...construction, style: undefined });
+              onCategoryChange(next);
+            }}
+          >
             <option value="">Select garment type</option>
             {FIT_CATEGORIES.map((key) => <option key={key} value={key}>{CATEGORY_LABELS[key]}</option>)}
           </select>
@@ -111,7 +120,25 @@ const field = "ui-field !rounded-xl h-11 !py-0";
             </select>
           </div>
         )}
+        {category && (
+          <div>
+            <label className={label}>Style / silhouette (optional)</label>
+            <select
+              className={field}
+              value={construction.style || ""}
+              onChange={(e) => onConstructionChange({ ...construction, style: (e.target.value || undefined) as Construction["style"] })}
+            >
+              <option value="">Not specified</option>
+              {FIT_STYLE_OPTIONS[category].map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+            </select>
+          </div>
+        )}
       </div>
+      {category && (
+        <p className="text-[11px] leading-relaxed text-gray-500">
+          Garment type, sleeve style, collar and silhouette decide which measurements matter and which fit rules apply. Style options are drafts pending tailor review; leaving style unspecified is fine.
+        </p>
+      )}
 
       <div className="rounded-2xl border border-[var(--card-edge)] bg-[var(--inset-bg)] p-3 space-y-3">
         <h4 className="text-[13px] font-extrabold">Fabric information</h4>
@@ -125,7 +152,7 @@ const field = "ui-field !rounded-xl h-11 !py-0";
           <div><label className={label}>Recovery after stretch</label><select className={field} value={material.recovery} onChange={(e) => onMaterialChange({ ...material, recovery: e.target.value })}><option value="unknown">Not tested</option><option value="poor">Poor</option><option value="moderate">Moderate</option><option value="good">Good</option></select></div>
           <div><label className={label}>Lining</label><select className={field} value={material.lining} onChange={(e) => onMaterialChange({ ...material, lining: e.target.value })}><option value="unknown">Not specified</option><option value="lined">Lined</option><option value="unlined">Unlined</option></select></div>
         </div>
-        <p className="text-[11px] leading-relaxed text-gray-500">Fabric details are recorded for future fit evaluation. Parrel will not currently use untested stretch claims to make a garment seem larger or more accommodating.</p>
+        <p className="text-[11px] leading-relaxed text-gray-500">Fabric details are recorded as seller-reported evidence (stretch, direction, recovery, lining). Parrel will not widen fit ranges from untested stretch claims; only independently tested fabric evidence can unlock that in future.</p>
       </div>
 
       {!category ? (

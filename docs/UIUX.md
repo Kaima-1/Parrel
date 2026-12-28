@@ -1044,3 +1044,21 @@ Entry / exit: the panel is part of Add/Edit product; Cancel returns to the produ
 States: no garment type selected, no variants, partial measurements, validation error, saved structured data and legacy size-chart fallback.
 Data / failure: write product metadata and per-variant measurements through `/api/v1/fit/products/{productId}`; preserve drafts and show an actionable error if the fit data write fails.
 Not doing: no fit scoring, stretch-based size expansion, verification badge or change to the existing size-chart display.
+
+## Brief #103: fit result with calibrated comparison, confidence and alternatives
+
+Goal: let a shopper see whether a size is inside calibrated ranges, what the evidence behind the result is and what an alternative size changes.
+Primary action: review the suggested size or closest alternative, then close the sheet.
+Entry / exit: opened from Check fit on the product page; Close returns to the product page.
+States: loading, sign-in required, missing shopper measurements, seller data missing, no comparable data, calibrated recommendation with or without warnings, no acceptable size, error with retry.
+Data / failure: reads the consented profile and product garment data through `/api/v1/fit/assess`; shows the engine explanation and plain-language errors; body values stay private and seller missing points are named.
+Not doing: no confidence percentage or accuracy claim, no stretch-based widening, no change to checkout or the legacy fit widgets.
+
+## Brief #104: fit preference and seller silhouette entry
+
+Goal: let shoppers record an "oversized" preference and sellers specify draft style/silhouette alongside garment fit data.
+Primary action: save measurements and fit preference (shopper) or save the product (seller).
+Entry / exit: Measurements & fit from Edit profile; seller panel inside Add/Edit product.
+States: same loading, save, validation and error states as briefs #101 and #102; the four preference options wrap two by two on narrow screens.
+Data / failure: `PUT /api/v1/fit/body-profile` and `PUT /api/v1/fit/products/{productId}`; invalid styles are dropped server-side; the oversized preference needs migration 146 and a failed save keeps the chosen value and shows a retryable error.
+Not doing: no rename of the legacy stored "slim" value for Fitted, no automatic fit changes from style alone, no new screen.

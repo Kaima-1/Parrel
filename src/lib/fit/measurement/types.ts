@@ -5,6 +5,24 @@
 
 export type Unit = "cm" | "in";
 
+/** Where a body measurement came from. Used for assessment provenance and confidence only. */
+export type BodyMeasurementSource = "self_reported" | "tailor_measured" | "other";
+export const BODY_MEASUREMENT_SOURCES: readonly BodyMeasurementSource[] = ["self_reported", "tailor_measured", "other"];
+
+/** Where a garment measurement came from. "independently_measured" means someone other than the seller checked it. */
+export type GarmentMeasurementSource = "seller_reported" | "independently_measured" | "other";
+export const GARMENT_MEASUREMENT_SOURCES: readonly GarmentMeasurementSource[] = ["seller_reported", "independently_measured", "other"];
+
+/** Product fit-data state defined in migration 145. "verified" is reserved for independent checks. */
+export type ProductDataStatus = "unassessed" | "basic" | "structured" | "verified";
+
+export const isBodyMeasurementSource = (value: unknown): value is BodyMeasurementSource =>
+  typeof value === "string" && (BODY_MEASUREMENT_SOURCES as readonly string[]).includes(value);
+export const isGarmentMeasurementSource = (value: unknown): value is GarmentMeasurementSource =>
+  typeof value === "string" && (GARMENT_MEASUREMENT_SOURCES as readonly string[]).includes(value);
+export const isProductDataStatus = (value: unknown): value is ProductDataStatus =>
+  value === "unassessed" || value === "basic" || value === "structured" || value === "verified";
+
 /** circumference: goes around the body/garment. linear: a straight or point-to-point length. */
 export type MeasurementKind = "circumference" | "linear";
 

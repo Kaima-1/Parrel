@@ -3,10 +3,12 @@ import { requireUser } from "@/lib/server/auth";
 import {
   FIT_CATEGORIES,
   MEASUREMENT_DEFINITIONS_VERSION,
+  isFitPreference,
   missingGarmentPoints,
   normalizeGarmentSize,
+  normalizeMaterial,
+  parseConstruction,
   type FitCategory,
-  type Construction,
   type Unit,
 } from "@/lib/fit/measurement";
 
@@ -77,19 +79,11 @@ export async function PUT(req: Request, context: Context) {
     return NextResponse.json({ error: "Choose a supported garment category." }, { status: 422 });
   }
   const category = body.fitCategory as FitCategory;
-  const construction: Construction = {
-    sleeves: ["none", "short", "long"].includes(body.construction?.sleeves) ? body.construction.sleeves : undefined,
-    hasCollar: typeof body.construction?.hasCollar === "boolean" ? body.construction.hasCollar : undefined,
-  };
-  const intendedFit = ["fitted", "regular", "relaxed", "oversized"].includes(body.intendedFit) ? body.intendedFit : "regular";
+  // Drops construction/style/fabric values that do not belong to this category.
+  const construction = parseConstruction(category, body.construction);
+  const intendedFit = isFitPreference(body.intendedFit) ? body.intendedFit : "regular";
   const unit: Unit = body.unit === "in" ? "in" : "cm";
-  const material = isRecord(body.material) ? {
-    composition: typeof body.material.composition === "string" ? body.material.composition.trim().slice(0, 160) : "",
-    stretch: ["unknown", "none", "slight", "moderate", "high"].includes(body.material.stretch) ? body.material.stretch : "unknown",
-    stretchDirection: ["unknown", "horizontal", "vertical", "multidirectional"].includes(body.material.stretchDirection) ? body.material.stretchDirection : "unknown",
-    recovery: ["unknown", "poor", "moderate", "good"].includes(body.material.recovery) ? body.material.recovery : "unknown",
-    lining: ["unknown", "lined", "unlined"].includes(body.material.lining) ? body.material.lining : "unknown",
-  } : { composition: "", stretch: "unknown", stretchDirection: "unknown", recovery: "unknown", lining: "unknown" };
+  const material = normalizeMaterial(body.material);
 
   const { data: variants, error: variantsError } = await supabase
     .from("product_variants").select("id,name").eq("product_id", productId);

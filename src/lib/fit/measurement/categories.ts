@@ -24,10 +24,65 @@ export function inferFitCategory(text: string): FitCategory | null {
   return null;
 }
 
+/**
+ * DRAFT style/silhouette options per category, pending tailor/seller review.
+ * Style and construction change which fit points matter; category alone is not enough.
+ * Sellers may leave this unspecified.
+ */
+export const FIT_STYLE_OPTIONS = {
+  tops: [
+    { id: "fitted", label: "Fitted" },
+    { id: "regular", label: "Classic / regular" },
+    { id: "boxy", label: "Boxy" },
+    { id: "cropped", label: "Cropped" },
+  ],
+  shirts_blouses: [
+    { id: "fitted", label: "Fitted" },
+    { id: "regular", label: "Classic" },
+    { id: "oversized", label: "Oversized / relaxed" },
+  ],
+  trousers: [
+    { id: "straight", label: "Straight leg" },
+    { id: "wide_leg", label: "Wide leg" },
+    { id: "tapered", label: "Tapered" },
+    { id: "skinny", label: "Skinny" },
+  ],
+  dresses: [
+    { id: "bodycon", label: "Bodycon" },
+    { id: "a_line", label: "A-line" },
+    { id: "wrap", label: "Wrap" },
+    { id: "loose", label: "Loose / shift" },
+  ],
+  skirts: [
+    { id: "straight", label: "Straight" },
+    { id: "pencil", label: "Pencil" },
+    { id: "a_line", label: "A-line" },
+    { id: "flared", label: "Flared" },
+  ],
+} as const satisfies Record<FitCategory, readonly { id: string; label: string }[]>;
+
+export type FitStyle = (typeof FIT_STYLE_OPTIONS)[FitCategory][number]["id"];
+
+export function isFitStyle(category: FitCategory, value: unknown): value is FitStyle {
+  return typeof value === "string" && FIT_STYLE_OPTIONS[category].some((option) => option.id === value);
+}
+
 export interface Construction {
   /** Leave undefined when unknown: sleeve points then stay optional instead of required. */
   sleeves?: "none" | "short" | "long";
   hasCollar?: boolean;
+  /** Optional style/silhouette from the category's draft list. Unknown or invalid values are ignored. */
+  style?: FitStyle;
+}
+
+/** Reads construction from untrusted input. Values that do not belong to the category are dropped. */
+export function parseConstruction(category: FitCategory, raw: unknown): Construction {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const out: Construction = {};
+  if (source.sleeves === "none" || source.sleeves === "short" || source.sleeves === "long") out.sleeves = source.sleeves;
+  if (typeof source.hasCollar === "boolean") out.hasCollar = source.hasCollar;
+  if (isFitStyle(category, source.style)) out.style = source.style;
+  return out;
 }
 
 interface Spec {
@@ -56,7 +111,7 @@ export const CATEGORY_SPECS: Record<FitCategory, Spec> = {
     garment: { required: ["waist", "hip", "thigh", "inseam"], optional: ["front_rise", "back_rise", "outseam", "leg_opening"], ...NONE },
   },
   dresses: {
-    body: { required: ["bust", "waist", "hip", "shoulder_width"], optional: [], sleeve: ["upper_arm"], longSleeve: [] },
+    body: { required: ["bust", "waist", "hip", "shoulder_width"], optional: [], sleeve: ["upper_arm"], longSleeve: ["arm_length"] },
     garment: { required: ["bust", "waist", "hip", "shoulder_width", "length"], optional: ["armhole"], sleeve: ["sleeve_width"], longSleeve: ["sleeve_length"] },
   },
   skirts: {

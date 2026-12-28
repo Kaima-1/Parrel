@@ -14,8 +14,13 @@ import {
 
 export const runtime = "nodejs";
 
-const validPreference = (v: unknown): v is "slim" | "regular" | "relaxed" =>
-  v === "slim" || v === "regular" || v === "relaxed";
+type StoredFitPreference = "slim" | "regular" | "relaxed" | "oversized";
+/** Accepts "fitted" as an alias for the legacy stored value "slim". */
+function readPreference(v: unknown): StoredFitPreference | null {
+  if (v === "slim" || v === "fitted") return "slim";
+  if (v === "regular" || v === "relaxed" || v === "oversized") return v;
+  return null;
+}
 const validUnit = (v: unknown): v is Unit => v === "cm" || v === "in";
 const isRecord = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -46,7 +51,7 @@ export async function GET() {
   return NextResponse.json({
     profile: data ? {
       measurements: data.measurement_data || {},
-      fitPreference: data.fit_preference || "regular",
+      fitPreference: readPreference(data.fit_preference) || "regular",
       consentAt: data.consent_at,
       version: data.profile_version || 1,
       definitionsVersion: data.measurement_definitions_version || MEASUREMENT_DEFINITIONS_VERSION,
@@ -66,7 +71,8 @@ export async function PUT(req: Request) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "Send a valid measurement profile." }, { status: 400 });
   }
-  if (!validPreference(body.fitPreference)) {
+  const fitPreference = readPreference(body.fitPreference);
+  if (!fitPreference) {
     return NextResponse.json({ error: "Choose a valid fit preference." }, { status: 400 });
   }
   const unit: Unit = validUnit(body.unitPreference) ? body.unitPreference : "cm";
@@ -159,7 +165,7 @@ export async function PUT(req: Request) {
   const { error: saveError } = await supabase.from("fit_profiles").upsert({
     user_id: user.id,
     measurement_data: measurements,
-    fit_preference: body.fitPreference,
+    fit_preference: fitPreference,
     unit_preference: unit,
     profile_version: nextVersion,
     measurement_definitions_version: MEASUREMENT_DEFINITIONS_VERSION,
@@ -177,7 +183,7 @@ export async function PUT(req: Request) {
     ok: true,
     profile: {
       measurements,
-      fitPreference: body.fitPreference,
+      fitPreference,
       unitPreference: unit,
       consentAt,
       version: nextVersion,

@@ -3,6 +3,7 @@
 Read at session start and after context compaction. Update after meaningful decisions. Short bullets; keep under 50 lines; delete stale entries.
 
 ## Current state
+- Task (ship): Parrel Fit assessment layer — explicit body↔garment mapping, rule registry (empty `0-uncalibrated` library; draft/tailor-reviewed/pilot-validated levels; category + intended fit + preference + style matching), engine v1.1 with asymmetric interval penalties, critical constraints, garment-only dimensions, confidence rubric and alternatives; `/api/v1/fit/assess` now honours consent, published status, intended fit, material and style; new `/api/v1/fit/evaluate` and `/api/v1/fit/feedback` endpoints; migration 146 adds `oversized` preference and RLS `fit_feedback`; profile/seller/fit-result UI updated (briefs #103/#104). Docs: `docs/fit-measurement-api-v1.md`, `PATCH_NOTES_146.md`. Before deploying, apply migration 146 in Supabase; rule sets remain intentionally empty until tailor review and physical validation.
 - Task (ship): upgraded 3D avatar with realistic anthropometric proportions (neck, underbust, tapered limbs) and a dynamic physics/draping engine that simulates breathing sways and fabric volume changes on tops and bottoms.
 - Task (/ship): removed fit check logic and buttons from product page, removed avatar button/page/measurements page, removed outfit page but kept outfit button on profile banner. Type check passed.
 - Task (/ship): deleted outfit page (kept button non-functional), removed avatar card from profile edit page. Type check passed.

@@ -22,9 +22,10 @@ import {
 
 type StoredPoint = { cm: number; enteredValue: number; enteredUnit: Unit; source?: string; measuredAt?: string };
 type StoredBodyInfo = { heightCm: number | null; weightKg: number | null; bodyType: string | null };
+type ProfilePreference = "slim" | "regular" | "relaxed" | "oversized";
 type ProfileResponse = {
   measurements: Partial<Record<BodyPointId, StoredPoint>>;
-  fitPreference: "slim" | "regular" | "relaxed";
+  fitPreference: ProfilePreference;
   unitPreference: Unit;
   consentAt: string | null;
   version: number;
@@ -43,10 +44,11 @@ const LABELS: Record<BodyPointId, string> = {
   neck: "Neck",
 };
 
-const FIT_OPTIONS: { value: "slim" | "regular" | "relaxed"; label: string; hint: string }[] = [
+const FIT_OPTIONS: { value: ProfilePreference; label: string; hint: string }[] = [
   { value: "slim", label: "Fitted", hint: "Close to the body" },
   { value: "regular", label: "Regular", hint: "Room to move" },
   { value: "relaxed", label: "Relaxed", hint: "Loose and easy" },
+  { value: "oversized", label: "Oversized", hint: "Deliberately roomy" },
 ];
 
 const round = (n: number) => Math.round(n * 10) / 10;
@@ -58,7 +60,7 @@ export default function StructuredMeasurementProfile() {
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
   const [bodyType, setBodyType] = useState<BodyType | "">("");
-  const [fitPreference, setFitPreference] = useState<"slim" | "regular" | "relaxed">("regular");
+  const [fitPreference, setFitPreference] = useState<ProfilePreference>("regular");
   const [consent, setConsent] = useState(false);
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -138,7 +140,11 @@ export default function StructuredMeasurementProfile() {
         }
         setValues(next);
         setUnit(preferredUnit);
-        setFitPreference(profile.fitPreference || "regular");
+        setFitPreference(
+          profile.fitPreference === "slim" || profile.fitPreference === "relaxed" || profile.fitPreference === "oversized"
+            ? profile.fitPreference
+            : "regular",
+        );
         setConsent(!!profile.consentAt);
         setVersion(profile.version || 0);
         const info = profile.bodyInfo;
@@ -404,7 +410,8 @@ export default function StructuredMeasurementProfile() {
       <section className="ui-card p-4 md:p-6 space-y-4">
         <div className="rounded-2xl bg-[var(--inset-bg)] p-3">
           <h3 className="text-[13px] font-bold">How do you prefer your clothes to fit?</h3>
-          <div className="mt-2 grid grid-cols-3 gap-2">
+          <p className="mt-1 text-[11px] leading-relaxed text-gray-500">This is compared with how each garment is designed to fit. Parrel keeps the two separate and asks for the missing body measurements a specific garment needs when you use Check fit.</p>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {FIT_OPTIONS.map((option) => (
               <button
                 key={option.value}

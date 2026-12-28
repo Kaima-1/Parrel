@@ -27,7 +27,9 @@ type AssessStatus =
 interface AssessResponse {
   status: AssessStatus;
   fitCategory: FitCategory;
-  fitPreference: "slim" | "regular" | "relaxed";
+  intendedFit?: "fitted" | "regular" | "relaxed" | "oversized";
+  fitPreference: "slim" | "regular" | "relaxed" | "oversized";
+  preference?: "fitted" | "regular" | "relaxed" | "oversized";
   unitPreference: Unit;
   consentAt: string | null;
   body: { required: BodyPointId[]; optional: BodyPointId[]; missing: BodyPointId[] };
@@ -53,27 +55,49 @@ const AREA_STATUS: Record<string, { label: string; className: string }> = {
   within_range: { label: "Within range", className: "text-emerald-700 dark:text-emerald-300" },
   too_tight: { label: "Too tight", className: "text-red-600 dark:text-red-300" },
   too_loose: { label: "Too loose", className: "text-amber-700 dark:text-amber-300" },
+  too_short: { label: "Too short", className: "text-red-600 dark:text-red-300" },
+  too_long: { label: "Too long", className: "text-amber-700 dark:text-amber-300" },
+  outside_range: { label: "Outside range", className: "text-red-600 dark:text-red-300" },
   not_calibrated: { label: "Not calibrated", className: "text-gray-500" },
 };
 
 const SIZE_STATUS: Record<string, { label: string; className: string }> = {
-  acceptable: { label: "Closest match", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
-  rejected: { label: "Outside a fit range", className: "bg-red-500/15 text-red-600 dark:text-red-300" },
+  acceptable: { label: "Within range", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  acceptable_with_warning: { label: "Closest match · check notes", className: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  not_recommended: { label: "Outside a key fit range", className: "bg-red-500/15 text-red-600 dark:text-red-300" },
   not_assessable: { label: "Could not assess", className: "bg-[var(--inset-bg)] text-gray-600 dark:text-gray-300" },
 };
+
+const FIT_LABELS: Record<string, string> = {
+  fitted: "Fitted",
+  slim: "Fitted",
+  regular: "Regular",
+  relaxed: "Relaxed",
+  oversized: "Oversized",
+};
+
+const CONFIDENCE_STYLE: Record<string, string> = {
+  none: "bg-[var(--inset-bg)] text-gray-600 dark:text-gray-300",
+  low: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  moderate: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  high: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+};
+
+/** Shop categories that may contain clothing. "fit_category" set explicitly by the seller overrides this. */
+const FIT_ELIGIBLE_CATEGORIES = new Set(["women", "men", "kids", "lingerie", "sports", "holidays"]);
 
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
 const pointLabel = (point: string) => BODY_POINTS[point as BodyPointId]?.label || GARMENT_POINTS[point as GarmentPointId]?.label || point;
 const inputClass = "ui-field !rounded-xl h-12 !py-0";
 
 export default function ProductFitCheck({ product, me }: { product: any; me: any }) {
-  const category = product?.category === "women" || product?.category === "men" ? product.category : null;
+  const explicitFit = !!product && isFitCategory(product.fit_category);
   const fitCategory: FitCategory | null = product
-    ? isFitCategory(product.fit_category)
+    ? explicitFit
       ? product.fit_category
       : inferFitCategory(String(product.title || ""))
     : null;
-  const eligible = !!category && !!fitCategory;
+  const eligible = !!fitCategory && (explicitFit || FIT_ELIGIBLE_CATEGORIES.has(String(product?.category)));
 
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -264,7 +288,7 @@ export default function ProductFitCheck({ product, me }: { product: any; me: any
               </div>
             )}
 
-            {!loading && !unauthorized && !error && data && data.status === "needs_measurements" && (
+            {!loading && !unauthorized && !error && data && data.status === "needs_measurements" && missingBody.length > 0 && (
               <>
                 <div>
                   <p className="text-[13px] leading-relaxed text-gray-600 dark:text-gray-300">
@@ -393,16 +417,9 @@ function FitResult({
   productTitle?: string;
   onEditProfile: () => void;
 }) {
-  const statusNote: Record<string, string> = {
-    needs_calibration:
-      "Parrel can show how each size compares with your body, but acceptable ease ranges for this garment type still need tailor review. This is a comparison, not a size recommendation.",
-    no_acceptable_size:
-      "No supplied size passed every checked area. Look at the area details below, or consider a different item.",
-    needs_measurements:
-      "Some sizes are missing seller measurements, so they could not be assessed.",
-    recommended:
-      "The suggested size fits within the calibrated ranges for every required area. Check the area details before you buy.",
-  };
+  const preference = data.preference || (data.fitPreference === "slim" ? "fitted" : data.fitPreference);
+  const confidence = assessment.confidence;
+  const showConfidence = !!assessment.recommendedSize && confidence.level !== "none";
 
   return (
     <>
@@ -413,9 +430,57 @@ function FitResult({
         ) : (
           <p className="mt-1 text-[15px] font-extrabold leading-snug">No size recommendation yet</p>
         )}
-        <p className="mt-1.5 text-[12.5px] leading-relaxed text-gray-600 dark:text-gray-300">{statusNote[assessment.status] || assessment.explanation}</p>
-        <p className="mt-1 text-[11px] text-gray-500">Your fit preference: {data.fitPreference}. Measurements are compared in centimetres.</p>
+        <p className="mt-1.5 text-[12.5px] leading-relaxed text-gray-600 dark:text-gray-300">{assessment.explanation}</p>
+        {assessment.recommendedSize && assessment.recommendedSize.warnings.length > 0 && (
+          <ul className="mt-2 space-y-1 rounded-xl bg-amber-500/10 p-2.5 text-[12px] font-semibold leading-relaxed text-amber-800 dark:text-amber-300">
+            {assessment.recommendedSize.warnings.map((warning, index) => (
+              <li key={`${warning}-${index}`}>· {warning}</li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-2 text-[11px] leading-relaxed text-gray-500">
+          Designed to fit: {FIT_LABELS[assessment.intendedFit] || assessment.intendedFit}. Your preference: {FIT_LABELS[preference] || preference}. Measurements are compared in centimetres.
+        </p>
+        <p className="mt-0.5 text-[10.5px] text-gray-500">
+          {assessment.rulesVersion
+            ? `Calibrated rules ${assessment.rulesVersion} (${assessment.calibration.replace("_", " ")}) · engine ${assessment.algorithmVersion}.`
+            : `No calibrated rules applied · engine ${assessment.algorithmVersion}.`}
+        </p>
       </div>
+
+      {showConfidence && (
+        <div className="rounded-2xl border border-[var(--card-edge)] p-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[12.5px] font-extrabold">Confidence in this result</p>
+            <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-extrabold ${CONFIDENCE_STYLE[confidence.level] || CONFIDENCE_STYLE.none}`}>
+              {confidence.level === "none" ? "None" : confidence.level[0].toUpperCase() + confidence.level.slice(1)}
+            </span>
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-gray-500">Confidence describes how well-evidenced this result is, not a guarantee that the garment will fit.</p>
+          {confidence.reasons.length > 0 && (
+            <details className="mt-1.5">
+              <summary className="min-h-11 cursor-pointer py-2 text-[11.5px] font-semibold text-[var(--accent)]">Why this level?</summary>
+              <ul className="space-y-1 text-[11.5px] leading-relaxed text-gray-600 dark:text-gray-300">
+                {confidence.reasons.map((reason, index) => <li key={index}>· {reason}</li>)}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
+
+      {assessment.alternatives.length > 0 && (
+        <div className="rounded-2xl border border-[var(--card-edge)] p-3">
+          <p className="text-[12.5px] font-extrabold">Other sizes to consider</p>
+          <ul className="mt-1.5 space-y-1.5">
+            {assessment.alternatives.map((alternative) => (
+              <li key={alternative.id} className="text-[12px] leading-relaxed">
+                <span className="font-bold">{alternative.label}</span>{" "}
+                <span className="text-gray-600 dark:text-gray-300">{alternative.tradeOff}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {data.garment.missing.length > 0 && (
         <p className="rounded-xl bg-amber-500/10 p-3 text-[12px] font-semibold text-amber-800 dark:text-amber-300">
@@ -433,19 +498,27 @@ function FitResult({
           <section key={size.sizeId} className="rounded-2xl border border-[var(--card-edge)] p-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-extrabold">{size.sizeLabel}</p>
-              <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-extrabold ${badge.className}`}>{badge.label}</span>
+              <span className={`rounded-full px-2.5 py-1 text-right text-[10.5px] font-extrabold ${badge.className}`}>{badge.label}</span>
             </div>
             {size.areas.length > 0 ? (
               <ul className="mt-2 space-y-2">
                 {size.areas.map((area) => {
                   const areaStatus = AREA_STATUS[area.status] || AREA_STATUS.not_calibrated;
-                  const sign = area.differenceCm >= 0 ? "+" : "−";
+                  const diff = area.differenceCm;
                   return (
                     <li key={area.point} className="flex items-start justify-between gap-3 text-[12px]">
                       <div className="min-w-0">
-                        <p className="font-bold">{pointLabel(area.point)}</p>
+                        <p className="font-bold">
+                          {pointLabel(area.point)}
+                          {area.critical && (
+                            <span className="ml-1.5 rounded-full bg-[var(--accent)]/10 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-[var(--accent)]">Key</span>
+                          )}
+                        </p>
                         <p className="text-gray-500">
-                          You {fmt(area.bodyCm)} cm · Garment {fmt(area.garmentCm)} cm · {sign}{fmt(Math.abs(area.differenceCm))} cm
+                          {area.mode === "absolute"
+                            ? (area.garmentCm !== null ? `Garment ${fmt(area.garmentCm)} cm` : "Garment measurement unavailable")
+                            : `${area.bodyCm !== null ? `You ${fmt(area.bodyCm)} cm · ` : ""}${area.garmentCm !== null ? `Garment ${fmt(area.garmentCm)} cm` : "Garment measurement unavailable"}`}
+                          {diff !== null ? ` · ${diff >= 0 ? "+" : "−"}${fmt(Math.abs(diff))} cm${area.mode === "absolute" ? " from target" : ""}` : ""}
                         </p>
                       </div>
                       <span className={`shrink-0 text-[11px] font-bold ${areaStatus.className}`}>{areaStatus.label}</span>
@@ -464,7 +537,7 @@ function FitResult({
       })}
 
       <p className="text-[11px] leading-relaxed text-gray-500">
-        Using your private profile for {productTitle ? `"${productTitle}"` : "this item"}. Fit results are guidance only. Update your measurements in your profile any time.{" "}
+        {assessment.disclaimer} Using your private profile for {productTitle ? `"${productTitle}"` : "this item"}. Update your measurements in your profile any time.{" "}
         <button type="button" onClick={onEditProfile} className="font-bold underline">Close</button>
       </p>
     </>
