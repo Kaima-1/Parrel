@@ -4,8 +4,10 @@ import { ProductPageSkeleton } from "@/components/ui/PageSkeletons";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { addToLocalCart, readCart } from "@/lib/cart";
+import { writeJson } from "@/lib/storage";
 import { getAuthUser } from "@/lib/auth";
 import Navbar from "@/components/layout/Navbar";
 import Stars from "@/components/ui/Stars";
@@ -56,7 +58,9 @@ export default function ProductPage() {
   const [imageIndex, setImageIndex] = useState(0);
   const [variant, setVariant] = useState<any>(null);
   const [qty, setQty] = useState(1);
-  const [trayMode, setTrayMode] = useState<"cart" | "buy" | null>(null);
+  const [added, setAdded] = useState(false);
+  const addTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("description");
   const [rating, setRating] = useState({ avg: 0, n: 0 });
   const scroller = useRef<HTMLDivElement>(null);
@@ -151,10 +155,37 @@ export default function ProductPage() {
   const cheapest = zones.length ? Math.min(...zones.map((z) => z.fee)) : null;
   const maxQty = Math.max(1, Math.min(stock || 1, 10));
   const away = !!product.stores?.vacation_mode;
-  const canBuy = stock > 0 && !away;
+  const canBuy = stock > 0 && !away && (!variants.length || !!variant);
+  const addLabel = added ? "Added ✓" : canBuy ? "Add to cart" : away ? "Store on break" : stock <= 0 ? "Sold out" : "Choose an option";
+  const disabledLook = "!bg-gray-200 dark:!bg-white/10 !text-gray-400 dark:!text-gray-500 !border-transparent !shadow-none cursor-not-allowed";
+  const addToCart = () => {
+    if (!canBuy) return;
+    addToLocalCart({
+      product: { id: product.id, title: product.title, price: product.price, image_urls: product.image_urls, image_url: product.image_url },
+      variant: variant ? { id: variant.id, name: variant.name, price: variant.price, image_url: variant.image_url } : null,
+      quantity: qty,
+    });
+    setAdded(true);
+    if (addTimer.current) clearTimeout(addTimer.current);
+    addTimer.current = setTimeout(() => setAdded(false), 1800);
+  };
+  const buyNow = () => {
+    if (!canBuy) return;
+    const cartItemId = addToLocalCart({
+      product: { id: product.id, title: product.title, price: product.price, image_urls: product.image_urls, image_url: product.image_url },
+      variant: variant ? { id: variant.id, name: variant.name, price: variant.price, image_url: variant.image_url } : null,
+      quantity: qty,
+      silent: true,
+    });
+    const line = readCart().find((l) => l.cartItemId === cartItemId);
+    if (line) writeJson("local", "checkout_items", [line]);
+    router.push("/checkout");
+  };
   const lowAt = product.low_stock_threshold ?? 5;
   const fit = fitDetails(product.tags);
   const sizes = product.size_guide ? sizeGuideRows(product.size_guide) : [];
+
+  useEffect(() => () => { if (addTimer.current) clearTimeout(addTimer.current); }, []);
 
   const scrollTo = (i: number) => { const el = scroller.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" }); setImageIndex(i); };
 
@@ -171,8 +202,8 @@ export default function ProductPage() {
         <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 truncate">Price</p>
         <p className="text-xl font-black tabular-nums truncate leading-tight">{formatPrice(price)}</p>
       </div>
-      <button onClick={() => setTrayMode("cart")} disabled={!canBuy} className="ui-btn-ghost h-12 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 transition-transform active:scale-[0.97] disabled:opacity-40">Add to cart</button>
-      <button onClick={() => setTrayMode("buy")} disabled={!canBuy} className="ui-btn h-12 px-5 text-sm whitespace-nowrap shrink-0">Buy now</button>
+      <button onClick={addToCart} disabled={!canBuy} aria-live="polite" className={`ui-btn-ghost h-12 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 transition-transform ${canBuy ? "press" : disabledLook}`}>{addLabel}</button>
+      <button onClick={buyNow} disabled={!canBuy} className={`ui-btn h-12 px-5 text-sm whitespace-nowrap shrink-0 ${canBuy ? "press" : disabledLook}`}>Buy now</button>
     </div>
   );
 
@@ -230,7 +261,7 @@ export default function ProductPage() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                 <SaveProduct productId={id} me={me} />
-                <ProductMenu product={product} context="page" variant={variant} onAddToCart={() => setTrayMode("cart")} buttonClassName="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] flex items-center justify-center active:bg-gray-100 dark:active:bg-gray-800" />
+                <ProductMenu product={product} context="page" variant={variant} onAddToCart={addToCart} buttonClassName="w-11 h-11 rounded-full border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0A084B] flex items-center justify-center active:bg-gray-100 dark:active:bg-gray-800" />
                 </div>
               </div>
 
@@ -278,8 +309,8 @@ export default function ProductPage() {
                 <div ref={barRef} className={`portrait-action-bar portrait-action-bleed ${barStuck ? "is-stuck" : ""}`}>{glassBar}</div>
               </div>
               <div className="portrait-action-inline grid grid-cols-2 gap-3 mt-6">
-                <button onClick={() => setTrayMode("cart")} disabled={!canBuy} className="h-13 py-3.5 rounded-full font-bold border-2 border-black dark:border-white hover:bg-gray-100 dark:hover:bg-gray-900 transition-colors disabled:opacity-40">Add to cart</button>
-                <button onClick={() => setTrayMode("buy")} disabled={!canBuy} className="py-3.5 rounded-full font-bold bg-black dark:bg-white text-white dark:text-black hover:opacity-85 disabled:opacity-40">Buy now</button>
+                <button onClick={addToCart} disabled={!canBuy} aria-live="polite" className={`h-13 py-3.5 rounded-full font-bold border-2 transition-colors ${canBuy ? "border-black dark:border-white hover:bg-gray-100 dark:hover:bg-gray-900 press" : disabledLook}`}>{addLabel}</button>
+                <button onClick={buyNow} disabled={!canBuy} className={`py-3.5 rounded-full font-bold transition-opacity ${canBuy ? "bg-black dark:bg-white text-white dark:text-black hover:opacity-85 press" : disabledLook}`}>Buy now</button>
               </div>
 
               {isMine && <Link href={`/dashboard/products/${product.id}/edit`} className="hidden md:flex mt-3 h-12 items-center justify-center rounded-full border border-gray-300 dark:border-gray-700 font-semibold hover:bg-gray-100 dark:hover:bg-gray-900">Edit product</Link>}
