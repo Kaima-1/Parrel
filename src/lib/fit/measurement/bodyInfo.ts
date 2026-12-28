@@ -18,8 +18,8 @@ export const BODY_SEX_LABELS: Record<BodySex, string> = {
 export const isBodySex = (v: unknown): v is BodySex =>
   typeof v === "string" && (BODY_SEXES as readonly string[]).includes(v);
 
-export const FEMALE_BODY_TYPE_IDS = ["hourglass", "pear", "apple"] as const;
-export const MALE_BODY_TYPE_IDS = ["rectangle", "inverted_triangle", "oval"] as const;
+export const FEMALE_BODY_TYPE_IDS = ["slim", "curvy", "plus_size"] as const;
+export const MALE_BODY_TYPE_IDS = ["slim", "athletic", "plus_size"] as const;
 export type FemaleBodyType = (typeof FEMALE_BODY_TYPE_IDS)[number];
 export type MaleBodyType = (typeof MALE_BODY_TYPE_IDS)[number];
 export type BodyType = FemaleBodyType | MaleBodyType;
@@ -30,21 +30,26 @@ export interface BodyTypeOption {
   hint: string;
 }
 
-/** Self-described shape options, three per sex. Draft wording pending review; never used as a fit threshold. */
+/**
+ * Self-described build options: three per sex, using conventional clothing terms so shoppers can
+ * recognise themselves quickly. Wording is draft pending review; never used as a fit threshold.
+ */
 export const BODY_TYPES_BY_SEX: Record<BodySex, readonly BodyTypeOption[]> = {
   female: [
-    { id: "hourglass", label: "Hourglass", hint: "Shoulders and hips about the same width, with a defined waist." },
-    { id: "pear", label: "Pear", hint: "Hips wider than shoulders, with a defined waist." },
-    { id: "apple", label: "Apple", hint: "Fuller around the middle, with slimmer legs." },
+    { id: "slim", label: "Slim", hint: "Leaner build with a narrower frame." },
+    { id: "curvy", label: "Curvy", hint: "Fuller bust and hips with a defined waist." },
+    { id: "plus_size", label: "Plus size", hint: "Fuller build through the torso and hips." },
   ],
   male: [
-    { id: "rectangle", label: "Rectangle", hint: "Shoulders, waist and hips about the same width." },
-    { id: "inverted_triangle", label: "Inverted triangle", hint: "Shoulders wider than the waist and hips." },
-    { id: "oval", label: "Oval", hint: "Fuller around the waist and middle." },
+    { id: "slim", label: "Slim", hint: "Leaner build with a narrower frame." },
+    { id: "athletic", label: "Athletic", hint: "Muscular or broad-shouldered build." },
+    { id: "plus_size", label: "Plus size", hint: "Fuller build through the torso and middle." },
   ],
 };
 
-export const BODY_TYPE_IDS: readonly BodyType[] = [...FEMALE_BODY_TYPE_IDS, ...MALE_BODY_TYPE_IDS];
+export const BODY_TYPE_IDS: readonly BodyType[] = Array.from(
+  new Set<BodyType>([...FEMALE_BODY_TYPE_IDS, ...MALE_BODY_TYPE_IDS]),
+);
 export const BODY_TYPE_LABELS: Record<BodyType, string> = Object.fromEntries(
   BODY_SEXES.flatMap((sex) => BODY_TYPES_BY_SEX[sex].map((option) => [option.id, option.label])),
 ) as Record<BodyType, string>;
@@ -127,7 +132,7 @@ export function readStoredBodyInfo(details: unknown): StoredBodyInfo {
     heightCm: num(stored.heightCm, HEIGHT_CM_RANGE[0], HEIGHT_CM_RANGE[1]),
     weightKg: num(stored.weightKg, WEIGHT_KG_RANGE[0], WEIGHT_KG_RANGE[1]),
     sex,
-    // Legacy values (slim/curvy/muscular) and mismatched values are ignored.
+    // Values that do not belong to the stored sex (or older shape names) are ignored.
     bodyType: sex && isBodyTypeForSex(sex, stored.bodyType) ? stored.bodyType : null,
   };
 }

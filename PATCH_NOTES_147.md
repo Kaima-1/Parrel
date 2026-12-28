@@ -8,10 +8,10 @@ No new database migration is needed: everything is stored in the existing `fit_p
 
 1. **Body sex and sex-specific body types** (`src/lib/fit/measurement/bodyInfo.ts`)
    - `sex`: `female` or `male`, optional. Used only to label the shared chest point (`bust` → "Bust" for female, "Chest" for male) and choose which body-type list to show. Never changes measurements or fit thresholds.
-   - Three body types per sex:
-     - Female: Hourglass, Pear, Apple.
-     - Male: Rectangle, Inverted triangle, Oval.
-   - A body type without a sex, or from the other sex's list, is rejected server-side. Legacy values (`slim`, `curvy`, `muscular`) are ignored on read.
+   - Three conventional build options per sex:
+     - Female: Slim, Curvy, Plus size (`slim`, `curvy`, `plus_size`).
+     - Male: Slim, Athletic, Plus size (`slim`, `athletic`, `plus_size`).
+   - A body type without a sex, or from the other sex's list, is rejected server-side. Older values (for example `muscular` or shape names) are ignored on read.
    - `readStoredBodyInfo` and `bodyPointLabel` are shared by the profile and fit-check routes/UI.
 
 2. **Body profile API** (`/api/v1/fit/body-profile`)
@@ -21,7 +21,7 @@ No new database migration is needed: everything is stored in the existing `fit_p
 
 3. **Measurement profile UI** (`StructuredMeasurementProfile.tsx`)
    - New female/male choice above the body-type section.
-   - Three body-type cards with short self-description hints appear only after a sex is chosen.
+   - Three body-build cards with short self-description hints (Slim/Curvy/Plus size for female; Slim/Athletic/Plus size for male) appear only after a sex is chosen.
    - Bust/Chest label and helper copy follow the chosen sex; existing range help, validation and fit preferences are unchanged.
 
 4. **Optional onboarding fit step** (`/onboarding`, `OnboardingFitProfile.tsx`)
@@ -42,7 +42,7 @@ No new database migration is needed: everything is stored in the existing `fit_p
 1. No new SQL script. Run migration 146 in Supabase if it has not been applied yet.
 2. Deploy the worker with `npm run deploy` (pushing to `main` only runs CI; it does not deploy).
 3. Check:
-   - On `/profile/measurements`, choose Female and confirm the chest field becomes "Bust" with Hourglass, Pear and Apple; switch to Male and confirm "Chest" with Rectangle, Inverted triangle and Oval.
+   - On `/profile/measurements`, choose Female and confirm the chest field becomes "Bust" with Slim, Curvy and Plus size; switch to Male and confirm "Chest" with Slim, Athletic and Plus size.
    - Sign up as a new user and confirm onboarding step 2 saves or skips cleanly.
    - Open Check fit on a women's or men's product with missing measurements; only that garment's required measurements are requested and the sex question appears if unset.
    - Add a women's or men's item to the cart with an incomplete profile; confirm the reminder appears once, "Not now" hides it for 14 days, and a complete profile hides it.

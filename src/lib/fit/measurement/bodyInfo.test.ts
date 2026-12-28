@@ -21,9 +21,11 @@ describe("body sex and body types", () => {
       }
     }
     const all = BODY_SEXES.flatMap((sex) => BODY_TYPES_BY_SEX[sex].map((option) => option.id));
-    expect(new Set(all).size).toBe(6);
-    expect(bodyTypesForSex("female").map((option) => option.id)).toEqual(["hourglass", "pear", "apple"]);
-    expect(bodyTypesForSex("male").map((option) => option.id)).toEqual(["rectangle", "inverted_triangle", "oval"]);
+    expect(new Set(all).size).toBe(4);
+    expect(bodyTypesForSex("female").map((option) => option.label)).toEqual(["Slim", "Curvy", "Plus size"]);
+    expect(bodyTypesForSex("male").map((option) => option.label)).toEqual(["Slim", "Athletic", "Plus size"]);
+    expect(bodyTypesForSex("female").map((option) => option.id)).toEqual(["slim", "curvy", "plus_size"]);
+    expect(bodyTypesForSex("male").map((option) => option.id)).toEqual(["slim", "athletic", "plus_size"]);
   });
 
   it("returns no body types until a valid sex is chosen", () => {
@@ -33,12 +35,18 @@ describe("body sex and body types", () => {
   });
 
   it("accepts a body type only for its own sex and rejects legacy values", () => {
-    expect(isBodyTypeForSex("female", "hourglass")).toBe(true);
-    expect(isBodyTypeForSex("male", "rectangle")).toBe(true);
-    expect(isBodyTypeForSex("female", "rectangle")).toBe(false);
-    expect(isBodyTypeForSex("male", "apple")).toBe(false);
-    expect(isBodyTypeForSex("female", "curvy")).toBe(false);
-    expect(isBodyTypeForSex(null, "pear")).toBe(false);
+    expect(isBodyTypeForSex("female", "curvy")).toBe(true);
+    expect(isBodyTypeForSex("male", "athletic")).toBe(true);
+    expect(isBodyTypeForSex("female", "athletic")).toBe(false);
+    expect(isBodyTypeForSex("male", "curvy")).toBe(false);
+    expect(isBodyTypeForSex("female", "hourglass")).toBe(false);
+    expect(isBodyTypeForSex("male", "muscular")).toBe(false);
+    expect(isBodyTypeForSex(null, "slim")).toBe(false);
+    // Shared build terms are valid for both sexes.
+    expect(isBodyTypeForSex("female", "slim")).toBe(true);
+    expect(isBodyTypeForSex("male", "slim")).toBe(true);
+    expect(isBodyTypeForSex("female", "plus_size")).toBe(true);
+    expect(isBodyTypeForSex("male", "plus_size")).toBe(true);
   });
 
   it("labels the chest point by sex and leaves every other point unchanged", () => {
@@ -52,37 +60,49 @@ describe("body sex and body types", () => {
 
 describe("normalizeBodyInfo", () => {
   it("keeps sex and its matching body type", () => {
-    const female = normalizeBodyInfo({ sex: "female", bodyType: "hourglass" });
+    const female = normalizeBodyInfo({ sex: "female", bodyType: "curvy" });
     expect(female.issues).toEqual([]);
-    expect(female.info).toEqual({ sex: "female", bodyType: "hourglass" });
+    expect(female.info).toEqual({ sex: "female", bodyType: "curvy" });
 
-    const male = normalizeBodyInfo({ sex: "male", bodyType: "inverted_triangle" });
+    const male = normalizeBodyInfo({ sex: "male", bodyType: "athletic" });
     expect(male.issues).toEqual([]);
-    expect(male.info).toEqual({ sex: "male", bodyType: "inverted_triangle" });
+    expect(male.info).toEqual({ sex: "male", bodyType: "athletic" });
+
+    const plus = normalizeBodyInfo({ sex: "female", bodyType: "plus_size" });
+    expect(plus.issues).toEqual([]);
+    expect(plus.info).toEqual({ sex: "female", bodyType: "plus_size" });
   });
 
   it("rejects a body type that belongs to the other sex but keeps the sex", () => {
-    const result = normalizeBodyInfo({ sex: "male", bodyType: "pear" });
+    const result = normalizeBodyInfo({ sex: "male", bodyType: "curvy" });
     expect(result.info).toEqual({ sex: "male" });
     expect(result.issues).toHaveLength(1);
     expect(result.issues[0].point).toBe("bodyType");
-    expect(result.issues[0].message).toBe("Choose a male body type: Rectangle, Inverted triangle, Oval.");
+    expect(result.issues[0].message).toBe("Choose a male body type: Slim, Athletic, Plus size.");
+
+    const female = normalizeBodyInfo({ sex: "female", bodyType: "athletic" });
+    expect(female.info).toEqual({ sex: "female" });
+    expect(female.issues[0].message).toBe("Choose a female body type: Slim, Curvy, Plus size.");
   });
 
   it("rejects a body type when no sex is given", () => {
-    const result = normalizeBodyInfo({ bodyType: "hourglass" });
+    const result = normalizeBodyInfo({ bodyType: "curvy" });
     expect(result.info).toEqual({});
     expect(result.issues).toEqual([{ point: "bodyType", message: "Choose Female or Male before choosing a body type." }]);
   });
 
-  it("rejects unknown sex values and legacy body types", () => {
+  it("rejects unknown sex values and older body type names", () => {
     const badSex = normalizeBodyInfo({ sex: "other" });
     expect(badSex.info).toEqual({});
     expect(badSex.issues).toEqual([{ point: "sex", message: "Choose Female or Male." }]);
 
-    const legacy = normalizeBodyInfo({ sex: "female", bodyType: "curvy" });
+    const legacy = normalizeBodyInfo({ sex: "female", bodyType: "hourglass" });
     expect(legacy.info).toEqual({ sex: "female" });
     expect(legacy.issues[0].point).toBe("bodyType");
+
+    const oldMale = normalizeBodyInfo({ sex: "male", bodyType: "muscular" });
+    expect(oldMale.info).toEqual({ sex: "male" });
+    expect(oldMale.issues[0].point).toBe("bodyType");
   });
 
   it("still normalizes height and weight next to sex", () => {
@@ -95,17 +115,19 @@ describe("normalizeBodyInfo", () => {
 describe("readStoredBodyInfo", () => {
   it("reads a valid sex and body type back from details.body_info", () => {
     expect(readStoredBodyInfo({
-      body_info: { heightCm: 175, weightKg: 72, sex: "male", bodyType: "oval" },
-    })).toEqual({ heightCm: 175, weightKg: 72, sex: "male", bodyType: "oval" });
+      body_info: { heightCm: 175, weightKg: 72, sex: "male", bodyType: "athletic" },
+    })).toEqual({ heightCm: 175, weightKg: 72, sex: "male", bodyType: "athletic" });
+    expect(readStoredBodyInfo({ body_info: { sex: "female", bodyType: "plus_size" } }))
+      .toEqual({ heightCm: null, weightKg: null, sex: "female", bodyType: "plus_size" });
   });
 
-  it("drops legacy body types and body types that do not match the stored sex", () => {
-    expect(readStoredBodyInfo({ body_info: { bodyType: "slim" } }))
+  it("drops older body type names and body types that do not match the stored sex", () => {
+    expect(readStoredBodyInfo({ body_info: { bodyType: "muscular" } }))
       .toEqual({ heightCm: null, weightKg: null, sex: null, bodyType: null });
-    expect(readStoredBodyInfo({ body_info: { sex: "female", bodyType: "curvy" } }))
+    expect(readStoredBodyInfo({ body_info: { sex: "female", bodyType: "hourglass" } }))
       .toEqual({ heightCm: null, weightKg: null, sex: "female", bodyType: null });
-    expect(readStoredBodyInfo({ body_info: { sex: "female", bodyType: "rectangle" } }))
-      .toEqual({ heightCm: null, weightKg: null, sex: "female", bodyType: null });
+    expect(readStoredBodyInfo({ body_info: { sex: "male", bodyType: "curvy" } }))
+      .toEqual({ heightCm: null, weightKg: null, sex: "male", bodyType: null });
   });
 
   it("is defensive about missing or untrusted details", () => {

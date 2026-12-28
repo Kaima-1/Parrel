@@ -366,7 +366,7 @@ export default function StructuredMeasurementProfile() {
           <h3 className="text-[13px] font-bold">Body type <span className="text-[11px] font-semibold text-gray-400">(optional)</span></h3>
           {sex ? (
             <>
-              <p className="mt-1 text-[11px] leading-relaxed text-gray-500">Choose the shape that looks closest to you. This is self-described context only and is not used to pick a size.</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-gray-500">Choose the option that best describes your build. This is self-described context only and is not used to pick a size.</p>
               <div className="mt-2 grid gap-2 sm:grid-cols-3" role="group" aria-label="Body type">
                 {bodyTypeOptions.map((option) => (
                   <button

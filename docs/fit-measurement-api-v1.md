@@ -50,7 +50,7 @@ Returns the signed-in customer's normalized measurements, fit preference, prefer
   "fitPreference": "oversized",
   "unitPreference": "in",
   "consent": true,
-  "bodyInfo": { "height": "170", "heightUnit": "cm", "weightKg": "68", "sex": "female", "bodyType": "hourglass" }
+  "bodyInfo": { "height": "170", "heightUnit": "cm", "weightKg": "68", "sex": "female", "bodyType": "curvy" }
 }
 ```
 
@@ -60,7 +60,7 @@ Returns the signed-in customer's normalized measurements, fit preference, prefer
 - Shopper preference is stored and compared separately from each garment's `intendedFit`; the engine never merges the two.
 - `bodyInfo` is optional and stored inside `fit_profiles.details.body_info` (no migration needed):
   - `sex`: `female` or `male`. It only labels the shared chest point (`bust` → "Bust" for female, "Chest" for male) and selects which body-type list is offered; it never changes measurements or fit thresholds.
-  - `bodyType`: three options per sex — female: `hourglass`, `pear`, `apple`; male: `rectangle`, `inverted_triangle`, `oval`. A body type without a sex, or one from the other sex's list, is rejected with `422`. Legacy values (`slim`, `curvy`, `muscular`) are ignored on read.
+  - `bodyType`: three conventional build options per sex — female: `slim` ("Slim"), `curvy` ("Curvy"), `plus_size` ("Plus size"); male: `slim` ("Slim"), `athletic` ("Athletic"), `plus_size` ("Plus size"). `slim` and `plus_size` are shared ids; `curvy` is female-only and `athletic` is male-only. A body type without a sex, one from the other sex's list, or an older value (for example `muscular` or shape names) is rejected with `422` and ignored on read.
   - Partial `bodyInfo` updates only affect the keys sent: omitted keys are kept, blank keys are cleared. Changing or clearing `sex` clears a stored `bodyType` unless a new valid one is sent in the same request.
   - `bodyInfo` fields also accept `422` field issues (`point`: `height`, `weight`, `sex` or `bodyType`).
 
