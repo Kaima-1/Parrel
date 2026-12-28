@@ -3,11 +3,9 @@ import { requireUser } from "@/lib/server/auth";
 import {
   MEASUREMENT_DEFINITIONS_VERSION,
   BODY_POINTS,
-  BODY_TYPE_IDS,
-  WEIGHT_KG_RANGE,
-  HEIGHT_CM_RANGE,
   normalizeBodyInfo,
   normalizeBodyProfile,
+  readStoredBodyInfo,
   type BodyInfoIssue,
   type Unit,
 } from "@/lib/fit/measurement";
@@ -23,18 +21,6 @@ function readPreference(v: unknown): StoredFitPreference | null {
 }
 const validUnit = (v: unknown): v is Unit => v === "cm" || v === "in";
 const isRecord = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
-
-/** Reads the optional quick body info back from fit_profiles.details. */
-function readBodyInfo(details: unknown) {
-  const stored = isRecord(details) && isRecord(details.body_info) ? details.body_info : {};
-  const num = (v: unknown, lo: number, hi: number) =>
-    typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null;
-  return {
-    heightCm: num(stored.heightCm, HEIGHT_CM_RANGE[0], HEIGHT_CM_RANGE[1]),
-    weightKg: num(stored.weightKg, WEIGHT_KG_RANGE[0], WEIGHT_KG_RANGE[1]),
-    bodyType: typeof stored.bodyType === "string" && (BODY_TYPE_IDS as readonly string[]).includes(stored.bodyType) ? stored.bodyType : null,
-  };
-}
 
 export async function GET() {
   const { supabase, user, error } = await requireUser();
@@ -56,7 +42,7 @@ export async function GET() {
       version: data.profile_version || 1,
       definitionsVersion: data.measurement_definitions_version || MEASUREMENT_DEFINITIONS_VERSION,
       unitPreference: data.unit_preference || "cm",
-      bodyInfo: readBodyInfo(data.details),
+      bodyInfo: readStoredBodyInfo(data.details),
       updatedAt: data.updated_at,
     } : null,
     definitionsVersion: MEASUREMENT_DEFINITIONS_VERSION,
@@ -79,12 +65,14 @@ export async function PUT(req: Request) {
   if (body.consent !== true) {
     return NextResponse.json({ error: "Consent is required before saving body measurements." }, { status: 400 });
   }
-  if (!body.measurements || typeof body.measurements !== "object" || Array.isArray(body.measurements)) {
+  // Body details are optional: onboarding/fit check may save sex or preference before any measurement exists.
+  const rawBody = body.measurements === undefined ? {} : body.measurements;
+  if (!isRecord(rawBody)) {
     return NextResponse.json({ error: "Add at least one body measurement." }, { status: 400 });
   }
 
   const rawMeasurements: Record<string, any> = {};
-  for (const [point, input] of Object.entries(body.measurements)) {
+  for (const [point, input] of Object.entries(rawBody)) {
     if (!isRecord(input) || !("value" in input)) {
       return NextResponse.json({ error: `Enter a value for ${point}.` }, { status: 422 });
     }
@@ -94,22 +82,24 @@ export async function PUT(req: Request) {
   const issues = normalized.issues;
   if (issues.length) return NextResponse.json({ error: "Check the highlighted measurements.", issues }, { status: 422 });
   // Measurements are optional on this endpoint: a customer may save only height/weight/body type from the fit check.
-  if (body.measurements && Object.keys(body.measurements).length && !Object.keys(normalized.measurements).length) {
+  if (Object.keys(rawBody).length && !Object.keys(normalized.measurements).length) {
     return NextResponse.json({ error: "Add at least one valid body measurement." }, { status: 400 });
   }
 
   const isBlankField = (v: unknown) => v === undefined || v === null || (typeof v === "string" && v.trim() === "");
   let nextBodyInfo: Record<string, unknown> | undefined;
-  let clearedInfo: { heightCm: boolean; weightKg: boolean; bodyType: boolean } | null = null;
+  let clearedInfo: { heightCm: boolean; weightKg: boolean; sex: boolean; bodyType: boolean } | null = null;
   if (body.bodyInfo !== undefined) {
     if (!isRecord(body.bodyInfo)) {
       return NextResponse.json({ error: "Send valid body details." }, { status: 400 });
     }
+    const hasKey = (key: string) => Object.prototype.hasOwnProperty.call(body.bodyInfo, key);
     const checked = normalizeBodyInfo(
       {
         height: body.bodyInfo.height,
         heightUnit: body.bodyInfo.heightUnit,
         weightKg: body.bodyInfo.weightKg,
+        sex: body.bodyInfo.sex,
         bodyType: body.bodyInfo.bodyType,
       },
       { defaultHeightUnit: unit },
@@ -122,10 +112,12 @@ export async function PUT(req: Request) {
       }, { status: 422 });
     }
     nextBodyInfo = checked.info as Record<string, unknown>;
+    // Only keys that were actually sent as blank are cleared, so a partial update (for example sex only) keeps height and weight.
     clearedInfo = {
-      heightCm: isBlankField(body.bodyInfo.height),
-      weightKg: isBlankField(body.bodyInfo.weightKg),
-      bodyType: isBlankField(body.bodyInfo.bodyType),
+      heightCm: hasKey("height") && isBlankField(body.bodyInfo.height),
+      weightKg: hasKey("weightKg") && isBlankField(body.bodyInfo.weightKg),
+      sex: hasKey("sex") && isBlankField(body.bodyInfo.sex),
+      bodyType: hasKey("bodyType") && isBlankField(body.bodyInfo.bodyType),
     };
   }
 
@@ -159,6 +151,13 @@ export async function PUT(req: Request) {
     if (clearedInfo?.heightCm) delete mergedInfo.heightCm;
     if (clearedInfo?.weightKg) delete mergedInfo.weightKg;
     if (clearedInfo?.bodyType) delete mergedInfo.bodyType;
+    if (clearedInfo?.sex) {
+      delete mergedInfo.sex;
+      delete mergedInfo.bodyType;
+    } else if (nextBodyInfo.sex && nextBodyInfo.sex !== previousInfo.sex && !nextBodyInfo.bodyType) {
+      // Changing sex invalidates a previously stored body type (or legacy value) unless a new valid one is sent.
+      delete mergedInfo.bodyType;
+    }
     details = { ...existingDetails, body_info: mergedInfo };
   }
 
@@ -188,7 +187,7 @@ export async function PUT(req: Request) {
       consentAt,
       version: nextVersion,
       definitionsVersion: MEASUREMENT_DEFINITIONS_VERSION,
-      bodyInfo: readBodyInfo(details),
+      bodyInfo: readStoredBodyInfo(details),
       updatedAt: now,
     },
   });

@@ -25,15 +25,17 @@ Responses carry the version values used so old assessments can be traced back to
 
 `GET /api/v1/fit/measurement-definitions`
 
-Returns the versioned contract: units, comparison modes, fit preferences, rule-validation levels, category requirements, draft style/silhouette options, body↔garment fit-point mapping, body points and garment points.
+Returns the versioned contract: units, comparison modes, fit preferences, rule-validation levels, category requirements, draft style/silhouette options, body↔garment fit-point mapping, body points, garment points and the body-sex metadata.
 
-`calibratedRuleSets` is the number of bundled rule sets (currently `0`). Definitions, protocols, styles, mapping and sanity ranges are drafts pending tailor/fashion-designer review; sanity ranges are not fit thresholds.
+`bodySexes` lists `female` and `male`, each with three self-described body types and the sex-specific label for the shared chest point (`bust`: "Bust" for female, "Chest" for male). Body sex and body type are context only and never change fit thresholds.
+
+`calibratedRuleSets` is the number of bundled rule sets (currently `0`). Definitions, protocols, styles, mapping, body-type wording and sanity ranges are drafts pending tailor/fashion-designer review; sanity ranges are not fit thresholds.
 
 ## 2. Customer body profile
 
 `GET /api/v1/fit/body-profile`
 
-Returns the signed-in customer's normalized measurements, fit preference, preferred display unit, consent timestamp and profile version.
+Returns the signed-in customer's normalized measurements, fit preference, preferred display unit, consent timestamp, profile version and `bodyInfo` (`{ heightCm, weightKg, sex, bodyType }`, each `null` when unset or no longer valid).
 
 `PUT /api/v1/fit/body-profile`
 
@@ -47,14 +49,20 @@ Returns the signed-in customer's normalized measurements, fit preference, prefer
   "removeMeasurements": ["neck"],
   "fitPreference": "oversized",
   "unitPreference": "in",
-  "consent": true
+  "consent": true,
+  "bodyInfo": { "height": "170", "heightUnit": "cm", "weightKg": "68", "sex": "female", "bodyType": "hourglass" }
 }
 ```
 
 - Values are normalized to centimetres and stored with the original entered value/unit, source (`self_reported`), timestamp and definitions version.
-- Partial profiles are supported.
+- Partial profiles are supported. `measurements` may be `{}` or omitted when saving only body info or fit preference.
 - `fitPreference`: `slim` (shown as Fitted; the engine treats it as `fitted`), `regular`, `relaxed` or `oversized`. `fitted` is accepted as an alias for `slim`. `oversized` requires migration 146.
 - Shopper preference is stored and compared separately from each garment's `intendedFit`; the engine never merges the two.
+- `bodyInfo` is optional and stored inside `fit_profiles.details.body_info` (no migration needed):
+  - `sex`: `female` or `male`. It only labels the shared chest point (`bust` → "Bust" for female, "Chest" for male) and selects which body-type list is offered; it never changes measurements or fit thresholds.
+  - `bodyType`: three options per sex — female: `hourglass`, `pear`, `apple`; male: `rectangle`, `inverted_triangle`, `oval`. A body type without a sex, or one from the other sex's list, is rejected with `422`. Legacy values (`slim`, `curvy`, `muscular`) are ignored on read.
+  - Partial `bodyInfo` updates only affect the keys sent: omitted keys are kept, blank keys are cleared. Changing or clearing `sex` clears a stored `bodyType` unless a new valid one is sent in the same request.
+  - `bodyInfo` fields also accept `422` field issues (`point`: `height`, `weight`, `sex` or `bodyType`).
 
 ## 3. Seller garment data
 
@@ -183,6 +191,7 @@ It matches a rule set by category + intended fit + shopper preference + style, r
   "intendedFit": "regular",
   "fitPreference": "relaxed",
   "preference": "relaxed",
+  "sex": "female",
   "unitPreference": "cm",
   "consentAt": "2026-12-28T00:00:00.000Z",
   "calibration": "uncalibrated",
@@ -194,6 +203,14 @@ It matches a rule set by category + intended fit + shopper preference + style, r
 ```
 
 HTTP `status` values: `recommended`, `needs_calibration`, `needs_measurements`, `no_acceptable_size`, plus `no_garment_data` when no size has any measurement yet. `assessment` is `null` for early `needs_measurements` (missing shopper body points) and `no_garment_data` responses.
+
+Progressive prompting in the app:
+
+- Fit check is shown only on products in the shop's `women` and `men` categories (other categories are not prompted).
+- When measurements are missing, the fit-check sheet asks only for the body points that garment type and construction require, using the shopper's sex-aware labels, and lets the shopper pick female/male if the profile has no sex yet. Saved answers go into the private profile for next time.
+- The measurement profile page shows female and male options with three matching body types and labels the chest point accordingly.
+- Onboarding has an optional second step for sex, fit preference and the three most-used measurements (`bust`, `waist`, `hip`).
+- A dismissible fit reminder appears on the cart's Items tab when the cart contains women's or men's clothing and the signed-in shopper's profile is incomplete or lacks consent. "Not now" or following "Add measurements" snoozes it on that device for 14 days; a complete profile hides it.
 
 ## 6. Assessment output contract
 
@@ -268,6 +285,7 @@ The bundled library (`FIT_RULE_SETS` in `src/lib/fit/measurement/rules.ts`) is e
 ## Storage
 
 - `fit_profiles.measurement_data`: versioned body measurements.
+- `fit_profiles.details.body_info`: optional sex, body type, height and weight.
 - `products.fit_category`, `fit_construction`, `fit_intended_fit`, `fit_material`, `fit_variant_measurements`: product-level metadata and a stable name-keyed backup.
 - `product_variants.fit_measurements`: measurements attached to the exact variant.
 - `fit_feedback` (migration 146): private customer-reported fit outcomes.
@@ -281,4 +299,7 @@ The stable name-keyed backup remains because the existing product editor deletes
 - B2B partner credentials, tenant isolation, rate limits, usage metering, partner dashboard and a formal OpenAPI document.
 - Public customer access to seller measurements.
 - Post-purchase feedback UI wired to orders (the feedback endpoint exists for API-first integration).
+- Fit prompts at checkout or on non-cart pages; only the product-page fit check and the cart reminder exist today.
+- Female-only measurement points beyond the shared definitions (none were invented; the existing garment-type rules decide which points are prompted).
 - Manual database migration application: run migrations 145 and 146 in Supabase before deploying features that depend on them.
+- Manual deployment: pushing to `main` runs CI only; the Cloudflare Worker must be deployed with `npm run deploy`.

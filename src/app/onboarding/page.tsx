@@ -7,6 +7,12 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { checkUsername } from "@/lib/validators";
+import OnboardingFitProfile from "@/features/onboarding/OnboardingFitProfile";
+
+const nextDestination = () => {
+  const raw = new URLSearchParams(window.location.search).get("next") || "/";
+  return raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
+};
 
 export default function Onboarding() {
   const [username, setUsername] = useState("");
@@ -14,6 +20,7 @@ export default function Onboarding() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState<"profile" | "fit">("profile");
   const router = useRouter();
 
   const supabase = createClient();
@@ -50,18 +57,28 @@ export default function Onboarding() {
       setMessage(error.code === "23505" ? "That username is already taken. Try another." : error.message || "Could not save. Please try again.");
       setSaving(false);
     } else {
-      const raw = new URLSearchParams(window.location.search).get("next") || "/";
-      router.push(raw.startsWith("/") && !raw.startsWith("//") ? raw : "/");
+      // Offer the optional fit step instead of leaving the new account straight away.
+      setSaving(false);
+      setStep("fit");
     }
   };
 
   if (loading) return <LoadingGate><FormSkeleton /></LoadingGate>;
 
+  if (step === "fit") {
+    return (
+      <div className="flex min-h-screen bg-white dark:bg-black transition-colors items-center justify-center p-4">
+        <OnboardingFitProfile onDone={() => router.push(nextDestination())} onSkip={() => router.push(nextDestination())} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen bg-white dark:bg-black transition-colors items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-black tracking-tighter mb-2">Complete your profile</h1>
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-gray-500">Step 1 of 2</p>
+          <h1 className="text-3xl font-black tracking-tighter mb-2 mt-1">Complete your profile</h1>
           <p className="text-gray-500 text-sm">This is how you'll appear on Parrel.</p>
         </div>
 

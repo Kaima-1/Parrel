@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import {
   BODY_POINTS,
+  BODY_SEXES,
+  BODY_SEX_LABELS,
+  BODY_TYPES_BY_SEX,
   CATEGORY_FIT_POINTS,
   COMPARISON_MODES,
   FIT_CATEGORIES,
@@ -39,6 +42,13 @@ export async function GET() {
     })),
     bodyPoints: BODY_POINTS,
     garmentPoints: GARMENT_POINTS,
-    note: "Definitions, protocols, styles, mapping and sanity ranges are drafts pending tailor/fashion-designer review. Sanity ranges are not fit thresholds. Fit rules ship uncalibrated until reviewed and physically validated.",
+    bodySexes: BODY_SEXES.map((sex) => ({
+      id: sex,
+      label: BODY_SEX_LABELS[sex],
+      bodyTypes: BODY_TYPES_BY_SEX[sex],
+      // Sex only changes the label of the shared chest point (bust) and which body types are shown.
+      pointLabels: { bust: sex === "female" ? "Bust" : "Chest" },
+    })),
+    note: "Definitions, protocols, styles, mapping, body-type wording and sanity ranges are drafts pending tailor/fashion-designer review. Sanity ranges are not fit thresholds. Body sex and body type are self-described context only and never change fit thresholds. Fit rules ship uncalibrated until reviewed and physically validated.",
   });
 }

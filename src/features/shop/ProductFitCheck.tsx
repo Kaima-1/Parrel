@@ -5,12 +5,17 @@ import BottomSheet from "@/components/ui/BottomSheet";
 import { loginUrl } from "@/lib/auth";
 import {
   BODY_POINTS,
+  BODY_SEXES,
+  BODY_SEX_LABELS,
   GARMENT_POINTS,
+  bodyPointLabel,
   inferFitCategory,
+  isBodySex,
   isFitCategory,
   normalizeBodyMeasurement,
   rangeHint,
   type BodyPointId,
+  type BodySex,
   type FitCategory,
   type GarmentPointId,
   type Unit,
@@ -30,6 +35,7 @@ interface AssessResponse {
   intendedFit?: "fitted" | "regular" | "relaxed" | "oversized";
   fitPreference: "slim" | "regular" | "relaxed" | "oversized";
   preference?: "fitted" | "regular" | "relaxed" | "oversized";
+  sex?: BodySex | null;
   unitPreference: Unit;
   consentAt: string | null;
   body: { required: BodyPointId[]; optional: BodyPointId[]; missing: BodyPointId[] };
@@ -83,8 +89,8 @@ const CONFIDENCE_STYLE: Record<string, string> = {
   high: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
 };
 
-/** Shop categories that may contain clothing. "fit_category" set explicitly by the seller overrides this. */
-const FIT_ELIGIBLE_CATEGORIES = new Set(["women", "men", "kids", "lingerie", "sports", "holidays"]);
+/** Fit check and measurement prompts are limited to women's and men's clothing. */
+const FIT_ELIGIBLE_CATEGORIES = new Set(["women", "men"]);
 
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
 const pointLabel = (point: string) => BODY_POINTS[point as BodyPointId]?.label || GARMENT_POINTS[point as GarmentPointId]?.label || point;
@@ -97,7 +103,7 @@ export default function ProductFitCheck({ product, me }: { product: any; me: any
       ? product.fit_category
       : inferFitCategory(String(product.title || ""))
     : null;
-  const eligible = !!fitCategory && (explicitFit || FIT_ELIGIBLE_CATEGORIES.has(String(product?.category)));
+  const eligible = !!fitCategory && FIT_ELIGIBLE_CATEGORIES.has(String(product?.category));
 
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -110,6 +116,7 @@ export default function ProductFitCheck({ product, me }: { product: any; me: any
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [serverIssues, setServerIssues] = useState<Partial<Record<BodyPointId, string>>>({});
   const [consent, setConsent] = useState(false);
+  const [sex, setSex] = useState<BodySex | "">("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const fieldRefs = useRef<Partial<Record<BodyPointId, HTMLInputElement | null>>>({});
@@ -151,6 +158,7 @@ export default function ProductFitCheck({ product, me }: { product: any; me: any
       setData(next);
       setUnit(next.unitPreference === "in" ? "in" : "cm");
       setConsent(!!next.consentAt);
+      setSex(isBodySex(next.sex) ? next.sex : "");
       setValues({});
       setTouched({});
       setSubmitAttempted(false);
@@ -208,6 +216,8 @@ export default function ProductFitCheck({ product, me }: { product: any; me: any
           fitPreference: data.fitPreference,
           unitPreference: unit,
           consent: true,
+          // Only sent so the profile can label Bust/Chest and show the right body types; omitted height/weight stay untouched.
+          bodyInfo: { sex: sex || "" },
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -308,17 +318,38 @@ export default function ProductFitCheck({ product, me }: { product: any; me: any
                   </label>
                 </div>
 
+                {!data.sex && (
+                  <div className="rounded-2xl bg-[var(--inset-bg)] p-3">
+                    <p className="text-[12.5px] font-bold">Are these measurements for a female or male body?</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-gray-500">This only changes how Parrel labels your chest measurement (Bust or Chest) and shows matching body types later. Sellers never see it.</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Female or male">
+                      {BODY_SEXES.map((id) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setSex(sex === id ? "" : id)}
+                          aria-pressed={sex === id}
+                          className={`min-h-11 rounded-xl border px-2 text-xs font-bold press ${sex === id ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--card-edge)] text-[var(--app-text)]"}`}
+                        >
+                          {BODY_SEX_LABELS[id]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-3">
                   {missingBody.map((point) => {
                     const def = BODY_POINTS[point];
+                    const label = bodyPointLabel(point, sex || null);
                     const raw = values[point] || "";
                     const liveIssue = pointIssues[point];
-                    const emptyIssue = submitAttempted && !raw.trim() ? `Enter your ${def.label.toLowerCase()}.` : "";
+                    const emptyIssue = submitAttempted && !raw.trim() ? `Enter your ${label.toLowerCase()}.` : "";
                     const message = (submitAttempted || touched[point]) ? (liveIssue || emptyIssue) : "";
                     return (
                       <div key={point} className={`rounded-2xl border p-3 ${message ? "border-red-400" : "border-[var(--card-edge)]"}`}>
                         <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                          <label htmlFor={`fit-check-${point}`} className="block text-[13px] font-bold">{def.label}</label>
+                          <label htmlFor={`fit-check-${point}`} className="block text-[13px] font-bold">{label}</label>
                           <span className="text-[10px] font-semibold text-gray-400">Expected {rangeHint(def, unit)}</span>
                         </div>
                         <input

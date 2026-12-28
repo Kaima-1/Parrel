@@ -1062,3 +1062,30 @@ Entry / exit: Measurements & fit from Edit profile; seller panel inside Add/Edit
 States: same loading, save, validation and error states as briefs #101 and #102; the four preference options wrap two by two on narrow screens.
 Data / failure: `PUT /api/v1/fit/body-profile` and `PUT /api/v1/fit/products/{productId}`; invalid styles are dropped server-side; the oversized preference needs migration 146 and a failed save keeps the chosen value and shows a retryable error.
 Not doing: no rename of the legacy stored "slim" value for Fitted, no automatic fit changes from style alone, no new screen.
+
+## Brief #105: body sex and sex-specific body types in the measurement profile
+
+Goal: let a shopper say whether their measurements are for a female or male body so Parrel labels the chest measurement correctly (Bust / Chest) and shows three relevant body-type options instead of one shared list.
+Primary action: save measurements, sex and body type.
+Entry / exit: Measurements & fit from Edit profile; stays on the same page after saving.
+States: no sex chosen yet (body types hidden with a short hint), sex chosen with three options, loading, saving, validation and error states as in brief #101.
+Data / failure: stored inside `fit_profiles.details.body_info` via `PUT /api/v1/fit/body-profile` (no migration needed); a body type that does not belong to the chosen sex is rejected server-side; sex is optional and never blocks saving measurements.
+Not doing: no inference of sex from name or photo, no sex-based fit thresholds, no automatic size recommendation from body type, no sharing with sellers.
+
+## Brief #106: optional fit step during onboarding
+
+Goal: let a new shopper add their fit sex, fit preference and the three most-used measurements (bust/chest, waist, hip) right after choosing a username, or skip without friction.
+Primary action: Save & continue (saves fit profile and finishes onboarding) or Skip for now.
+Entry / exit: step 2 of 2 on `/onboarding`; either action goes to the `next` destination.
+States: step 1 profile form, step 2 fit form, validation error, consent required, saving, save failure with retry and skip.
+Data / failure: `PUT /api/v1/fit/body-profile`; measurements stay empty unless entered; consent must be ticked to save; skipping saves nothing and does not block using Parrel.
+Not doing: no full 9-point measurement form in onboarding, no body type requirement, no repeat prompts after skipping.
+
+## Brief #107: periodic fit-measurement nudge in the cart
+
+Goal: occasionally remind a signed-in shopper with an incomplete fit profile to add measurements, only when their cart has women's or men's clothing.
+Primary action: Add measurements (opens `/profile/measurements`) or Not now (snoozes for 14 days).
+Entry / exit: inline card at the top of the cart's Items tab; disappears when the cart has no eligible clothing, when the profile is complete, or while snoozed.
+States: hidden while checking, incomplete profile card, complete profile (hidden), signed-out (hidden), dismissed/snoozed (hidden for 14 days).
+Data / failure: reads `/api/v1/fit/body-profile`; a failed or 401 request silently hides the card; snooze is stored per device in localStorage.
+Not doing: no blocking modal, no prompt on checkout, no prompt for kids, lingerie, sports or other non-clothing categories, no prompt when the profile is complete.

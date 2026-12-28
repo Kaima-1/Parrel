@@ -5,10 +5,14 @@ import { MeasurementProfileSkeleton } from "@/components/ui/PageSkeletons";
 import {
   BODY_POINTS,
   BODY_POINT_IDS,
-  BODY_TYPE_IDS,
-  BODY_TYPE_LABELS,
+  BODY_SEXES,
+  BODY_SEX_LABELS,
+  bodyPointLabel,
+  bodyTypesForSex,
   fromCm,
   heightRangeText,
+  isBodySex,
+  isBodyTypeForSex,
   normalizeBodyInfo,
   normalizeBodyMeasurement,
   parseMeasurement,
@@ -16,12 +20,13 @@ import {
   toCm,
   weightRangeText,
   type BodyPointId,
+  type BodySex,
   type BodyType,
   type Unit,
 } from "@/lib/fit/measurement";
 
 type StoredPoint = { cm: number; enteredValue: number; enteredUnit: Unit; source?: string; measuredAt?: string };
-type StoredBodyInfo = { heightCm: number | null; weightKg: number | null; bodyType: string | null };
+type StoredBodyInfo = { heightCm: number | null; weightKg: number | null; sex: string | null; bodyType: string | null };
 type ProfilePreference = "slim" | "regular" | "relaxed" | "oversized";
 type ProfileResponse = {
   measurements: Partial<Record<BodyPointId, StoredPoint>>;
@@ -30,18 +35,6 @@ type ProfileResponse = {
   consentAt: string | null;
   version: number;
   bodyInfo?: StoredBodyInfo;
-};
-
-const LABELS: Record<BodyPointId, string> = {
-  bust: "Bust / chest",
-  waist: "Natural waist",
-  hip: "Full hip",
-  shoulder_width: "Shoulder width",
-  upper_arm: "Upper arm",
-  arm_length: "Arm length",
-  thigh: "Thigh",
-  inseam: "Inseam",
-  neck: "Neck",
 };
 
 const FIT_OPTIONS: { value: ProfilePreference; label: string; hint: string }[] = [
@@ -59,6 +52,7 @@ export default function StructuredMeasurementProfile() {
   const [unit, setUnit] = useState<Unit>("cm");
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
+  const [sex, setSex] = useState<BodySex | "">("");
   const [bodyType, setBodyType] = useState<BodyType | "">("");
   const [fitPreference, setFitPreference] = useState<ProfilePreference>("regular");
   const [consent, setConsent] = useState(false);
@@ -107,14 +101,16 @@ export default function StructuredMeasurementProfile() {
   }, [pointIssues, submitAttempted, touched]);
 
   const bodyInfoCheck = useMemo(
-    () => normalizeBodyInfo({ height, heightUnit: unit, weightKg: weight, bodyType }, { defaultHeightUnit: unit }),
-    [height, weight, bodyType, unit],
+    () => normalizeBodyInfo({ height, heightUnit: unit, weightKg: weight, sex, bodyType }, { defaultHeightUnit: unit }),
+    [height, weight, sex, bodyType, unit],
   );
-  const infoIssues: Partial<Record<"height" | "weight" | "bodyType", string>> = {};
+  const infoIssues: Partial<Record<"height" | "weight" | "sex" | "bodyType", string>> = {};
   for (const issue of bodyInfoCheck.issues) infoIssues[issue.point] = issue.message;
   const heightError = infoIssues.height || (submitAttempted ? serverInfoIssues.height : undefined);
   const weightError = infoIssues.weight || (submitAttempted ? serverInfoIssues.weight : undefined);
+  const sexError = infoIssues.sex || (submitAttempted ? serverInfoIssues.sex : undefined);
   const bodyTypeError = infoIssues.bodyType || (submitAttempted ? serverInfoIssues.bodyType : undefined);
+  const bodyTypeOptions = bodyTypesForSex(sex);
 
   const invalidPoints = BODY_POINT_IDS.filter((point) => !!pointIssues[point]);
   const hasAnyIssue = invalidPoints.length > 0 || bodyInfoCheck.issues.length > 0;
@@ -151,9 +147,9 @@ export default function StructuredMeasurementProfile() {
         if (info) {
           if (typeof info.heightCm === "number") setHeight(String(round(fromCm(info.heightCm, preferredUnit))));
           if (typeof info.weightKg === "number") setWeight(String(info.weightKg));
-          if (info.bodyType && (BODY_TYPE_IDS as readonly string[]).includes(info.bodyType)) {
-            setBodyType(info.bodyType as BodyType);
-          }
+          const savedSex = isBodySex(info.sex) ? info.sex : "";
+          setSex(savedSex);
+          if (isBodyTypeForSex(savedSex, info.bodyType)) setBodyType(info.bodyType as BodyType);
         }
       })
       .catch((err) => {
@@ -207,7 +203,7 @@ export default function StructuredMeasurementProfile() {
     setError(""); setNotice("");
     setSubmitAttempted(true);
     const filledNow = BODY_POINT_IDS.filter((point) => !!values[point]?.trim()).length;
-    if (!filledNow && !height.trim() && !weight.trim() && !bodyType) {
+    if (!filledNow && !height.trim() && !weight.trim() && !sex && !bodyType) {
       setError("Add at least one measurement or body detail. You can complete the rest later.");
       return;
     }
@@ -237,6 +233,7 @@ export default function StructuredMeasurementProfile() {
             height: height.trim() || "",
             heightUnit: unit,
             weightKg: weight.trim(),
+            sex: sex || "",
             bodyType: bodyType || "",
           },
         }),
@@ -247,7 +244,7 @@ export default function StructuredMeasurementProfile() {
         const nextInfoIssues: Partial<Record<string, string>> = {};
         if (Array.isArray(data.issues)) {
           for (const item of data.issues) {
-            if (item.point === "height" || item.point === "weight" || item.point === "bodyType") {
+            if (item.point === "height" || item.point === "weight" || item.point === "sex" || item.point === "bodyType") {
               nextInfoIssues[item.point] = item.message;
             } else if (typeof item.point === "string") {
               nextPointIssues[item.point] = item.message;
@@ -299,7 +296,31 @@ export default function StructuredMeasurementProfile() {
       <section className="ui-card p-4 md:p-6 space-y-4">
         <div>
           <h2 className="text-[15px] font-extrabold">Quick body info <span className="text-[11px] font-semibold text-gray-400">(optional)</span></h2>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-gray-500">Height, weight and body type give Parrel extra context. They do not replace your measurements: Parrel matches sizes from real body measurements and the seller&apos;s garment measurements.</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-gray-500">Sex, height, weight and body type give Parrel extra context. They do not replace your measurements or change fit thresholds: Parrel matches sizes from real body measurements and the seller&apos;s garment measurements.</p>
+        </div>
+        <div className="rounded-2xl bg-[var(--inset-bg)] p-3">
+          <h3 className="text-[13px] font-bold">These measurements are for a <span className="text-gray-500 font-semibold">(optional)</span></h3>
+          <p className="mt-1 text-[11px] leading-relaxed text-gray-500">Used only to label your chest measurement (Bust or Chest) and show the matching body types. You can change it any time; sellers never see it.</p>
+          <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Female or male">
+            {BODY_SEXES.map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  const next = sex === id ? "" : id;
+                  setSex(next);
+                  if (bodyType && !isBodyTypeForSex(next, bodyType)) setBodyType("");
+                  if (serverInfoIssues.sex) setServerInfoIssues((prev) => ({ ...prev, sex: undefined }));
+                  if (serverInfoIssues.bodyType) setServerInfoIssues((prev) => ({ ...prev, bodyType: undefined }));
+                }}
+                aria-pressed={sex === id}
+                className={`min-h-11 rounded-xl border px-2 text-xs font-bold press ${sex === id ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--card-edge)] text-[var(--app-text)]"}`}
+              >
+                {BODY_SEX_LABELS[id]}
+              </button>
+            ))}
+          </div>
+          {sexError && <p role="alert" className="mt-2 text-[11px] font-semibold text-red-600 dark:text-red-300">{sexError}</p>}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-[var(--card-edge)] p-3">
@@ -342,20 +363,28 @@ export default function StructuredMeasurementProfile() {
           </div>
         </div>
         <div className="rounded-2xl bg-[var(--inset-bg)] p-3">
-          <h3 className="text-[13px] font-bold">Body type</h3>
-          <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Body type">
-            {BODY_TYPE_IDS.map((id) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => { setBodyType(bodyType === id ? "" : id); if (serverInfoIssues.bodyType) setServerInfoIssues((prev) => ({ ...prev, bodyType: undefined })); }}
-                aria-pressed={bodyType === id}
-                className={`min-h-11 rounded-xl border px-2 text-xs font-bold press ${bodyType === id ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--card-edge)] text-[var(--app-text)]"}`}
-              >
-                {BODY_TYPE_LABELS[id]}
-              </button>
-            ))}
-          </div>
+          <h3 className="text-[13px] font-bold">Body type <span className="text-[11px] font-semibold text-gray-400">(optional)</span></h3>
+          {sex ? (
+            <>
+              <p className="mt-1 text-[11px] leading-relaxed text-gray-500">Choose the shape that looks closest to you. This is self-described context only and is not used to pick a size.</p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-3" role="group" aria-label="Body type">
+                {bodyTypeOptions.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => { setBodyType(bodyType === option.id ? "" : option.id); if (serverInfoIssues.bodyType) setServerInfoIssues((prev) => ({ ...prev, bodyType: undefined })); }}
+                    aria-pressed={bodyType === option.id}
+                    className={`min-h-11 rounded-xl border px-3 py-2 text-left press ${bodyType === option.id ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--card-edge)] text-[var(--app-text)]"}`}
+                  >
+                    <span className="block text-xs font-bold">{option.label}</span>
+                    <span className={`mt-0.5 block text-[10.5px] leading-snug ${bodyType === option.id ? "text-white/80" : "text-gray-500"}`}>{option.hint}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="mt-1 text-[11.5px] leading-relaxed text-gray-500">Choose Female or Male above to see the three body-type options for that group.</p>
+          )}
           {bodyTypeError && <p role="alert" className="mt-2 text-[11px] font-semibold text-red-600 dark:text-red-300">{bodyTypeError}</p>}
         </div>
       </section>
@@ -363,7 +392,13 @@ export default function StructuredMeasurementProfile() {
       <section className="ui-card p-4 md:p-6 space-y-3">
         <div>
           <h2 className="text-[15px] font-extrabold">Body measurements</h2>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-gray-500">Use a soft tape. Keep it level and do not pull it tight. All values are stored in centimetres.</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-gray-500">
+            {sex === "male"
+              ? "Use a soft tape. Chest, waist and hip are the ones most men's garments ask for. Keep the tape level and do not pull it tight; values are stored in centimetres."
+              : sex === "female"
+                ? "Use a soft tape. Bust, waist and hip are the ones most women's garments ask for. Keep the tape level and do not pull it tight; values are stored in centimetres."
+                : "Use a soft tape. Keep it level and do not pull it tight. All values are stored in centimetres. You can leave any field blank: when you use Check fit, Parrel asks only for the measurements that garment needs."}
+          </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {BODY_POINT_IDS.map((point) => {
@@ -376,7 +411,7 @@ export default function StructuredMeasurementProfile() {
             return (
               <div key={point} className={`rounded-2xl border p-3 ${message ? "border-red-400" : "border-[var(--card-edge)]"}`}>
                 <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                  <label htmlFor={`fit-${point}`} className="block text-[13px] font-bold">{LABELS[point]}</label>
+                  <label htmlFor={`fit-${point}`} className="block text-[13px] font-bold">{bodyPointLabel(point, sex || null)}</label>
                   <span className="text-[10px] font-semibold text-gray-400">Expected {rangeHint(def, unit)}</span>
                 </div>
                 <input
@@ -440,7 +475,7 @@ export default function StructuredMeasurementProfile() {
               {invalidPoints.map((point) => (
                 <li key={point}>
                   <button type="button" className="text-left underline" onClick={() => { fieldRefs.current[point]?.focus(); fieldRefs.current[point]?.scrollIntoView({ block: "center", behavior: "smooth" }); }}>
-                    {LABELS[point]}
+                    {bodyPointLabel(point, sex || null)}
                   </button>
                 </li>
               ))}

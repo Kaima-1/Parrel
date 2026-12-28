@@ -13,6 +13,7 @@ import Avatar3D from "@/features/shop/Avatar3D";
 import FitMannequin from "@/features/shop/FitMannequin";
 import { formatPrice } from "@/lib/format";
 import YouMightAlsoLike from "@/features/shop/YouMightAlsoLike";
+import FitMeasurementNudge from "@/features/profile/FitMeasurementNudge";
 import { CartPageSkeleton } from "@/components/ui/PageSkeletons";
 import { writeJson } from "@/lib/storage";
 
@@ -179,6 +180,8 @@ export default function CartPage() {
                   {soldOutCount} sold-out item{soldOutCount === 1 ? " is" : "s are"} excluded from checkout and will not be charged. You can keep or remove {soldOutCount === 1 ? "it" : "them"} here.
                 </div>
               )}
+
+              <FitMeasurementNudge categories={cartCats} />
 
               <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
                 <div className="space-y-4 min-w-0">

@@ -12,6 +12,7 @@ import {
   isProductDataStatus,
   normalizeMaterial,
   parseConstruction,
+  readStoredBodyInfo,
   findRuleSet,
   FIT_RULE_SETS,
   type BodyPointId,
@@ -92,7 +93,7 @@ export async function POST(req: Request) {
 
   const { data: profile, error: profileError } = await supabase
     .from("fit_profiles")
-    .select("measurement_data, fit_preference, consent_at, unit_preference")
+    .select("measurement_data, fit_preference, consent_at, unit_preference, details")
     .eq("user_id", user.id)
     .maybeSingle();
   if (profileError) {
@@ -115,6 +116,7 @@ export async function POST(req: Request) {
   const missingBody = requiredBody.required.filter((point) => !bodyMap[point]);
 
   const { fitPreference, preference } = readPreference(profile?.fit_preference);
+  const sex = readStoredBodyInfo(profile?.details).sex;
   const intendedFit = isFitPreference(product.fit_intended_fit) ? product.fit_intended_fit : "regular";
   const material = normalizeMaterial(product.fit_material);
   const productDataStatus = isProductDataStatus(product.fit_data_status) ? product.fit_data_status : "unassessed";
@@ -152,6 +154,7 @@ export async function POST(req: Request) {
     intendedFit,
     fitPreference,
     preference,
+    sex,
     unitPreference,
     consentAt: profile?.consent_at || null,
     calibration: rules && rules.validation !== "draft" ? rules.validation : "uncalibrated",
