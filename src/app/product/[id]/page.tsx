@@ -139,6 +139,7 @@ export default function ProductPage() {
       setRating({ n: rs.length, avg: rs.length ? rs.reduce((s: number, r: any) => s + r.rating, 0) / rs.length : 0 });
       setLoading(false);
     })();
+    return () => { if (addTimer.current) clearTimeout(addTimer.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -184,8 +185,6 @@ export default function ProductPage() {
   const lowAt = product.low_stock_threshold ?? 5;
   const fit = fitDetails(product.tags);
   const sizes = product.size_guide ? sizeGuideRows(product.size_guide) : [];
-
-  useEffect(() => () => { if (addTimer.current) clearTimeout(addTimer.current); }, []);
 
   const scrollTo = (i: number) => { const el = scroller.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" }); setImageIndex(i); };
 
