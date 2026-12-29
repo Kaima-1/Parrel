@@ -491,6 +491,17 @@ function FitResult({
   return (
     <>
       <div className="rounded-2xl bg-[var(--inset-bg)] p-3">
+        <p className="text-[11px] font-extrabold uppercase tracking-wide text-gray-500">Your overall fit</p>
+        <p className="mt-1 text-xl font-black leading-tight">{overallFitLabel}</p>
+        {recommended && <p className="mt-1 text-[12px] text-gray-600 dark:text-gray-300">Suggested size: <strong>{recommended.sizeLabel}</strong></p>}
+        {recommended && recommended.areas.filter((area) => area.status !== "within_range").map((area) => (
+          <div key={area.point} className="mt-2 flex items-center justify-between gap-3 text-[12px]">
+            <span className="font-semibold">{pointLabel(area.point)}</span>
+            <span className={"font-bold " + (AREA_STATUS[area.status]?.className || "text-gray-500")}>{AREA_STATUS[area.status]?.label || "Review"}</span>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-2xl border border-[var(--card-edge)] p-3">
         <p className="text-[11px] font-extrabold uppercase tracking-wide text-gray-500">Fit check · {GARMENT_NOUN[data.fitCategory]}</p>
         {assessment.recommendedSize ? (
           <p className="mt-1 text-2xl font-black leading-tight">Suggested size: {assessment.recommendedSize.label}</p>
