@@ -59,13 +59,13 @@ const GARMENT_NOUN: Record<FitCategory, string> = {
 };
 
 const AREA_STATUS: Record<string, { label: string; className: string }> = {
-  within_range: { label: "Within range", className: "text-emerald-700 dark:text-emerald-300" },
-  too_tight: { label: "Too tight", className: "text-red-600 dark:text-red-300" },
-  too_loose: { label: "Too loose", className: "text-amber-700 dark:text-amber-300" },
-  too_short: { label: "Too short", className: "text-red-600 dark:text-red-300" },
-  too_long: { label: "Too long", className: "text-amber-700 dark:text-amber-300" },
-  outside_range: { label: "Outside range", className: "text-red-600 dark:text-red-300" },
-  not_calibrated: { label: "Not calibrated", className: "text-gray-500" },
+  within_range: { label: "Comfortable", className: "text-emerald-700 dark:text-emerald-300" },
+  too_tight: { label: "Snug", className: "text-red-600 dark:text-red-300" },
+  too_loose: { label: "Loose", className: "text-amber-700 dark:text-amber-300" },
+  too_short: { label: "Short", className: "text-red-600 dark:text-red-300" },
+  too_long: { label: "Long", className: "text-amber-700 dark:text-amber-300" },
+  outside_range: { label: "Outside preferred range", className: "text-red-600 dark:text-red-300" },
+  not_calibrated: { label: "Not yet assessed", className: "text-gray-500" },
 };
 
 const SIZE_STATUS: Record<string, { label: string; className: string }> = {
