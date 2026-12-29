@@ -83,6 +83,11 @@ export default function ExplorePage() {
   const [sub, setSub] = useState<Record<Main, number>>({ shop: 0, posts: 0, stores: 0, people: 0 });
   const [dir, setDir] = useState<"l" | "r" | "">("");
   const [flash, setFlash] = useState<{ text: string; n: number } | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [brandFilter, setBrandFilter] = useState("all");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [inStockOnly, setInStockOnly] = useState(false);
 
   const [trending, setTrending] = useState<string[]>([]);
   useEffect(() => {
@@ -147,12 +152,25 @@ export default function ExplorePage() {
     return { products, stores, users, posts };
   }, [base, extra, searching, words]);
 
+  const availableBrands = useMemo(
+    () => Array.from(new Set(results.products.map((p) => String(p.brand || "").trim()).filter(Boolean))).sort(),
+    [results.products],
+  );
+  const filteredProducts = useMemo(() => results.products.filter((product) => {
+    const price = Number(product.price ?? product.product_variants?.[0]?.price ?? NaN);
+    if (brandFilter !== "all" && String(product.brand || "") !== brandFilter) return false;
+    if (minPrice !== "" && (!Number.isFinite(price) || price < Number(minPrice))) return false;
+    if (maxPrice !== "" && (!Number.isFinite(price) || price > Number(maxPrice))) return false;
+    if (inStockOnly && !(product.product_variants || []).some((variant: any) => Number(variant.stock || 0) > 0)) return false;
+    return true;
+  }), [results.products, brandFilter, minPrice, maxPrice, inStockOnly]);
+
   const productsByCat = useMemo(() => {
-    const map: Record<string, any[]> = { all: results.products };
+    const map: Record<string, any[]> = { all: filteredProducts };
     for (const c of CATEGORIES) map[c.key] = [];
-    for (const p of results.products) (map[p.category && map[p.category] ? p.category : "other"] ||= []).push(p);
+    for (const p of filteredProducts) (map[p.category && map[p.category] ? p.category : "other"] ||= []).push(p);
     return map;
-  }, [results.products]);
+  }, [filteredProducts]);
 
   // While searching, a category with no matches drops out of the dots, so every page you can swipe to has something on it
   const pages: Record<Main, PageDef[]> = useMemo(() => ({
@@ -330,6 +348,34 @@ export default function ExplorePage() {
             </div>
           )}
           <span className="sr-only" aria-live="polite">{page?.label}</span>
+          {main === "shop" && (
+            <div className="mt-2">
+              <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} className="inline-flex h-9 items-center gap-2 rounded-full border border-gray-200 dark:border-gray-700 px-4 text-xs font-bold">
+                Filters <span aria-hidden>⌄</span>
+                {(brandFilter !== "all" || minPrice || maxPrice || inStockOnly) && <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />}
+              </button>
+              {filtersOpen && (
+                <div className="mt-2 grid gap-3 rounded-2xl border border-[var(--card-edge)] bg-[var(--app-bg)] p-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <label className="text-xs font-semibold text-gray-500">Brand
+                    <select value={brandFilter} onChange={(e) => setBrandFilter(e.target.value)} className="ui-field mt-1 h-10 w-full !rounded-xl !py-0 text-sm">
+                      <option value="all">All brands</option>
+                      {availableBrands.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
+                    </select>
+                  </label>
+                  <label className="text-xs font-semibold text-gray-500">Minimum price
+                    <input type="number" min="0" inputMode="numeric" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="No minimum" className="ui-field mt-1 h-10 w-full !rounded-xl !py-0 text-sm" />
+                  </label>
+                  <label className="text-xs font-semibold text-gray-500">Maximum price
+                    <input type="number" min="0" inputMode="numeric" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="No maximum" className="ui-field mt-1 h-10 w-full !rounded-xl !py-0 text-sm" />
+                  </label>
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={inStockOnly} onChange={(e) => setInStockOnly(e.target.checked)} /> In stock only</label>
+                    <button type="button" onClick={() => { setBrandFilter("all"); setMinPrice(""); setMaxPrice(""); setInStockOnly(false); }} className="text-xs font-bold text-[var(--accent)] underline">Clear</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Recent searches and categories appear when the field is tapped and empty */}
           {showSuggestions && (
