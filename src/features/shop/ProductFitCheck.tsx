@@ -485,6 +485,8 @@ function FitResult({
   const showConfidence = !!assessment.recommendedSize && confidence.level !== "none";
   const noCalibratedRules = !assessment.rulesVersion;
   const profileWarnings = profileMeasurementWarnings(assessment);
+  const recommended = assessment.recommendedSize ? assessment.sizes.find((size) => size.sizeId === assessment.recommendedSize?.id) : null;
+  const overallFitLabel = noCalibratedRules ? "Fit not confirmed yet" : assessment.status === "recommended" && recommended?.status === "acceptable" ? "Likely to fit comfortably" : assessment.status === "recommended" ? "Likely to fit, with a few trade-offs" : assessment.status === "no_acceptable_size" ? "No suitable size found" : "Fit cannot be assessed yet";
 
   return (
     <>
