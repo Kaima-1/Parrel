@@ -13,6 +13,7 @@ import {
   inferFitCategory,
   isBodySex,
   isFitCategory,
+  isFitEligibleShopCategory,
   normalizeBodyMeasurement,
   rangeHint,
   type BodyPointId,
@@ -96,9 +97,6 @@ const CONFIDENCE_STYLE: Record<string, string> = {
   high: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
 };
 
-/** Fit check and measurement prompts are limited to women's and men's clothing. */
-const FIT_ELIGIBLE_CATEGORIES = new Set(["women", "men"]);
-
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
 const pointLabel = (point: string) => BODY_POINTS[point as BodyPointId]?.label || GARMENT_POINTS[point as GarmentPointId]?.label || point;
 const inputClass = "ui-field !rounded-xl h-12 !py-0";
@@ -135,7 +133,7 @@ export default function ProductFitCheck({ product, me }: { product: any; me: any
       ? product.fit_category
       : inferFitCategory(String(product.title || ""))
     : null;
-  const eligible = !!fitCategory && FIT_ELIGIBLE_CATEGORIES.has(String(product?.category));
+  const eligible = !!fitCategory && isFitEligibleShopCategory(product?.category);
 
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);

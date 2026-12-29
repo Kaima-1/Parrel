@@ -11,6 +11,15 @@ export const isFitCategory = (v: unknown): v is FitCategory =>
   typeof v === "string" && (FIT_CATEGORIES as readonly string[]).includes(v);
 
 /**
+ * Shop categories where fit measurement prompts and the customer Check fit are offered.
+ * Fit data for products in other shop categories (kids, shoes, lingerie...) is ignored by the fit check.
+ */
+export const FIT_ELIGIBLE_SHOP_CATEGORIES = ["women", "men"] as const;
+export function isFitEligibleShopCategory(v: unknown): boolean {
+  return typeof v === "string" && (FIT_ELIGIBLE_SHOP_CATEGORIES as readonly string[]).includes(v);
+}
+
+/**
  * Best-effort garment type from a product title, used only when the seller has not picked a fit category.
  * Deterministic keyword order. Returns null when the type is unclear so we do not guess.
  */

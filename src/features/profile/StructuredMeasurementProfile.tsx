@@ -207,7 +207,7 @@ export default function StructuredMeasurementProfile() {
       setError("Add at least one measurement or body detail. You can complete the rest later.");
       return;
     }
-    if (hasAnyIssue || serverInfoIssues.height || serverInfoIssues.weight || serverInfoIssues.bodyType) {
+    if (hasAnyIssue || serverInfoIssues.height || serverInfoIssues.weight || serverInfoIssues.sex || serverInfoIssues.bodyType) {
       setError("Some values need a check. See the highlighted fields below.");
       focusFirstInvalid();
       return;
@@ -466,12 +466,14 @@ export default function StructuredMeasurementProfile() {
           <span>I agree to Parrel securely storing my body measurements to provide personalized clothing-fit recommendations. These measurements are private to my account and are not shown to sellers.</span>
         </label>
 
-        {(submitAttempted && hasAnyIssue) && (
+        {(submitAttempted && (hasAnyIssue || serverInfoIssues.height || serverInfoIssues.weight || serverInfoIssues.sex || serverInfoIssues.bodyType)) && (
           <div role="alert" className="rounded-xl bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-300">
             <p className="font-bold">Fix these before saving:</p>
             <ul className="mt-1.5 space-y-1">
               {heightError && <li><button type="button" className="text-left underline" onClick={() => heightRef.current?.focus()}>Height</button></li>}
               {weightError && <li><button type="button" className="text-left underline" onClick={() => weightRef.current?.focus()}>Weight</button></li>}
+              {sexError && <li>Sex</li>}
+              {bodyTypeError && <li>Body type</li>}
               {invalidPoints.map((point) => (
                 <li key={point}>
                   <button type="button" className="text-left underline" onClick={() => { fieldRefs.current[point]?.focus(); fieldRefs.current[point]?.scrollIntoView({ block: "center", behavior: "smooth" }); }}>

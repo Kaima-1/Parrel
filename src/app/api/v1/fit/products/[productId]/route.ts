@@ -88,15 +88,17 @@ export async function PUT(req: Request, context: Context) {
   const { data: variants, error: variantsError } = await supabase
     .from("product_variants").select("id,name").eq("product_id", productId);
   if (variantsError) return NextResponse.json({ error: "Could not validate product sizes." }, { status: 500 });
-  const validIds = new Set((variants || []).map((v: any) => v.id));
+  const variantRows = (variants || []) as { id: string; name: string | null }[];
+  const nameById = new Map(variantRows.map((v) => [v.id, v.name] as const));
+  const validIds = new Set(nameById.keys());
   const supplied = Array.isArray(body.variants) ? body.variants : [];
   if (supplied.length > 100) return NextResponse.json({ error: "A product cannot submit more than 100 size options at once." }, { status: 422 });
-  const savedResults: any[] = [];
-  const stableByName: Record<string, unknown> = Object.create(null);
-  const seenVariantIds = new Set<string>();
-  let anyMeasurements = false;
-  let allStructured = (variants || []).length > 0 && supplied.length === (variants || []).length;
 
+  // Validate and normalize every row before writing anything, so an invalid later row cannot leave
+  // earlier variants updated without the matching product-level fit data.
+  const prepared: { variantId: string; name: string; payload: Record<string, unknown> }[] = [];
+  const seenVariantIds = new Set<string>();
+  const measuredAt = new Date().toISOString();
   for (const row of supplied) {
     if (!isRecord(row) || typeof row.variantId !== "string" || !validIds.has(row.variantId) || seenVariantIds.has(row.variantId)) {
       return NextResponse.json({ error: "A size option is missing, duplicated or does not belong to this product." }, { status: 422 });
@@ -119,25 +121,42 @@ export async function PUT(req: Request, context: Context) {
       return NextResponse.json({ error: `Check the garment measurements for ${row.name || "a size option"}.`, issues: normalized.issues }, { status: 422 });
     }
     const clean = normalized.measurements;
-    const provided = Object.keys(clean);
-    anyMeasurements ||= provided.length > 0;
-    const missing = missingGarmentPoints(category, provided, construction);
-    if (missing.length) allStructured = false;
-
     const payload = Object.fromEntries(Object.entries(clean).map(([point, value]) => [point, {
       ...value,
       source: "seller_reported",
-      measuredAt: new Date().toISOString(),
+      measuredAt,
     }]));
-    const canonicalVariantName = (variants || []).find((v: any) => v.id === row.variantId)?.name;
+    const canonicalVariantName = nameById.get(row.variantId);
     if (!canonicalVariantName) return NextResponse.json({ error: "A size option could not be found." }, { status: 422 });
-    stableByName[String(canonicalVariantName)] = payload;
-    const { error: updateError } = await supabase.from("product_variants")
-      .update({ fit_measurements: payload }).eq("id", row.variantId).eq("product_id", productId);
-    if (updateError) return NextResponse.json({ error: "Could not save one of the size measurements." }, { status: 500 });
-    savedResults.push({ variantId: row.variantId, missing });
+    prepared.push({ variantId: row.variantId, name: String(canonicalVariantName), payload });
   }
 
+  // Keep stored measurements for variants that were not part of this request, and drop names that no longer exist.
+  const existingByName = isRecord(owned.product.fit_variant_measurements) ? owned.product.fit_variant_measurements : {};
+  const currentNames = new Set(variantRows.map((v) => v.name).filter((name): name is string => typeof name === "string" && name.length > 0));
+  const replacedNames = new Set(prepared.map((row) => row.name));
+  const stableByName: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(existingByName)) {
+    if (currentNames.has(name) && !replacedNames.has(name)) stableByName[name] = value;
+  }
+  for (const row of prepared) stableByName[row.name] = row.payload;
+
+  const savedResults = prepared.map((row) => ({
+    variantId: row.variantId,
+    missing: missingGarmentPoints(category, Object.keys(row.payload), construction),
+  }));
+  for (const row of prepared) {
+    const { error: updateError } = await supabase.from("product_variants")
+      .update({ fit_measurements: row.payload }).eq("id", row.variantId).eq("product_id", productId);
+    if (updateError) return NextResponse.json({ error: "Could not save one of the size measurements." }, { status: 500 });
+  }
+
+  const savedByVariant = variantRows.map((variant) => {
+    const saved = typeof variant.name === "string" ? stableByName[variant.name] : undefined;
+    return isRecord(saved) ? saved : {};
+  });
+  const anyMeasurements = savedByVariant.some((saved) => Object.keys(saved).length > 0);
+  const allStructured = variantRows.length > 0 && savedByVariant.every((saved) => missingGarmentPoints(category, Object.keys(saved), construction).length === 0);
   const status = allStructured ? "structured" : anyMeasurements ? "basic" : "unassessed";
   const { error: productUpdateError } = await supabase.from("products").update({
     fit_category: category,

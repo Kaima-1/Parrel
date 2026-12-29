@@ -230,7 +230,10 @@ begin
       set fit_measurements = v_points
       where id = v_variant.id;
 
-      v_by_name := v_by_name || jsonb_build_object(v_variant.name, v_points);
+      -- jsonb keys cannot be null; nameless variants still get variant-level measurements only.
+      if v_variant.name is not null and btrim(v_variant.name) <> '' then
+        v_by_name := v_by_name || jsonb_build_object(v_variant.name, v_points);
+      end if;
       v_variants := v_variants + 1;
     end loop;
 

@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { bodyPointLabel, isBodySex, type BodyPointId, type BodySex } from "@/lib/fit/measurement";
+import { bodyPointLabel, isBodySex, isFitEligibleShopCategory, type BodyPointId, type BodySex } from "@/lib/fit/measurement";
 
 type Incomplete = { sex: BodySex | null; missing: BodyPointId[]; hasConsent: boolean };
 
 const CORE_POINTS: BodyPointId[] = ["bust", "waist", "hip"];
-const ELIGIBLE_CATEGORIES = new Set(["women", "men"]);
 const SNOOZE_KEY = "parrel-fit-nudge-next-at";
 const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -21,7 +20,7 @@ const listLabels = (items: string[]) =>
  */
 export default function FitMeasurementNudge({ categories }: { categories: string[] }) {
   const [state, setState] = useState<Incomplete | null>(null);
-  const eligible = categories.some((category) => ELIGIBLE_CATEGORIES.has(category));
+  const eligible = categories.some(isFitEligibleShopCategory);
 
   useEffect(() => {
     // Render already hides the card when the cart has no eligible clothing.

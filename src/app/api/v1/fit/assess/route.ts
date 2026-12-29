@@ -7,6 +7,7 @@ import {
   inferFitCategory,
   isBodyMeasurementSource,
   isFitCategory,
+  isFitEligibleShopCategory,
   isFitPreference,
   isGarmentMeasurementSource,
   isProductDataStatus,
@@ -77,6 +78,11 @@ export async function POST(req: Request) {
       .eq("owner_id", user.id)
       .maybeSingle();
     if (!store) return NextResponse.json({ error: "Product not found." }, { status: 404 });
+  }
+
+  // Fit check is limited to women's and men's clothing (same gate as the product page button and cart nudge).
+  if (!isFitEligibleShopCategory(product.category)) {
+    return NextResponse.json({ error: "Check fit is only available for women's and men's clothing." }, { status: 422 });
   }
 
   const category = isFitCategory(product.fit_category)
