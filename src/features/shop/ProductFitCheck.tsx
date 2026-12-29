@@ -493,11 +493,11 @@ function FitResult({
         {assessment.recommendedSize ? (
           <p className="mt-1 text-2xl font-black leading-tight">Suggested size: {assessment.recommendedSize.label}</p>
         ) : assessment.status === "needs_calibration" ? (
-          <p className="mt-1 text-[15px] font-extrabold leading-snug">We can compare the measurements, but can’t confirm the fit yet.</p>
+          <p className="mt-1 text-[15px] font-extrabold leading-snug">We can’t confirm the fit of this item yet.</p>
         ) : (
           <p className="mt-1 text-[15px] font-extrabold leading-snug">No size recommendation yet</p>
         )}
-        <p className="mt-1.5 text-[12.5px] leading-relaxed text-gray-600 dark:text-gray-300">{assessment.explanation}</p>
+        <p className="mt-1.5 text-[12.5px] leading-relaxed text-gray-600 dark:text-gray-300">{noCalibratedRules ? "Your measurements are saved, but this item does not yet have tested fit information. We won’t guess whether it will feel tight, comfortable or loose." : assessment.explanation}</p>
         {assessment.recommendedSize && assessment.recommendedSize.warnings.length > 0 && (
           <ul className="mt-2 space-y-1 rounded-xl bg-amber-500/10 p-2.5 text-[12px] font-semibold leading-relaxed text-amber-800 dark:text-amber-300">
             {assessment.recommendedSize.warnings.map((warning, index) => (
@@ -573,7 +573,7 @@ function FitResult({
 
       {noCalibratedRules && assessment.sizes.length > 0 && (
         <p className="rounded-xl bg-[var(--inset-bg)] p-3 text-[11.5px] leading-relaxed text-gray-500">
-          We’ve compared the measurements available for this item. We don’t have enough tested fit information to tell you whether it will feel right, so we won’t guess. You can still review the measurements below.
+          Fit details for each size will appear here once this garment has enough verified fit information. You can still check the seller’s size guide or contact the store before ordering.
         </p>
       )}
 
@@ -603,7 +603,7 @@ function FitResult({
                           {area.mode === "absolute"
                             ? (area.garmentCm !== null ? `Garment ${fmt(area.garmentCm)} cm` : "Garment measurement unavailable")
                             : `${area.bodyCm !== null ? `You ${fmt(area.bodyCm)} cm · ` : ""}${area.garmentCm !== null ? `Garment ${fmt(area.garmentCm)} cm` : "Garment measurement unavailable"}`}
-                          {diff !== null ? ` · ${diff >= 0 ? "+" : "−"}${fmt(Math.abs(diff))} cm${area.mode === "absolute" ? " from target" : ""}` : ""}
+                          {!noCalibratedRules && diff !== null ? ` · ${diff >= 0 ? "+" : "−"}${fmt(Math.abs(diff))} cm${area.mode === "absolute" ? " from target" : ""}` : ""}
                         </p>
                       </div>
                       {!(noCalibratedRules && area.status === "not_calibrated") && (
