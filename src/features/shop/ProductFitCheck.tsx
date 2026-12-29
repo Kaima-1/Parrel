@@ -493,7 +493,7 @@ function FitResult({
         {assessment.recommendedSize ? (
           <p className="mt-1 text-2xl font-black leading-tight">Suggested size: {assessment.recommendedSize.label}</p>
         ) : assessment.status === "needs_calibration" ? (
-          <p className="mt-1 text-[15px] font-extrabold leading-snug">Size comparison only</p>
+          <p className="mt-1 text-[15px] font-extrabold leading-snug">We can compare the measurements, but can’t confirm the fit yet.</p>
         ) : (
           <p className="mt-1 text-[15px] font-extrabold leading-snug">No size recommendation yet</p>
         )}
@@ -508,11 +508,7 @@ function FitResult({
         <p className="mt-2 text-[11px] leading-relaxed text-gray-500">
           Designed to fit: {FIT_LABELS[assessment.intendedFit] || assessment.intendedFit}. Your preference: {FIT_LABELS[preference] || preference}. Measurements are compared in centimetres.
         </p>
-        <p className="mt-0.5 text-[10.5px] text-gray-500">
-          {assessment.rulesVersion
-            ? `Calibrated rules ${assessment.rulesVersion} (${assessment.calibration.replace("_", " ")}) · engine ${assessment.algorithmVersion}.`
-            : `Fit limits not calibrated yet · engine ${assessment.algorithmVersion}.`}
-        </p>
+
       </div>
 
       {profileWarnings.length > 0 && (
@@ -577,7 +573,7 @@ function FitResult({
 
       {noCalibratedRules && assessment.sizes.length > 0 && (
         <p className="rounded-xl bg-[var(--inset-bg)] p-3 text-[11.5px] leading-relaxed text-gray-500">
-          The numbers below show how your measurements compare with each size. Fit limits are not set yet, so sizes are shown for comparison only and are not marked as fitting or not fitting.
+          We’ve compared the measurements available for this item. We don’t have enough tested fit information to tell you whether it will feel right, so we won’t guess. You can still review the measurements below.
         </p>
       )}
 
