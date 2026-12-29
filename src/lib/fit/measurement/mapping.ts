@@ -5,13 +5,14 @@ import type { BodyPointId, GarmentPointId } from "./definitions";
  * How a garment measurement is compared with a body measurement (or with a garment target).
  *
  * ease:     circumference difference (garment minus body), the classic garment ease.
- * length:   a linear length compared with the matching body length (garment minus body).
+ * length:   a body/garment length compared with the matching body length (garment minus body).
+ * linear:   a linear dimension such as shoulder width, compared directly with its body point.
  * absolute: a garment-only dimension (length, rise, hem, armhole...). Compared with a garment
  *           target range in cm, not with a body circumference. differenceCm = garment - target.
  *
  * Thresholds for every mode still come only from calibrated rule sets; nothing here is a threshold.
  */
-export const COMPARISON_MODES = ["ease", "length", "absolute"] as const;
+export const COMPARISON_MODES = ["ease", "length", "linear", "absolute"] as const;
 export type ComparisonMode = (typeof COMPARISON_MODES)[number];
 
 /** Garment measurements with no matching body measurement. They belong to a garment's silhouette or design. */
@@ -41,6 +42,8 @@ const ease = (bodyPoint: BodyPointId, garmentPoint: GarmentPointId): FitPointBin
 const same = (point: SharedPointId): FitPointBinding => ease(point, point);
 const length = (bodyPoint: BodyPointId, garmentPoint: GarmentPointId): FitPointBinding =>
   ({ id: bodyPoint, mode: "length", bodyPoint, garmentPoint });
+const linear = (bodyPoint: BodyPointId, garmentPoint: GarmentPointId): FitPointBinding =>
+  ({ id: bodyPoint, mode: "linear", bodyPoint, garmentPoint });
 const absolute = (garmentPoint: GarmentOnlyPointId): FitPointBinding =>
   ({ id: garmentPoint, mode: "absolute", garmentPoint });
 
@@ -60,7 +63,7 @@ const absolute = (garmentPoint: GarmentOnlyPointId): FitPointBinding =>
 export const CATEGORY_FIT_POINTS: Record<FitCategory, readonly FitPointBinding[]> = {
   tops: [
     same("bust"),
-    same("shoulder_width"),
+    linear("shoulder_width", "shoulder_width"),
     same("waist"),
     ease("upper_arm", "sleeve_width"),
     length("arm_length", "sleeve_length"),

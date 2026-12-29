@@ -214,6 +214,11 @@ function calibratedExplanation(
       ? `The garment is ${round1(rule.minCm - differenceCm)} cm shorter than the calibrated range allows.`
       : `The garment is ${round1(differenceCm - rule.maxCm)} cm longer than the calibrated range allows.`;
   }
+  if (binding.mode === "linear") {
+    const below = differenceCm < rule.minCm;
+    const amount = round1(below ? rule.minCm - differenceCm : differenceCm - rule.maxCm);
+    return `The linear measurement difference is ${amount} cm ${below ? "below" : "above"} the calibrated range (${range}).`;
+  }
   return status === "too_tight"
     ? `The garment is ${round1(rule.minCm - differenceCm)} cm tighter than the calibrated range allows.`
     : `The garment is ${round1(differenceCm - rule.maxCm)} cm roomier than the calibrated range allows.`;
@@ -393,10 +398,10 @@ export function assessGarmentSizes(args: AssessGarmentSizesArgs): FitAssessment 
       } else {
         differenceCm = measuredDifference as number;
         if (differenceCm < rule.minCm) {
-          status = binding.mode === "length" ? "too_short" : "too_tight";
+          status = binding.mode === "length" ? "too_short" : binding.mode === "ease" ? "too_tight" : "outside_range";
           penalty = (rule.minCm - differenceCm) * sloped.tight;
         } else if (differenceCm > rule.maxCm) {
-          status = binding.mode === "length" ? "too_long" : "too_loose";
+          status = binding.mode === "length" ? "too_long" : binding.mode === "ease" ? "too_loose" : "outside_range";
           penalty = (differenceCm - rule.maxCm) * sloped.loose;
         } else {
           status = "within_range";

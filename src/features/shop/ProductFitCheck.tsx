@@ -60,13 +60,13 @@ const GARMENT_NOUN: Record<FitCategory, string> = {
 };
 
 const AREA_STATUS: Record<string, { label: string; className: string }> = {
-  within_range: { label: "Within range", className: "text-emerald-700 dark:text-emerald-300" },
-  too_tight: { label: "Too tight", className: "text-red-600 dark:text-red-300" },
-  too_loose: { label: "Too loose", className: "text-amber-700 dark:text-amber-300" },
-  too_short: { label: "Too short", className: "text-red-600 dark:text-red-300" },
-  too_long: { label: "Too long", className: "text-amber-700 dark:text-amber-300" },
-  outside_range: { label: "Outside range", className: "text-red-600 dark:text-red-300" },
-  not_calibrated: { label: "Not calibrated", className: "text-gray-500" },
+  within_range: { label: "Comfortable", className: "text-emerald-700 dark:text-emerald-300" },
+  too_tight: { label: "Snug", className: "text-red-600 dark:text-red-300" },
+  too_loose: { label: "Loose", className: "text-amber-700 dark:text-amber-300" },
+  too_short: { label: "Short", className: "text-red-600 dark:text-red-300" },
+  too_long: { label: "Long", className: "text-amber-700 dark:text-amber-300" },
+  outside_range: { label: "Outside preferred range", className: "text-red-600 dark:text-red-300" },
+  not_calibrated: { label: "Not yet assessed", className: "text-gray-500" },
 };
 
 const SIZE_STATUS: Record<string, { label: string; className: string }> = {
@@ -483,19 +483,32 @@ function FitResult({
   const showConfidence = !!assessment.recommendedSize && confidence.level !== "none";
   const noCalibratedRules = !assessment.rulesVersion;
   const profileWarnings = profileMeasurementWarnings(assessment);
+  const recommended = assessment.recommendedSize ? assessment.sizes.find((size) => size.sizeId === assessment.recommendedSize?.id) : null;
+  const overallFitLabel = noCalibratedRules ? "Fit not confirmed yet" : assessment.status === "recommended" && recommended?.status === "acceptable" ? "Likely to fit comfortably" : assessment.status === "recommended" ? "Likely to fit, with a few trade-offs" : assessment.status === "no_acceptable_size" ? "No suitable size found" : "Fit cannot be assessed yet";
 
   return (
     <>
       <div className="rounded-2xl bg-[var(--inset-bg)] p-3">
+        <p className="text-[11px] font-extrabold uppercase tracking-wide text-gray-500">Your overall fit</p>
+        <p className="mt-1 text-xl font-black leading-tight">{overallFitLabel}</p>
+        {recommended && <p className="mt-1 text-[12px] text-gray-600 dark:text-gray-300">Suggested size: <strong>{recommended.sizeLabel}</strong></p>}
+        {recommended && recommended.areas.filter((area) => area.status !== "within_range").map((area) => (
+          <div key={area.point} className="mt-2 flex items-center justify-between gap-3 text-[12px]">
+            <span className="font-semibold">{pointLabel(area.point)}</span>
+            <span className={"font-bold " + (AREA_STATUS[area.status]?.className || "text-gray-500")}>{AREA_STATUS[area.status]?.label || "Review"}</span>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-2xl border border-[var(--card-edge)] p-3">
         <p className="text-[11px] font-extrabold uppercase tracking-wide text-gray-500">Fit check · {GARMENT_NOUN[data.fitCategory]}</p>
         {assessment.recommendedSize ? (
           <p className="mt-1 text-2xl font-black leading-tight">Suggested size: {assessment.recommendedSize.label}</p>
         ) : assessment.status === "needs_calibration" ? (
-          <p className="mt-1 text-[15px] font-extrabold leading-snug">Size comparison only</p>
+          <p className="mt-1 text-[15px] font-extrabold leading-snug">We can’t confirm the fit of this item yet.</p>
         ) : (
           <p className="mt-1 text-[15px] font-extrabold leading-snug">No size recommendation yet</p>
         )}
-        <p className="mt-1.5 text-[12.5px] leading-relaxed text-gray-600 dark:text-gray-300">{assessment.explanation}</p>
+        <p className="mt-1.5 text-[12.5px] leading-relaxed text-gray-600 dark:text-gray-300">{noCalibratedRules ? "Your measurements are saved, but this item does not yet have tested fit information. We won’t guess whether it will feel tight, comfortable or loose." : assessment.explanation}</p>
         {assessment.recommendedSize && assessment.recommendedSize.warnings.length > 0 && (
           <ul className="mt-2 space-y-1 rounded-xl bg-amber-500/10 p-2.5 text-[12px] font-semibold leading-relaxed text-amber-800 dark:text-amber-300">
             {assessment.recommendedSize.warnings.map((warning, index) => (
@@ -506,11 +519,7 @@ function FitResult({
         <p className="mt-2 text-[11px] leading-relaxed text-gray-500">
           Designed to fit: {FIT_LABELS[assessment.intendedFit] || assessment.intendedFit}. Your preference: {FIT_LABELS[preference] || preference}. Measurements are compared in centimetres.
         </p>
-        <p className="mt-0.5 text-[10.5px] text-gray-500">
-          {assessment.rulesVersion
-            ? `Calibrated rules ${assessment.rulesVersion} (${assessment.calibration.replace("_", " ")}) · engine ${assessment.algorithmVersion}.`
-            : `Fit limits not calibrated yet · engine ${assessment.algorithmVersion}.`}
-        </p>
+
       </div>
 
       {profileWarnings.length > 0 && (
@@ -575,7 +584,7 @@ function FitResult({
 
       {noCalibratedRules && assessment.sizes.length > 0 && (
         <p className="rounded-xl bg-[var(--inset-bg)] p-3 text-[11.5px] leading-relaxed text-gray-500">
-          The numbers below show how your measurements compare with each size. Fit limits are not set yet, so sizes are shown for comparison only and are not marked as fitting or not fitting.
+          Fit details for each size will appear here once this garment has enough verified fit information. You can still check the seller’s size guide or contact the store before ordering.
         </p>
       )}
 
@@ -605,7 +614,7 @@ function FitResult({
                           {area.mode === "absolute"
                             ? (area.garmentCm !== null ? `Garment ${fmt(area.garmentCm)} cm` : "Garment measurement unavailable")
                             : `${area.bodyCm !== null ? `You ${fmt(area.bodyCm)} cm · ` : ""}${area.garmentCm !== null ? `Garment ${fmt(area.garmentCm)} cm` : "Garment measurement unavailable"}`}
-                          {diff !== null ? ` · ${diff >= 0 ? "+" : "−"}${fmt(Math.abs(diff))} cm${area.mode === "absolute" ? " from target" : ""}` : ""}
+                          {!noCalibratedRules && diff !== null ? ` · ${diff >= 0 ? "+" : "−"}${fmt(Math.abs(diff))} cm${area.mode === "absolute" ? " from target" : ""}` : ""}
                         </p>
                       </div>
                       {!(noCalibratedRules && area.status === "not_calibrated") && (

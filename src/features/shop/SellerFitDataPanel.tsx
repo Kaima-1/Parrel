@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import {
   FIT_CATEGORIES,
   FIT_STYLE_OPTIONS,
@@ -46,6 +48,9 @@ export default function SellerFitDataPanel({
   onMeasurementsChange: (v: VariantMeasurementDraft) => void;
 }) {
   const spec = category ? garmentPointsFor(category, construction) : null;
+  const [bulkCsv, setBulkCsv] = useState("");
+  const [bulkMessage, setBulkMessage] = useState("");
+  const [bulkError, setBulkError] = useState(false);
   const setValue = (variant: string, point: GarmentPointId, patch: Partial<SellerMeasurementInput>) => {
     const current = measurements[variant]?.[point] || { value: "", unit, basis: defaultBasis(point) };
     onMeasurementsChange({
@@ -53,8 +58,38 @@ export default function SellerFitDataPanel({
       [variant]: { ...(measurements[variant] || {}), [point]: { ...current, ...patch } },
     });
   };
+  const importCsv = () => {
+    const lines = bulkCsv.trim().split(/\r?\n/).filter((line) => line.trim());
+    if (lines.length < 2) { setBulkError(true); setBulkMessage("Add a header row and at least one size row."); return; }
+    const split = (line: string) => line.split(",").map((cell) => cell.trim().replace(/^"|"$/g, ""));
+    const headers = split(lines[0]).map((header) => header.toLowerCase());
+    const variantColumn = headers.findIndex((header) => ["size", "variant", "variation"].includes(header));
+    if (variantColumn < 0) { setBulkError(true); setBulkMessage("The first column must be named size, variant or variation."); return; }
+    const pointColumns = headers.map((header, index) => ({ point: header as GarmentPointId, index })).filter(({ point }) => Object.prototype.hasOwnProperty.call(GARMENT_POINTS, point));
+    if (!pointColumns.length) { setBulkError(true); setBulkMessage("Add measurement columns using keys such as bust, waist, hip, inseam and length."); return; }
+    const known = new Set(variants.map((variant) => variant.name.trim()));
+    const next: VariantMeasurementDraft = { ...measurements };
+    let imported = 0;
+    const unknown: string[] = [];
+    for (const line of lines.slice(1)) {
+      const cells = split(line); const name = cells[variantColumn] || "";
+      if (!known.has(name)) { if (name) unknown.push(name); continue; }
+      const row = { ...(next[name] || {}) };
+      for (const item of pointColumns) {
+        const value = cells[item.index] || ""; if (!value) continue;
+        if (!/^\d+(?:\.\d+)?$/.test(value) || Number(value) <= 0) { setBulkError(true); setBulkMessage("Check " + item.point + " for " + name + ". Enter a positive number or leave it blank."); return; }
+        row[item.point] = { value, unit, basis: defaultBasis(item.point) };
+      }
+      next[name] = row; imported += 1;
+    }
+    if (!imported) { setBulkError(true); setBulkMessage("No rows matched the variation names. Check spelling and spacing."); return; }
+    onMeasurementsChange(next); setBulkError(unknown.length > 0);
+    setBulkMessage(imported + " size row(s) imported." + (unknown.length ? " Skipped unknown variations: " + unknown.join(", ") + "." : ""));
+  };
+  const csvTemplate = ["size", ...(spec?.required || []), ...(spec?.optional || [])].join(",") + "\n" + variants.map((variant) => variant.name).join(",");
+
   const defaultBasis = (point: GarmentPointId) =>
-  ["armhole", "collar", "hem"].includes(point) ? "circumference" : GARMENT_POINTS[point].kind === "circumference" ? "flat" : "linear";
+    ["armhole", "collar", "hem"].includes(point) ? "circumference" : GARMENT_POINTS[point].kind === "circumference" ? "flat" : "linear";
 
 const field = "ui-field !rounded-xl h-11 !py-0";
   const label = "block text-[12px] font-bold text-gray-500 mb-1.5";
@@ -155,6 +190,20 @@ const field = "ui-field !rounded-xl h-11 !py-0";
         <p className="text-[11px] leading-relaxed text-gray-500">Fabric details are recorded as seller-reported evidence (stretch, direction, recovery, lining). Parrel will not widen fit ranges from untested stretch claims; only independently tested fabric evidence can unlock that in future.</p>
       </div>
 
+      {category && variants.length > 0 && (
+        <details className="rounded-2xl border border-[var(--card-edge)] bg-[var(--inset-bg)] p-3">
+          <summary className="cursor-pointer text-sm font-extrabold">Enter measurements for many sizes at once</summary>
+          <p className="mt-2 text-xs leading-relaxed text-gray-500">Paste CSV data. Use the exact variation names shown in this product and measurement keys such as bust, waist, hip, inseam and length. Blank cells preserve existing values. Unit: {unit}.</p>
+          <pre className="mt-2 overflow-x-auto rounded-xl bg-[var(--app-bg)] p-3 text-[11px]">{csvTemplate}</pre>
+            <button type="button" onClick={() => { void navigator.clipboard?.writeText(csvTemplate); setBulkMessage("CSV template copied. Add measurements, then paste below."); setBulkError(false); }} className="mt-2 text-xs font-bold text-[var(--accent)] underline">Copy CSV template</button>
+          <textarea value={bulkCsv} onChange={(event) => setBulkCsv(event.target.value)} rows={5} className="ui-field mt-3 w-full !rounded-xl font-mono text-xs" placeholder={"size,bust,waist,hip\nS,46,38,50\nM,50,42,54"} />
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={importCsv} className="ui-btn h-10 rounded-full px-4 text-xs font-bold">Import measurements</button>
+            <button type="button" onClick={() => { setBulkCsv(""); setBulkMessage(""); }} className="ui-btn-ghost h-10 rounded-full px-4 text-xs font-semibold">Clear</button>
+          </div>
+          {bulkMessage && <p role="status" className={"mt-2 text-xs " + (bulkError ? "text-amber-600" : "text-emerald-600")}>{bulkMessage}</p>}
+        </details>
+      )}
       {!category ? (
         <p className="rounded-xl bg-[var(--inset-bg)] p-3 text-xs text-gray-500">Choose a garment type to see the measurements needed for it.</p>
       ) : variants.length === 0 ? (
