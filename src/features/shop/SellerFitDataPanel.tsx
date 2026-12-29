@@ -195,6 +195,7 @@ const field = "ui-field !rounded-xl h-11 !py-0";
           <summary className="cursor-pointer text-sm font-extrabold">Enter measurements for many sizes at once</summary>
           <p className="mt-2 text-xs leading-relaxed text-gray-500">Paste CSV data. Use the exact variation names shown in this product and measurement keys such as bust, waist, hip, inseam and length. Blank cells preserve existing values. Unit: {unit}.</p>
           <pre className="mt-2 overflow-x-auto rounded-xl bg-[var(--app-bg)] p-3 text-[11px]">{csvTemplate}</pre>
+            <button type="button" onClick={() => { void navigator.clipboard?.writeText(csvTemplate); setBulkMessage("CSV template copied. Add measurements, then paste below."); setBulkError(false); }} className="mt-2 text-xs font-bold text-[var(--accent)] underline">Copy CSV template</button>
           <textarea value={bulkCsv} onChange={(event) => setBulkCsv(event.target.value)} rows={5} className="ui-field mt-3 w-full !rounded-xl font-mono text-xs" placeholder={"size,bust,waist,hip\nS,46,38,50\nM,50,42,54"} />
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={importCsv} className="ui-btn h-10 rounded-full px-4 text-xs font-bold">Import measurements</button>
