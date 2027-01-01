@@ -19,6 +19,8 @@ import { isVideoUrl } from "@/lib/social";
 import { readJson, writeJson } from "@/lib/storage";
 
 import CachedImage from "@/components/ui/CachedImage";
+import { Icon } from "@/components/ui/Surface";
+import { FILTER_D } from "@/components/ui/icons";
 // ---------------------------------------------------------------------------------------------
 // Explore
 //   Under the search bar there is one row of pills: Shop, Posts, Stores, People. No heading.
@@ -37,7 +39,21 @@ const MAINS: { key: Main; label: string }[] = [
   { key: "stores", label: "Stores" },
   { key: "people", label: "People" },
 ];
-const SHOP_PAGES: PageDef[] = [{ key: "all", label: "For you" }, ...CATEGORIES.map((c) => ({ key: c.key, label: c.label }))];
+const SHOP_PAGES: PageDef[] = [
+  { key: "all", label: "All" },
+  { key: "men", label: "Men" },
+  { key: "women", label: "Women" },
+  { key: "kids", label: "Kids" },
+  { key: "accessories", label: "Accessories" },
+  { key: "more", label: "More" },
+];
+const SHOP_CATEGORY_GROUPS: Record<string, string[]> = {
+  men: ["men"],
+  women: ["women", "lingerie"],
+  kids: ["kids"],
+  accessories: ["shoes", "bags", "jewelry"],
+  more: ["sports", "holidays", "toys", "office", "beauty", "design"],
+};
 const POST_PAGES: PageDef[] = [{ key: "trending", label: "Trending" }, { key: "latest", label: "Latest" }, { key: "following", label: "Following" }];
 
 const PRODUCT_SELECT = "*, stores ( name, handle, owner_id ), product_variants ( id, name, price, stock, image_url, sort_order )";
@@ -167,8 +183,11 @@ export default function ExplorePage() {
 
   const productsByCat = useMemo(() => {
     const map: Record<string, any[]> = { all: filteredProducts };
-    for (const c of CATEGORIES) map[c.key] = [];
-    for (const p of filteredProducts) (map[p.category && map[p.category] ? p.category : "other"] ||= []).push(p);
+    for (const page of SHOP_PAGES) {
+      if (page.key === "all") continue;
+      const categoryKeys = SHOP_CATEGORY_GROUPS[page.key] || [];
+      map[page.key] = filteredProducts.filter((product) => categoryKeys.includes(String(product.category || "")));
+    }
     return map;
   }, [filteredProducts]);
 
@@ -330,9 +349,10 @@ export default function ExplorePage() {
             <div className="hidden md:block relative mt-2.5">
               <div
                 role="tablist"
+                data-no-swipe
                 aria-label={`${MAINS.find((m) => m.key === main)?.label} sections`}
-                ref={(el) => { const a = el?.querySelector<HTMLElement>('[aria-selected="true"]'); if (el && a) el.scrollTo({ left: a.offsetLeft - el.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" }); }}
-                className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth pr-10"
+                ref={(el) => { const a = el?.querySelector<HTMLElement>('[aria-selected="true"]'); if (el && a && el.scrollWidth > el.clientWidth) el.scrollTo({ left: a.offsetLeft - el.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" }); }}
+                className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar scroll-smooth md:grid md:grid-cols-6 md:gap-3 md:overflow-visible md:pr-0"
               >
                 {pages[main].map((pg, i) => (
                   <button
@@ -340,7 +360,7 @@ export default function ExplorePage() {
                     role="tab"
                     aria-selected={i === idx}
                     onClick={() => go(i)}
-                    className={`h-9 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-all border ${i === idx ? "bg-[var(--accent)] text-white border-transparent shadow-md shadow-[color:var(--accent)]/25" : "bg-white dark:bg-[#0A084B] border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600"}`}
+                    className={`h-10 min-w-[72px] flex-1 md:w-full md:min-w-0 px-3 rounded-full text-[13px] lg:text-sm font-semibold whitespace-nowrap shrink-0 transition-all border ${i === idx ? "bg-[var(--accent)] text-white border-transparent shadow-md shadow-[color:var(--accent)]/25" : "bg-white dark:bg-[#0A084B] border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600"}`}
                   >{pg.label}</button>
                 ))}
               </div>
@@ -350,8 +370,9 @@ export default function ExplorePage() {
           <span className="sr-only" aria-live="polite">{page?.label}</span>
           {main === "shop" && (
             <div className="mt-2">
-              <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} className="inline-flex h-9 items-center gap-2 rounded-full border border-gray-200 dark:border-gray-700 px-4 text-xs font-bold">
-                Filters <span aria-hidden>⌄</span>
+              <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} aria-label={filtersOpen ? "Hide filters" : "Show filters"} className="inline-flex h-10 items-center gap-2 rounded-full border border-gray-200 dark:border-gray-700 px-4 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                <Icon d={FILTER_D} className="w-4 h-4" />
+                Filters <span aria-hidden className={`transition-transform duration-200 ${filtersOpen ? "rotate-180" : ""}`}>⌄</span>
                 {(brandFilter !== "all" || minPrice || maxPrice || inStockOnly) && <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />}
               </button>
               {filtersOpen && (
