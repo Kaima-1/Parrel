@@ -1106,3 +1106,14 @@ Entry / exit: applies to the shop home and Explore; navigation remains available
 States: desktop sidebar visible on load, slides out after 3 seconds, returns on hover and slides out again after 3 seconds; reduced-motion preferences use the global motion override.
 Data / failure: presentation-only changes; product and fit data contracts remain unchanged.
 Not doing: no new fit recommendations or calibration thresholds; no automatic fit verdict from dummy data.
+
+
+## Explore category navigation: top-level departments and filters
+
+Goal: make the Explore shop categories easy to scan and evenly spaced across desktop and mobile.
+Primary action: select a department or open product filters.
+Entry / exit: the navigation appears below the Explore search field; category selection updates the product grid; filters expand inline.
+States: selected category, empty category, active filter indicator, expanded/collapsed filters, horizontally scrollable mobile navigation.
+Data / failure: existing product category keys are grouped into All, Men, Women, Kids, Accessories and More; no database changes.
+Not doing: no gender-specific subcategory taxonomy yet; that will be designed separately before implementation.
+Files: src/app/explore/page.tsx, src/components/ui/icons.tsx, docs/UIUX.md.
