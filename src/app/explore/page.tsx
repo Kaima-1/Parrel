@@ -346,7 +346,7 @@ export default function ExplorePage() {
           </div>
           {/* Desktop: the sub tabs stay up here with the search. One row that scrolls sideways, labels never wrap, the active one slides into view. */}
           {pages[main].length > 1 && (
-            <div className="hidden md:block relative mt-2.5">
+            <div className="block relative mt-2.5">
               <div
                 role="tablist"
                 data-no-swipe
