@@ -452,6 +452,8 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
       <aside
         onMouseEnter={showSidebar}
         onMouseLeave={scheduleSidebarHide}
+        onFocusCapture={showSidebar}
+        onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) scheduleSidebarHide(); }}
         className={`hidden md:flex flex-col fixed left-0 top-0 h-screen border-r border-gray-200 dark:border-gray-800 bg-[var(--app-bg)] p-4 transition-[width,transform] duration-300 ease-out z-[70] ${expanded ? "w-64 shadow-xl" : "w-20"} ${sidebarVisible ? "translate-x-0" : "-translate-x-[calc(100%-12px)]"}`}
       >
         <div className="flex items-center mb-8 h-10 overflow-hidden whitespace-nowrap">
