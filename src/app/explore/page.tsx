@@ -352,7 +352,7 @@ export default function ExplorePage() {
                 data-no-swipe
                 aria-label={`${MAINS.find((m) => m.key === main)?.label} sections`}
                 ref={(el) => { const a = el?.querySelector<HTMLElement>('[aria-selected="true"]'); if (el && a && el.scrollWidth > el.clientWidth) el.scrollTo({ left: a.offsetLeft - el.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" }); }}
-                className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar scroll-smooth md:grid md:grid-cols-6 md:gap-3 md:overflow-visible md:pr-0"
+                className={`flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth ${main === "shop" ? "justify-between md:grid md:grid-cols-6 md:gap-3 md:overflow-visible md:pr-0" : "md:justify-start"}`}
               >
                 {pages[main].map((pg, i) => (
                   <button
@@ -360,7 +360,7 @@ export default function ExplorePage() {
                     role="tab"
                     aria-selected={i === idx}
                     onClick={() => go(i)}
-                    className={`h-10 min-w-[72px] flex-1 md:w-full md:min-w-0 px-3 rounded-full text-[13px] lg:text-sm font-semibold whitespace-nowrap shrink-0 transition-all border ${i === idx ? "bg-[var(--accent)] text-white border-transparent shadow-md shadow-[color:var(--accent)]/25" : "bg-white dark:bg-[#0A084B] border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600"}`}
+                    className={`h-10 min-w-[72px] px-3 rounded-full text-[13px] lg:text-sm font-semibold whitespace-nowrap shrink-0 transition-all border ${main === "shop" ? "flex-1 md:w-full md:min-w-0" : "md:flex-none"} ${i === idx ? "bg-[var(--accent)] text-white border-transparent shadow-md shadow-[color:var(--accent)]/25" : "bg-white dark:bg-[#0A084B] border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600"}`}
                   >{pg.label}</button>
                 ))}
               </div>
