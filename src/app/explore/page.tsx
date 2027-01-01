@@ -283,7 +283,7 @@ export default function ExplorePage() {
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-[var(--app-bg)] text-gray-900 dark:text-gray-100 transition-colors">
       <Navbar />
-      <main className="flex-1 min-w-0 px-4 md:px-8 pb-24 md:pb-8 max-w-6xl mx-auto w-full overflow-x-clip">
+      <main className="flex-1 min-w-0 px-4 sm:px-5 lg:px-8 2xl:px-10 pb-24 md:pb-8 w-full min-w-0 overflow-x-clip">
         <div className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 glass-strong pt-2 pb-2 -mx-4 px-4 md:-mx-1 md:px-1">
           {/* Search */}
           <div className="relative">
