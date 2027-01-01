@@ -112,7 +112,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           onTouchCancel={() => { start.current = null; }}
-          className="relative aspect-[0.85] md:aspect-[0.75] md:shrink-0 bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-2xl"
+          className="relative aspect-[0.85] md:aspect-[0.78] md:shrink-0 bg-gray-100 dark:bg-gray-800 overflow-hidden rounded-2xl"
         >
           {slides.length > 1 ? (
             <>
@@ -131,7 +131,7 @@ export default function ProductCard({ product, showStore = true, isRightColumn =
           )}
           {soldOut && <span className="absolute inset-x-3 bottom-3 h-7 rounded-full bg-black/70 text-white text-[12px] font-semibold flex items-center justify-center">Sold out</span>}
         </div>
-        <div className="px-[7px] pt-2.5 pb-1.5 md:px-3 md:pt-1.5 md:pb-2.5 flex flex-col gap-1 flex-1 min-w-0">
+        <div className="px-[7px] pt-2.5 pb-1.5 md:px-3.5 md:pt-2 md:pb-3 flex flex-col gap-1 flex-1 min-w-0">
           <h3 className="font-bold text-[clamp(16px,7.5cqi,56px)] leading-[1.08] tracking-[-0.02em] truncate">{product.title}</h3>
           {/* Store name removed per brief #43 */}
           {(lowStock || product.rating_count > 0) && (
