@@ -1098,3 +1098,11 @@ Entry / exit: inside the existing Check fit sheet; Review measurements closes th
 States: uncalibrated rules with complete garment data (comparison-only note and neutral "Comparison only" size badges, no per-area status pills), calibrated rules (existing status pills unchanged), missing garment/body data (existing "Could not assess" labels unchanged), implausible profile measurements (non-blocking amber warning).
 Data / failure: read-only rendering of `/api/v1/fit/assess`; the warning is computed from the assessed body points (waist vs hip); no new API call or storage write.
 Not doing: no fit recommendations or thresholds, no blocking of measurements or assessment, no claim that unusual proportions are wrong, no redesign outside the fit sheet.
+
+## Brief #109 — Responsive desktop shop and navigation
+Goal: make product browsing use laptop and wide-screen space efficiently while keeping mobile and touch layouts usable.
+Primary action: browse and open a product card.
+Entry / exit: applies to the shop home and Explore; navigation remains available from the desktop sidebar or mobile chrome.
+States: desktop sidebar visible on load, slides out after 3 seconds, returns on hover and slides out again after 3 seconds; reduced-motion preferences use the global motion override.
+Data / failure: presentation-only changes; product and fit data contracts remain unchanged.
+Not doing: no new fit recommendations or calibration thresholds; no automatic fit verdict from dummy data.

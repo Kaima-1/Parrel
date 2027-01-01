@@ -21,7 +21,7 @@ export default function ProductGrid({ children, className = "" }: { children: Re
   }, []);
 
   // Page-specific margins can be passed without losing the default columns; a page that sets its own md columns wins.
-  const layout = className.includes("md:grid-cols") ? "" : "md:grid-cols-[repeat(auto-fit,200px)] md:justify-center md:gap-4";
+  const layout = className.includes("md:grid-cols") ? "" : "md:grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] md:gap-5 xl:gap-6";
   const column = (offset: number) =>
     items
       .filter((_, i) => i % cols === offset)

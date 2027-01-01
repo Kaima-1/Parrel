@@ -38,6 +38,8 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
   const { refresh: refreshStories, openStory } = useStories();
 
   const [isHovered, setIsHovered] = useState(false);
+  const [sidebarVisible, setSidebarVisible] = useState(true);
+  const sidebarTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showMore, setShowMore] = useState(false);
   const [mounted, setMounted] = useState(false);
   // Before the first paint, so the bottom bar is there from the first frame of every page (no blink when moving between pages)
@@ -298,6 +300,25 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
     </div>
   );
 
+  useEffect(() => {
+    const finePointer = window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)");
+    if (!finePointer.matches) { setSidebarVisible(true); return; }
+    setSidebarVisible(true);
+    if (sidebarTimer.current) clearTimeout(sidebarTimer.current);
+    sidebarTimer.current = setTimeout(() => setSidebarVisible(false), 3000);
+    return () => { if (sidebarTimer.current) clearTimeout(sidebarTimer.current); };
+  }, [pathname]);
+
+  const showSidebar = () => {
+    if (sidebarTimer.current) clearTimeout(sidebarTimer.current);
+    setSidebarVisible(true);
+    setIsHovered(true);
+  };
+  const scheduleSidebarHide = () => {
+    setIsHovered(false);
+    if (sidebarTimer.current) clearTimeout(sidebarTimer.current);
+    sidebarTimer.current = setTimeout(() => setSidebarVisible(false), 3000);
+  };
   const expanded = isHovered && !showNotifs;
   const linkClass = (active: boolean) =>
     `flex items-center gap-4 p-3 rounded-xl transition-colors whitespace-nowrap overflow-hidden w-full ${active ? "bg-gray-100 dark:bg-gray-900 font-bold text-gray-900 dark:text-white" : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900 font-medium"}`;
@@ -427,11 +448,13 @@ export default function Navbar({ hideTopBar = false, hideBottom = false }: { hid
       )}
 
       {/* Desktop sidebar: fixed so it stays put while the feed scrolls */}
-      <div className="hidden md:block w-20 shrink-0" />
+      <div className={`hidden md:block shrink-0 transition-[width] duration-300 ${sidebarVisible ? "w-20" : "w-4"}`} />
       <aside
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        className={`hidden md:flex flex-col fixed left-0 top-0 h-screen border-r border-gray-200 dark:border-gray-800 bg-[var(--app-bg)] p-4 transition-all duration-300 z-[70] ${expanded ? "w-64 shadow-xl" : "w-20"}`}
+        onMouseEnter={showSidebar}
+        onMouseLeave={scheduleSidebarHide}
+        onFocusCapture={showSidebar}
+        onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) scheduleSidebarHide(); }}
+        className={`hidden md:flex flex-col fixed left-0 top-0 h-screen border-r border-gray-200 dark:border-gray-800 bg-[var(--app-bg)] p-4 transition-[width,transform] duration-300 ease-out z-[70] ${expanded ? "w-64 shadow-xl" : "w-20"} ${sidebarVisible ? "translate-x-0" : "-translate-x-[calc(100%-12px)]"}`}
       >
         <div className="flex items-center mb-8 h-10 overflow-hidden whitespace-nowrap">
           {expanded ? <h1 className="h-9 flex items-center"><img src="/brand/parrel-wordmark-burgundy.png" alt="Parrel" className="h-9 w-auto dark:hidden" /><img src="/brand/parrel-wordmark-white.png" alt="Parrel" className="h-9 w-auto hidden dark:block" /></h1> : <div className="w-10 h-10 rounded-xl bg-[#5a001e] flex items-center justify-center mx-auto shadow-lg shadow-[#5a001e]/30"><img src="/brand/parrel-mark-white.png" alt="Parrel" className="w-7 h-7 object-contain" /></div>}

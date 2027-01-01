@@ -143,3 +143,5 @@ Read at session start and after context compaction. Update after meaningful deci
 - Avatar page has The Mirror (look) and The Tailor (measurements) with a three.js body built from measurements (migration 144). The fit tray uses it.
 - Outfits page: wardrobe tabs by clothing type (from product titles), 3D avatar stage, two columns on desktop. Cart outfit thumbnails use the 3D avatar.
 - Task (ship): optimized "Add to cart" tray design to match high-fidelity system design; responsive for mobile, desktop and iPad; fixed non-functional "Add to cart" button by cleaning up duplicated action bar code and removing debug overlays. Brief #100 in docs/UIUX.md.
+
+- Task (ship): responsive desktop navigation and product browsing — desktop sidebar auto-hides after 3 seconds and reappears on hover, with touch/tablet and mobile navigation preserved; shop/explore content uses more available width and product cards use larger responsive columns. Fit-check copy now calls uncalibrated results “Size comparison only”; dummy garment measurements alone do not enable recommendations. PR #2 awaits CI validation.

@@ -209,7 +209,7 @@ export default function ShopHome() {
       <main className="flex-1 min-w-0 pb-24 md:pb-10">
         {/* Search bar and category pills, always in reach. Direct child of main so the sticky band has room to travel. */}
         <div ref={headRef} className="sticky top-[var(--topbar-h,53px)] md:top-0 z-40 glass-bar pt-2 pb-2">
-          <div className="max-w-6xl mx-auto w-full px-3 md:px-6">
+          <div className="w-full px-4 sm:px-5 lg:px-8 2xl:px-10">
             <Link href="/explore" aria-label="Search products, stores and people" className="flex items-center h-11 rounded-full border border-[var(--glass-line)] bg-white/70 dark:bg-[#0A084B]/80 pl-4 pr-1 press">
               <span className="flex-1 text-[15px] text-gray-500 truncate">Search products, stores and people</span>
               <span className="w-9 h-9 rounded-full bg-[var(--accent)] text-white flex items-center justify-center shrink-0">
@@ -225,7 +225,7 @@ export default function ShopHome() {
         </div>
 
         {/* Adverts and the deals rail are the same for every category, so they live in a plain block above the tabs. */}
-        <div className="max-w-6xl mx-auto w-full px-3 md:px-6 pt-2">
+        <div className="w-full px-4 sm:px-5 lg:px-8 2xl:px-10 pt-2">
           <div className="space-y-5">
             {/* Adverts: a smooth cross fade, one slide at a time. Swipe or tap the dots to move. */}
             <div
@@ -285,7 +285,7 @@ export default function ShopHome() {
         {/* Sub-tab row: in the flow under the deals rail. Direct child of <main> so the glass runs edge to edge (like the main band and top bar); it sticks right under the category row when you scroll, and sits here at the top. */}
         <div ref={anchorRef} aria-hidden />
         <div ref={tabRef} data-no-swipe className="sticky top-[calc(var(--topbar-h,53px)+var(--shop-head-h,92px))] md:top-[var(--shop-head-h,92px)] z-30 glass-bar border-b border-[var(--glass-line)]">
-          <div className="max-w-6xl mx-auto w-full px-3 md:px-6">
+          <div className="w-full px-4 sm:px-5 lg:px-8 2xl:px-10">
             <div role="tablist" aria-label="Shop sections" className="flex">
               {TABS.map((t) => (
                 <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { if (t.key !== tab) pickTab(t.key); }} className={`relative flex-1 md:flex-none md:px-6 h-11 text-[15px] text-center press ${tab === t.key ? "font-black" : "font-semibold text-gray-500"}`}>
@@ -298,7 +298,7 @@ export default function ShopHome() {
         </div>
 
         {/* The grid — the block that changes with the category, so it keeps the swipe/pan */}
-        <div className="max-w-6xl mx-auto w-full px-3 md:px-6 pt-1">
+        <div className="w-full px-4 sm:px-5 lg:px-8 2xl:px-10 pt-1">
           <SwipePane
             index={Math.max(0, CAT_KEYS.indexOf(cat))}
             count={CAT_KEYS.length}
