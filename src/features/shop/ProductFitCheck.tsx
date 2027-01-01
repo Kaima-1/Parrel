@@ -486,7 +486,7 @@ function FitResult({
   const noCalibratedRules = !assessment.rulesVersion;
   const profileWarnings = profileMeasurementWarnings(assessment);
   const recommended = assessment.recommendedSize ? assessment.sizes.find((size) => size.sizeId === assessment.recommendedSize?.id) : null;
-  const overallFitLabel = noCalibratedRules ? "Fit not confirmed yet" : assessment.status === "recommended" && recommended?.status === "acceptable" ? "Likely to fit comfortably" : assessment.status === "recommended" ? "Likely to fit, with a few trade-offs" : assessment.status === "no_acceptable_size" ? "No suitable size found" : "Fit cannot be assessed yet";
+  const overallFitLabel = noCalibratedRules ? "Size comparison only" : assessment.status === "recommended" && recommended?.status === "acceptable" ? "Likely to fit comfortably" : assessment.status === "recommended" ? "Likely to fit, with a few trade-offs" : assessment.status === "no_acceptable_size" ? "No suitable size found" : "Fit cannot be assessed yet";
 
   return (
     <>
@@ -506,11 +506,11 @@ function FitResult({
         {assessment.recommendedSize ? (
           <p className="mt-1 text-2xl font-black leading-tight">Suggested size: {assessment.recommendedSize.label}</p>
         ) : assessment.status === "needs_calibration" ? (
-          <p className="mt-1 text-[15px] font-extrabold leading-snug">We can’t confirm the fit of this item yet.</p>
+          <p className="mt-1 text-[15px] font-extrabold leading-snug">Measurements are available, but fit ranges have not been validated yet.</p>
         ) : (
           <p className="mt-1 text-[15px] font-extrabold leading-snug">No size recommendation yet</p>
         )}
-        <p className="mt-1.5 text-[12.5px] leading-relaxed text-gray-600 dark:text-gray-300">{noCalibratedRules ? "Your measurements are saved, but this item does not yet have tested fit information. We won’t guess whether it will feel tight, comfortable or loose." : assessment.explanation}</p>
+        <p className="mt-1.5 text-[12.5px] leading-relaxed text-gray-600 dark:text-gray-300">{noCalibratedRules ? "We found garment measurements for this item and compared them with your profile. Parrel’s fit ranges are not validated yet, so we can show measurements but cannot reliably label a size as snug, comfortable or loose." : assessment.explanation}</p>
         {assessment.recommendedSize && assessment.recommendedSize.warnings.length > 0 && (
           <ul className="mt-2 space-y-1 rounded-xl bg-amber-500/10 p-2.5 text-[12px] font-semibold leading-relaxed text-amber-800 dark:text-amber-300">
             {assessment.recommendedSize.warnings.map((warning, index) => (
