@@ -24,6 +24,7 @@ export const DOC_D = "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 
 export const SWAP_D = "M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4";
 export const OUT_D = "M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1";
 export const SEARCH_D = "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z";
+export const FILTER_D = "M4 6h16M7 12h10m-7 6h4";
 export const CHART_D = "M3 3v18h18M7 14l4-4 3 3 5-6";
 export const INFO_D = "M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z";
 export const STORE_A_D = "M3 9l1.5-5h15L21 9M3 9v10a1 1 0 001 1h16a1 1 0 001-1V9M3 9h18M9 20v-6h6v6";
